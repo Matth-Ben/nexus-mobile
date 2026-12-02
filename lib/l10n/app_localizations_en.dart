@@ -5633,6 +5633,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get combatJumpToTurn => 'Show current turn';
 
   @override
+  String get combatNextTurn => 'Next turn';
+
+  @override
   String get combatAddMonster => 'Add a monster';
 
   @override

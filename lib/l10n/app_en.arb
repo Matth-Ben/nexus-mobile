@@ -1719,6 +1719,7 @@
   "combatMoveDown": "Move {name} down",
   "combatReorderLimit": "Tie limit",
   "combatJumpToTurn": "Show current turn",
+  "combatNextTurn": "Next turn",
   "combatAddMonster": "Add a monster",
   "combatEnd": "End combat",
   "combatEndConfirmTitle": "End combat?",

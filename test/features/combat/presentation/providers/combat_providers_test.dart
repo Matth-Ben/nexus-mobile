@@ -347,6 +347,7 @@ void main() {
       await notifier.removeParticipant('p1');
       await notifier.reorderParticipant(participantId: 'p1', newSortOrder: 2);
       await notifier.startCombat();
+      await notifier.advanceTurn();
       await notifier.endCombat();
       expect(repo.calls, [
         'set:p1:null',
@@ -354,6 +355,7 @@ void main() {
         'remove:p1',
         'reorder:p1:2',
         'start:$groupId',
+        'advance:combat-9',
         'end:combat-9',
       ]);
     });

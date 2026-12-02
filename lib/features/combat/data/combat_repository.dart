@@ -68,6 +68,14 @@ abstract class CombatRepository {
     required int newSortOrder,
   });
 
+  /// RPC `advance_turn(p_combat_id)` — MJ uniquement ; passe au participant
+  /// suivant (saute retirés/en attente), round + 1 au bouclage, notifie le
+  /// joueur dont c'est le tour. Atomique côté serveur (verrou contre un appel
+  /// concurrent) mais **pas idempotente** face à deux appels successifs non
+  /// concurrents (décision du 02/12/2026) : la protection contre le double
+  /// tap est côté client (bouton désactivé dès le tap, voir `CombatScreen`).
+  Future<Combat> advanceTurn(String combatId);
+
   /// S'abonne (Supabase Realtime, `postgres_changes`) aux tables `combats` et
   /// `combat_participants`, filtrées sur `group_id = eq.<groupId>`.
   ///
@@ -226,6 +234,15 @@ class SupabaseCombatRepository implements CombatRepository {
           'p_participant_id': participantId,
           'p_new_sort_order': newSortOrder,
         },
+      ),
+    ),
+  );
+
+  @override
+  Future<Combat> advanceTurn(String combatId) => _write(
+    () async => Combat.fromJson(
+      _asMap(
+        await _client.rpc('advance_turn', params: {'p_combat_id': combatId}),
       ),
     ),
   );

@@ -247,6 +247,16 @@ void main() {
       expect(list.map((p) => p.id), ['p2', 'p1']);
     });
 
+    test('advanceTurn', () async {
+      final h = _Harness(
+        body: {..._combatJson(), 'round': 2, 'current_participant_id': 'p2'},
+      );
+      final combat = await h.repository.advanceTurn('combat-1');
+      expectRpc(h, 'advance_turn', {'p_combat_id': 'combat-1'});
+      expect(combat.round, 2);
+      expect(combat.currentParticipantId, 'p2');
+    });
+
     test('aucune écriture directe sur les tables (POST/PATCH/DELETE) : '
         'toutes les écritures passent par /rpc/', () async {
       final h = _Harness(body: _combatJson());
@@ -266,7 +276,9 @@ void main() {
         participantId: 'p',
         newSortOrder: 1,
       );
-      expect(h.requests, hasLength(7));
+      h.body = _combatJson();
+      await h.repository.advanceTurn('c');
+      expect(h.requests, hasLength(8));
       for (final request in h.requests) {
         expect(request.url.path, contains('/rest/v1/rpc/'));
       }
@@ -324,6 +336,7 @@ void main() {
           participantId: 'p',
           newSortOrder: 1,
         ),
+        'advance': () => h.repository.advanceTurn('c'),
       };
       for (final entry in calls.entries) {
         await expectLater(

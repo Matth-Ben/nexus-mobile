@@ -9111,6 +9111,12 @@ abstract class AppLocalizations {
   /// **'Voir le tour en cours'**
   String get combatJumpToTurn;
 
+  /// Pied fixe du MJ (advance_turn, V2).
+  ///
+  /// In fr, this message translates to:
+  /// **'Tour suivant'**
+  String get combatNextTurn;
+
   /// Pied fixe du MJ.
   ///
   /// In fr, this message translates to:

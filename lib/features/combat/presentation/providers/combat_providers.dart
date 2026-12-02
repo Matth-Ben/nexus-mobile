@@ -222,6 +222,12 @@ class CombatNotifier extends _$CombatNotifier {
     ),
   );
 
+  /// MJ : passe au participant suivant (`advance_turn`) puis resynchronise —
+  /// [InitiativeRow.isCurrent] reflète le nouveau tour dès ce refetch, sans
+  /// mécanisme dédié.
+  Future<Combat> advanceTurn() =>
+      _act(() => _repository.advanceTurn(_requireActive().combat.id));
+
   CombatSnapshot _requireActive() {
     final snapshot = state.snapshot;
     if (state.phase != CombatPhase.active || snapshot == null) {

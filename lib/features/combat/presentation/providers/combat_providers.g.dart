@@ -258,7 +258,7 @@ final class CombatNotifierProvider
   }
 }
 
-String _$combatNotifierHash() => r'c6665d54a70bdef7f3e41da9d5645801df882596';
+String _$combatNotifierHash() => r'77b03aa7adea390b77650114139ec82db55b4608';
 
 /// État du combat du groupe [groupId] : chargement / aucun combat / actif /
 /// terminé récemment / erreur, avec horodatage du dernier état connu et

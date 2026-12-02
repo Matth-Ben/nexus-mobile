@@ -119,6 +119,10 @@ class FakeCombatRepository implements CombatRepository {
   }) => _write('reorder:$participantId:$newSortOrder', const []);
 
   @override
+  Future<Combat> advanceTurn(String combatId) =>
+      _write('advance:$combatId', fakeCombat(id: combatId));
+
+  @override
   CombatRealtimeSubscription subscribeToCombatUpdates({
     required String groupId,
     required void Function() onChanged,
