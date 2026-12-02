@@ -61,6 +61,18 @@ abstract class CombatRepository {
   /// RPC `remove_participant(p_participant_id)` — MJ ; retrait logique.
   Future<CombatParticipant> removeParticipant(String participantId);
 
+  /// RPC `set_participant_waiting(p_participant_id, p_waiting)` — MJ ;
+  /// idempotente, refuse sur un participant retiré. Mettre en attente le
+  /// participant dont c'est le tour courant avance immédiatement le tour
+  /// (dans le même appel serveur) ; `current_participant_id` peut devenir
+  /// `null` si plus aucun participant actif, sans erreur. Outil de table
+  /// (V2, voir `docs/combat-groupe.md`), pas une règle du Manuel des
+  /// Joueurs.
+  Future<CombatParticipant> setParticipantWaiting({
+    required String participantId,
+    required bool waiting,
+  });
+
   /// RPC `reorder_participant(p_participant_id, p_new_sort_order)` — MJ ;
   /// renvoie toutes les lignes du combat triées par `sort_order`.
   Future<List<CombatParticipant>> reorderParticipant({
@@ -217,6 +229,21 @@ class SupabaseCombatRepository implements CombatRepository {
         await _client.rpc(
           'remove_participant',
           params: {'p_participant_id': participantId},
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Future<CombatParticipant> setParticipantWaiting({
+    required String participantId,
+    required bool waiting,
+  }) => _write(
+    () async => CombatParticipant.fromJson(
+      _asMap(
+        await _client.rpc(
+          'set_participant_waiting',
+          params: {'p_participant_id': participantId, 'p_waiting': waiting},
         ),
       ),
     ),

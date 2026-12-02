@@ -5599,6 +5599,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get combatMenuRemove => 'Remove from combat';
 
   @override
+  String get combatMenuSetWaiting => 'Put on hold';
+
+  @override
+  String get combatMenuSetActive => 'Make active again';
+
+  @override
+  String get combatMenuWaitingLegend =>
+      'A house rule, not a Player\'s Handbook rule.';
+
+  @override
   String combatRemoveConfirmTitle(String name) {
     return 'Remove $name from combat?';
   }

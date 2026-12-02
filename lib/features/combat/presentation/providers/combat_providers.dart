@@ -211,6 +211,21 @@ class CombatNotifier extends _$CombatNotifier {
   Future<CombatParticipant> removeParticipant(String participantId) =>
       _act(() => _repository.removeParticipant(participantId));
 
+  /// MJ : met un participant en attente ou le remet actif
+  /// (`set_participant_waiting`, V2). Mettre en attente le participant dont
+  /// c'est le tour courant avance immédiatement le tour côté serveur — le
+  /// refetch déclenché par [_act] suffit à répercuter le nouveau tour (ou son
+  /// absence, `current_participant_id` à `null`), sans mécanisme dédié.
+  Future<CombatParticipant> setParticipantWaiting(
+    String participantId,
+    bool waiting,
+  ) => _act(
+    () => _repository.setParticipantWaiting(
+      participantId: participantId,
+      waiting: waiting,
+    ),
+  );
+
   /// MJ : déplace un participant (départage une égalité).
   Future<List<CombatParticipant>> reorderParticipant({
     required String participantId,
