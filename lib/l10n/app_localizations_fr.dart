@@ -5650,6 +5650,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get combatMenuRemove => 'Retirer du combat';
 
   @override
+  String get combatMenuSetWaiting => 'Mettre en attente';
+
+  @override
+  String get combatMenuSetActive => 'Remettre actif';
+
+  @override
+  String get combatMenuWaitingLegend =>
+      'Outil de table, pas une règle du Manuel des Joueurs.';
+
+  @override
   String combatRemoveConfirmTitle(String name) {
     return 'Retirer $name du combat ?';
   }

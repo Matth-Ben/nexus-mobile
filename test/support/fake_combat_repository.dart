@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:personnages/features/combat/data/combat_repository.dart';
 import 'package:personnages/features/combat/domain/combat.dart';
+import 'package:personnages/features/combat/domain/combat_enums.dart';
 import 'package:personnages/features/combat/domain/combat_failure.dart';
 import 'package:personnages/features/combat/domain/combat_participant.dart';
 import 'package:personnages/features/combat/domain/combat_snapshot.dart';
@@ -111,6 +112,18 @@ class FakeCombatRepository implements CombatRepository {
   @override
   Future<CombatParticipant> removeParticipant(String participantId) =>
       _write('remove:$participantId', fakeParticipant(participantId));
+
+  @override
+  Future<CombatParticipant> setParticipantWaiting({
+    required String participantId,
+    required bool waiting,
+  }) => _write(
+    'waiting:$participantId:$waiting',
+    fakeParticipant(
+      participantId,
+      status: waiting ? ParticipantStatus.waiting : ParticipantStatus.active,
+    ),
+  );
 
   @override
   Future<List<CombatParticipant>> reorderParticipant({

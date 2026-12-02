@@ -229,6 +229,19 @@ void main() {
       expect(p.status, ParticipantStatus.removed);
     });
 
+    test('setParticipantWaiting', () async {
+      final h = _Harness(body: _participantJson('p1', status: 'waiting'));
+      final p = await h.repository.setParticipantWaiting(
+        participantId: 'p1',
+        waiting: true,
+      );
+      expectRpc(h, 'set_participant_waiting', {
+        'p_participant_id': 'p1',
+        'p_waiting': true,
+      });
+      expect(p.status, ParticipantStatus.waiting);
+    });
+
     test('reorderParticipant', () async {
       final h = _Harness(
         body: [
@@ -270,6 +283,10 @@ void main() {
         initiative: 1,
       );
       await h.repository.removeParticipant('p');
+      await h.repository.setParticipantWaiting(
+        participantId: 'p',
+        waiting: true,
+      );
       h.body = [_participantJson('p')];
       await h.repository.addNpcParticipants(combatId: 'c', baseName: 'n');
       await h.repository.reorderParticipant(
@@ -278,7 +295,7 @@ void main() {
       );
       h.body = _combatJson();
       await h.repository.advanceTurn('c');
-      expect(h.requests, hasLength(8));
+      expect(h.requests, hasLength(9));
       for (final request in h.requests) {
         expect(request.url.path, contains('/rest/v1/rpc/'));
       }
@@ -332,6 +349,10 @@ void main() {
         'add': () =>
             h.repository.addNpcParticipants(combatId: 'c', baseName: 'n'),
         'remove': () => h.repository.removeParticipant('p'),
+        'waiting': () => h.repository.setParticipantWaiting(
+          participantId: 'p',
+          waiting: true,
+        ),
         'reorder': () => h.repository.reorderParticipant(
           participantId: 'p',
           newSortOrder: 1,

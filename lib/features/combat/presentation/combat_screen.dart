@@ -398,6 +398,16 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     await _run(() => _notifier.removeParticipant(participant.id));
   }
 
+  /// MJ : bascule un participant entre actif et en attente
+  /// (`set_participant_waiting`, V2) — réversible, pas de confirmation
+  /// (contrairement au retrait, qui est définitif pour ce combat).
+  /// [InitiativeRow.isCurrent] (et sa disparition si c'est le participant
+  /// courant qui est mis en attente) suivent le refetch complet de [_run].
+  Future<void> _toggleWaiting(CombatParticipant participant) => _run(
+    () =>
+        _notifier.setParticipantWaiting(participant.id, !participant.isWaiting),
+  );
+
   Future<void> _confirmEnd(int round) async {
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showGroupConfirmationDialog(
@@ -904,6 +914,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
         editLabel: ownRow ? l10n.combatMenuEditMine : null,
         onFill: edit,
         onRemove: manageable ? () => _confirmRemove(participant) : null,
+        onToggleWaiting: manageable ? () => _toggleWaiting(participant) : null,
         reorderMode: reorderActive,
         onMoveUp: up == null ? null : () => _reorder(participant, up),
         onMoveDown: down == null ? null : () => _reorder(participant, down),

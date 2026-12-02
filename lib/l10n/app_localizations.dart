@@ -9057,6 +9057,24 @@ abstract class AppLocalizations {
   /// **'Retirer du combat'**
   String get combatMenuRemove;
 
+  /// Menu de ligne (MJ, V2) : participant actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre en attente'**
+  String get combatMenuSetWaiting;
+
+  /// Menu de ligne (MJ, V2) : participant en attente.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre actif'**
+  String get combatMenuSetActive;
+
+  /// Légende discrète sous l'entrée de mise en attente/remise active (V2).
+  ///
+  /// In fr, this message translates to:
+  /// **'Outil de table, pas une règle du Manuel des Joueurs.'**
+  String get combatMenuWaitingLegend;
+
   /// Titre de la confirmation de retrait.
   ///
   /// In fr, this message translates to:

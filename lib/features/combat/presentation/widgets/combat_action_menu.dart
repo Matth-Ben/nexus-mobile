@@ -13,6 +13,7 @@ class CombatMenuEntry {
     required this.onTap,
     this.icon,
     this.destructive = false,
+    this.subtitle,
   });
 
   final String label;
@@ -21,6 +22,11 @@ class CombatMenuEntry {
 
   /// `true` : `DestructiveMenuTile` (texte brick).
   final bool destructive;
+
+  /// Légende discrète sous [label] (`MenuTile.subtitle`, 12/700 `textMuted`)
+  /// — ex. l'avertissement « outil de table » de la mise en attente (V2).
+  /// Ignorée si [destructive] (`DestructiveMenuTile` n'a pas de sous-titre).
+  final String? subtitle;
 }
 
 /// Menu d'actions en feuille basse (une entrée destructive = tuile brick).
@@ -59,6 +65,7 @@ Future<void> showCombatActionMenu(
                       MenuTile(
                         icon: entry.icon ?? Icons.chevron_right,
                         label: entry.label,
+                        subtitle: entry.subtitle,
                         onTap: () {
                           Navigator.of(sheetContext).pop();
                           entry.onTap();

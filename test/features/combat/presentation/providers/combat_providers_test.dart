@@ -345,6 +345,7 @@ void main() {
         count: 3,
       );
       await notifier.removeParticipant('p1');
+      await notifier.setParticipantWaiting('p1', true);
       await notifier.reorderParticipant(participantId: 'p1', newSortOrder: 2);
       await notifier.startCombat();
       await notifier.advanceTurn();
@@ -353,6 +354,7 @@ void main() {
         'set:p1:null',
         'add:combat-9:Gobelin:8:3',
         'remove:p1',
+        'waiting:p1:true',
         'reorder:p1:2',
         'start:$groupId',
         'advance:combat-9',

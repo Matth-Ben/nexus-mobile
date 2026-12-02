@@ -45,6 +45,7 @@ class InitiativeRow extends StatelessWidget {
     this.onEditInitiative,
     this.editLabel,
     this.onRemove,
+    this.onToggleWaiting,
     this.onFill,
     this.actionsEnabled = true,
     this.disabledHint,
@@ -83,6 +84,11 @@ class InitiativeRow extends StatelessWidget {
   /// « Retirer du combat » (MJ), la confirmation est à la charge de l'appelant.
   final VoidCallback? onRemove;
 
+  /// « Mettre en attente » / « Remettre actif » (MJ, V2) — bascule
+  /// réversible, sans confirmation. `null` : pas d'entrée de menu (jamais
+  /// proposée pour une ligne retirée, voir [hasMenu]).
+  final VoidCallback? onToggleWaiting;
+
   /// Bouton « Renseigner » d'une ligne sans initiative.
   final VoidCallback? onFill;
 
@@ -108,7 +114,11 @@ class InitiativeRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final stacked =
         MediaQuery.textScalerOf(context).scale(1) >= kInitiativeRowStackedScale;
-    final hasMenu = !_removed && (onEditInitiative != null || onRemove != null);
+    final hasMenu =
+        !_removed &&
+        (onEditInitiative != null ||
+            onRemove != null ||
+            onToggleWaiting != null);
 
     final content = Padding(
       // Mode empilé : marge verticale réduite pour rester dans la fourchette
@@ -142,6 +152,9 @@ class InitiativeRow extends StatelessWidget {
             ): onEditInitiative!,
           if (hasMenu && actionsEnabled && onRemove != null)
             CustomSemanticsAction(label: l10n.combatMenuRemove): onRemove!,
+          if (hasMenu && actionsEnabled && onToggleWaiting != null)
+            CustomSemanticsAction(label: _toggleWaitingLabel(l10n)):
+                onToggleWaiting!,
           if (reorderMode && onMoveUp != null)
             CustomSemanticsAction(label: l10n.combatMoveUp(participant.name)):
                 onMoveUp!,
@@ -464,6 +477,12 @@ class InitiativeRow extends StatelessWidget {
     );
   }
 
+  /// « Mettre en attente » (participant actif) / « Remettre actif »
+  /// (participant en attente) — jamais proposée pour une ligne retirée
+  /// (exclue de [hasMenu]).
+  String _toggleWaitingLabel(AppLocalizations l10n) =>
+      _waiting ? l10n.combatMenuSetActive : l10n.combatMenuSetWaiting;
+
   void _openMenu(BuildContext context, AppLocalizations l10n) {
     showCombatActionMenu(
       context,
@@ -474,6 +493,15 @@ class InitiativeRow extends StatelessWidget {
             icon: Icons.edit_outlined,
             label: editLabel ?? l10n.combatMenuEditInitiative,
             onTap: onEditInitiative!,
+          ),
+        if (onToggleWaiting != null)
+          CombatMenuEntry(
+            icon: _waiting ? Icons.play_arrow : Icons.pause,
+            label: _toggleWaitingLabel(l10n),
+            // Outil de table (V2, `docs/combat-groupe.md`), pas une règle du
+            // Manuel des Joueurs — légende discrète plutôt qu'une alerte.
+            subtitle: l10n.combatMenuWaitingLegend,
+            onTap: onToggleWaiting!,
           ),
         if (onRemove != null)
           CombatMenuEntry(

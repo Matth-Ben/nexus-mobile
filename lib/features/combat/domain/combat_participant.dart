@@ -34,5 +34,7 @@ abstract class CombatParticipant with _$CombatParticipant {
 
   bool get isRemoved => status == ParticipantStatus.removed;
 
+  bool get isWaiting => status == ParticipantStatus.waiting;
+
   bool get hasInitiative => initiative != null;
 }

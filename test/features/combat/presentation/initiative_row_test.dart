@@ -56,6 +56,7 @@ Future<void> _pumpRow(
               reorderMode: reorderMode,
               onEditInitiative: manage ? () {} : null,
               onRemove: manage ? () {} : null,
+              onToggleWaiting: manage ? () {} : null,
               onFill: manage ? () {} : null,
               onMoveUp: reorderMode ? () {} : null,
               onMoveDown: reorderMode ? () {} : null,
@@ -205,6 +206,35 @@ void main() {
       expect(find.byTooltip('Indisponible hors ligne'), findsNWidgets(2));
     });
 
+    testWidgets(
+      'menu (V2) : participant actif -> « Mettre en attente » + légende',
+      (tester) async {
+        await _pumpRow(tester, npc, manage: true);
+        await tester.tap(find.byKey(const Key('combatRowMenu-gob')));
+        await tester.pumpAndSettle();
+        expect(find.text('Mettre en attente'), findsOneWidget);
+        expect(find.text('Remettre actif'), findsNothing);
+        expect(
+          find.text('Outil de table, pas une règle du Manuel des Joueurs.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('menu (V2) : participant en attente -> « Remettre actif »', (
+      tester,
+    ) async {
+      await _pumpRow(
+        tester,
+        npc.copyWith(status: ParticipantStatus.waiting),
+        manage: true,
+      );
+      await tester.tap(find.byKey(const Key('combatRowMenu-gob')));
+      await tester.pumpAndSettle();
+      expect(find.text('Remettre actif'), findsOneWidget);
+      expect(find.text('Mettre en attente'), findsNothing);
+    });
+
     testWidgets('anglais : libellés traduits', (tester) async {
       await _pumpRow(
         tester,
@@ -245,6 +275,7 @@ void main() {
       expect(labels, {
         'Éditer l\'initiative',
         'Retirer du combat',
+        'Mettre en attente',
         'Monter Gobelin 1',
         'Descendre Gobelin 1',
       });
