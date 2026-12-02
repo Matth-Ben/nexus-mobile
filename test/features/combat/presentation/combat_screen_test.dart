@@ -217,7 +217,13 @@ void main() {
       final mj = CombatHarness();
       mj.repo.snapshot = fakeSnapshot(participants: withRemoved);
       await mj.pumpScreen(tester);
-      expect(find.text('Retirés (1)'), findsOneWidget);
+      // Le pied MJ (deux boutons depuis la V2) laisse moins de hauteur à la
+      // liste sur ce petit viewport : l'en-tête « Retirés » est construit
+      // (ListView non paresseuse) mais hors de l'écran, il faut y défiler.
+      final removedHeader = find.text('Retirés (1)', skipOffstage: false);
+      await tester.ensureVisible(removedHeader);
+      await tester.pumpAndSettle();
+      expect(removedHeader, findsOneWidget);
       expect(find.text('Parti'), findsNothing);
       await tester.tap(find.byKey(const Key('combatRemovedToggle')));
       await tester.pumpAndSettle();
@@ -282,8 +288,14 @@ void main() {
         find.textContaining('Hors ligne · dernier état connu à'),
         findsOneWidget,
       );
-      final add = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final add = tester.widget<PrimaryButton>(
+        find.byKey(const Key('combatAddMonster')),
+      );
       expect(add.onPressed, isNull);
+      final nextTurn = tester.widget<PrimaryButton>(
+        find.byKey(const Key('combatNextTurn')),
+      );
+      expect(nextTurn.onPressed, isNull);
       final kebab = tester.widget<IconButton>(
         find.byKey(const Key('combatHeaderMenu')),
       );
@@ -339,8 +351,14 @@ void main() {
         find.text('En attente du MJ. Seul le MJ peut terminer le combat.'),
         findsOneWidget,
       );
-      final add = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final add = tester.widget<PrimaryButton>(
+        find.byKey(const Key('combatAddMonster')),
+      );
       expect(add.onPressed, isNull);
+      final nextTurn = tester.widget<PrimaryButton>(
+        find.byKey(const Key('combatNextTurn')),
+      );
+      expect(nextTurn.onPressed, isNull);
       final kebab = tester.widget<IconButton>(
         find.byKey(const Key('combatHeaderMenu')),
       );

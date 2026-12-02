@@ -7258,6 +7258,8 @@
   "@combatReorderLimit": {"description": "Indice d'une flèche désactivée."},
   "combatJumpToTurn": "Voir le tour en cours",
   "@combatJumpToTurn": {"description": "Bouton de défilement vers le tour actif."},
+  "combatNextTurn": "Tour suivant",
+  "@combatNextTurn": {"description": "Pied fixe du MJ (advance_turn, V2)."},
   "combatAddMonster": "Ajouter un monstre",
   "@combatAddMonster": {"description": "Pied fixe du MJ."},
   "combatEnd": "Terminer le combat",

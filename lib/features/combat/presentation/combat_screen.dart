@@ -98,6 +98,11 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
   bool _removedExpanded = false;
   bool _currentVisible = true;
 
+  /// Désactive « Tour suivant » dès le tap jusqu'à la réponse du serveur
+  /// (`advance_turn` n'est pas idempotente face à deux appels successifs non
+  /// concurrents, décision du 02/12/2026).
+  bool _advancingTurn = false;
+
   DateTime? _lastAnnouncedAt;
   String? _pendingAnnouncement;
   Timer? _announcementTimer;
@@ -405,6 +410,17 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     );
     if (confirmed != true || !mounted) return;
     await _run(() => _notifier.endCombat());
+  }
+
+  /// MJ : passe au tour suivant (`advance_turn`). Même motif que les autres
+  /// actions MJ ([_run]) : bouton désactivé dès le tap (`_advancingTurn`),
+  /// réactivé en succès comme en échec ; [InitiativeRow.isCurrent] et le
+  /// round affiché suivent le refetch complet déclenché par [_run].
+  Future<void> _advanceTurn() async {
+    if (_advancingTurn) return;
+    setState(() => _advancingTurn = true);
+    await _run(() => _notifier.advanceTurn());
+    if (mounted) setState(() => _advancingTurn = false);
   }
 
   Future<void> _addMonster() {
@@ -1024,15 +1040,37 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
                 AppSpacing.lg,
                 AppSpacing.sm,
               ),
-              child: Tooltip(
-                message: canPilot ? '' : disabledHint,
-                child: SizedBox(
-                  width: double.infinity,
-                  child: PrimaryButton(
-                    label: l10n.combatAddMonster,
-                    onPressed: canPilot ? _addMonster : null,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Tooltip(
+                    message: canPilot ? '' : disabledHint,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: PrimaryButton(
+                        key: const Key('combatNextTurn'),
+                        label: l10n.combatNextTurn,
+                        isLoading: _advancingTurn,
+                        onPressed: canPilot && !_advancingTurn
+                            ? _advanceTurn
+                            : null,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Tooltip(
+                    message: canPilot ? '' : disabledHint,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: PrimaryButton(
+                        key: const Key('combatAddMonster'),
+                        label: l10n.combatAddMonster,
+                        onPressed: canPilot ? _addMonster : null,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
