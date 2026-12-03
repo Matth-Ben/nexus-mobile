@@ -150,7 +150,7 @@ final class PactWeaponOptionsProvider
   }
 }
 
-String _$pactWeaponOptionsHash() => r'17d169f865f548221070d404b105e56bd8c8a88c';
+String _$pactWeaponOptionsHash() => r'a1a75b9ca4374e8079db108ea304e262c55b4abf';
 
 /// Armes éligibles de la feuille « FORME DE L'ARME » (chargées à
 /// l'ouverture de la feuille, libérées à sa fermeture).

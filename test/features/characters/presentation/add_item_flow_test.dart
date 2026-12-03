@@ -541,6 +541,23 @@ void main() {
       },
     );
 
+    testWidgets(
+      "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+      "le catalogue 2014 (repli) quand AUCUNE arme 2024 n'existe encore — "
+      'jamais une catégorie "ARME" vide',
+      (tester) async {
+        await _pumpAndPick(
+          tester,
+          repository: FakeRepository(catalog: const [_dagger]),
+          edition: '2024',
+        );
+        await tester.tap(find.text('Depuis le catalogue'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague'), findsOneWidget);
+      },
+    );
+
     testWidgets('tri alphabétique normalisé (accents ignorés) à l\'intérieur '
         'd\'une catégorie, pas un compareTo brut', (tester) async {
       // Sous `String.compareTo` brut, "Épée longue" se classerait APRÈS

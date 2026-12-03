@@ -778,7 +778,7 @@ final class ItemCatalogProvider
   }
 }
 
-String _$itemCatalogHash() => r'dff566deaecb1037052ad267d5c737f69a9884b9';
+String _$itemCatalogHash() => r'9306b5ef7654de92144ede24256759f766ba6eb5';
 
 /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
 /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]

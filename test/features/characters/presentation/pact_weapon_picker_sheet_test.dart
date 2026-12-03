@@ -258,6 +258,21 @@ void main() {
     },
   );
 
+  testWidgets(
+    "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+    'la feuille 2014 (repli) quand AUCUNE arme 2024 n\'existe encore — '
+    'jamais une liste vide',
+    (tester) async {
+      await _open(
+        tester,
+        _FakePactWeaponRepository(options: [_dagger]),
+        edition: '2024',
+      );
+
+      expect(find.text('Dague'), findsOneWidget);
+    },
+  );
+
   testWidgets('liste vide : « Aucune arme disponible. »', (tester) async {
     await _open(tester, _FakePactWeaponRepository());
 

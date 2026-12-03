@@ -212,7 +212,7 @@ final class XmlImportReviewControllerProvider
 }
 
 String _$xmlImportReviewControllerHash() =>
-    r'aa60d604f5844dbefe7e68c97e0a512d8b8f1b7f';
+    r'bb677028c424764517f2c6f7039381aff2b2d96c';
 
 /// Charge, parse et résout un export XML aidedd.org [xmlSource] (contenu
 /// déjà lu par le sélecteur de fichier natif, voir

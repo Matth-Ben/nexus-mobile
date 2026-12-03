@@ -258,15 +258,12 @@ Future<ItemCatalog> itemCatalog(Ref ref, {required String edition}) async {
       .watch(characterCreationRepositoryProvider)
       .fetchItemCatalog();
   return ItemCatalog(
-    items: [
-      for (final item in catalog.items)
-        if (ItemEditionFilter.keep(
-          category: item.category,
-          itemEdition: item.edition,
-          characterEdition: edition,
-        ))
-          item,
-    ],
+    items: ItemEditionFilter.filterByEdition(
+      catalog.items,
+      categoryOf: (item) => item.category,
+      editionOf: (item) => item.edition,
+      characterEdition: edition,
+    ),
   );
 }
 

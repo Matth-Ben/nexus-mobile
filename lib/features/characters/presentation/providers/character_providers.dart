@@ -198,15 +198,12 @@ Future<List<InventoryCatalogItem>> inventoryCatalog(
           .then((connected) => needsReload = !connected)
           .catchError((_) => false),
     );
-    return [
-      for (final item in items)
-        if (ItemEditionFilter.keep(
-          category: item.category,
-          itemEdition: item.edition,
-          characterEdition: edition,
-        ))
-          item,
-    ];
+    return ItemEditionFilter.filterByEdition(
+      items,
+      categoryOf: (item) => item.category,
+      editionOf: (item) => item.edition,
+      characterEdition: edition,
+    );
   } catch (_) {
     needsReload = true;
     rethrow;

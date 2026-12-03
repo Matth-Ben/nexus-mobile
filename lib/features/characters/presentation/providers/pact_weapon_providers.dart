@@ -37,15 +37,12 @@ Future<List<PactWeaponOption>> pactWeaponOptions(
   final options = await ref
       .watch(pactWeaponRepositoryProvider)
       .fetchEligibleWeapons();
-  return [
-    for (final option in options)
-      if (ItemEditionFilter.keep(
-        category: 'arme',
-        itemEdition: option.edition,
-        characterEdition: edition,
-      ))
-        option,
-  ];
+  return ItemEditionFilter.filterByEdition(
+    options,
+    categoryOf: (_) => 'arme',
+    editionOf: (option) => option.edition,
+    characterEdition: edition,
+  );
 }
 
 Duration? _noRetry(int retryCount, Object error) => null;

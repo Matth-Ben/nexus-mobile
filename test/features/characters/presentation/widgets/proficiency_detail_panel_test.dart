@@ -216,6 +216,25 @@ void main() {
     },
   );
 
+  testWidgets(
+    "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+    'le catalogue 2014 (repli) quand AUCUNE arme 2024 n\'existe encore — '
+    'jamais un panneau vide',
+    (tester) async {
+      await _open(
+        tester,
+        _FakeProficiencyCatalogRepository(
+          catalog: const ProficiencyCatalog(weapons: [_dagger]),
+        ),
+        token: 'courantes',
+        kind: ProficiencyTokenKind.weapon,
+        edition: '2024',
+      );
+
+      expect(find.text('Dague'), findsOneWidget);
+    },
+  );
+
   testWidgets('une arme sans dé de dégâts (Filet) : aucun badge de dé, pas '
       'de crash', (tester) async {
     await _open(

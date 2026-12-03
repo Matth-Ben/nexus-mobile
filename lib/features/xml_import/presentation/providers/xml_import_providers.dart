@@ -141,15 +141,12 @@ class XmlImportReviewController extends _$XmlImportReviewController {
     // homonyme 2024 (voir `characters/domain/item_edition_filter.dart`).
     final rawItemCatalog = await repository.fetchItemCatalog();
     final itemCatalog = ItemCatalog(
-      items: [
-        for (final item in rawItemCatalog.items)
-          if (ItemEditionFilter.keep(
-            category: item.category,
-            itemEdition: item.edition,
-            characterEdition: '2014',
-          ))
-            item,
-      ],
+      items: ItemEditionFilter.filterByEdition(
+        rawItemCatalog.items,
+        categoryOf: (item) => item.category,
+        editionOf: (item) => item.edition,
+        characterEdition: '2014',
+      ),
     );
     final skillCatalog = await repository.fetchSkillCatalog();
     final alignmentCatalog = await repository.fetchAlignmentCatalog();

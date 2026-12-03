@@ -155,7 +155,7 @@ final class ProficiencyCatalogProvider
 }
 
 String _$proficiencyCatalogHash() =>
-    r'8861267934545021bfa9e39417af0fec0ddb9484';
+    r'b351594bf21bc1a837d45e45fe63acede135ffaf';
 
 /// Catalogue chargé à l'ouverture du panneau "Infos" d'un token de maîtrise
 /// (`proficiency_detail_panel.dart`), libéré à sa fermeture.

@@ -536,7 +536,7 @@ final class InventoryCatalogProvider
   }
 }
 
-String _$inventoryCatalogHash() => r'379af6762c8c268c6e2491939021249750bd197b';
+String _$inventoryCatalogHash() => r'1a350e13a969eed0c5e53c59dfdce12a2d37cf97';
 
 /// Catalogue complet des objets `items`, exposé aux sheets "Depuis le
 /// catalogue" de l'onglet "Inventaire" (`presentation/widgets

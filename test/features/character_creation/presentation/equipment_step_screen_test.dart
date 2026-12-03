@@ -481,6 +481,24 @@ void main() {
     );
 
     testWidgets(
+      "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+      "le catalogue 2014 (repli) quand AUCUNE arme 2024 n'existe encore — "
+      'jamais un onglet "Acheter" vide',
+      (WidgetTester tester) async {
+        fakeRepository.itemCatalogToReturn = _itemCatalog;
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
+            .setEdition('2024');
+        await pumpEquipmentStep(tester);
+
+        await tester.tap(find.text('ACHETER (15 PO)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'augmenter la quantité d\'un objet au-delà du budget affiche le '
       'bandeau d\'alerte et bloque "Suivant" ; revenir sous le budget '
       'restaure le bandeau "OR RESTANT" et débloque "Suivant"',

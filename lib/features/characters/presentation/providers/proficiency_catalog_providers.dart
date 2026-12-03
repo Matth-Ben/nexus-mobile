@@ -37,33 +37,24 @@ Future<ProficiencyCatalog> proficiencyCatalog(
       .watch(proficiencyCatalogRepositoryProvider)
       .fetchCatalog();
   return ProficiencyCatalog(
-    weapons: [
-      for (final weapon in catalog.weapons)
-        if (ItemEditionFilter.keep(
-          category: 'arme',
-          itemEdition: weapon.edition,
-          characterEdition: edition,
-        ))
-          weapon,
-    ],
-    armors: [
-      for (final armor in catalog.armors)
-        if (ItemEditionFilter.keep(
-          category: 'armure',
-          itemEdition: armor.edition,
-          characterEdition: edition,
-        ))
-          armor,
-    ],
-    shields: [
-      for (final shield in catalog.shields)
-        if (ItemEditionFilter.keep(
-          category: 'bouclier',
-          itemEdition: shield.edition,
-          characterEdition: edition,
-        ))
-          shield,
-    ],
+    weapons: ItemEditionFilter.filterByEdition(
+      catalog.weapons,
+      categoryOf: (_) => 'arme',
+      editionOf: (weapon) => weapon.edition,
+      characterEdition: edition,
+    ),
+    armors: ItemEditionFilter.filterByEdition(
+      catalog.armors,
+      categoryOf: (_) => 'armure',
+      editionOf: (armor) => armor.edition,
+      characterEdition: edition,
+    ),
+    shields: ItemEditionFilter.filterByEdition(
+      catalog.shields,
+      categoryOf: (_) => 'bouclier',
+      editionOf: (shield) => shield.edition,
+      characterEdition: edition,
+    ),
   );
 }
 
