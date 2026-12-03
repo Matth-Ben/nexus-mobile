@@ -46,22 +46,30 @@ const List<CurrencyKind> _currencyFieldsOrder = [
 /// composée localement via [pickInventoryAddition], **aucune écriture en
 /// base avant validation** — spec de la tâche : "un seul appel réseau à la
 /// validation", voir `CharacterRepository.addReward`).
+///
+/// [edition] : édition de règles du personnage — voir
+/// `add_item_flow.dart::pickInventoryAddition`.
 Future<void> showAddRewardSheet(
   BuildContext context, {
   required AddRewardCallback onApply,
+  String edition = '2014',
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) => _AddRewardSheetContent(onApply: onApply),
+    builder: (sheetContext) =>
+        _AddRewardSheetContent(onApply: onApply, edition: edition),
   );
 }
 
 class _AddRewardSheetContent extends StatefulWidget {
-  const _AddRewardSheetContent({required this.onApply});
+  const _AddRewardSheetContent({required this.onApply, required this.edition});
 
   final AddRewardCallback onApply;
+
+  /// Édition de règles du personnage — voir [showAddRewardSheet].
+  final String edition;
 
   @override
   State<_AddRewardSheetContent> createState() => _AddRewardSheetContentState();
@@ -109,7 +117,10 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
   Future<void> _addItem() async {
     // Formulaire en deux temps, comme l'inventaire (décision 91) ; sans
     // « Harmoniser maintenant » (`attunedCount` inconnu ici).
-    final picked = await pickInventoryAddition(context);
+    final picked = await pickInventoryAddition(
+      context,
+      edition: widget.edition,
+    );
     if (picked == null || !mounted) return;
 
     setState(() {

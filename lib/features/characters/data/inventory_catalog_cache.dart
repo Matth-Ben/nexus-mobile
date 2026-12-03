@@ -8,7 +8,7 @@ import 'character_row_mapper.dart';
 /// du butin de groupe (`GroupRepository.fetchTreasureItemDetails`).
 const String inventoryCatalogItemColumns = '''
     id, category, weight, cost, rarity, requires_attunement, consumable,
-    ac_bonus, ac_bonus_kind,
+    ac_bonus, ac_bonus_kind, edition,
     weapon_properties(damage_dice, damage_type, properties, range),
     armor_properties(ac_base, ac_dex_bonus, strength_requirement, stealth_disadvantage, slot)
   ''';
@@ -36,6 +36,14 @@ abstract final class InventoryCatalogCache {
   /// d'arme/armure, descriptions). Un payload sans cette clé, ou d'une
   /// version antérieure, n'est jamais considéré frais ([isCurrent]) : refetch
   /// si l'appareil est en ligne, repli tolérant (objets partiels) sinon.
+  ///
+  /// `edition` ajoutée aux colonnes sélectionnées (chantier "objets filtrés
+  /// par édition") SANS bump de version : une ligne en cache antérieure à ce
+  /// chantier n'a jamais cette clé, et `InventoryCatalogRowMapper`/
+  /// `ItemEditionFilter` traitent une `edition` absente comme `'2014'` — la
+  /// seule valeur possible avant ce chantier (aucune arme/armure 2024
+  /// n'existait), donc sans risque de mauvais classement pour un cache
+  /// existant.
   static const int payloadVersion = 2;
 
   static Map<String, dynamic> buildPayload({

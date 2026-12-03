@@ -152,7 +152,22 @@ const _sacADos = ItemOption(
   costAmount: 2,
 );
 
+// Homonyme 2024 (ticket Project #7 « Nexus : objets filtrés par édition et
+// armes classées par donnée ») — édition différente de [_dague], doit être
+// exclu du catalogue d'un personnage 2014 par `itemCatalogProvider`
+// (`ItemEditionFilter`).
+const _dague2024 = ItemOption(
+  id: 9,
+  name: 'Dague 2024',
+  category: 'arme',
+  costAmount: 2,
+  edition: '2024',
+);
+
 const _itemCatalog = ItemCatalog(items: [_dague, _armureDeCuir, _sacADos]);
+const _itemCatalogWith2024Homonym = ItemCatalog(
+  items: [_dague, _dague2024, _armureDeCuir, _sacADos],
+);
 
 void main() {
   late _FakeCharacterCreationRepository fakeRepository;
@@ -427,6 +442,43 @@ void main() {
       expect(find.text('OR RESTANT'), findsOneWidget);
       expect(find.text('15 po'), findsOneWidget);
     });
+
+    testWidgets(
+      "filtre par édition (ticket Project #7) : un personnage '2014' ne "
+      "voit que l'arme 2014 du catalogue \"Acheter\", jamais son homonyme "
+      '2024',
+      (WidgetTester tester) async {
+        fakeRepository.itemCatalogToReturn = _itemCatalogWith2024Homonym;
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
+            .setEdition('2014');
+        await pumpEquipmentStep(tester);
+
+        await tester.tap(find.text('ACHETER (15 PO)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague'), findsOneWidget);
+        expect(find.text('Dague 2024'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      "filtre par édition (ticket Project #7) : un personnage '2024' ne "
+      "voit que l'arme 2024 du catalogue \"Acheter\", jamais l'arme 2014",
+      (WidgetTester tester) async {
+        fakeRepository.itemCatalogToReturn = _itemCatalogWith2024Homonym;
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
+            .setEdition('2024');
+        await pumpEquipmentStep(tester);
+
+        await tester.tap(find.text('ACHETER (15 PO)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague 2024'), findsOneWidget);
+        expect(find.text('Dague'), findsNothing);
+      },
+    );
 
     testWidgets(
       'augmenter la quantité d\'un objet au-delà du budget affiche le '

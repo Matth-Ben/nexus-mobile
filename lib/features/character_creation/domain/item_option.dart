@@ -39,5 +39,11 @@ abstract class ItemOption with _$ItemOption {
     required String category,
     required double costAmount,
     @Default(false) bool isTwoHanded,
+
+    /// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+    /// `characters/domain/item_edition_filter.dart` (filtre appliqué par
+    /// `itemCatalogProvider`, pas ici). Défaut `'2014'` seulement pour une
+    /// ligne reconstruite depuis un cache antérieur à ce chantier.
+    @Default('2014') String edition,
   }) = _ItemOption;
 }

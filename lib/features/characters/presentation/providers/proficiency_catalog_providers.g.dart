@@ -70,15 +70,25 @@ String _$proficiencyCatalogRepositoryHash() =>
 ///
 /// `retry: null` : le panneau expose un bouton « Réessayer » explicite, même
 /// rationale que `pactWeaponOptionsProvider`.
+///
+/// [edition] : édition de règles du personnage dont la fiche a ouvert le
+/// panneau — filtre les armes/armures/boucliers du catalogue par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `ProficiencyCatalogRepository`).
 
 @ProviderFor(proficiencyCatalog)
-final proficiencyCatalogProvider = ProficiencyCatalogProvider._();
+final proficiencyCatalogProvider = ProficiencyCatalogFamily._();
 
 /// Catalogue chargé à l'ouverture du panneau "Infos" d'un token de maîtrise
 /// (`proficiency_detail_panel.dart`), libéré à sa fermeture.
 ///
 /// `retry: null` : le panneau expose un bouton « Réessayer » explicite, même
 /// rationale que `pactWeaponOptionsProvider`.
+///
+/// [edition] : édition de règles du personnage dont la fiche a ouvert le
+/// panneau — filtre les armes/armures/boucliers du catalogue par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `ProficiencyCatalogRepository`).
 
 final class ProficiencyCatalogProvider
     extends
@@ -95,19 +105,31 @@ final class ProficiencyCatalogProvider
   ///
   /// `retry: null` : le panneau expose un bouton « Réessayer » explicite, même
   /// rationale que `pactWeaponOptionsProvider`.
-  ProficiencyCatalogProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: _noRetry,
-        name: r'proficiencyCatalogProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ///
+  /// [edition] : édition de règles du personnage dont la fiche a ouvert le
+  /// panneau — filtre les armes/armures/boucliers du catalogue par
+  /// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+  /// ce filtre appliqué ici plutôt que dans `ProficiencyCatalogRepository`).
+  ProficiencyCatalogProvider._({
+    required ProficiencyCatalogFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'proficiencyCatalogProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$proficiencyCatalogHash();
+
+  @override
+  String toString() {
+    return r'proficiencyCatalogProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -117,9 +139,60 @@ final class ProficiencyCatalogProvider
 
   @override
   FutureOr<ProficiencyCatalog> create(Ref ref) {
-    return proficiencyCatalog(ref);
+    final argument = this.argument as String;
+    return proficiencyCatalog(ref, edition: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ProficiencyCatalogProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
 String _$proficiencyCatalogHash() =>
-    r'291047c0daf6e8b7053ab0975028d1858934cf6f';
+    r'8861267934545021bfa9e39417af0fec0ddb9484';
+
+/// Catalogue chargé à l'ouverture du panneau "Infos" d'un token de maîtrise
+/// (`proficiency_detail_panel.dart`), libéré à sa fermeture.
+///
+/// `retry: null` : le panneau expose un bouton « Réessayer » explicite, même
+/// rationale que `pactWeaponOptionsProvider`.
+///
+/// [edition] : édition de règles du personnage dont la fiche a ouvert le
+/// panneau — filtre les armes/armures/boucliers du catalogue par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `ProficiencyCatalogRepository`).
+
+final class ProficiencyCatalogFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ProficiencyCatalog>, String> {
+  ProficiencyCatalogFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'proficiencyCatalogProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Catalogue chargé à l'ouverture du panneau "Infos" d'un token de maîtrise
+  /// (`proficiency_detail_panel.dart`), libéré à sa fermeture.
+  ///
+  /// `retry: null` : le panneau expose un bouton « Réessayer » explicite, même
+  /// rationale que `pactWeaponOptionsProvider`.
+  ///
+  /// [edition] : édition de règles du personnage dont la fiche a ouvert le
+  /// panneau — filtre les armes/armures/boucliers du catalogue par
+  /// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+  /// ce filtre appliqué ici plutôt que dans `ProficiencyCatalogRepository`).
+
+  ProficiencyCatalogProvider call({required String edition}) =>
+      ProficiencyCatalogProvider._(argument: edition, from: this);
+
+  @override
+  String toString() => r'proficiencyCatalogProvider';
+}

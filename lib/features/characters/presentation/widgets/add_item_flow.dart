@@ -129,17 +129,28 @@ Future<AddItemEntryChoice?> showAddItemEntrySheet(BuildContext context) {
 /// deux temps.
 /// [attunedCount] : nombre d'objets harmonisés du personnage, pour
 /// « Harmoniser maintenant » du formulaire enrichi.
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`) —
+/// filtre les armes/armures/boucliers du catalogue (voir
+/// `providers/character_providers.dart::inventoryCatalog`). Défaut `'2014'`
+/// pour les appelants qui n'ont pas encore de personnage précis sous la main
+/// (ex. butin de groupe, voir `groups/presentation/group_screen.dart`) —
+/// sans effet aujourd'hui (aucune arme/armure 2024 en base).
 Future<PickedInventoryAddition?> pickInventoryAddition(
   BuildContext context, {
   bool enriched = true,
   int? attunedCount,
+  String edition = '2014',
 }) async {
   final choice = await showAddItemEntrySheet(context);
   if (choice == null || !context.mounted) return null;
 
   switch (choice) {
     case AddItemEntryChoice.catalog:
-      final picked = await _showCatalogSheet(context, multiSelect: false);
+      final picked = await _showCatalogSheet(
+        context,
+        multiSelect: false,
+        edition: edition,
+      );
       if (picked is CatalogPickResult) {
         return PickedInventoryAddition.catalog(picked.item, picked.quantity);
       }
@@ -201,17 +212,23 @@ Future<PickedInventoryAddition?> _pickCustomAddition(
 ///
 /// [enriched]/[attunedCount] : voir [pickInventoryAddition] (le butin de
 /// groupe passe `attunedCount: null` : aucun personnage à harmoniser).
+/// [edition] : voir [pickInventoryAddition].
 Future<List<PickedInventoryAddition>> pickInventoryAdditions(
   BuildContext context, {
   bool enriched = true,
   int? attunedCount,
+  String edition = '2014',
 }) async {
   final choice = await showAddItemEntrySheet(context);
   if (choice == null || !context.mounted) return const [];
 
   switch (choice) {
     case AddItemEntryChoice.catalog:
-      final picked = await _showCatalogSheet(context, multiSelect: true);
+      final picked = await _showCatalogSheet(
+        context,
+        multiSelect: true,
+        edition: edition,
+      );
       if (picked is List<CatalogPickResult>) {
         return [
           for (final result in picked)
@@ -277,10 +294,16 @@ class CatalogPickResult {
 /// catégorie (calque `equipment_step_screen.dart::_shopSection`), tap sur
 /// une ligne -> sheet légère de quantité -> ferme les 2 sheets, retourne le
 /// résultat final.
+/// [edition] : voir [pickInventoryAddition].
 Future<CatalogPickResult?> showItemCatalogPickerSheet(
-  BuildContext context,
-) async {
-  final result = await _showCatalogSheet(context, multiSelect: false);
+  BuildContext context, {
+  String edition = '2014',
+}) async {
+  final result = await _showCatalogSheet(
+    context,
+    multiSelect: false,
+    edition: edition,
+  );
   return result is CatalogPickResult ? result : null;
 }
 
@@ -291,31 +314,44 @@ Future<CatalogPickResult?> showItemCatalogPickerSheet(
 Future<Object?> _showCatalogSheet(
   BuildContext context, {
   required bool multiSelect,
+  required String edition,
 }) {
   return showModalBottomSheet<Object>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) =>
-        _ItemCatalogPickerContent(multiSelect: multiSelect),
+        _ItemCatalogPickerContent(multiSelect: multiSelect, edition: edition),
   );
 }
 
 /// Catalogue en sélection multiple : toucher une ligne la coche (quantité
 /// 1, ajustable sur la ligne), « Ajouter (N) » renvoie toute la sélection.
 /// Liste vide si la sheet est fermée sans valider.
+/// [edition] : voir [pickInventoryAddition].
 Future<List<CatalogPickResult>> showItemCatalogMultiPickerSheet(
-  BuildContext context,
-) async {
-  final result = await _showCatalogSheet(context, multiSelect: true);
+  BuildContext context, {
+  String edition = '2014',
+}) async {
+  final result = await _showCatalogSheet(
+    context,
+    multiSelect: true,
+    edition: edition,
+  );
   return result is List<CatalogPickResult> ? result : const [];
 }
 
 class _ItemCatalogPickerContent extends ConsumerStatefulWidget {
-  const _ItemCatalogPickerContent({this.multiSelect = false});
+  const _ItemCatalogPickerContent({
+    this.multiSelect = false,
+    required this.edition,
+  });
 
   /// `true` : sélection multiple (voir [showItemCatalogMultiPickerSheet]).
   final bool multiSelect;
+
+  /// Édition de règles du personnage — voir [pickInventoryAddition].
+  final String edition;
 
   @override
   ConsumerState<_ItemCatalogPickerContent> createState() =>
@@ -374,7 +410,9 @@ class _ItemCatalogPickerContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final catalogAsync = ref.watch(inventoryCatalogProvider);
+    final catalogAsync = ref.watch(
+      inventoryCatalogProvider(edition: widget.edition),
+    );
 
     return SafeArea(
       top: false,
@@ -421,8 +459,9 @@ class _ItemCatalogPickerContentState
                       // F20 : catalogue jamais chargé et réseau indisponible —
                       // propose l'objet personnalisé (disponible hors ligne).
                       ? _CatalogOfflineState(
-                          onRetry: () =>
-                              ref.invalidate(inventoryCatalogProvider),
+                          onRetry: () => ref.invalidate(
+                            inventoryCatalogProvider(edition: widget.edition),
+                          ),
                           onCustomItem: () =>
                               Navigator.of(context)
                                   .pop(AddItemEntryChoice.custom),
@@ -431,8 +470,9 @@ class _ItemCatalogPickerContentState
                           message: error is CharacterFailure
                               ? error.localized(context)
                               : l10n.addItemFlowCatalogLoadErrorMessage,
-                          onRetry: () =>
-                              ref.invalidate(inventoryCatalogProvider),
+                          onRetry: () => ref.invalidate(
+                            inventoryCatalogProvider(edition: widget.edition),
+                          ),
                         ),
                 ),
               ),

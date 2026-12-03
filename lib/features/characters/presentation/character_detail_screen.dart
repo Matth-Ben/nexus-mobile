@@ -2066,6 +2066,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     final picked = await showPactWeaponPickerSheet(
       context,
       currentWeaponId: detail.pactWeapon?.id,
+      edition: detail.edition,
     );
     if (picked == null || !mounted) return;
     if (picked.id == detail.pactWeapon?.id) return;
@@ -3187,6 +3188,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onAddReward: () => showAddRewardSheet(
           context,
           onApply: (deltas, items) => _addReward(detail, deltas, items),
+          edition: detail.edition,
         ),
         actionsDisabled: _isWritingInventory,
         filterAnchorKey: _inventoryFilterKey,

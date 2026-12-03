@@ -62,15 +62,16 @@ class SupabaseProficiencyCatalogRepository
       final weaponRows = await _client
           .from('items')
           .select(
-            'id, category, '
-            'weapon_properties(damage_dice, damage_type, properties)',
+            'id, category, edition, '
+            'weapon_properties(damage_dice, damage_type, properties, '
+            'weapon_category)',
           )
           .eq('category', 'arme')
           .order('id', ascending: true);
       final armorRows = await _client
           .from('items')
           .select(
-            'id, category, '
+            'id, category, edition, '
             'armor_properties(ac_base, ac_dex_bonus, strength_requirement, '
             'stealth_disadvantage)',
           )
@@ -79,7 +80,7 @@ class SupabaseProficiencyCatalogRepository
       final shieldRows = await _client
           .from('items')
           .select(
-            'id, category, '
+            'id, category, edition, '
             'armor_properties(ac_base, ac_dex_bonus, strength_requirement, '
             'stealth_disadvantage)',
           )

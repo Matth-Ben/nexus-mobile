@@ -29,6 +29,24 @@ abstract class ProficiencyCatalogWeapon with _$ProficiencyCatalogWeapon {
 
     /// `weapon_properties.properties` (ex. « légère », « finesse »).
     @Default(<String>[]) List<String> properties,
+
+    /// `weapon_properties.weapon_category` (`'courante'`/`'guerre'`, `null`
+    /// si non classée — les 6 armes naturelles de traits raciaux, voir
+    /// `docs/dette-technique.md`/migration DeepCore
+    /// `20261124091998_items_2014_weapon_category_courante_guerre.sql`).
+    /// Source de [ProficiencyTokenResolver.resolveWeapon] pour les tokens
+    /// `'courantes'`/`'martiales'` depuis ce chantier (donnée structurée au
+    /// lieu du nom français, voir `WeaponProficiencyCategoryRules` pour la
+    /// frontière de ce chantier : `weapon_attack_calculator.dart` reste sur
+    /// l'ancien classement par nom, hors périmètre, signalé au chef de
+    /// projet).
+    String? weaponCategory,
+
+    /// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+    /// `domain/item_edition_filter.dart` (filtre appliqué par
+    /// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+    /// une ligne reconstruite depuis un cache antérieur à ce chantier.
+    @Default('2014') String edition,
   }) = _ProficiencyCatalogWeapon;
 }
 
@@ -66,6 +84,12 @@ abstract class ProficiencyCatalogArmor with _$ProficiencyCatalogArmor {
     int? strengthRequirement,
 
     @Default(false) bool stealthDisadvantage,
+
+    /// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+    /// `domain/item_edition_filter.dart` (filtre appliqué par
+    /// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+    /// une ligne reconstruite depuis un cache antérieur à ce chantier.
+    @Default('2014') String edition,
   }) = _ProficiencyCatalogArmor;
 }
 

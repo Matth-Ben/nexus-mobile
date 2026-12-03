@@ -55,7 +55,7 @@ class SupabasePactWeaponRepository implements PactWeaponRepository {
       final rows = await _client
           .from('items')
           .select(
-            'id, category, '
+            'id, category, edition, '
             'weapon_properties(damage_dice, damage_type, properties)',
           )
           .eq('category', 'arme')

@@ -47,14 +47,32 @@ const _dagger = ProficiencyCatalogWeapon(
   damageDice: '1d4',
   damageType: 'perforant',
   properties: ['finesse', 'légère', 'lancer'],
+  // Donnée (`weapon_category`), plus le nom, depuis le ticket Project #7
+  // « Nexus : objets filtrés par édition et armes classées par donnée » —
+  // voir `ProficiencyTokenResolver.resolveWeapon`.
+  weaponCategory: 'courante',
 );
 const _longSword = ProficiencyCatalogWeapon(
   id: 2,
   name: 'Épée longue',
   damageDice: '1d8',
   damageType: 'tranchant',
+  weaponCategory: 'guerre',
 );
 const _net = ProficiencyCatalogWeapon(id: 3, name: 'Filet');
+
+/// Homonyme 2024 (ticket Project #7) : même nom qu'une arme 2014
+/// hypothétique « Dague 2024 » — édition différente de [_dagger], doit être
+/// exclue du catalogue d'un personnage 2014 par `proficiencyCatalogProvider`
+/// ([ItemEditionFilter]).
+const _dagger2024 = ProficiencyCatalogWeapon(
+  id: 4,
+  name: 'Dague 2024',
+  damageDice: '1d4',
+  damageType: 'perforant',
+  weaponCategory: 'courante',
+  edition: '2024',
+);
 
 const _leatherArmor = ProficiencyCatalogArmor(
   id: 10,
@@ -86,6 +104,7 @@ Future<void> _open(
   required String token,
   required ProficiencyTokenKind kind,
   Locale locale = const Locale('fr'),
+  String edition = '2014',
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -107,8 +126,12 @@ Future<void> _open(
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () =>
-                  showProficiencyDetailPanel(context, token: token, kind: kind),
+              onPressed: () => showProficiencyDetailPanel(
+                context,
+                token: token,
+                kind: kind,
+                edition: edition,
+              ),
               child: const Text('ouvrir'),
             ),
           ),
@@ -154,6 +177,44 @@ void main() {
     expect(find.text('Dague'), findsOneWidget);
     expect(find.textContaining('finesse, légère, lancer'), findsOneWidget);
   });
+
+  testWidgets(
+    "filtre par édition (ticket Project #7) : un personnage '2014' ne voit "
+    "que l'arme 2014 du catalogue, jamais son homonyme 2024",
+    (tester) async {
+      await _open(
+        tester,
+        _FakeProficiencyCatalogRepository(
+          catalog: const ProficiencyCatalog(weapons: [_dagger, _dagger2024]),
+        ),
+        token: 'courantes',
+        kind: ProficiencyTokenKind.weapon,
+        edition: '2014',
+      );
+
+      expect(find.text('Dague'), findsOneWidget);
+      expect(find.text('Dague 2024'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    "filtre par édition (ticket Project #7) : un personnage '2024' ne voit "
+    "que l'arme 2024 du catalogue, jamais l'arme 2014 du même token",
+    (tester) async {
+      await _open(
+        tester,
+        _FakeProficiencyCatalogRepository(
+          catalog: const ProficiencyCatalog(weapons: [_dagger, _dagger2024]),
+        ),
+        token: 'courantes',
+        kind: ProficiencyTokenKind.weapon,
+        edition: '2024',
+      );
+
+      expect(find.text('Dague 2024'), findsOneWidget);
+      expect(find.text('Dague'), findsNothing);
+    },
+  );
 
   testWidgets('une arme sans dé de dégâts (Filet) : aucun badge de dé, pas '
       'de crash', (tester) async {

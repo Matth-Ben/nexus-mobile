@@ -515,6 +515,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   /// « Harmoniser maintenant » (aucun personnage, `attunedCount` nul).
   Future<void> _addTreasureItems() async {
     final l10n = AppLocalizations.of(context)!;
+    // Édition en dur à '2014' (défaut de `pickInventoryAdditions`) : le
+    // butin de groupe n'est rattaché à aucun personnage précis (plusieurs
+    // membres, potentiellement d'éditions différentes) — sans effet
+    // aujourd'hui (aucune arme/armure 2024 en base). Signalé au chef de
+    // projet : à revoir si le butin doit un jour distinguer les éditions.
     final picked = await pickInventoryAdditions(context);
     if (picked.isEmpty || !mounted) return;
     final items = [

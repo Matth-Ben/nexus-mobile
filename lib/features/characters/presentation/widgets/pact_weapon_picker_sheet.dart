@@ -18,23 +18,37 @@ import '../providers/pact_weapon_providers.dart';
 /// `PactWeaponRepository.setPactWeapon`). [currentWeaponId] marque la forme
 /// courante ; la retaper ferme la feuille en renvoyant cette même arme (à
 /// l'appelant de ne rien écrire). Fermer sans choisir renvoie `null`.
+///
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`) —
+/// filtre les armes éligibles (voir
+/// `providers/pact_weapon_providers.dart::pactWeaponOptions`). Défaut
+/// `'2014'`, sans effet aujourd'hui (aucune arme 2024 en base).
 Future<PactWeaponOption?> showPactWeaponPickerSheet(
   BuildContext context, {
   int? currentWeaponId,
+  String edition = '2014',
 }) {
   return showModalBottomSheet<PactWeaponOption>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) =>
-        _PactWeaponPickerContent(currentWeaponId: currentWeaponId),
+    builder: (sheetContext) => _PactWeaponPickerContent(
+      currentWeaponId: currentWeaponId,
+      edition: edition,
+    ),
   );
 }
 
 class _PactWeaponPickerContent extends ConsumerStatefulWidget {
-  const _PactWeaponPickerContent({required this.currentWeaponId});
+  const _PactWeaponPickerContent({
+    required this.currentWeaponId,
+    required this.edition,
+  });
 
   final int? currentWeaponId;
+
+  /// Édition de règles du personnage — voir [showPactWeaponPickerSheet].
+  final String edition;
 
   @override
   ConsumerState<_PactWeaponPickerContent> createState() =>
@@ -65,7 +79,9 @@ class _PactWeaponPickerContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final optionsAsync = ref.watch(pactWeaponOptionsProvider);
+    final optionsAsync = ref.watch(
+      pactWeaponOptionsProvider(edition: widget.edition),
+    );
 
     return SafeArea(
       top: false,
@@ -104,7 +120,9 @@ class _PactWeaponPickerContentState
                   ),
                   error: (error, stackTrace) => ErrorRetryState(
                     message: l10n.pactWeaponPickerSheetLoadErrorMessage,
-                    onRetry: () => ref.invalidate(pactWeaponOptionsProvider),
+                    onRetry: () => ref.invalidate(
+                      pactWeaponOptionsProvider(edition: widget.edition),
+                    ),
                   ),
                 ),
               ),

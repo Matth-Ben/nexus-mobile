@@ -69,15 +69,23 @@ String _$pactWeaponRepositoryHash() =>
 ///
 /// `retry: null` : la feuille expose un bouton « Réessayer » explicite, même
 /// rationale que `inventoryCatalogProvider`.
+///
+/// [edition] : édition de règles du personnage — filtre les armes par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `PactWeaponRepository`).
 
 @ProviderFor(pactWeaponOptions)
-final pactWeaponOptionsProvider = PactWeaponOptionsProvider._();
+final pactWeaponOptionsProvider = PactWeaponOptionsFamily._();
 
 /// Armes éligibles de la feuille « FORME DE L'ARME » (chargées à
 /// l'ouverture de la feuille, libérées à sa fermeture).
 ///
 /// `retry: null` : la feuille expose un bouton « Réessayer » explicite, même
 /// rationale que `inventoryCatalogProvider`.
+///
+/// [edition] : édition de règles du personnage — filtre les armes par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `PactWeaponRepository`).
 
 final class PactWeaponOptionsProvider
     extends
@@ -94,19 +102,30 @@ final class PactWeaponOptionsProvider
   ///
   /// `retry: null` : la feuille expose un bouton « Réessayer » explicite, même
   /// rationale que `inventoryCatalogProvider`.
-  PactWeaponOptionsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: _noRetry,
-        name: r'pactWeaponOptionsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ///
+  /// [edition] : édition de règles du personnage — filtre les armes par
+  /// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+  /// ce filtre appliqué ici plutôt que dans `PactWeaponRepository`).
+  PactWeaponOptionsProvider._({
+    required PactWeaponOptionsFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'pactWeaponOptionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$pactWeaponOptionsHash();
+
+  @override
+  String toString() {
+    return r'pactWeaponOptionsProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -116,8 +135,57 @@ final class PactWeaponOptionsProvider
 
   @override
   FutureOr<List<PactWeaponOption>> create(Ref ref) {
-    return pactWeaponOptions(ref);
+    final argument = this.argument as String;
+    return pactWeaponOptions(ref, edition: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PactWeaponOptionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$pactWeaponOptionsHash() => r'7124ceec3a05eabfa5684324d69f53d063ee3162';
+String _$pactWeaponOptionsHash() => r'17d169f865f548221070d404b105e56bd8c8a88c';
+
+/// Armes éligibles de la feuille « FORME DE L'ARME » (chargées à
+/// l'ouverture de la feuille, libérées à sa fermeture).
+///
+/// `retry: null` : la feuille expose un bouton « Réessayer » explicite, même
+/// rationale que `inventoryCatalogProvider`.
+///
+/// [edition] : édition de règles du personnage — filtre les armes par
+/// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+/// ce filtre appliqué ici plutôt que dans `PactWeaponRepository`).
+
+final class PactWeaponOptionsFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<PactWeaponOption>>, String> {
+  PactWeaponOptionsFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'pactWeaponOptionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Armes éligibles de la feuille « FORME DE L'ARME » (chargées à
+  /// l'ouverture de la feuille, libérées à sa fermeture).
+  ///
+  /// `retry: null` : la feuille expose un bouton « Réessayer » explicite, même
+  /// rationale que `inventoryCatalogProvider`.
+  ///
+  /// [edition] : édition de règles du personnage — filtre les armes par
+  /// [ItemEditionFilter] (voir `inventoryCatalogProvider` pour le rationale de
+  /// ce filtre appliqué ici plutôt que dans `PactWeaponRepository`).
+
+  PactWeaponOptionsProvider call({required String edition}) =>
+      PactWeaponOptionsProvider._(argument: edition, from: this);
+
+  @override
+  String toString() => r'pactWeaponOptionsProvider';
+}

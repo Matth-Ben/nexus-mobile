@@ -3,7 +3,6 @@ import 'druid_non_metallic_equipment.dart';
 import 'pact_weapon_rules.dart';
 import 'proficiency_catalog.dart';
 import 'proficiency_token_detail.dart';
-import 'weapon_proficiency_category_rules.dart';
 
 /// Espace de tokens dont relève un token brut de maîtrise (`classes
 /// .weapon_proficiencies`/`classes.armor_proficiencies`) — distingue les deux
@@ -17,9 +16,17 @@ enum ProficiencyTokenKind { weapon, armor }
 /// `ProficiencyCatalogRepository` pour le chargement du catalogue).
 ///
 /// Deux formes de token, pour les deux vocabulaires :
-/// - [resolveWeapon] : `'courantes'`/`'martiales'` (classification RAW, voir
-///   `WeaponProficiencyCategoryRules`) ou un nom déjà spécifique (ex.
-///   `'dagues'`, recherché par nom normalisé/singularisé dans [weapons]).
+/// - [resolveWeapon] : `'courantes'`/`'martiales'` lues depuis la donnée
+///   structurée `ProficiencyCatalogWeapon.weaponCategory`
+///   (`weapon_properties.weapon_category`, `'courante'`/`'guerre'`/`null`)
+///   depuis le ticket Project #7 « Nexus : objets filtrés par édition et
+///   armes classées par donnée » — remplace l'ancienne comparaison par nom
+///   français (`WeaponProficiencyCategoryRules`, toujours utilisée par
+///   `weapon_attack_calculator.dart::isProficient`, hors périmètre de ce
+///   ticket, signalé au chef de projet) ; `null` ne matche ni l'un ni
+///   l'autre (armes naturelles de traits raciaux, jamais classées) — ou un
+///   nom déjà spécifique (ex. `'dagues'`, recherché par nom normalisé/
+///   singularisé dans [weapons]).
 /// - [resolveArmor] : `'légère'`/`'intermédiaire'`/`'lourde'`/`'boucliers'`
 ///   (dérivé de `ac_dex_bonus`, voir `ArmorProficiencyCategoryRules`) ou les
 ///   deux variantes "non métallique(s)" du Druide (voir
@@ -37,17 +44,13 @@ abstract final class ProficiencyTokenResolver {
       case 'courantes':
         return ProficiencyTokenDetail(
           weapons: _sortedWeapons(
-            weapons.where(
-              (w) => WeaponProficiencyCategoryRules.isCommon(w.name),
-            ),
+            weapons.where((w) => w.weaponCategory == 'courante'),
           ),
         );
       case 'martiales':
         return ProficiencyTokenDetail(
           weapons: _sortedWeapons(
-            weapons.where(
-              (w) => WeaponProficiencyCategoryRules.isMartial(w.name),
-            ),
+            weapons.where((w) => w.weaponCategory == 'guerre'),
           ),
         );
       default:

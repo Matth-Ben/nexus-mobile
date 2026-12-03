@@ -694,13 +694,27 @@ String _$spellsStepDataHash() => r'f6cb5fc2b0332b027d9fe98a154b6ce27cb1e312';
 /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
 /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
 /// (`autoDispose`, pas de retry automatique).
+///
+/// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+/// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+/// du catalogue par [ItemEditionFilter] (voir
+/// `characters/presentation/providers/character_providers.dart
+/// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+/// que dans `CharacterCreationRepository`).
 
 @ProviderFor(itemCatalog)
-final itemCatalogProvider = ItemCatalogProvider._();
+final itemCatalogProvider = ItemCatalogFamily._();
 
 /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
 /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
 /// (`autoDispose`, pas de retry automatique).
+///
+/// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+/// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+/// du catalogue par [ItemEditionFilter] (voir
+/// `characters/presentation/providers/character_providers.dart
+/// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+/// que dans `CharacterCreationRepository`).
 
 final class ItemCatalogProvider
     extends
@@ -713,19 +727,33 @@ final class ItemCatalogProvider
   /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
   /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
   /// (`autoDispose`, pas de retry automatique).
-  ItemCatalogProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: _noRetry,
-        name: r'itemCatalogProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ///
+  /// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+  /// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+  /// du catalogue par [ItemEditionFilter] (voir
+  /// `characters/presentation/providers/character_providers.dart
+  /// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+  /// que dans `CharacterCreationRepository`).
+  ItemCatalogProvider._({
+    required ItemCatalogFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'itemCatalogProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$itemCatalogHash();
+
+  @override
+  String toString() {
+    return r'itemCatalogProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -735,11 +763,62 @@ final class ItemCatalogProvider
 
   @override
   FutureOr<ItemCatalog> create(Ref ref) {
-    return itemCatalog(ref);
+    final argument = this.argument as String;
+    return itemCatalog(ref, edition: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ItemCatalogProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$itemCatalogHash() => r'024e4aaaa854b7b2ca6bf4718fe04f3da19bebff';
+String _$itemCatalogHash() => r'dff566deaecb1037052ad267d5c737f69a9884b9';
+
+/// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
+/// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
+/// (`autoDispose`, pas de retry automatique).
+///
+/// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+/// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+/// du catalogue par [ItemEditionFilter] (voir
+/// `characters/presentation/providers/character_providers.dart
+/// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+/// que dans `CharacterCreationRepository`).
+
+final class ItemCatalogFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<ItemCatalog>, String> {
+  ItemCatalogFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'itemCatalogProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
+  /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
+  /// (`autoDispose`, pas de retry automatique).
+  ///
+  /// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+  /// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+  /// du catalogue par [ItemEditionFilter] (voir
+  /// `characters/presentation/providers/character_providers.dart
+  /// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+  /// que dans `CharacterCreationRepository`).
+
+  ItemCatalogProvider call({required String edition}) =>
+      ItemCatalogProvider._(argument: edition, from: this);
+
+  @override
+  String toString() => r'itemCatalogProvider';
+}
 
 @ProviderFor(equipmentStepData)
 final equipmentStepDataProvider = EquipmentStepDataProvider._();
@@ -780,7 +859,7 @@ final class EquipmentStepDataProvider
   }
 }
 
-String _$equipmentStepDataHash() => r'bc70b7eb4932e272f9695d6186bdbdbf9c7f03b1';
+String _$equipmentStepDataHash() => r'5ddafbc13327741c2569583e43dd058a81ea2a61';
 
 /// Catalogue des 18 compétences de l'étape 9/9 "Récapitulatif", exposé à
 /// `SummaryStepScreen` — même rationale que [toolCatalog] (`autoDispose`,
@@ -916,4 +995,4 @@ final class SummaryStepDataProvider
   }
 }
 
-String _$summaryStepDataHash() => r'1d2adb24357eee3139671fe3eb2deeedc97becca';
+String _$summaryStepDataHash() => r'a58fb438a1efafc9125c74d17fff5387b1c384e3';
