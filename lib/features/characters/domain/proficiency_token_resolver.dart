@@ -21,12 +21,12 @@ enum ProficiencyTokenKind { weapon, armor }
 ///   (`weapon_properties.weapon_category`, `'courante'`/`'guerre'`/`null`)
 ///   depuis le ticket Project #7 « Nexus : objets filtrés par édition et
 ///   armes classées par donnée » — remplace l'ancienne comparaison par nom
-///   français (`WeaponProficiencyCategoryRules`, toujours utilisée par
-///   `weapon_attack_calculator.dart::isProficient`, hors périmètre de ce
-///   ticket, signalé au chef de projet) ; `null` ne matche ni l'un ni
-///   l'autre (armes naturelles de traits raciaux, jamais classées) — ou un
-///   nom déjà spécifique (ex. `'dagues'`, recherché par nom normalisé/
-///   singularisé dans [weapons]).
+///   français (`WeaponProficiencyCategoryRules`, toujours utilisée en repli
+///   par `weapon_attack_calculator.dart::isProficient` pour une arme
+///   personnalisée sans ligne catalogue, voir sa documentation de classe) ;
+///   `null` ne matche ni l'un ni l'autre (armes naturelles de traits
+///   raciaux, jamais classées) — ou un nom déjà spécifique (ex. `'dagues'`,
+///   recherché par nom normalisé/singularisé dans [weapons]).
 /// - [resolveArmor] : `'légère'`/`'intermédiaire'`/`'lourde'`/`'boucliers'`
 ///   (dérivé de `ac_dex_bonus`, voir `ArmorProficiencyCategoryRules`) ou les
 ///   deux variantes "non métallique(s)" du Druide (voir

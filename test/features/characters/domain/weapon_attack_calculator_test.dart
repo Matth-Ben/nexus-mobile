@@ -2,7 +2,54 @@
 // d'une arme (`domain/weapon_attack_calculator.dart`).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_attack_calculator.dart';
+
+/// Les 37 armes 2014 courantes/de guerre du catalogue (`items.category =
+/// 'arme'`), hors armes naturelles — voir la migration DeepCore
+/// `20261124091998_items_2014_weapon_category_courante_guerre.sql`. Hissée
+/// au niveau fichier (plutôt que locale à un groupe) : réutilisée par le
+/// groupe `'weaponCategory (donnée) prend le pas sur le nom'` pour vérifier
+/// la non-régression de la classification par donnée contre celle par nom.
+const catalogNames = <String>[
+  'Gourdin',
+  'Dague',
+  'Gourdin à deux mains',
+  'Hachette',
+  'Javeline',
+  'Marteau léger',
+  "Masse d'armes",
+  'Faucille',
+  'Épieu',
+  'Bâton de combat',
+  'Arc court',
+  'Arbalète légère',
+  'Dard',
+  'Fronde',
+  "Hache d'armes",
+  "Fléau d'armes",
+  'Glaive',
+  'Grande hache',
+  'Épée à deux mains',
+  'Hallebarde',
+  'Lance de cavalerie',
+  'Épée longue',
+  'Maillet',
+  'Morgenstern',
+  'Pique',
+  'Rapière',
+  'Cimeterre',
+  'Épée courte',
+  'Trident',
+  'Pic de guerre',
+  'Marteau de guerre',
+  'Fouet',
+  'Sarbacane',
+  'Arbalète de poing',
+  'Arbalète lourde',
+  'Arc long',
+  'Filet',
+];
 
 void main() {
   group('isProficient', () {
@@ -217,46 +264,6 @@ void main() {
   });
 
   group('catalogue réel des armes (items.category = arme)', () {
-    const catalogNames = <String>[
-      'Gourdin',
-      'Dague',
-      'Gourdin à deux mains',
-      'Hachette',
-      'Javeline',
-      'Marteau léger',
-      "Masse d'armes",
-      'Faucille',
-      'Épieu',
-      'Bâton de combat',
-      'Arc court',
-      'Arbalète légère',
-      'Dard',
-      'Fronde',
-      "Hache d'armes",
-      "Fléau d'armes",
-      'Glaive',
-      'Grande hache',
-      'Épée à deux mains',
-      'Hallebarde',
-      'Lance de cavalerie',
-      'Épée longue',
-      'Maillet',
-      'Morgenstern',
-      'Pique',
-      'Rapière',
-      'Cimeterre',
-      'Épée courte',
-      'Trident',
-      'Pic de guerre',
-      'Marteau de guerre',
-      'Fouet',
-      'Sarbacane',
-      'Arbalète de poing',
-      'Arbalète lourde',
-      'Arc long',
-      'Filet',
-    ];
-
     test('le catalogue de référence compte 37 armes', () {
       expect(catalogNames, hasLength(37));
     });
@@ -301,4 +308,199 @@ void main() {
       );
     });
   });
+
+  // Décision de Matthias du 03/12/2026 (ticket Project #7, volet 2b) :
+  // `weaponCategory` (donnée `weapon_properties.weapon_category`), quand
+  // fourni, prend le pas sur `WeaponProficiencyCategoryRules` (nom
+  // français) — `null` (arme personnalisée au nom libre, sans ligne
+  // catalogue) retombe sur le nom, inchangé.
+  group('weaponCategory (donnée) prend le pas sur le nom', () {
+    test('weaponCategory opposé au nom : la donnée décide, pas le nom '
+        '("Dague" est courante par nom, reclassée "guerre" par la donnée)', () {
+      expect(
+        WeaponAttackCalculator.isProficient(
+          weaponName: 'Dague',
+          proficiencyTokens: const ['martiales'],
+          weaponCategory: 'guerre',
+        ),
+        isTrue,
+        reason: 'guerre + martiales doit matcher malgré le nom "Dague"',
+      );
+      expect(
+        WeaponAttackCalculator.isProficient(
+          weaponName: 'Dague',
+          proficiencyTokens: const ['courantes'],
+          weaponCategory: 'guerre',
+        ),
+        isFalse,
+        reason: 'courantes ne doit plus matcher une fois reclassée "guerre"',
+      );
+    });
+
+    test('attackBonus : le bonus de maîtrise vient de weaponCategory, pas du '
+        'nom ("Épée longue", de guerre par nom, reclassée "courante" par la '
+        'donnée -> maîtrisée avec "courantes" seul)', () {
+      final bonus = WeaponAttackCalculator.attackBonus(
+        weaponName: 'Épée longue',
+        weaponProperties: const [],
+        abilityScores: const {'str': 16, 'dex': 10},
+        proficiencyTokens: const ['courantes'],
+        proficiencyBonus: 2,
+        weaponCategory: 'courante',
+      );
+      expect(bonus, 5); // Force +3 + maîtrise +2 (aurait été +3 seul par nom).
+    });
+
+    test('weaponCategory non fourni (null) : repli sur le nom, inchangé', () {
+      expect(
+        WeaponAttackCalculator.isProficient(
+          weaponName: 'Dague',
+          proficiencyTokens: const ['courantes'],
+        ),
+        isTrue,
+      );
+    });
+
+    test(
+      'arme personnalisée au nom libre (jamais de weaponCategory, aucune '
+      'ligne catalogue) : repli par nom inchangé, même nom libre inconnu',
+      () {
+        expect(
+          WeaponAttackCalculator.isProficient(
+            weaponName: 'Excalibur',
+            proficiencyTokens: const ['courantes', 'martiales'],
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test('non-régression : les 37 armes 2014 classées obtiennent exactement '
+        'le même résultat via weaponCategory (donnée) que via le nom', () {
+      const categoryByName = <String, String>{
+        'Gourdin': 'courante',
+        'Dague': 'courante',
+        'Gourdin à deux mains': 'courante',
+        'Hachette': 'courante',
+        'Javeline': 'courante',
+        'Marteau léger': 'courante',
+        "Masse d'armes": 'courante',
+        'Bâton de combat': 'courante',
+        'Faucille': 'courante',
+        'Épieu': 'courante',
+        'Arbalète légère': 'courante',
+        'Dard': 'courante',
+        'Arc court': 'courante',
+        'Fronde': 'courante',
+        "Hache d'armes": 'guerre',
+        "Fléau d'armes": 'guerre',
+        'Glaive': 'guerre',
+        'Grande hache': 'guerre',
+        'Épée à deux mains': 'guerre',
+        'Hallebarde': 'guerre',
+        'Lance de cavalerie': 'guerre',
+        'Épée longue': 'guerre',
+        'Maillet': 'guerre',
+        'Morgenstern': 'guerre',
+        'Pique': 'guerre',
+        'Rapière': 'guerre',
+        'Cimeterre': 'guerre',
+        'Épée courte': 'guerre',
+        'Trident': 'guerre',
+        'Pic de guerre': 'guerre',
+        'Marteau de guerre': 'guerre',
+        'Fouet': 'guerre',
+        'Sarbacane': 'guerre',
+        'Arbalète de poing': 'guerre',
+        'Arbalète lourde': 'guerre',
+        'Arc long': 'guerre',
+        'Filet': 'guerre',
+      };
+      expect(categoryByName, hasLength(37));
+      expect(categoryByName.keys.toSet(), catalogNames.toSet());
+
+      for (final entry in categoryByName.entries) {
+        for (final token in const ['courantes', 'martiales']) {
+          final byName = WeaponAttackCalculator.isProficient(
+            weaponName: entry.key,
+            proficiencyTokens: [token],
+          );
+          final byData = WeaponAttackCalculator.isProficient(
+            weaponName: entry.key,
+            proficiencyTokens: [token],
+            weaponCategory: entry.value,
+          );
+          expect(
+            byData,
+            byName,
+            reason:
+                '${entry.key}/$token : la donnée doit donner exactement '
+                'le même résultat que le nom',
+          );
+        }
+      }
+    });
+  });
+
+  group(
+    'statsFor : pipeline complet (arme du catalogue, fiche de personnage)',
+    () {
+      test("l'arme équipée réelle de la fiche utilise weaponCategory (donnée) "
+          'pour le bonus de maîtrise affiché/utilisé en jeu, pas le nom '
+          '("Épée longue" reclassée "courante" par la donnée)', () {
+        const item = CharacterInventoryItem(
+          id: 'inv-1',
+          itemId: 42, // Arme du catalogue (pas personnalisée).
+          name: 'Épée longue',
+          category: 'arme',
+          quantity: 1,
+          equipped: true,
+          weaponProperties: CharacterInventoryWeaponProperties(
+            damageDice: '1d8',
+            damageType: 'tranchant',
+            properties: [],
+            weaponCategory: 'courante',
+          ),
+        );
+
+        final stats = WeaponAttackCalculator.statsFor(
+          item: item,
+          abilityScores: const {'str': 16, 'dex': 10},
+          proficiencyTokens: const ['courantes'],
+          proficiencyBonus: 2,
+        );
+
+        // Force +3 + maîtrise +2 : sans la donnée (par le nom, "Épée
+        // longue" est de guerre), le token "courantes" seul n'aurait
+        // donné que +3.
+        expect(stats!.attackBonus, 5);
+      });
+
+      test('sans weaponCategory (armes non encore migrées, ou cache antérieur) '
+          ': repli sur le nom, comportement inchangé', () {
+        const item = CharacterInventoryItem(
+          id: 'inv-2',
+          itemId: 42,
+          name: 'Épée longue',
+          category: 'arme',
+          quantity: 1,
+          equipped: true,
+          weaponProperties: CharacterInventoryWeaponProperties(
+            damageDice: '1d8',
+            damageType: 'tranchant',
+            properties: [],
+          ),
+        );
+
+        final stats = WeaponAttackCalculator.statsFor(
+          item: item,
+          abilityScores: const {'str': 16, 'dex': 10},
+          proficiencyTokens: const ['courantes'],
+          proficiencyBonus: 2,
+        );
+
+        expect(stats!.attackBonus, 3); // Force +3 seul (pas martiale).
+      });
+    },
+  );
 }

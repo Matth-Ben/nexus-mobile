@@ -132,6 +132,7 @@ abstract final class CharacterInventoryRowMapper {
       properties: properties,
       rangeNormal: rangeNormal,
       rangeMax: rangeMax,
+      weaponCategory: raw['weapon_category'] as String?,
     );
   }
 

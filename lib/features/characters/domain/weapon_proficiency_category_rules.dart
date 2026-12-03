@@ -17,19 +17,18 @@ import 'pact_weapon_rules.dart';
 ///
 /// Cette classe reste utilisée par
 /// `weapon_attack_calculator.dart::isProficient`/`attackBonus` (calcul réel
-/// de la maîtrise à l'attaque) — PAS migrée vers la donnée par ce ticket :
-/// `isProficient`/`attackBonus` sont des fonctions pures très largement
-/// testées par nom (armes du catalogue ET noms libres d'armes
-/// personnalisées, voir `weapon_attack_calculator_characterization_test
+/// de la maîtrise à l'attaque) mais seulement en **repli** depuis la
+/// décision de Matthias du 03/12/2026 (volet 2b du même ticket) : ces deux
+/// fonctions ont gagné un paramètre optionnel `weaponCategory` qui, quand il
+/// est renseigné (arme RÉELLE du catalogue, lu via
+/// `CharacterInventoryWeaponProperties.weaponCategory`, lui-même rempli par
+/// `character_inventory_row_mapper.dart`/la sélection SQL de
+/// `fetchCharacterDetail`), prend le pas sur cette classe. Celle-ci ne reste
+/// la seule source que pour un nom SANS ligne catalogue — une arme
+/// personnalisée au nom libre, jamais de `weapon_category` possible pour
+/// elle (voir `weapon_attack_calculator_characterization_test
 /// .dart::'arme personnalisée au nom libre'`, qui documente explicitement
-/// le classement par nom comme comportement voulu pour un nom sans ligne
-/// catalogue). Migrer ce second usage vers la donnée suppose de fournir
-/// `weapon_category` à `isProficient` pour toute arme RÉELLE du catalogue
-/// (mapper `character_inventory_row_mapper.dart`, sélection SQL de
-/// `fetchCharacterDetail`) tout en décidant quoi faire d'un nom SANS ligne
-/// catalogue (jamais de `weapon_category` possible) — décision produit hors
-/// du périmètre de ce ticket, signalée au chef de projet plutôt que
-/// tranchée seul.
+/// ce classement par nom comme comportement voulu dans ce cas précis).
 ///
 /// Mousquet/Pistolet (armes à poudre, hors règles standard de maîtrise 5e)
 /// sont volontairement absents des deux ensembles ci-dessous — ni

@@ -404,6 +404,7 @@ class CharacterInventoryWeaponProperties {
     required this.properties,
     this.rangeNormal,
     this.rangeMax,
+    this.weaponCategory,
   });
 
   /// `weapon_properties.damage_dice` (ex. "1d8"), `null` pour une arme sans
@@ -427,6 +428,21 @@ class CharacterInventoryWeaponProperties {
 
   /// `weapon_properties.range->>'max'`, même règle que [rangeNormal].
   final double? rangeMax;
+
+  /// `weapon_properties.weapon_category` (`'courante'`/`'guerre'`, `null`
+  /// si non classée — armes naturelles de traits raciaux, voir
+  /// `docs/dette-technique.md`/migration DeepCore
+  /// `20261124091998_items_2014_weapon_category_courante_guerre.sql`).
+  /// Toujours `null` pour une arme personnalisée (objet sans ligne
+  /// catalogue, voir `CharacterInventoryRowMapper.parseCustomWeaponProperties`
+  /// — sa maîtrise se décide via `CharacterInventoryItem.customWeaponCategory`,
+  /// un champ distinct). Source de
+  /// `WeaponAttackCalculator.isProficient`/`attackBonus` depuis le ticket
+  /// Project #7 « Nexus : objets filtrés par édition et armes classées par
+  /// donnée » (décision de Matthias du 03/12/2026, volet 2b) : prend le pas
+  /// sur `WeaponProficiencyCategoryRules` (nom français) quand renseigné ;
+  /// `null` retombe sur le nom (jamais deviné autrement).
+  final String? weaponCategory;
 }
 
 /// Caractéristiques d'armure/bouclier (`public.armor_properties`) d'un
