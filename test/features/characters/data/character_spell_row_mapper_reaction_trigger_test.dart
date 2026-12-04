@@ -26,7 +26,8 @@ void main() {
   group('CharacterSpellRowMapper — reaction_trigger', () {
     test('colonne présente et non vide : reportée telle quelle', () {
       final entry = _map({
-        'reaction_trigger': 'que vous prenez quand vous êtes touché par une '
+        'reaction_trigger':
+            'que vous prenez quand vous êtes touché par une '
             'attaque',
       });
       expect(
@@ -46,24 +47,22 @@ void main() {
       expect(entry.reactionTrigger, isNull);
     });
 
-    test(
-      'castingTime et range restent inchangés : le déclencheur ne les '
-      'remplace jamais',
-      () {
-        final entry = _map({
-          'casting_time': '1 réaction',
-          'range': 'Personnelle',
-          'reaction_trigger': 'quand vous êtes la cible du sort Trait de '
-              'feu',
-        });
-        expect(entry.castingTime, '1 réaction');
-        expect(entry.range, 'Personnelle');
-        expect(
-          entry.reactionTrigger,
-          'quand vous êtes la cible du sort Trait de feu',
-        );
-      },
-    );
+    test('castingTime et range restent inchangés : le déclencheur ne les '
+        'remplace jamais', () {
+      final entry = _map({
+        'casting_time': '1 réaction',
+        'range': 'Personnelle',
+        'reaction_trigger':
+            'quand vous êtes la cible du sort Trait de '
+            'feu',
+      });
+      expect(entry.castingTime, '1 réaction');
+      expect(entry.range, 'Personnelle');
+      expect(
+        entry.reactionTrigger,
+        'quand vous êtes la cible du sort Trait de feu',
+      );
+    });
 
     test('les copies conservent le déclencheur', () {
       final entry = _map({'reaction_trigger': 'quand vous êtes touché'});
@@ -91,18 +90,18 @@ void main() {
           ],
         }).spells.single;
 
-    test('donnée présente : reportée telle quelle, visible en lecture seule', () {
-      final entry = shared({'reaction_trigger': 'quand vous êtes touché'});
-      expect(entry.reactionTrigger, 'quand vous êtes touché');
-    });
-
     test(
-      "build_character_sheet_json (RPC) n'expose pas encore cette colonne : "
-      'repli null, pas de crash',
+      'donnée présente : reportée telle quelle, visible en lecture seule',
       () {
-        final entry = shared({});
-        expect(entry.reactionTrigger, isNull);
+        final entry = shared({'reaction_trigger': 'quand vous êtes touché'});
+        expect(entry.reactionTrigger, 'quand vous êtes touché');
       },
     );
+
+    test("build_character_sheet_json (RPC) n'expose pas encore cette colonne : "
+        'repli null, pas de crash', () {
+      final entry = shared({});
+      expect(entry.reactionTrigger, isNull);
+    });
   });
 }

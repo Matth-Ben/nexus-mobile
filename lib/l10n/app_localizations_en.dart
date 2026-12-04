@@ -5377,6 +5377,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellInfoPanelRitualValue => 'Yes · +10 min casting time';
 
   @override
+  String get spellInfoPanelReactionTriggerLabel => 'Trigger';
+
+  @override
+  String get spellOptionInfoSheetReactionTriggerLabel => 'Trigger';
+
+  @override
   String get groupTreasureItemSourceLabel => 'Source';
 
   @override
@@ -6146,10 +6152,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get combatBackHome => 'Back to home';
-
-  @override
-  String get spellInfoPanelReactionTriggerLabel => 'Trigger';
-
-  @override
-  String get spellOptionInfoSheetReactionTriggerLabel => 'Trigger';
 }
