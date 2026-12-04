@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -167,6 +168,25 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   }
 
+  // Cible un `StepperButton` précis par son libellé d'accessibilité
+  // (plutôt que par icône : plusieurs `StepperCounter` coexistent à l'écran
+  // dès que la section "Répartition par classe" apparaît) — même rationale
+  // que `level_step_screen_gate_bypass_test.dart`.
+  Finder stepperButton(String semanticLabel) => find.byWidgetPredicate(
+    (widget) =>
+        widget is StepperButton && widget.semanticLabel == semanticLabel,
+  );
+
+  // "+ Ajouter une classe" est désactivé tant qu'aucune place n'est
+  // disponible (allocated == totalLevel, garde-fou bug QA ticket Project #7
+  // PR #322) : la classe de départ absorbe tout le niveau total dès qu'il
+  // dépasse 1 (section 8), donc il faut d'abord lui rendre un niveau avant
+  // de pouvoir ajouter une classe additionnelle.
+  Future<void> freeOneLevelFromPrimaryClass(WidgetTester tester) async {
+    await tester.tap(stepperButton('Diminuer le niveau de Guerrier'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('niveau 1 par défaut : aucune section "Répartition par classe", '
       '"Suivant" actif, navigue vers "Historique"', (tester) async {
     await tester.pumpWidget(buildTestWidget());
@@ -235,6 +255,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.add).first);
     await tester.pumpAndSettle();
+    await freeOneLevelFromPrimaryClass(tester);
 
     await tester.tap(find.text('+ AJOUTER UNE CLASSE'));
     await tester.pumpAndSettle();
@@ -263,6 +284,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.add).first);
       await tester.pumpAndSettle();
+      await freeOneLevelFromPrimaryClass(tester);
       await tester.tap(find.text('+ AJOUTER UNE CLASSE'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Roublard'));
@@ -290,6 +312,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.add).first);
       await tester.pumpAndSettle();
+      await freeOneLevelFromPrimaryClass(tester);
       await tester.tap(find.text('+ AJOUTER UNE CLASSE'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Roublard'));

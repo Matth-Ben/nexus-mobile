@@ -178,7 +178,19 @@ class _LevelStepScreenState extends ConsumerState<LevelStepScreen> {
                   onIncrement: totalLevel < 20
                       ? () => notifier.setTotalLevel(totalLevel + 1)
                       : null,
-                  onDecrement: totalLevel > 1
+                  // Garde-fou (bug QA, ticket Project #7, PR #322) : ne
+                  // jamais permettre de descendre totalLevel sous le nombre
+                  // de niveaux déjà alloués dès qu'une classe additionnelle
+                  // existe, sinon la somme des classes dépasserait le total
+                  // affiché — contredirait l'invariant "jamais de somme > N"
+                  // (spec section 7). En mono-classe (aucune classe
+                  // additionnelle), primaryClassLevel suit toujours
+                  // totalLevel (voir `setTotalLevel`), donc la décrémentation
+                  // reste libre jusqu'à 1.
+                  onDecrement:
+                      totalLevel > 1 &&
+                          (draft.additionalClasses.isEmpty ||
+                              totalLevel > allocated)
                       ? () => notifier.setTotalLevel(totalLevel - 1)
                       : null,
                 ),
@@ -242,8 +254,17 @@ class _LevelStepScreenState extends ConsumerState<LevelStepScreen> {
                   SecondaryButton(
                     label: '+ Ajouter une classe',
                     surface: SecondaryButtonSurface.parchment,
-                    onPressed: () =>
-                        context.push('/characters/new/level/add-class'),
+                    // Garde-fou (bug QA, ticket Project #7, PR #322) :
+                    // désactivé tant qu'il ne reste aucune place pour le
+                    // niveau 1 de la nouvelle classe (allocated == totalLevel)
+                    // — ajouter quand même sur-allouerait immédiatement le
+                    // build (somme > N), contredisant l'invariant "jamais de
+                    // somme > N" (spec section 7). Le joueur doit d'abord
+                    // libérer un niveau en diminuant une `ClassLevelRow`
+                    // déjà présente.
+                    onPressed: allocated < totalLevel
+                        ? () => context.push('/characters/new/level/add-class')
+                        : null,
                   ),
                 ],
                 if (!canProceed) ...[

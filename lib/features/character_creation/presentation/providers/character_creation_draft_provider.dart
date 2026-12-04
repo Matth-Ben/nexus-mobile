@@ -372,8 +372,23 @@ class CharacterCreationDraftController
   /// multiclassage"). Dès qu'une classe a été ajoutée, ce suivi automatique
   /// s'arrête : le joueur répartit lui-même les niveaux entre les lignes de
   /// `ClassLevelRow`.
+  ///
+  /// Borne basse défensive (bug QA, ticket Project #7, PR #322) : avec au
+  /// moins une [CharacterCreationDraft.additionalClasses], [totalLevel] ne
+  /// peut jamais descendre sous le nombre de niveaux déjà alloués
+  /// ([CharacterCreationDraft.primaryClassLevel] + la somme des niveaux
+  /// additionnels) — sinon la somme des classes dépasserait le total
+  /// affiché, contredisant l'invariant "jamais de somme > N" de la spec
+  /// (section 7). `LevelStepScreen` désactive déjà le bouton « - » de la
+  /// tuile « Niveau total » dans ce cas (même garde-fou côté UI) ; ce clamp
+  /// protège aussi tout appel direct à cette méthode (ex. depuis un test ou
+  /// un futur appelant qui oublierait ce garde-fou UI).
   void setTotalLevel(int totalLevel) {
-    final clamped = totalLevel.clamp(1, 20);
+    final allocated =
+        state.primaryClassLevel +
+        state.additionalClasses.fold<int>(0, (sum, entry) => sum + entry.level);
+    final minLevel = state.additionalClasses.isEmpty ? 1 : allocated;
+    final clamped = totalLevel.clamp(minLevel, 20);
     state = state.additionalClasses.isEmpty
         ? state.copyWith(totalLevel: clamped, primaryClassLevel: clamped)
         : state.copyWith(totalLevel: clamped);
@@ -391,7 +406,21 @@ class CharacterCreationDraftController
   /// Ajoute une classe au build (bouton "+ Ajouter une classe" de
   /// `LevelStepScreen`, validé sur `AddClassStepScreen`) — niveau initial 1,
   /// voir `docs/spec-creation-niveau-n.md` section 2.
+  ///
+  /// No-op défensif (bug QA, ticket Project #7, PR #322) s'il ne reste
+  /// aucune place pour ce niveau 1 ([CharacterCreationDraft.primaryClassLevel]
+  /// + la somme des niveaux additionnels déjà égale à [totalLevel]) : ajouter
+  /// quand même sur-allouerait le build (somme > N), contredisant
+  /// l'invariant "jamais de somme > N" de la spec (section 7).
+  /// `LevelStepScreen` désactive déjà le bouton « + Ajouter une classe »
+  /// dans ce cas (même garde-fou côté UI, le joueur doit d'abord libérer de
+  /// la place en diminuant le niveau d'une classe déjà présente) ; ce
+  /// garde-fou protège aussi tout appel direct à cette méthode.
   void addClass(int classId) {
+    final allocated =
+        state.primaryClassLevel +
+        state.additionalClasses.fold<int>(0, (sum, entry) => sum + entry.level);
+    if (allocated >= state.totalLevel) return;
     state = state.copyWith(
       additionalClasses: [
         ...state.additionalClasses,
