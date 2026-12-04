@@ -21,7 +21,21 @@ mixin _$ProficiencyCatalogWeapon {
 /// sans dé de dégâts direct (ex. le filet).
  String? get damageDice;/// `weapon_properties.damage_type` (ex. « tranchant »).
  String? get damageType;/// `weapon_properties.properties` (ex. « légère », « finesse »).
- List<String> get properties;
+ List<String> get properties;/// `weapon_properties.weapon_category` (`'courante'`/`'guerre'`, `null`
+/// si non classée — les 6 armes naturelles de traits raciaux, voir
+/// `docs/dette-technique.md`/migration DeepCore
+/// `20261124091998_items_2014_weapon_category_courante_guerre.sql`).
+/// Source de [ProficiencyTokenResolver.resolveWeapon] pour les tokens
+/// `'courantes'`/`'martiales'` depuis ce chantier (donnée structurée au
+/// lieu du nom français, voir `WeaponProficiencyCategoryRules` pour la
+/// frontière de ce chantier : `weapon_attack_calculator.dart` reste sur
+/// l'ancien classement par nom, hors périmètre, signalé au chef de
+/// projet).
+ String? get weaponCategory;/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `domain/item_edition_filter.dart` (filtre appliqué par
+/// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+/// une ligne reconstruite depuis un cache antérieur à ce chantier.
+ String get edition;
 /// Create a copy of ProficiencyCatalogWeapon
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,16 +46,16 @@ $ProficiencyCatalogWeaponCopyWith<ProficiencyCatalogWeapon> get copyWith => _$Pr
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProficiencyCatalogWeapon&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.damageDice, damageDice) || other.damageDice == damageDice)&&(identical(other.damageType, damageType) || other.damageType == damageType)&&const DeepCollectionEquality().equals(other.properties, properties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProficiencyCatalogWeapon&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.damageDice, damageDice) || other.damageDice == damageDice)&&(identical(other.damageType, damageType) || other.damageType == damageType)&&const DeepCollectionEquality().equals(other.properties, properties)&&(identical(other.weaponCategory, weaponCategory) || other.weaponCategory == weaponCategory)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,damageDice,damageType,const DeepCollectionEquality().hash(properties));
+int get hashCode => Object.hash(runtimeType,id,name,damageDice,damageType,const DeepCollectionEquality().hash(properties),weaponCategory,edition);
 
 @override
 String toString() {
-  return 'ProficiencyCatalogWeapon(id: $id, name: $name, damageDice: $damageDice, damageType: $damageType, properties: $properties)';
+  return 'ProficiencyCatalogWeapon(id: $id, name: $name, damageDice: $damageDice, damageType: $damageType, properties: $properties, weaponCategory: $weaponCategory, edition: $edition)';
 }
 
 
@@ -52,7 +66,7 @@ abstract mixin class $ProficiencyCatalogWeaponCopyWith<$Res>  {
   factory $ProficiencyCatalogWeaponCopyWith(ProficiencyCatalogWeapon value, $Res Function(ProficiencyCatalogWeapon) _then) = _$ProficiencyCatalogWeaponCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String? damageDice, String? damageType, List<String> properties
+ int id, String name, String? damageDice, String? damageType, List<String> properties, String? weaponCategory, String edition
 });
 
 
@@ -69,14 +83,16 @@ class _$ProficiencyCatalogWeaponCopyWithImpl<$Res>
 
 /// Create a copy of ProficiencyCatalogWeapon
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? damageDice = freezed,Object? damageType = freezed,Object? properties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? damageDice = freezed,Object? damageType = freezed,Object? properties = null,Object? weaponCategory = freezed,Object? edition = null,}) {
   return _then(ProficiencyCatalogWeapon(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,damageDice: freezed == damageDice ? _self.damageDice : damageDice // ignore: cast_nullable_to_non_nullable
 as String?,damageType: freezed == damageType ? _self.damageType : damageType // ignore: cast_nullable_to_non_nullable
 as String?,properties: null == properties ? _self.properties : properties // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,weaponCategory: freezed == weaponCategory ? _self.weaponCategory : weaponCategory // ignore: cast_nullable_to_non_nullable
+as String?,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -161,10 +177,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties,  String? weaponCategory,  String edition)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogWeapon() when $default != null:
-return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties);case _:
+return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties,_that.weaponCategory,_that.edition);case _:
   return orElse();
 
 }
@@ -182,10 +198,10 @@ return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.prop
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties,  String? weaponCategory,  String edition)  $default,) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogWeapon():
-return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties);case _:
+return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties,_that.weaponCategory,_that.edition);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +218,10 @@ return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.prop
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? damageDice,  String? damageType,  List<String> properties,  String? weaponCategory,  String edition)?  $default,) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogWeapon() when $default != null:
-return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties);case _:
+return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.properties,_that.weaponCategory,_that.edition);case _:
   return null;
 
 }
@@ -217,7 +233,7 @@ return $default(_that.id,_that.name,_that.damageDice,_that.damageType,_that.prop
 
 
 class _ProficiencyCatalogWeapon implements ProficiencyCatalogWeapon {
-  const _ProficiencyCatalogWeapon({required this.id, required this.name, this.damageDice, this.damageType,  List<String> properties = const <String>[]}): _properties = properties;
+  const _ProficiencyCatalogWeapon({required this.id, required this.name, this.damageDice, this.damageType,  List<String> properties = const <String>[], this.weaponCategory, this.edition = '2014'}): _properties = properties;
   
 
 /// `items.id`.
@@ -238,6 +254,22 @@ class _ProficiencyCatalogWeapon implements ProficiencyCatalogWeapon {
   return EqualUnmodifiableListView(_properties);
 }
 
+/// `weapon_properties.weapon_category` (`'courante'`/`'guerre'`, `null`
+/// si non classée — les 6 armes naturelles de traits raciaux, voir
+/// `docs/dette-technique.md`/migration DeepCore
+/// `20261124091998_items_2014_weapon_category_courante_guerre.sql`).
+/// Source de [ProficiencyTokenResolver.resolveWeapon] pour les tokens
+/// `'courantes'`/`'martiales'` depuis ce chantier (donnée structurée au
+/// lieu du nom français, voir `WeaponProficiencyCategoryRules` pour la
+/// frontière de ce chantier : `weapon_attack_calculator.dart` reste sur
+/// l'ancien classement par nom, hors périmètre, signalé au chef de
+/// projet).
+@override final  String? weaponCategory;
+/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `domain/item_edition_filter.dart` (filtre appliqué par
+/// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+/// une ligne reconstruite depuis un cache antérieur à ce chantier.
+@override@JsonKey() final  String edition;
 
 /// Create a copy of ProficiencyCatalogWeapon
 /// with the given fields replaced by the non-null parameter values.
@@ -249,16 +281,16 @@ _$ProficiencyCatalogWeaponCopyWith<_ProficiencyCatalogWeapon> get copyWith => __
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProficiencyCatalogWeapon&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.damageDice, damageDice) || other.damageDice == damageDice)&&(identical(other.damageType, damageType) || other.damageType == damageType)&&const DeepCollectionEquality().equals(other._properties, _properties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProficiencyCatalogWeapon&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.damageDice, damageDice) || other.damageDice == damageDice)&&(identical(other.damageType, damageType) || other.damageType == damageType)&&const DeepCollectionEquality().equals(other._properties, _properties)&&(identical(other.weaponCategory, weaponCategory) || other.weaponCategory == weaponCategory)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,damageDice,damageType,const DeepCollectionEquality().hash(_properties));
+int get hashCode => Object.hash(runtimeType,id,name,damageDice,damageType,const DeepCollectionEquality().hash(_properties),weaponCategory,edition);
 
 @override
 String toString() {
-  return 'ProficiencyCatalogWeapon(id: $id, name: $name, damageDice: $damageDice, damageType: $damageType, properties: $properties)';
+  return 'ProficiencyCatalogWeapon(id: $id, name: $name, damageDice: $damageDice, damageType: $damageType, properties: $properties, weaponCategory: $weaponCategory, edition: $edition)';
 }
 
 
@@ -269,7 +301,7 @@ abstract mixin class _$ProficiencyCatalogWeaponCopyWith<$Res> implements $Profic
   factory _$ProficiencyCatalogWeaponCopyWith(_ProficiencyCatalogWeapon value, $Res Function(_ProficiencyCatalogWeapon) _then) = __$ProficiencyCatalogWeaponCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String? damageDice, String? damageType, List<String> properties
+ int id, String name, String? damageDice, String? damageType, List<String> properties, String? weaponCategory, String edition
 });
 
 
@@ -286,14 +318,16 @@ class __$ProficiencyCatalogWeaponCopyWithImpl<$Res>
 
 /// Create a copy of ProficiencyCatalogWeapon
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? damageDice = freezed,Object? damageType = freezed,Object? properties = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? damageDice = freezed,Object? damageType = freezed,Object? properties = null,Object? weaponCategory = freezed,Object? edition = null,}) {
   return _then(_ProficiencyCatalogWeapon(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,damageDice: freezed == damageDice ? _self.damageDice : damageDice // ignore: cast_nullable_to_non_nullable
 as String?,damageType: freezed == damageType ? _self.damageType : damageType // ignore: cast_nullable_to_non_nullable
 as String?,properties: null == properties ? _self._properties : properties // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,weaponCategory: freezed == weaponCategory ? _self.weaponCategory : weaponCategory // ignore: cast_nullable_to_non_nullable
+as String?,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -316,7 +350,11 @@ mixin _$ProficiencyCatalogArmor {
 /// catégorie, `InventoryArmorDexBonusFormatter` pour son libellé FR.
  String get acDexBonus;/// `armor_properties.strength_requirement`, `null` si aucune force
 /// minimale requise — omis du panneau "Infos" dans ce cas.
- int? get strengthRequirement; bool get stealthDisadvantage;
+ int? get strengthRequirement; bool get stealthDisadvantage;/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `domain/item_edition_filter.dart` (filtre appliqué par
+/// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+/// une ligne reconstruite depuis un cache antérieur à ce chantier.
+ String get edition;
 /// Create a copy of ProficiencyCatalogArmor
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -327,16 +365,16 @@ $ProficiencyCatalogArmorCopyWith<ProficiencyCatalogArmor> get copyWith => _$Prof
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProficiencyCatalogArmor&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.acBase, acBase) || other.acBase == acBase)&&(identical(other.acDexBonus, acDexBonus) || other.acDexBonus == acDexBonus)&&(identical(other.strengthRequirement, strengthRequirement) || other.strengthRequirement == strengthRequirement)&&(identical(other.stealthDisadvantage, stealthDisadvantage) || other.stealthDisadvantage == stealthDisadvantage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ProficiencyCatalogArmor&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.acBase, acBase) || other.acBase == acBase)&&(identical(other.acDexBonus, acDexBonus) || other.acDexBonus == acDexBonus)&&(identical(other.strengthRequirement, strengthRequirement) || other.strengthRequirement == strengthRequirement)&&(identical(other.stealthDisadvantage, stealthDisadvantage) || other.stealthDisadvantage == stealthDisadvantage)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,acBase,acDexBonus,strengthRequirement,stealthDisadvantage);
+int get hashCode => Object.hash(runtimeType,id,name,category,acBase,acDexBonus,strengthRequirement,stealthDisadvantage,edition);
 
 @override
 String toString() {
-  return 'ProficiencyCatalogArmor(id: $id, name: $name, category: $category, acBase: $acBase, acDexBonus: $acDexBonus, strengthRequirement: $strengthRequirement, stealthDisadvantage: $stealthDisadvantage)';
+  return 'ProficiencyCatalogArmor(id: $id, name: $name, category: $category, acBase: $acBase, acDexBonus: $acDexBonus, strengthRequirement: $strengthRequirement, stealthDisadvantage: $stealthDisadvantage, edition: $edition)';
 }
 
 
@@ -347,7 +385,7 @@ abstract mixin class $ProficiencyCatalogArmorCopyWith<$Res>  {
   factory $ProficiencyCatalogArmorCopyWith(ProficiencyCatalogArmor value, $Res Function(ProficiencyCatalogArmor) _then) = _$ProficiencyCatalogArmorCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String category, int acBase, String acDexBonus, int? strengthRequirement, bool stealthDisadvantage
+ int id, String name, String category, int acBase, String acDexBonus, int? strengthRequirement, bool stealthDisadvantage, String edition
 });
 
 
@@ -364,7 +402,7 @@ class _$ProficiencyCatalogArmorCopyWithImpl<$Res>
 
 /// Create a copy of ProficiencyCatalogArmor
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? acBase = null,Object? acDexBonus = null,Object? strengthRequirement = freezed,Object? stealthDisadvantage = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? acBase = null,Object? acDexBonus = null,Object? strengthRequirement = freezed,Object? stealthDisadvantage = null,Object? edition = null,}) {
   return _then(ProficiencyCatalogArmor(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -373,7 +411,8 @@ as String,acBase: null == acBase ? _self.acBase : acBase // ignore: cast_nullabl
 as int,acDexBonus: null == acDexBonus ? _self.acDexBonus : acDexBonus // ignore: cast_nullable_to_non_nullable
 as String,strengthRequirement: freezed == strengthRequirement ? _self.strengthRequirement : strengthRequirement // ignore: cast_nullable_to_non_nullable
 as int?,stealthDisadvantage: null == stealthDisadvantage ? _self.stealthDisadvantage : stealthDisadvantage // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -458,10 +497,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage,  String edition)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogArmor() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage);case _:
+return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage,_that.edition);case _:
   return orElse();
 
 }
@@ -479,10 +518,10 @@ return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage,  String edition)  $default,) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogArmor():
-return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage);case _:
+return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage,_that.edition);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -499,10 +538,10 @@ return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String category,  int acBase,  String acDexBonus,  int? strengthRequirement,  bool stealthDisadvantage,  String edition)?  $default,) {final _that = this;
 switch (_that) {
 case _ProficiencyCatalogArmor() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage);case _:
+return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus,_that.strengthRequirement,_that.stealthDisadvantage,_that.edition);case _:
   return null;
 
 }
@@ -514,7 +553,7 @@ return $default(_that.id,_that.name,_that.category,_that.acBase,_that.acDexBonus
 
 
 class _ProficiencyCatalogArmor implements ProficiencyCatalogArmor {
-  const _ProficiencyCatalogArmor({required this.id, required this.name, required this.category, required this.acBase, required this.acDexBonus, this.strengthRequirement, this.stealthDisadvantage = false});
+  const _ProficiencyCatalogArmor({required this.id, required this.name, required this.category, required this.acBase, required this.acDexBonus, this.strengthRequirement, this.stealthDisadvantage = false, this.edition = '2014'});
   
 
 /// `items.id`.
@@ -537,6 +576,11 @@ class _ProficiencyCatalogArmor implements ProficiencyCatalogArmor {
 /// minimale requise — omis du panneau "Infos" dans ce cas.
 @override final  int? strengthRequirement;
 @override@JsonKey() final  bool stealthDisadvantage;
+/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `domain/item_edition_filter.dart` (filtre appliqué par
+/// `proficiencyCatalogProvider`, pas ici). Défaut `'2014'` seulement pour
+/// une ligne reconstruite depuis un cache antérieur à ce chantier.
+@override@JsonKey() final  String edition;
 
 /// Create a copy of ProficiencyCatalogArmor
 /// with the given fields replaced by the non-null parameter values.
@@ -548,16 +592,16 @@ _$ProficiencyCatalogArmorCopyWith<_ProficiencyCatalogArmor> get copyWith => __$P
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProficiencyCatalogArmor&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.acBase, acBase) || other.acBase == acBase)&&(identical(other.acDexBonus, acDexBonus) || other.acDexBonus == acDexBonus)&&(identical(other.strengthRequirement, strengthRequirement) || other.strengthRequirement == strengthRequirement)&&(identical(other.stealthDisadvantage, stealthDisadvantage) || other.stealthDisadvantage == stealthDisadvantage));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ProficiencyCatalogArmor&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.acBase, acBase) || other.acBase == acBase)&&(identical(other.acDexBonus, acDexBonus) || other.acDexBonus == acDexBonus)&&(identical(other.strengthRequirement, strengthRequirement) || other.strengthRequirement == strengthRequirement)&&(identical(other.stealthDisadvantage, stealthDisadvantage) || other.stealthDisadvantage == stealthDisadvantage)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,acBase,acDexBonus,strengthRequirement,stealthDisadvantage);
+int get hashCode => Object.hash(runtimeType,id,name,category,acBase,acDexBonus,strengthRequirement,stealthDisadvantage,edition);
 
 @override
 String toString() {
-  return 'ProficiencyCatalogArmor(id: $id, name: $name, category: $category, acBase: $acBase, acDexBonus: $acDexBonus, strengthRequirement: $strengthRequirement, stealthDisadvantage: $stealthDisadvantage)';
+  return 'ProficiencyCatalogArmor(id: $id, name: $name, category: $category, acBase: $acBase, acDexBonus: $acDexBonus, strengthRequirement: $strengthRequirement, stealthDisadvantage: $stealthDisadvantage, edition: $edition)';
 }
 
 
@@ -568,7 +612,7 @@ abstract mixin class _$ProficiencyCatalogArmorCopyWith<$Res> implements $Profici
   factory _$ProficiencyCatalogArmorCopyWith(_ProficiencyCatalogArmor value, $Res Function(_ProficiencyCatalogArmor) _then) = __$ProficiencyCatalogArmorCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String category, int acBase, String acDexBonus, int? strengthRequirement, bool stealthDisadvantage
+ int id, String name, String category, int acBase, String acDexBonus, int? strengthRequirement, bool stealthDisadvantage, String edition
 });
 
 
@@ -585,7 +629,7 @@ class __$ProficiencyCatalogArmorCopyWithImpl<$Res>
 
 /// Create a copy of ProficiencyCatalogArmor
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? acBase = null,Object? acDexBonus = null,Object? strengthRequirement = freezed,Object? stealthDisadvantage = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? acBase = null,Object? acDexBonus = null,Object? strengthRequirement = freezed,Object? stealthDisadvantage = null,Object? edition = null,}) {
   return _then(_ProficiencyCatalogArmor(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -594,7 +638,8 @@ as String,acBase: null == acBase ? _self.acBase : acBase // ignore: cast_nullabl
 as int,acDexBonus: null == acDexBonus ? _self.acDexBonus : acDexBonus // ignore: cast_nullable_to_non_nullable
 as String,strengthRequirement: freezed == strengthRequirement ? _self.strengthRequirement : strengthRequirement // ignore: cast_nullable_to_non_nullable
 as int?,stealthDisadvantage: null == stealthDisadvantage ? _self.stealthDisadvantage : stealthDisadvantage // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

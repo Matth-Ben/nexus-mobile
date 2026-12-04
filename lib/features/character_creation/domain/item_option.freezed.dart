@@ -15,7 +15,11 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ItemOption {
 
- int get id; String get name; String get category; double get costAmount; bool get isTwoHanded;
+ int get id; String get name; String get category; double get costAmount; bool get isTwoHanded;/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `characters/domain/item_edition_filter.dart` (filtre appliqué par
+/// `itemCatalogProvider`, pas ici). Défaut `'2014'` seulement pour une
+/// ligne reconstruite depuis un cache antérieur à ce chantier.
+ String get edition;
 /// Create a copy of ItemOption
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +30,16 @@ $ItemOptionCopyWith<ItemOption> get copyWith => _$ItemOptionCopyWithImpl<ItemOpt
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.costAmount, costAmount) || other.costAmount == costAmount)&&(identical(other.isTwoHanded, isTwoHanded) || other.isTwoHanded == isTwoHanded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ItemOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.costAmount, costAmount) || other.costAmount == costAmount)&&(identical(other.isTwoHanded, isTwoHanded) || other.isTwoHanded == isTwoHanded)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,costAmount,isTwoHanded);
+int get hashCode => Object.hash(runtimeType,id,name,category,costAmount,isTwoHanded,edition);
 
 @override
 String toString() {
-  return 'ItemOption(id: $id, name: $name, category: $category, costAmount: $costAmount, isTwoHanded: $isTwoHanded)';
+  return 'ItemOption(id: $id, name: $name, category: $category, costAmount: $costAmount, isTwoHanded: $isTwoHanded, edition: $edition)';
 }
 
 
@@ -46,7 +50,7 @@ abstract mixin class $ItemOptionCopyWith<$Res>  {
   factory $ItemOptionCopyWith(ItemOption value, $Res Function(ItemOption) _then) = _$ItemOptionCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String category, double costAmount, bool isTwoHanded
+ int id, String name, String category, double costAmount, bool isTwoHanded, String edition
 });
 
 
@@ -63,14 +67,15 @@ class _$ItemOptionCopyWithImpl<$Res>
 
 /// Create a copy of ItemOption
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? costAmount = null,Object? isTwoHanded = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? category = null,Object? costAmount = null,Object? isTwoHanded = null,Object? edition = null,}) {
   return _then(ItemOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,costAmount: null == costAmount ? _self.costAmount : costAmount // ignore: cast_nullable_to_non_nullable
 as double,isTwoHanded: null == isTwoHanded ? _self.isTwoHanded : isTwoHanded // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -155,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded,  String edition)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ItemOption() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded);case _:
+return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded,_that.edition);case _:
   return orElse();
 
 }
@@ -176,10 +181,10 @@ return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoH
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded,  String edition)  $default,) {final _that = this;
 switch (_that) {
 case _ItemOption():
-return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded);case _:
+return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded,_that.edition);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +201,10 @@ return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoH
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String category,  double costAmount,  bool isTwoHanded,  String edition)?  $default,) {final _that = this;
 switch (_that) {
 case _ItemOption() when $default != null:
-return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded);case _:
+return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoHanded,_that.edition);case _:
   return null;
 
 }
@@ -211,7 +216,7 @@ return $default(_that.id,_that.name,_that.category,_that.costAmount,_that.isTwoH
 
 
 class _ItemOption implements ItemOption {
-  const _ItemOption({required this.id, required this.name, required this.category, required this.costAmount, this.isTwoHanded = false});
+  const _ItemOption({required this.id, required this.name, required this.category, required this.costAmount, this.isTwoHanded = false, this.edition = '2014'});
   
 
 @override final  int id;
@@ -219,6 +224,11 @@ class _ItemOption implements ItemOption {
 @override final  String category;
 @override final  double costAmount;
 @override@JsonKey() final  bool isTwoHanded;
+/// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+/// `characters/domain/item_edition_filter.dart` (filtre appliqué par
+/// `itemCatalogProvider`, pas ici). Défaut `'2014'` seulement pour une
+/// ligne reconstruite depuis un cache antérieur à ce chantier.
+@override@JsonKey() final  String edition;
 
 /// Create a copy of ItemOption
 /// with the given fields replaced by the non-null parameter values.
@@ -230,16 +240,16 @@ _$ItemOptionCopyWith<_ItemOption> get copyWith => __$ItemOptionCopyWithImpl<_Ite
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItemOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.costAmount, costAmount) || other.costAmount == costAmount)&&(identical(other.isTwoHanded, isTwoHanded) || other.isTwoHanded == isTwoHanded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ItemOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.category, category) || other.category == category)&&(identical(other.costAmount, costAmount) || other.costAmount == costAmount)&&(identical(other.isTwoHanded, isTwoHanded) || other.isTwoHanded == isTwoHanded)&&(identical(other.edition, edition) || other.edition == edition));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,category,costAmount,isTwoHanded);
+int get hashCode => Object.hash(runtimeType,id,name,category,costAmount,isTwoHanded,edition);
 
 @override
 String toString() {
-  return 'ItemOption(id: $id, name: $name, category: $category, costAmount: $costAmount, isTwoHanded: $isTwoHanded)';
+  return 'ItemOption(id: $id, name: $name, category: $category, costAmount: $costAmount, isTwoHanded: $isTwoHanded, edition: $edition)';
 }
 
 
@@ -250,7 +260,7 @@ abstract mixin class _$ItemOptionCopyWith<$Res> implements $ItemOptionCopyWith<$
   factory _$ItemOptionCopyWith(_ItemOption value, $Res Function(_ItemOption) _then) = __$ItemOptionCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String category, double costAmount, bool isTwoHanded
+ int id, String name, String category, double costAmount, bool isTwoHanded, String edition
 });
 
 
@@ -267,14 +277,15 @@ class __$ItemOptionCopyWithImpl<$Res>
 
 /// Create a copy of ItemOption
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? costAmount = null,Object? isTwoHanded = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? category = null,Object? costAmount = null,Object? isTwoHanded = null,Object? edition = null,}) {
   return _then(_ItemOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,category: null == category ? _self.category : category // ignore: cast_nullable_to_non_nullable
 as String,costAmount: null == costAmount ? _self.costAmount : costAmount // ignore: cast_nullable_to_non_nullable
 as double,isTwoHanded: null == isTwoHanded ? _self.isTwoHanded : isTwoHanded // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 

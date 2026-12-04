@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/cache/cache_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
+import '../../../characters/domain/item_edition_filter.dart';
 import '../../../characters/domain/patron_extended_spells.dart';
 import '../../../characters/presentation/providers/character_providers.dart';
 import '../../data/character_creation_repository.dart';
@@ -244,9 +245,26 @@ Future<SpellsStepData> spellsStepData(Ref ref) async {
 /// Catalogue complet des objets de l'étape 7/9 "Équipement de départ",
 /// exposé à `EquipmentStepScreen` — même rationale que [toolCatalog]
 /// (`autoDispose`, pas de retry automatique).
+///
+/// [edition] : édition de règles choisie à l'étape "Édition" du brouillon
+/// (`CharacterCreationDraft.edition`) — filtre les armes/armures/boucliers
+/// du catalogue par [ItemEditionFilter] (voir
+/// `characters/presentation/providers/character_providers.dart
+/// ::inventoryCatalog` pour le rationale de ce filtre appliqué ici plutôt
+/// que dans `CharacterCreationRepository`).
 @Riverpod(retry: _noRetry)
-Future<ItemCatalog> itemCatalog(Ref ref) {
-  return ref.watch(characterCreationRepositoryProvider).fetchItemCatalog();
+Future<ItemCatalog> itemCatalog(Ref ref, {required String edition}) async {
+  final catalog = await ref
+      .watch(characterCreationRepositoryProvider)
+      .fetchItemCatalog();
+  return ItemCatalog(
+    items: ItemEditionFilter.filterByEdition(
+      catalog.items,
+      categoryOf: (item) => item.category,
+      editionOf: (item) => item.edition,
+      characterEdition: edition,
+    ),
+  );
 }
 
 /// Données déjà résolues nécessaires à l'étape 7/9 "Équipement de départ" :
@@ -273,7 +291,9 @@ Future<EquipmentStepData> equipmentStepData(Ref ref) async {
   final draft = ref.watch(characterCreationDraftControllerProvider);
 
   final backgroundCatalog = await ref.watch(backgroundCatalogProvider.future);
-  final itemCatalog = await ref.watch(itemCatalogProvider.future);
+  final itemCatalog = await ref.watch(
+    itemCatalogProvider(edition: draft.edition).future,
+  );
 
   final backgroundOption = backgroundCatalog.backgrounds.firstWhere(
     (option) => option.id == draft.backgroundId,
@@ -367,7 +387,9 @@ Future<SummaryStepData> summaryStepData(Ref ref) async {
   final skillCatalog = await ref.watch(skillCatalogProvider.future);
   final toolCatalog = await ref.watch(toolCatalogProvider.future);
   final languageCatalog = await ref.watch(languageCatalogProvider.future);
-  final itemCatalog = await ref.watch(itemCatalogProvider.future);
+  final itemCatalog = await ref.watch(
+    itemCatalogProvider(edition: draft.edition).future,
+  );
 
   final classOption = classCatalog.classes.firstWhere(
     (option) => option.id == draft.classId,

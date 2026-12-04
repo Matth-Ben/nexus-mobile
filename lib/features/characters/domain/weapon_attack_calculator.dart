@@ -50,10 +50,24 @@ abstract final class WeaponAttackCalculator {
   /// personnage ([proficiencyTokens]). Vide par défaut : aucun appelant
   /// existant avant l'introduction de ce paramètre n'a besoin de ce
   /// comportement spécial.
+  ///
+  /// [weaponCategory] (`'courante'`/`'guerre'`/`null`,
+  /// `weapon_properties.weapon_category` — voir
+  /// `CharacterInventoryWeaponProperties.weaponCategory`) : décision de
+  /// Matthias du 03/12/2026 (ticket Project #7 « Nexus : objets filtrés par
+  /// édition et armes classées par donnée », volet 2b) — quand renseigné,
+  /// prend le pas sur [WeaponProficiencyCategoryRules] (nom français) pour
+  /// les tokens `'courantes'`/`'martiales'`, afin qu'une arme 2024 renommée
+  /// garde son bonus de maîtrise même si son nom ne correspond plus à la
+  /// liste codée en dur. `null` par défaut : retombe sur le nom, inchangé —
+  /// c'est le seul cas d'une arme personnalisée au nom libre, sans ligne
+  /// catalogue (voir `weapon_attack_calculator_characterization_test.dart`,
+  /// groupe « arme personnalisée au nom libre »), jamais deviné autrement.
   static bool isProficient({
     required String weaponName,
     required List<String> proficiencyTokens,
     List<String> weaponProperties = const <String>[],
+    String? weaponCategory,
   }) {
     if (weaponProperties.any(
       (property) => PactWeaponRules.normalize(property) == 'naturelle',
@@ -69,20 +83,43 @@ abstract final class WeaponAttackCalculator {
       final normalizedToken = PactWeaponRules.normalize(token);
       if (_singularize(normalizedToken) == normalizedWeaponName) return true;
 
-      // Source de vérité unique de la répartition courantes/martiales :
-      // `WeaponProficiencyCategoryRules` (noms exacts du catalogue `items`).
       if (normalizedToken == 'courantes' &&
-          WeaponProficiencyCategoryRules.isCommon(weaponName)) {
+          _isCommon(weaponName: weaponName, weaponCategory: weaponCategory)) {
         return true;
       }
 
       if (normalizedToken == 'martiales' &&
-          WeaponProficiencyCategoryRules.isMartial(weaponName)) {
+          _isMartial(weaponName: weaponName, weaponCategory: weaponCategory)) {
         return true;
       }
     }
 
     return false;
+  }
+
+  /// `true` si l'arme [weaponName] est courante — par [weaponCategory]
+  /// (donnée, voir [isProficient]) si renseignée, sinon par nom
+  /// ([WeaponProficiencyCategoryRules], seule source pour une arme sans
+  /// ligne catalogue).
+  static bool _isCommon({
+    required String weaponName,
+    required String? weaponCategory,
+  }) {
+    if (weaponCategory != null) {
+      return weaponCategory == CustomWeaponCategories.common;
+    }
+    return WeaponProficiencyCategoryRules.isCommon(weaponName);
+  }
+
+  /// Même principe que [_isCommon], pour les armes de guerre.
+  static bool _isMartial({
+    required String weaponName,
+    required String? weaponCategory,
+  }) {
+    if (weaponCategory != null) {
+      return weaponCategory == CustomWeaponCategories.martial;
+    }
+    return WeaponProficiencyCategoryRules.isMartial(weaponName);
   }
 
   /// Maîtrise d'une arme **personnalisée** d'après sa catégorie
@@ -137,6 +174,7 @@ abstract final class WeaponAttackCalculator {
           abilityScores: abilityScores,
           proficiencyTokens: proficiencyTokens,
           proficiencyBonus: proficiencyBonus,
+          weaponCategory: weapon.weaponCategory,
         ),
         damageModifier: abilityModifierFor(
           weaponProperties: properties,
@@ -203,12 +241,15 @@ abstract final class WeaponAttackCalculator {
   /// de caractéristique ([abilityModifierFor]) plus [proficiencyBonus] si le
   /// personnage est compétent avec cette arme ([isProficient]), sinon le
   /// modificateur seul.
+  ///
+  /// [weaponCategory] : voir [isProficient], simplement transmis tel quel.
   static int attackBonus({
     required String weaponName,
     required List<String> weaponProperties,
     required Map<String, int> abilityScores,
     required List<String> proficiencyTokens,
     required int proficiencyBonus,
+    String? weaponCategory,
   }) {
     final abilityModifier = abilityModifierFor(
       weaponProperties: weaponProperties,
@@ -218,6 +259,7 @@ abstract final class WeaponAttackCalculator {
       weaponName: weaponName,
       proficiencyTokens: proficiencyTokens,
       weaponProperties: weaponProperties,
+      weaponCategory: weaponCategory,
     );
     return abilityModifier + (proficient ? proficiencyBonus : 0);
   }

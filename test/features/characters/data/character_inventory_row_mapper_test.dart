@@ -147,6 +147,34 @@ void main() {
         isNull,
       );
     });
+
+    test('résout weapon_category (ticket Project #7, volet 2b, décision de '
+        'Matthias du 03/12/2026) : source du bonus de maîtrise affiché/utilisé '
+        'en jeu via WeaponAttackCalculator, prend le pas sur le nom', () {
+      final result = CharacterInventoryRowMapper.parseWeaponProperties({
+        'weapon_properties': {
+          'damage_dice': '1d4',
+          'damage_type': 'perforant',
+          'properties': <String>[],
+          'weapon_category': 'courante',
+        },
+      });
+
+      expect(result!.weaponCategory, 'courante');
+    });
+
+    test('weapon_category absente (armes naturelles de traits raciaux, ou '
+        "cache antérieur au ticket) -> null, jamais deviné par le nom", () {
+      final result = CharacterInventoryRowMapper.parseWeaponProperties({
+        'weapon_properties': {
+          'damage_dice': '1d4',
+          'damage_type': 'perforant',
+          'properties': ['naturelle'],
+        },
+      });
+
+      expect(result!.weaponCategory, isNull);
+    });
   });
 
   group('CharacterInventoryRowMapper.parseCustomWeaponProperties', () {
@@ -165,6 +193,10 @@ void main() {
       // Pas de portée pour une arme personnalisée (hors scope de la sheet).
       expect(result.rangeNormal, isNull);
       expect(result.rangeMax, isNull);
+      // Jamais de weapon_category pour une arme personnalisée : aucune ligne
+      // catalogue, sa maîtrise se décide via `customWeaponCategory`/
+      // `WeaponAttackCalculator.customProficiency`, un chemin distinct.
+      expect(result.weaponCategory, isNull);
     });
 
     test('custom_properties absente -> liste vide, jamais une exception', () {

@@ -3,13 +3,32 @@ import 'pact_weapon_rules.dart';
 /// Classification RAW 5e des armes "courantes" (simples) vs "de guerre"
 /// (martiales), par nom FRANÇAIS EXACT du catalogue `items` (catégorie
 /// `'arme'`) — donnée fournie par le chef de projet, autoritaire, non
-/// re-dérivée ici (`items` ne porte aucune colonne distinguant les deux
-/// catégories côté schéma actuel). Même convention que
-/// `MulticlassProficiencies` : encodée telle quelle, non re-vérifiée.
+/// re-dérivée ici. Même convention que `MulticlassProficiencies` : encodée
+/// telle quelle, non re-vérifiée.
 ///
-/// Utilisée par `ProficiencyTokenResolver.resolveWeapon` pour les tokens
-/// `'courantes'`/`'martiales'` de `classes.weapon_proficiencies` (panneau
-/// "Infos" ouvert depuis une chip de `CharacterWeaponProficienciesCard`).
+/// Depuis le ticket Project #7 « Nexus : objets filtrés par édition et
+/// armes classées par donnée » (DeepCore PR #77,
+/// `weapon_properties.weapon_category`), `items`/`weapon_properties` PORTE
+/// désormais cette donnée structurée. `ProficiencyTokenResolver.resolveWeapon`
+/// (panneau "Infos" ouvert depuis une chip de
+/// `CharacterWeaponProficienciesCard`) l'utilise directement
+/// (`ProficiencyCatalogWeapon.weaponCategory`) et n'appelle plus cette
+/// classe.
+///
+/// Cette classe reste utilisée par
+/// `weapon_attack_calculator.dart::isProficient`/`attackBonus` (calcul réel
+/// de la maîtrise à l'attaque) mais seulement en **repli** depuis la
+/// décision de Matthias du 03/12/2026 (volet 2b du même ticket) : ces deux
+/// fonctions ont gagné un paramètre optionnel `weaponCategory` qui, quand il
+/// est renseigné (arme RÉELLE du catalogue, lu via
+/// `CharacterInventoryWeaponProperties.weaponCategory`, lui-même rempli par
+/// `character_inventory_row_mapper.dart`/la sélection SQL de
+/// `fetchCharacterDetail`), prend le pas sur cette classe. Celle-ci ne reste
+/// la seule source que pour un nom SANS ligne catalogue — une arme
+/// personnalisée au nom libre, jamais de `weapon_category` possible pour
+/// elle (voir `weapon_attack_calculator_characterization_test
+/// .dart::'arme personnalisée au nom libre'`, qui documente explicitement
+/// ce classement par nom comme comportement voulu dans ce cas précis).
 ///
 /// Mousquet/Pistolet (armes à poudre, hors règles standard de maîtrise 5e)
 /// sont volontairement absents des deux ensembles ci-dessous — ni

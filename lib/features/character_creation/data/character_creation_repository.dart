@@ -844,7 +844,7 @@ class SupabaseCharacterCreationRepository
       final itemRows = await _client
           .from('items')
           .select(
-            'id, category, cost, '
+            'id, category, cost, edition, '
             'weapon_properties(properties)',
           )
           .order('id', ascending: true);

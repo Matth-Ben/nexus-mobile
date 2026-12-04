@@ -424,6 +424,18 @@ const _zanbato = InventoryCatalogItem(
   costAmount: 20,
 );
 
+/// Homonyme 2024 (ticket Project #7 « Nexus : objets filtrés par édition et
+/// armes classées par donnée ») — édition différente de [_dagger], doit
+/// être exclue du catalogue d'un personnage 2014 par `inventoryCatalogProvider`
+/// ([ItemEditionFilter]).
+const _dagger2024 = InventoryCatalogItem(
+  id: 5,
+  name: 'Dague 2024',
+  category: 'arme',
+  costAmount: 2,
+  edition: '2024',
+);
+
 /// Monte un bouton "Ouvrir" qui déclenche [pickInventoryAddition] — utilisé
 /// par les tests qui n'ont pas besoin d'inspecter le résultat final (états
 /// intermédiaires des sheets), voir les tests dédiés plus bas pour ceux qui
@@ -436,6 +448,7 @@ Future<void> _pumpAndPick(
   WidgetTester tester, {
   required FakeRepository repository,
   Locale locale = const Locale('fr'),
+  String edition = '2014',
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -448,8 +461,11 @@ Future<void> _pumpAndPick(
           builder: (context) => Scaffold(
             body: Center(
               child: ElevatedButton(
-                onPressed: () =>
-                    pickInventoryAddition(context, enriched: false),
+                onPressed: () => pickInventoryAddition(
+                  context,
+                  enriched: false,
+                  edition: edition,
+                ),
                 child: const Text('Ouvrir'),
               ),
             ),
@@ -490,6 +506,57 @@ void main() {
       // Pas de poids connu -> pas de "· X kg" dans le sous-titre.
       expect(find.text('25 po'), findsOneWidget);
     });
+
+    testWidgets(
+      "filtre par édition (ticket Project #7) : un personnage '2014' ne "
+      "voit que l'arme 2014 du catalogue, jamais son homonyme 2024",
+      (tester) async {
+        await _pumpAndPick(
+          tester,
+          repository: FakeRepository(catalog: const [_dagger, _dagger2024]),
+          edition: '2014',
+        );
+        await tester.tap(find.text('Depuis le catalogue'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague'), findsOneWidget);
+        expect(find.text('Dague 2024'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      "filtre par édition (ticket Project #7) : un personnage '2024' ne "
+      "voit que l'arme 2024 du catalogue, jamais l'arme 2014",
+      (tester) async {
+        await _pumpAndPick(
+          tester,
+          repository: FakeRepository(catalog: const [_dagger, _dagger2024]),
+          edition: '2024',
+        );
+        await tester.tap(find.text('Depuis le catalogue'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague 2024'), findsOneWidget);
+        expect(find.text('Dague'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+      "le catalogue 2014 (repli) quand AUCUNE arme 2024 n'existe encore — "
+      'jamais une catégorie "ARME" vide',
+      (tester) async {
+        await _pumpAndPick(
+          tester,
+          repository: FakeRepository(catalog: const [_dagger]),
+          edition: '2024',
+        );
+        await tester.tap(find.text('Depuis le catalogue'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dague'), findsOneWidget);
+      },
+    );
 
     testWidgets('tri alphabétique normalisé (accents ignorés) à l\'intérieur '
         'd\'une catégorie, pas un compareTo brut', (tester) async {

@@ -30,6 +30,14 @@ abstract class PactWeaponOption with _$PactWeaponOption {
 
     /// `weapon_properties.properties` (ex. « légère », « finesse »).
     @Default(<String>[]) List<String> properties,
+
+    /// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+    /// `domain/item_edition_filter.dart` (filtre appliqué par
+    /// `pactWeaponOptionsProvider` pour les options éligibles, pas ici ; sans
+    /// effet sur `CharacterDetail.pactWeapon`, la forme COURANTE, jamais
+    /// filtrée). Défaut `'2014'` seulement pour une ligne reconstruite depuis
+    /// un cache antérieur à ce chantier.
+    @Default('2014') String edition,
   }) = _PactWeaponOption;
 
   /// « {dés} {type} » (format de `item_info_panel.dart`), `null` si l'un des

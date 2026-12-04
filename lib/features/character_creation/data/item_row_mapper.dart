@@ -110,6 +110,7 @@ abstract final class ItemRowMapper {
       category: row['category'] as String? ?? 'equipement_general',
       costAmount: parseCostAmount(row['cost']),
       isTwoHanded: _isTwoHanded(row['weapon_properties']),
+      edition: row['edition'] as String? ?? '2014',
     );
   }
 }

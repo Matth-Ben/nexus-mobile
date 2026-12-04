@@ -16,6 +16,7 @@ import '../../../character_creation/domain/spell_option.dart';
 import '../../../character_creation/domain/subclass_catalog.dart';
 import '../../../character_creation/domain/tool_catalog.dart';
 import '../../../character_creation/presentation/providers/character_creation_providers.dart';
+import '../../../characters/domain/item_edition_filter.dart';
 import '../../data/xml_character_import_parser.dart';
 import '../../data/xml_import_placeholder_catalog_repository.dart';
 import '../../data/xml_import_repository.dart';
@@ -132,7 +133,21 @@ class XmlImportReviewController extends _$XmlImportReviewController {
     final backgroundCatalog = await repository.fetchBackgroundCatalog();
     final toolCatalog = await repository.fetchToolCatalog();
     final languageCatalog = await repository.fetchLanguageCatalog();
-    final itemCatalog = await repository.fetchItemCatalog();
+    // Édition toujours '2014' : un export XML aidedd.org ne connaît que les
+    // règles 2014 (voir `docs/cahier-des-charges/03-import-xml-aidedd.md`),
+    // jamais le choix d'édition de l'assistant de création. Filtre les
+    // armes/armures/boucliers du catalogue par `ItemEditionFilter` pour ne
+    // jamais résoudre un nom d'équipement d'historique vers un futur
+    // homonyme 2024 (voir `characters/domain/item_edition_filter.dart`).
+    final rawItemCatalog = await repository.fetchItemCatalog();
+    final itemCatalog = ItemCatalog(
+      items: ItemEditionFilter.filterByEdition(
+        rawItemCatalog.items,
+        categoryOf: (item) => item.category,
+        editionOf: (item) => item.edition,
+        characterEdition: '2014',
+      ),
+    );
     final skillCatalog = await repository.fetchSkillCatalog();
     final alignmentCatalog = await repository.fetchAlignmentCatalog();
     final subclassCatalog = await repository.fetchSubclassCatalog();

@@ -88,6 +88,7 @@ abstract final class InventoryCatalogRowMapper {
       category: row['category'] as String? ?? 'equipement_general',
       costAmount: parseCostAmount(row['cost']),
       weight: parseWeight(row['weight']),
+      edition: row['edition'] as String? ?? '2014',
     );
   }
 

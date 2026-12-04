@@ -19,6 +19,7 @@ class InventoryCatalogItem {
     required this.category,
     required this.costAmount,
     this.weight,
+    this.edition = '2014',
   });
 
   final int id;
@@ -36,4 +37,12 @@ class InventoryCatalogItem {
   /// `CharacterInventoryItem.totalWeight` (rien affiché plutôt qu'un poids
   /// trompeur).
   final double? weight;
+
+  /// `items.edition` (`'2014'`/`'2024'`, `not null` en base) — voir
+  /// `domain/item_edition_filter.dart` (filtre appliqué par
+  /// `inventoryCatalogProvider`, pas ici : cette classe reste une
+  /// représentation brute d'une ligne). Défaut `'2014'` seulement pour une
+  /// ligne reconstruite depuis un cache antérieur à ce chantier (colonne
+  /// absente du payload mis en cache).
+  final String edition;
 }

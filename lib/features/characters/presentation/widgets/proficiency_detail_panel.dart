@@ -28,17 +28,26 @@ import '../providers/proficiency_catalog_providers.dart';
 /// scrollable, AUCUN pied/bouton d'action — panneau purement informatif,
 /// fermeture par la croix de [SheetHeaderBar] uniquement (spec
 /// direction-artistique).
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`) —
+/// filtre les armes/armures/boucliers du catalogue (voir
+/// `providers/proficiency_catalog_providers.dart::proficiencyCatalog`).
+/// Défaut `'2014'`, sans effet aujourd'hui (aucune arme/armure 2024 en
+/// base).
 Future<void> showProficiencyDetailPanel(
   BuildContext context, {
   required String token,
   required ProficiencyTokenKind kind,
+  String edition = '2014',
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (sheetContext) =>
-        _ProficiencyDetailPanelContent(token: token, kind: kind),
+    builder: (sheetContext) => _ProficiencyDetailPanelContent(
+      token: token,
+      kind: kind,
+      edition: edition,
+    ),
   );
 }
 
@@ -46,15 +55,21 @@ class _ProficiencyDetailPanelContent extends ConsumerWidget {
   const _ProficiencyDetailPanelContent({
     required this.token,
     required this.kind,
+    required this.edition,
   });
 
   final String token;
   final ProficiencyTokenKind kind;
 
+  /// Édition de règles du personnage — voir [showProficiencyDetailPanel].
+  final String edition;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final catalogAsync = ref.watch(proficiencyCatalogProvider);
+    final catalogAsync = ref.watch(
+      proficiencyCatalogProvider(edition: edition),
+    );
 
     return SafeArea(
       top: false,
@@ -77,7 +92,9 @@ class _ProficiencyDetailPanelContent extends ConsumerWidget {
                   ),
                   error: (error, stackTrace) => ErrorRetryState(
                     message: l10n.proficiencyDetailPanelLoadErrorMessage,
-                    onRetry: () => ref.invalidate(proficiencyCatalogProvider),
+                    onRetry: () => ref.invalidate(
+                      proficiencyCatalogProvider(edition: edition),
+                    ),
                   ),
                 ),
               ),

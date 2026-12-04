@@ -64,6 +64,18 @@ const _shortSword = PactWeaponOption(
   damageType: 'perforant',
 );
 
+/// Homonyme 2024 (ticket Project #7 « Nexus : objets filtrés par édition et
+/// armes classées par donnée ») — édition différente de [_dagger], doit
+/// être exclue des options d'un personnage 2014 par `pactWeaponOptionsProvider`
+/// ([ItemEditionFilter]).
+const _dagger2024 = PactWeaponOption(
+  id: 4,
+  name: 'Dague 2024',
+  damageDice: '1d4',
+  damageType: 'perforant',
+  edition: '2024',
+);
+
 /// Ouvre la feuille depuis un bouton ; le résultat (arme choisie ou `null`)
 /// est stocké dans [result].
 class _Harness {
@@ -76,6 +88,7 @@ Future<_Harness> _open(
   _FakePactWeaponRepository repository, {
   int? currentWeaponId,
   Locale locale = const Locale('fr'),
+  String edition = '2014',
 }) async {
   final harness = _Harness();
   tester.view.physicalSize = const Size(800, 1600);
@@ -100,6 +113,7 @@ Future<_Harness> _open(
                 harness.result = await showPactWeaponPickerSheet(
                   context,
                   currentWeaponId: currentWeaponId,
+                  edition: edition,
                 );
                 harness.completed = true;
               },
@@ -213,6 +227,51 @@ void main() {
     await tester.pump();
     expect(find.text('Aucune arme trouvée.'), findsOneWidget);
   });
+
+  testWidgets(
+    "filtre par édition (ticket Project #7) : un personnage '2014' ne voit "
+    "que l'arme 2014, jamais son homonyme 2024",
+    (tester) async {
+      await _open(
+        tester,
+        _FakePactWeaponRepository(options: [_dagger, _dagger2024]),
+        edition: '2014',
+      );
+
+      expect(find.text('Dague'), findsOneWidget);
+      expect(find.text('Dague 2024'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    "filtre par édition (ticket Project #7) : un personnage '2024' ne voit "
+    "que l'arme 2024, jamais l'arme 2014",
+    (tester) async {
+      await _open(
+        tester,
+        _FakePactWeaponRepository(options: [_dagger, _dagger2024]),
+        edition: '2024',
+      );
+
+      expect(find.text('Dague 2024'), findsOneWidget);
+      expect(find.text('Dague'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    "régression D… (relevée par regles-dnd) : un personnage '2024' voit "
+    'la feuille 2014 (repli) quand AUCUNE arme 2024 n\'existe encore — '
+    'jamais une liste vide',
+    (tester) async {
+      await _open(
+        tester,
+        _FakePactWeaponRepository(options: [_dagger]),
+        edition: '2024',
+      );
+
+      expect(find.text('Dague'), findsOneWidget);
+    },
+  );
 
   testWidgets('liste vide : « Aucune arme disponible. »', (tester) async {
     await _open(tester, _FakePactWeaponRepository());

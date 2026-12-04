@@ -40,6 +40,7 @@ abstract final class PactWeaponRowMapper {
       damageDice: weapon?['damage_dice'] as String?,
       damageType: weapon?['damage_type'] as String?,
       properties: _properties(weapon?['properties']),
+      edition: row['edition'] as String? ?? '2014',
     );
   }
 

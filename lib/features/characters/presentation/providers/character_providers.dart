@@ -14,6 +14,7 @@ import '../../data/sync_alert_recorder.dart';
 import '../../data/warlock_pact_spell_repository.dart';
 import '../../domain/character_summary.dart';
 import '../../domain/inventory_catalog_item.dart';
+import '../../domain/item_edition_filter.dart';
 import 'character_last_opened_provider.dart';
 
 part 'character_providers.g.dart';
@@ -159,8 +160,23 @@ CharacterDetailPrefetcher characterDetailPrefetcher(Ref ref) {
 /// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
 /// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
 /// quand la sheet l'écoute (jamais au démarrage).
+///
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+/// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+/// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+/// Project #7 « Nexus : objets filtrés par édition et armes classées par
+/// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+/// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+/// tous les personnages) — le filtre par édition est appliqué ICI, après
+/// lecture, plutôt que sur la requête réseau : changer le filtre
+/// d'édition n'implique pas de retoucher les ~30 doublures de test de
+/// `CharacterRepository` (abstraction partagée par de nombreux autres
+/// écrans, voir sa documentation de classe).
 @Riverpod(retry: _noRetry)
-Future<List<InventoryCatalogItem>> inventoryCatalog(Ref ref) async {
+Future<List<InventoryCatalogItem>> inventoryCatalog(
+  Ref ref, {
+  required String edition,
+}) async {
   final checker = ref.watch(connectivityCheckerProvider);
   var needsReload = false;
   // Surveillance du réseau best-effort : une erreur du canal de plateforme ne
@@ -182,7 +198,12 @@ Future<List<InventoryCatalogItem>> inventoryCatalog(Ref ref) async {
           .then((connected) => needsReload = !connected)
           .catchError((_) => false),
     );
-    return items;
+    return ItemEditionFilter.filterByEdition(
+      items,
+      categoryOf: (item) => item.category,
+      editionOf: (item) => item.edition,
+      characterEdition: edition,
+    );
   } catch (_) {
     needsReload = true;
     rethrow;

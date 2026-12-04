@@ -39,6 +39,8 @@ abstract final class ProficiencyCatalogRowMapper {
       damageDice: weapon?['damage_dice'] as String?,
       damageType: weapon?['damage_type'] as String?,
       properties: _stringList(weapon?['properties']),
+      weaponCategory: weapon?['weapon_category'] as String?,
+      edition: row['edition'] as String? ?? '2014',
     );
   }
 
@@ -69,6 +71,7 @@ abstract final class ProficiencyCatalogRowMapper {
       acDexBonus: armor?['ac_dex_bonus'] as String? ?? 'aucun',
       strengthRequirement: (armor?['strength_requirement'] as num?)?.toInt(),
       stealthDisadvantage: armor?['stealth_disadvantage'] == true,
+      edition: row['edition'] as String? ?? '2014',
     );
   }
 

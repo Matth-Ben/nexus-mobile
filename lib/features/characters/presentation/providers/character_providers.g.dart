@@ -417,9 +417,21 @@ String _$characterDetailPrefetcherHash() =>
 /// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
 /// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
 /// quand la sheet l'écoute (jamais au démarrage).
+///
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+/// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+/// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+/// Project #7 « Nexus : objets filtrés par édition et armes classées par
+/// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+/// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+/// tous les personnages) — le filtre par édition est appliqué ICI, après
+/// lecture, plutôt que sur la requête réseau : changer le filtre
+/// d'édition n'implique pas de retoucher les ~30 doublures de test de
+/// `CharacterRepository` (abstraction partagée par de nombreux autres
+/// écrans, voir sa documentation de classe).
 
 @ProviderFor(inventoryCatalog)
-final inventoryCatalogProvider = InventoryCatalogProvider._();
+final inventoryCatalogProvider = InventoryCatalogFamily._();
 
 /// Catalogue complet des objets `items`, exposé aux sheets "Depuis le
 /// catalogue" de l'onglet "Inventaire" (`presentation/widgets
@@ -433,6 +445,18 @@ final inventoryCatalogProvider = InventoryCatalogProvider._();
 /// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
 /// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
 /// quand la sheet l'écoute (jamais au démarrage).
+///
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+/// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+/// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+/// Project #7 « Nexus : objets filtrés par édition et armes classées par
+/// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+/// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+/// tous les personnages) — le filtre par édition est appliqué ICI, après
+/// lecture, plutôt que sur la requête réseau : changer le filtre
+/// d'édition n'implique pas de retoucher les ~30 doublures de test de
+/// `CharacterRepository` (abstraction partagée par de nombreux autres
+/// écrans, voir sa documentation de classe).
 
 final class InventoryCatalogProvider
     extends
@@ -456,19 +480,38 @@ final class InventoryCatalogProvider
   /// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
   /// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
   /// quand la sheet l'écoute (jamais au démarrage).
-  InventoryCatalogProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: _noRetry,
-        name: r'inventoryCatalogProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+  ///
+  /// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+  /// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+  /// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+  /// Project #7 « Nexus : objets filtrés par édition et armes classées par
+  /// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+  /// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+  /// tous les personnages) — le filtre par édition est appliqué ICI, après
+  /// lecture, plutôt que sur la requête réseau : changer le filtre
+  /// d'édition n'implique pas de retoucher les ~30 doublures de test de
+  /// `CharacterRepository` (abstraction partagée par de nombreux autres
+  /// écrans, voir sa documentation de classe).
+  InventoryCatalogProvider._({
+    required InventoryCatalogFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'inventoryCatalogProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
 
   @override
   String debugGetCreateSourceHash() => _$inventoryCatalogHash();
+
+  @override
+  String toString() {
+    return r'inventoryCatalogProvider'
+        ''
+        '($argument)';
+  }
 
   @$internal
   @override
@@ -478,11 +521,94 @@ final class InventoryCatalogProvider
 
   @override
   FutureOr<List<InventoryCatalogItem>> create(Ref ref) {
-    return inventoryCatalog(ref);
+    final argument = this.argument as String;
+    return inventoryCatalog(ref, edition: argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is InventoryCatalogProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
   }
 }
 
-String _$inventoryCatalogHash() => r'b0b370abc25bc78f003c48a6a171b53aaef1d374';
+String _$inventoryCatalogHash() => r'1a350e13a969eed0c5e53c59dfdce12a2d37cf97';
+
+/// Catalogue complet des objets `items`, exposé aux sheets "Depuis le
+/// catalogue" de l'onglet "Inventaire" (`presentation/widgets
+/// /add_item_flow.dart`) — voir `CharacterRepository.fetchInventoryCatalog`.
+///
+/// `autoDispose` par défaut : ce catalogue n'a pas besoin de survivre à la
+/// fermeture de la sheet qui l'affiche, même rationale que [characters].
+///
+/// F20 : rechargé automatiquement au retour du réseau
+/// (`ConnectivityChecker.onConnectivityRestored`) quand le dernier chargement a
+/// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
+/// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
+/// quand la sheet l'écoute (jamais au démarrage).
+///
+/// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+/// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+/// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+/// Project #7 « Nexus : objets filtrés par édition et armes classées par
+/// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+/// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+/// tous les personnages) — le filtre par édition est appliqué ICI, après
+/// lecture, plutôt que sur la requête réseau : changer le filtre
+/// d'édition n'implique pas de retoucher les ~30 doublures de test de
+/// `CharacterRepository` (abstraction partagée par de nombreux autres
+/// écrans, voir sa documentation de classe).
+
+final class InventoryCatalogFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<InventoryCatalogItem>>,
+          String
+        > {
+  InventoryCatalogFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'inventoryCatalogProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Catalogue complet des objets `items`, exposé aux sheets "Depuis le
+  /// catalogue" de l'onglet "Inventaire" (`presentation/widgets
+  /// /add_item_flow.dart`) — voir `CharacterRepository.fetchInventoryCatalog`.
+  ///
+  /// `autoDispose` par défaut : ce catalogue n'a pas besoin de survivre à la
+  /// fermeture de la sheet qui l'affiche, même rationale que [characters].
+  ///
+  /// F20 : rechargé automatiquement au retour du réseau
+  /// (`ConnectivityChecker.onConnectivityRestored`) quand le dernier chargement a
+  /// échoué ou n'a pu se faire que depuis un cache périmé hors ligne — la sheet
+  /// d'ajout ne reste pas bloquée sur une erreur de catalogue. Chargé seulement
+  /// quand la sheet l'écoute (jamais au démarrage).
+  ///
+  /// [edition] : édition de règles du personnage (`CharacterDetail.edition`,
+  /// `'2014'`/`'2024'`) — filtre les armes/armures/boucliers du catalogue (une
+  /// fois des objets 2024 ajoutés) via [ItemEditionFilter], voir le ticket
+  /// Project #7 « Nexus : objets filtrés par édition et armes classées par
+  /// donnée ». `CharacterRepository.fetchInventoryCatalog` reste, lui, non
+  /// paramétré (toujours le catalogue COMPLET, mis en cache une seule fois pour
+  /// tous les personnages) — le filtre par édition est appliqué ICI, après
+  /// lecture, plutôt que sur la requête réseau : changer le filtre
+  /// d'édition n'implique pas de retoucher les ~30 doublures de test de
+  /// `CharacterRepository` (abstraction partagée par de nombreux autres
+  /// écrans, voir sa documentation de classe).
+
+  InventoryCatalogProvider call({required String edition}) =>
+      InventoryCatalogProvider._(argument: edition, from: this);
+
+  @override
+  String toString() => r'inventoryCatalogProvider';
+}
 
 /// Enregistre les abandons/conflits de synchro comme alertes persistées —
 /// voir `SyncAlertRecorder`. Seul consommateur : le coordinateur de synchro.

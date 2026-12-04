@@ -432,8 +432,12 @@ Widget _buildTestWidget(
       connectivityCheckerProvider.overrideWithValue(
         connectivity ?? FakeConnectivityChecker(),
       ),
-      // Catalogue de l'ajout d'objets au butin (parcours de l'inventaire).
-      inventoryCatalogProvider.overrideWith((ref) async => catalog),
+      // Catalogue de l'ajout d'objets au butin (parcours de l'inventaire) —
+      // '2014' : édition par défaut de `pickInventoryAdditions` dans
+      // `group_screen.dart::_addTreasureItems` (butin non rattaché à un
+      // personnage précis).
+      inventoryCatalogProvider(edition: '2014')
+          .overrideWith((ref) async => catalog),
       currentUserFromTestOverride,
     ],
     child: MaterialApp.router(

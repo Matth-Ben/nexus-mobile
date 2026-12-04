@@ -351,6 +351,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
     final picked = await pickInventoryAddition(
       context,
       attunedCount: widget.detail.attunedItemCount,
+      edition: widget.detail.edition,
     );
     if (picked == null) return;
 
