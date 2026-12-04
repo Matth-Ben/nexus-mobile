@@ -208,11 +208,7 @@ void main() {
     );
 
     testWidgets('locale anglaise : libellé "Trigger"', (tester) async {
-      await pumpSheet(
-        tester,
-        spell: reactionSpell,
-        locale: const Locale('en'),
-      );
+      await pumpSheet(tester, spell: reactionSpell, locale: const Locale('en'));
 
       expect(find.text('Trigger'), findsOneWidget);
       expect(find.text(shieldTrigger), findsOneWidget);

@@ -8703,6 +8703,18 @@ abstract class AppLocalizations {
   /// **'Oui · +10 min d\'incantation'**
   String get spellInfoPanelRitualValue;
 
+  /// Libellé de la ligne « Déclencheur » du panneau « Infos » d'un sort (ticket Project #7, sorts à réaction avec un déclencheur documenté, ex. Bouclier, Contresort).
+  ///
+  /// In fr, this message translates to:
+  /// **'Déclencheur'**
+  String get spellInfoPanelReactionTriggerLabel;
+
+  /// Libellé de la ligne « Déclencheur » du panneau d'information d'un sort à l'étape 6/9 de l'assistant de création — même libellé que `spellInfoPanelReactionTriggerLabel`, clé séparée tant que ce panneau n'est pas unifié avec celui de la fiche personnage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déclencheur'**
+  String get spellOptionInfoSheetReactionTriggerLabel;
+
   /// Fiche d'un objet du butin de groupe (décision 91) : libellé de la ligne Provenance.
   ///
   /// In fr, this message translates to:
@@ -9902,18 +9914,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retour à l\'accueil'**
   String get combatBackHome;
-
-  /// Libellé de la ligne « Déclencheur » du panneau « Infos » d'un sort (ticket Project #7, sorts à réaction avec un déclencheur documenté, ex. Bouclier, Contresort).
-  ///
-  /// In fr, this message translates to:
-  /// **'Déclencheur'**
-  String get spellInfoPanelReactionTriggerLabel;
-
-  /// Libellé de la ligne « Déclencheur » du panneau d'information d'un sort à l'étape 6/9 de l'assistant de création — même libellé que `spellInfoPanelReactionTriggerLabel`, clé séparée tant que ce panneau n'est pas unifié avec celui de la fiche personnage.
-  ///
-  /// In fr, this message translates to:
-  /// **'Déclencheur'**
-  String get spellOptionInfoSheetReactionTriggerLabel;
 }
 
 class _AppLocalizationsDelegate

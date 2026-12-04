@@ -163,18 +163,15 @@ void main() {
         );
       });
 
-      test(
-        'colonne absente (select sans ce champ, ou cache offline ancien) -> '
-        'null, pas de crash',
-        () {
-          final spell = SpellRowMapper.toSpellOption(
-            {'id': 1, 'level': 1, 'school': 'Abjuration'},
-            names: {'1': 'Bouclier'},
-          );
+      test('colonne absente (select sans ce champ, ou cache offline ancien) -> '
+          'null, pas de crash', () {
+        final spell = SpellRowMapper.toSpellOption(
+          {'id': 1, 'level': 1, 'school': 'Abjuration'},
+          names: {'1': 'Bouclier'},
+        );
 
-          expect(spell.reactionTrigger, isNull);
-        },
-      );
+        expect(spell.reactionTrigger, isNull);
+      });
 
       test('colonne explicitement nulle -> null', () {
         final spell = SpellRowMapper.toSpellOption(

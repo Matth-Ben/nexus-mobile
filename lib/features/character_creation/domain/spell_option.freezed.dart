@@ -251,7 +251,7 @@ return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_
 
 class _SpellOption extends SpellOption {
   const _SpellOption({required this.id, required this.name, required this.level, required this.school, required this.castingTime, this.range = '', this.reactionTrigger,  Map<String, dynamic> components = const <String, dynamic>{}, this.duration = '', this.concentration = false, this.description = '', this.isIncomplete = false}): _components = components,super._();
-
+  
 
 @override final  int id;
 @override final  String name;

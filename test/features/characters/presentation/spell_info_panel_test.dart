@@ -1838,54 +1838,48 @@ void main() {
       },
     );
 
-    testWidgets(
-      'locale anglaise : libellé "Trigger"',
-      (tester) async {
-        await pumpPanel(
-          tester,
-          spell: reactionSpell,
-          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
-          locale: const Locale('en'),
-        );
+    testWidgets('locale anglaise : libellé "Trigger"', (tester) async {
+      await pumpPanel(
+        tester,
+        spell: reactionSpell,
+        spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+        locale: const Locale('en'),
+      );
 
-        expect(find.text('Trigger'), findsOneWidget);
-        expect(find.text(shieldTrigger), findsOneWidget);
-      },
-    );
+      expect(find.text('Trigger'), findsOneWidget);
+      expect(find.text(shieldTrigger), findsOneWidget);
+    });
 
-    testWidgets(
-      'coexiste avec la ligne "Rituel" sans se mélanger (deux lignes '
-      'distinctes, chacune sa propre valeur)',
-      (tester) async {
-        const ritualAndTrigger = CharacterSpellEntry(
-          id: 53,
-          name: 'Contresort',
-          level: 3,
-          school: 'Abjuration',
-          status: SpellStatus.prepared,
-          castingTime: '1 réaction',
-          range: '18 mètres',
-          reactionTrigger:
-              'que vous prenez quand vous voyez une créature en train de '
-              'lancer un sort',
-          ritual: true,
-        );
-        await pumpPanel(
-          tester,
-          spell: ritualAndTrigger,
-          spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
-        );
-
-        expect(find.text('Déclencheur'), findsOneWidget);
-        expect(find.text('Rituel'), findsOneWidget);
-        expect(
-          find.text(
+    testWidgets('coexiste avec la ligne "Rituel" sans se mélanger (deux lignes '
+        'distinctes, chacune sa propre valeur)', (tester) async {
+      const ritualAndTrigger = CharacterSpellEntry(
+        id: 53,
+        name: 'Contresort',
+        level: 3,
+        school: 'Abjuration',
+        status: SpellStatus.prepared,
+        castingTime: '1 réaction',
+        range: '18 mètres',
+        reactionTrigger:
             'que vous prenez quand vous voyez une créature en train de '
             'lancer un sort',
-          ),
-          findsOneWidget,
-        );
-      },
-    );
+        ritual: true,
+      );
+      await pumpPanel(
+        tester,
+        spell: ritualAndTrigger,
+        spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+      );
+
+      expect(find.text('Déclencheur'), findsOneWidget);
+      expect(find.text('Rituel'), findsOneWidget);
+      expect(
+        find.text(
+          'que vous prenez quand vous voyez une créature en train de '
+          'lancer un sort',
+        ),
+        findsOneWidget,
+      );
+    });
   });
 }
