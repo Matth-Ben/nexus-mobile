@@ -142,5 +142,62 @@ void main() {
 
       expect(spell.isIncomplete, isTrue);
     });
+
+    group('reaction_trigger', () {
+      test('colonne présente et non vide : reportée telle quelle', () {
+        final spell = SpellRowMapper.toSpellOption(
+          {
+            'id': 1,
+            'level': 1,
+            'school': 'Abjuration',
+            'casting_time': '1 réaction',
+            'reaction_trigger':
+                'que vous prenez quand vous êtes touché par une attaque',
+          },
+          names: {'1': 'Bouclier'},
+        );
+
+        expect(
+          spell.reactionTrigger,
+          'que vous prenez quand vous êtes touché par une attaque',
+        );
+      });
+
+      test(
+        'colonne absente (select sans ce champ, ou cache offline ancien) -> '
+        'null, pas de crash',
+        () {
+          final spell = SpellRowMapper.toSpellOption(
+            {'id': 1, 'level': 1, 'school': 'Abjuration'},
+            names: {'1': 'Bouclier'},
+          );
+
+          expect(spell.reactionTrigger, isNull);
+        },
+      );
+
+      test('colonne explicitement nulle -> null', () {
+        final spell = SpellRowMapper.toSpellOption(
+          {'id': 1, 'reaction_trigger': null},
+          names: {'1': 'Bouclier'},
+        );
+
+        expect(spell.reactionTrigger, isNull);
+      });
+
+      test(
+        'ne modifie jamais castingTime/range, même sort sans déclencheur',
+        () {
+          final spell = SpellRowMapper.toSpellOption(
+            {'id': 2, 'casting_time': '1 action', 'range': '9 mètres'},
+            names: {'2': 'Trait de feu'},
+          );
+
+          expect(spell.castingTime, '1 action');
+          expect(spell.range, '9 mètres');
+          expect(spell.reactionTrigger, isNull);
+        },
+      );
+    });
   });
 }

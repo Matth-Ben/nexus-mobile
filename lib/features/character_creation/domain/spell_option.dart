@@ -37,6 +37,15 @@ abstract class SpellOption with _$SpellOption {
     /// Portée (`spells.range`).
     @Default('') String range,
 
+    /// Déclencheur d'un sort de réaction (`spells.reaction_trigger`,
+    /// `nullable` — seuls les quelques sorts à réaction qui en documentent un
+    /// l'ont, ex. Bouclier, Contresort), affiché dans le panneau
+    /// d'information juste après le temps d'incantation (voir
+    /// `presentation/widgets/spell_option_info_sheet.dart`). `null` : ligne
+    /// absente, jamais de texte "Non renseigné" — même traitement que la
+    /// ligne « Rituel » de `characters/domain/character_spell_entry.dart`.
+    String? reactionTrigger,
+
     /// Composantes (`spells.components`, jsonb `{verbal, somatic, material,
     /// material_desc}`), formatées par `SpellComponentsFormatter`.
     @Default(<String, dynamic>{}) Map<String, dynamic> components,

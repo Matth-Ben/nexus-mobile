@@ -78,6 +78,10 @@ abstract final class SpellRowMapper {
       school: row['school'] as String? ?? '',
       castingTime: row['casting_time'] as String? ?? '',
       range: row['range'] as String? ?? '',
+      // Colonne absente des sélections qui ne demandent pas ce champ (ex.
+      // `warlock_pact_spell_repository.dart`) ou d'un payload mis en cache
+      // avant son ajout : `null`, pas de ligne « Déclencheur » affichée.
+      reactionTrigger: row['reaction_trigger'] as String?,
       components: components is Map<String, dynamic> ? components : const {},
       duration: row['duration'] as String? ?? '',
       concentration: row['concentration'] == true,

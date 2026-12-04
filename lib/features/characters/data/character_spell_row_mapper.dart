@@ -196,8 +196,9 @@ abstract final class CharacterSpellRowMapper {
   }
 
   /// Construit les [CharacterSpellEntry] à partir des lignes brutes `spells`
-  /// (id, level, school, casting_time, range, components, duration,
-  /// concentration, ritual, duration_kind, duration_value, duration_unit)
+  /// (id, level, school, casting_time, range, reaction_trigger, components,
+  /// duration, concentration, ritual, duration_kind, duration_value,
+  /// duration_unit)
   /// déjà filtrées sur les sorts du personnage, des noms déjà résolus
   /// (`names`), des descriptions déjà résolues (`descriptions` —
   /// `spells` n'a pas de colonne `description` directe, elle vit dans
@@ -260,6 +261,9 @@ abstract final class CharacterSpellRowMapper {
           storedStatus: grant != null ? statuses[id] : null,
           castingTime: row['casting_time'] as String? ?? '',
           range: row['range'] as String? ?? '',
+          // Colonne absente (payload mis en cache avant son ajout) : `null`,
+          // pas de ligne « Déclencheur » affichée — voir la doc du champ.
+          reactionTrigger: row['reaction_trigger'] as String?,
           components: components is Map<String, dynamic>
               ? components
               : const {},

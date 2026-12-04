@@ -1733,4 +1733,159 @@ void main() {
       },
     );
   });
+
+  // Déclencheur des sorts de réaction (ticket Project #7, spec actée dans
+  // docs/spec-declencheur-reaction.md) : ligne conditionnelle "Déclencheur",
+  // juste après "Temps d'incantation" et avant "Portée" — même traitement
+  // que la ligne "Rituel" (absente plutôt que "Non renseigné").
+  group('déclencheur d\'un sort de réaction (reactionTrigger)', () {
+    const shieldTrigger =
+        'que vous prenez quand vous êtes touché par une attaque ou visé '
+        'par le sort Trait de feu';
+
+    const reactionSpell = CharacterSpellEntry(
+      id: 50,
+      name: 'Bouclier',
+      level: 1,
+      school: 'Abjuration',
+      status: SpellStatus.prepared,
+      castingTime: '1 réaction',
+      range: 'Personnelle',
+      reactionTrigger: shieldTrigger,
+    );
+
+    const noTriggerSpell = CharacterSpellEntry(
+      id: 51,
+      name: 'Projectile magique',
+      level: 1,
+      school: 'Évocation',
+      status: SpellStatus.prepared,
+      castingTime: '1 action',
+      range: '36 mètres',
+    );
+
+    const emptyTriggerSpell = CharacterSpellEntry(
+      id: 52,
+      name: 'Projectile magique',
+      level: 1,
+      school: 'Évocation',
+      status: SpellStatus.prepared,
+      castingTime: '1 action',
+      range: '36 mètres',
+      reactionTrigger: '',
+    );
+
+    testWidgets(
+      'reactionTrigger renseigné : ligne "Déclencheur" affichée avec sa '
+      'valeur, entre "Temps d\'incantation" et "Portée"',
+      (tester) async {
+        await pumpPanel(
+          tester,
+          spell: reactionSpell,
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+        );
+
+        expect(find.text('Déclencheur'), findsOneWidget);
+        expect(find.text(shieldTrigger), findsOneWidget);
+
+        final castingTimeTop = tester
+            .getRect(find.text("Temps d'incantation"))
+            .top;
+        final triggerTop = tester.getRect(find.text('Déclencheur')).top;
+        final rangeTop = tester.getRect(find.text('Portée')).top;
+        expect(
+          triggerTop,
+          greaterThan(castingTimeTop),
+          reason: '"Déclencheur" doit suivre "Temps d\'incantation"',
+        );
+        expect(
+          triggerTop,
+          lessThan(rangeTop),
+          reason: '"Déclencheur" doit précéder "Portée"',
+        );
+      },
+    );
+
+    testWidgets(
+      'reactionTrigger null : aucune ligne "Déclencheur", jamais de texte '
+      '"Non renseigné"',
+      (tester) async {
+        await pumpPanel(
+          tester,
+          spell: noTriggerSpell,
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+        );
+
+        expect(find.text('Déclencheur'), findsNothing);
+        expect(find.textContaining('Non renseigné'), findsNothing);
+        // Les lignes voisines restent bien présentes (non-régression).
+        expect(find.text("Temps d'incantation"), findsOneWidget);
+        expect(find.text('Portée'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'reactionTrigger vide (chaîne vide) : traité comme absent, aucune '
+      'ligne "Déclencheur"',
+      (tester) async {
+        await pumpPanel(
+          tester,
+          spell: emptyTriggerSpell,
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+        );
+
+        expect(find.text('Déclencheur'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'locale anglaise : libellé "Trigger"',
+      (tester) async {
+        await pumpPanel(
+          tester,
+          spell: reactionSpell,
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+          locale: const Locale('en'),
+        );
+
+        expect(find.text('Trigger'), findsOneWidget);
+        expect(find.text(shieldTrigger), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'coexiste avec la ligne "Rituel" sans se mélanger (deux lignes '
+      'distinctes, chacune sa propre valeur)',
+      (tester) async {
+        const ritualAndTrigger = CharacterSpellEntry(
+          id: 53,
+          name: 'Contresort',
+          level: 3,
+          school: 'Abjuration',
+          status: SpellStatus.prepared,
+          castingTime: '1 réaction',
+          range: '18 mètres',
+          reactionTrigger:
+              'que vous prenez quand vous voyez une créature en train de '
+              'lancer un sort',
+          ritual: true,
+        );
+        await pumpPanel(
+          tester,
+          spell: ritualAndTrigger,
+          spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+        );
+
+        expect(find.text('Déclencheur'), findsOneWidget);
+        expect(find.text('Rituel'), findsOneWidget);
+        expect(
+          find.text(
+            'que vous prenez quand vous voyez une créature en train de '
+            'lancer un sort',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  });
 }

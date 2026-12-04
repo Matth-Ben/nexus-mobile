@@ -27,7 +27,14 @@ mixin _$SpellOption {
 /// réelle inclut toujours la quantité) — seconde moitié de la ligne de
 /// méta.
  String get castingTime;/// Portée (`spells.range`).
- String get range;/// Composantes (`spells.components`, jsonb `{verbal, somatic, material,
+ String get range;/// Déclencheur d'un sort de réaction (`spells.reaction_trigger`,
+/// `nullable` — seuls les quelques sorts à réaction qui en documentent un
+/// l'ont, ex. Bouclier, Contresort), affiché dans le panneau
+/// d'information juste après le temps d'incantation (voir
+/// `presentation/widgets/spell_option_info_sheet.dart`). `null` : ligne
+/// absente, jamais de texte "Non renseigné" — même traitement que la
+/// ligne « Rituel » de `characters/domain/character_spell_entry.dart`.
+ String? get reactionTrigger;/// Composantes (`spells.components`, jsonb `{verbal, somatic, material,
 /// material_desc}`), formatées par `SpellComponentsFormatter`.
  Map<String, dynamic> get components;/// Durée (`spells.duration`).
  String get duration;/// `spells.concentration`.
@@ -51,16 +58,16 @@ $SpellOptionCopyWith<SpellOption> get copyWith => _$SpellOptionCopyWithImpl<Spel
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpellOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.level, level) || other.level == level)&&(identical(other.school, school) || other.school == school)&&(identical(other.castingTime, castingTime) || other.castingTime == castingTime)&&(identical(other.range, range) || other.range == range)&&const DeepCollectionEquality().equals(other.components, components)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.concentration, concentration) || other.concentration == concentration)&&(identical(other.description, description) || other.description == description)&&(identical(other.isIncomplete, isIncomplete) || other.isIncomplete == isIncomplete));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SpellOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.level, level) || other.level == level)&&(identical(other.school, school) || other.school == school)&&(identical(other.castingTime, castingTime) || other.castingTime == castingTime)&&(identical(other.range, range) || other.range == range)&&(identical(other.reactionTrigger, reactionTrigger) || other.reactionTrigger == reactionTrigger)&&const DeepCollectionEquality().equals(other.components, components)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.concentration, concentration) || other.concentration == concentration)&&(identical(other.description, description) || other.description == description)&&(identical(other.isIncomplete, isIncomplete) || other.isIncomplete == isIncomplete));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,level,school,castingTime,range,const DeepCollectionEquality().hash(components),duration,concentration,description,isIncomplete);
+int get hashCode => Object.hash(runtimeType,id,name,level,school,castingTime,range,reactionTrigger,const DeepCollectionEquality().hash(components),duration,concentration,description,isIncomplete);
 
 @override
 String toString() {
-  return 'SpellOption(id: $id, name: $name, level: $level, school: $school, castingTime: $castingTime, range: $range, components: $components, duration: $duration, concentration: $concentration, description: $description, isIncomplete: $isIncomplete)';
+  return 'SpellOption(id: $id, name: $name, level: $level, school: $school, castingTime: $castingTime, range: $range, reactionTrigger: $reactionTrigger, components: $components, duration: $duration, concentration: $concentration, description: $description, isIncomplete: $isIncomplete)';
 }
 
 
@@ -71,7 +78,7 @@ abstract mixin class $SpellOptionCopyWith<$Res>  {
   factory $SpellOptionCopyWith(SpellOption value, $Res Function(SpellOption) _then) = _$SpellOptionCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, int level, String school, String castingTime, String range, Map<String, dynamic> components, String duration, bool concentration, String description, bool isIncomplete
+ int id, String name, int level, String school, String castingTime, String range, String? reactionTrigger, Map<String, dynamic> components, String duration, bool concentration, String description, bool isIncomplete
 });
 
 
@@ -88,7 +95,7 @@ class _$SpellOptionCopyWithImpl<$Res>
 
 /// Create a copy of SpellOption
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? level = null,Object? school = null,Object? castingTime = null,Object? range = null,Object? components = null,Object? duration = null,Object? concentration = null,Object? description = null,Object? isIncomplete = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? level = null,Object? school = null,Object? castingTime = null,Object? range = null,Object? reactionTrigger = freezed,Object? components = null,Object? duration = null,Object? concentration = null,Object? description = null,Object? isIncomplete = null,}) {
   return _then(SpellOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -96,7 +103,8 @@ as String,level: null == level ? _self.level : level // ignore: cast_nullable_to
 as int,school: null == school ? _self.school : school // ignore: cast_nullable_to_non_nullable
 as String,castingTime: null == castingTime ? _self.castingTime : castingTime // ignore: cast_nullable_to_non_nullable
 as String,range: null == range ? _self.range : range // ignore: cast_nullable_to_non_nullable
-as String,components: null == components ? _self.components : components // ignore: cast_nullable_to_non_nullable
+as String,reactionTrigger: freezed == reactionTrigger ? _self.reactionTrigger : reactionTrigger // ignore: cast_nullable_to_non_nullable
+as String?,components: null == components ? _self.components : components // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,duration: null == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as String,concentration: null == concentration ? _self.concentration : concentration // ignore: cast_nullable_to_non_nullable
 as bool,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -186,10 +194,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  String? reactionTrigger,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SpellOption() when $default != null:
-return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
+return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.reactionTrigger,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
   return orElse();
 
 }
@@ -207,10 +215,10 @@ return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  String? reactionTrigger,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)  $default,) {final _that = this;
 switch (_that) {
 case _SpellOption():
-return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
+return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.reactionTrigger,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -227,10 +235,10 @@ return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  int level,  String school,  String castingTime,  String range,  String? reactionTrigger,  Map<String, dynamic> components,  String duration,  bool concentration,  String description,  bool isIncomplete)?  $default,) {final _that = this;
 switch (_that) {
 case _SpellOption() when $default != null:
-return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
+return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_that.range,_that.reactionTrigger,_that.components,_that.duration,_that.concentration,_that.description,_that.isIncomplete);case _:
   return null;
 
 }
@@ -242,8 +250,8 @@ return $default(_that.id,_that.name,_that.level,_that.school,_that.castingTime,_
 
 
 class _SpellOption extends SpellOption {
-  const _SpellOption({required this.id, required this.name, required this.level, required this.school, required this.castingTime, this.range = '',  Map<String, dynamic> components = const <String, dynamic>{}, this.duration = '', this.concentration = false, this.description = '', this.isIncomplete = false}): _components = components,super._();
-  
+  const _SpellOption({required this.id, required this.name, required this.level, required this.school, required this.castingTime, this.range = '', this.reactionTrigger,  Map<String, dynamic> components = const <String, dynamic>{}, this.duration = '', this.concentration = false, this.description = '', this.isIncomplete = false}): _components = components,super._();
+
 
 @override final  int id;
 @override final  String name;
@@ -263,6 +271,14 @@ class _SpellOption extends SpellOption {
 @override final  String castingTime;
 /// Portée (`spells.range`).
 @override@JsonKey() final  String range;
+/// Déclencheur d'un sort de réaction (`spells.reaction_trigger`,
+/// `nullable` — seuls les quelques sorts à réaction qui en documentent un
+/// l'ont, ex. Bouclier, Contresort), affiché dans le panneau
+/// d'information juste après le temps d'incantation (voir
+/// `presentation/widgets/spell_option_info_sheet.dart`). `null` : ligne
+/// absente, jamais de texte "Non renseigné" — même traitement que la
+/// ligne « Rituel » de `characters/domain/character_spell_entry.dart`.
+@override final  String? reactionTrigger;
 /// Composantes (`spells.components`, jsonb `{verbal, somatic, material,
 /// material_desc}`), formatées par `SpellComponentsFormatter`.
  final  Map<String, dynamic> _components;
@@ -300,16 +316,16 @@ _$SpellOptionCopyWith<_SpellOption> get copyWith => __$SpellOptionCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpellOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.level, level) || other.level == level)&&(identical(other.school, school) || other.school == school)&&(identical(other.castingTime, castingTime) || other.castingTime == castingTime)&&(identical(other.range, range) || other.range == range)&&const DeepCollectionEquality().equals(other._components, _components)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.concentration, concentration) || other.concentration == concentration)&&(identical(other.description, description) || other.description == description)&&(identical(other.isIncomplete, isIncomplete) || other.isIncomplete == isIncomplete));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SpellOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.level, level) || other.level == level)&&(identical(other.school, school) || other.school == school)&&(identical(other.castingTime, castingTime) || other.castingTime == castingTime)&&(identical(other.range, range) || other.range == range)&&(identical(other.reactionTrigger, reactionTrigger) || other.reactionTrigger == reactionTrigger)&&const DeepCollectionEquality().equals(other._components, _components)&&(identical(other.duration, duration) || other.duration == duration)&&(identical(other.concentration, concentration) || other.concentration == concentration)&&(identical(other.description, description) || other.description == description)&&(identical(other.isIncomplete, isIncomplete) || other.isIncomplete == isIncomplete));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,level,school,castingTime,range,const DeepCollectionEquality().hash(_components),duration,concentration,description,isIncomplete);
+int get hashCode => Object.hash(runtimeType,id,name,level,school,castingTime,range,reactionTrigger,const DeepCollectionEquality().hash(_components),duration,concentration,description,isIncomplete);
 
 @override
 String toString() {
-  return 'SpellOption(id: $id, name: $name, level: $level, school: $school, castingTime: $castingTime, range: $range, components: $components, duration: $duration, concentration: $concentration, description: $description, isIncomplete: $isIncomplete)';
+  return 'SpellOption(id: $id, name: $name, level: $level, school: $school, castingTime: $castingTime, range: $range, reactionTrigger: $reactionTrigger, components: $components, duration: $duration, concentration: $concentration, description: $description, isIncomplete: $isIncomplete)';
 }
 
 
@@ -320,7 +336,7 @@ abstract mixin class _$SpellOptionCopyWith<$Res> implements $SpellOptionCopyWith
   factory _$SpellOptionCopyWith(_SpellOption value, $Res Function(_SpellOption) _then) = __$SpellOptionCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, int level, String school, String castingTime, String range, Map<String, dynamic> components, String duration, bool concentration, String description, bool isIncomplete
+ int id, String name, int level, String school, String castingTime, String range, String? reactionTrigger, Map<String, dynamic> components, String duration, bool concentration, String description, bool isIncomplete
 });
 
 
@@ -337,7 +353,7 @@ class __$SpellOptionCopyWithImpl<$Res>
 
 /// Create a copy of SpellOption
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? level = null,Object? school = null,Object? castingTime = null,Object? range = null,Object? components = null,Object? duration = null,Object? concentration = null,Object? description = null,Object? isIncomplete = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? level = null,Object? school = null,Object? castingTime = null,Object? range = null,Object? reactionTrigger = freezed,Object? components = null,Object? duration = null,Object? concentration = null,Object? description = null,Object? isIncomplete = null,}) {
   return _then(_SpellOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -345,7 +361,8 @@ as String,level: null == level ? _self.level : level // ignore: cast_nullable_to
 as int,school: null == school ? _self.school : school // ignore: cast_nullable_to_non_nullable
 as String,castingTime: null == castingTime ? _self.castingTime : castingTime // ignore: cast_nullable_to_non_nullable
 as String,range: null == range ? _self.range : range // ignore: cast_nullable_to_non_nullable
-as String,components: null == components ? _self._components : components // ignore: cast_nullable_to_non_nullable
+as String,reactionTrigger: freezed == reactionTrigger ? _self.reactionTrigger : reactionTrigger // ignore: cast_nullable_to_non_nullable
+as String?,components: null == components ? _self._components : components // ignore: cast_nullable_to_non_nullable
 as Map<String, dynamic>,duration: null == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as String,concentration: null == concentration ? _self.concentration : concentration // ignore: cast_nullable_to_non_nullable
 as bool,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable

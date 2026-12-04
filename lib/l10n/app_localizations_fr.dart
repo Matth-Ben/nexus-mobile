@@ -6199,4 +6199,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get combatBackHome => 'Retour à l\'accueil';
+
+  @override
+  String get spellInfoPanelReactionTriggerLabel => 'Déclencheur';
+
+  @override
+  String get spellOptionInfoSheetReactionTriggerLabel => 'Déclencheur';
 }

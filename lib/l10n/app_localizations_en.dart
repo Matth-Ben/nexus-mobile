@@ -6146,4 +6146,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get combatBackHome => 'Back to home';
+
+  @override
+  String get spellInfoPanelReactionTriggerLabel => 'Trigger';
+
+  @override
+  String get spellOptionInfoSheetReactionTriggerLabel => 'Trigger';
 }

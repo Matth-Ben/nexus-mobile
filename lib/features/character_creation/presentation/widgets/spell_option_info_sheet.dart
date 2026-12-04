@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/spell_components_formatter.dart';
 import '../../domain/spell_option.dart';
 
@@ -36,12 +37,20 @@ class _SpellOptionInfoContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final components = SpellComponentsFormatter.format(spell.components);
     final levelLabel = spell.level == 0
         ? 'Sort mineur'
         : 'Sort de niveau ${spell.level}';
     final rows = <(String, String)>[
       ("Temps d'incantation", spell.castingTime),
+      // Déclencheur d'un sort de réaction (ticket Project #7,
+      // `docs/spec-declencheur-reaction.md`) : ligne conditionnelle, absente
+      // si `spell.reactionTrigger` est inconnu/vide — même traitement que la
+      // ligne « Rituel » du panneau "Infos" de la fiche personnage
+      // (`characters/presentation/widgets/spell_info_panel.dart`).
+      if (spell.reactionTrigger != null && spell.reactionTrigger!.isNotEmpty)
+        (l10n.spellOptionInfoSheetReactionTriggerLabel, spell.reactionTrigger!),
       ('Portée', spell.range),
       (
         'Composantes',

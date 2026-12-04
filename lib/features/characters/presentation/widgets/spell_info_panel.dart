@@ -178,6 +178,15 @@ class _SpellInfoPanelContent extends StatelessWidget {
         label: l10n.spellInfoPanelCastingTimeLabel,
         value: spell.castingTime,
       ),
+      // Déclencheur d'un sort de réaction (ticket Project #7,
+      // `docs/spec-declencheur-reaction.md`) : ligne conditionnelle, absente
+      // si `spell.reactionTrigger` est inconnu/vide — même traitement que la
+      // ligne « Rituel » plus bas, jamais de texte "Non renseigné".
+      if (spell.reactionTrigger != null && spell.reactionTrigger!.isNotEmpty)
+        _SpellInfoRow(
+          label: l10n.spellInfoPanelReactionTriggerLabel,
+          value: spell.reactionTrigger!,
+        ),
       _SpellInfoRow(label: l10n.spellInfoPanelRangeLabel, value: spell.range),
       _SpellComponentsInfoRow(formatted: components),
       _SpellInfoRow(
