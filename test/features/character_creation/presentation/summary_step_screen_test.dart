@@ -295,6 +295,17 @@ void main() {
               const Scaffold(body: Center(child: Text('Étape Classe'))),
         ),
         GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7), poussée en création
+          // entre "Classe" et "Historique" — voir `pumpSummaryStep`, qui
+          // simule la vraie navigation pour que la mécanique "pop N fois" des
+          // icônes crayon ([_SummaryStepScreenState._editStep]) reste exacte
+          // pour la ligne "Classe"/sous-classe (seule ligne ciblant une étape
+          // *avant* ce nouvel écran).
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Niveau'))),
+        ),
+        GoRoute(
           path: '/characters/new/step-3',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Historique'))),
@@ -376,6 +387,7 @@ void main() {
     await tester.pumpAndSettle();
     for (final step in [
       'step-2',
+      'level',
       'step-3',
       'step-4',
       'step-5',
@@ -806,14 +818,14 @@ void main() {
   group('aide contextuelle / abandon (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
     testWidgets(
-      'icône "?" du bandeau ouvre l\'aide de l\'étape 9 "Récapitulatif"',
+      'icône "?" du bandeau ouvre l\'aide de l\'étape 10 "Récapitulatif"',
       (tester) async {
         await pumpSummaryStep(tester);
 
         await tester.tap(find.byIcon(Icons.help_outline));
         await tester.pumpAndSettle();
 
-        expect(find.text('10. RÉCAPITULATIF'), findsOneWidget);
+        expect(find.text('11. RÉCAPITULATIF'), findsOneWidget);
       },
     );
 

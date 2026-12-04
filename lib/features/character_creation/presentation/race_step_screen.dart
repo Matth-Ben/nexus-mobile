@@ -92,7 +92,7 @@ class RaceStepScreen extends ConsumerStatefulWidget {
 }
 
 class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   final _customRaceController = TextEditingController();
 

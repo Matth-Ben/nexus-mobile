@@ -209,6 +209,18 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape suivante'))),
         ),
+        GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7) : stub texte DISTINCT
+          // de '/characters/new/step-3' ci-dessus (code-reviewer, PR #322) —
+          // en création (hors édition), `SubclassStepScreen` pousse
+          // désormais celle-ci. Un texte identique aux deux stubs rendrait
+          // les assertions ci-dessous incapables de prouver qu'une session de
+          // modification évite bien cette étape (ou l'inverse en création) en
+          // cas d'inversion accidentelle de la condition.
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Niveau'))),
+        ),
       ],
     );
     return router;
@@ -337,7 +349,7 @@ void main() {
         readDraft(),
         const CharacterCreationDraft(classId: 3, subclassId: 31),
       );
-      expect(find.text('Étape suivante'), findsOneWidget);
+      expect(find.text('Étape Niveau'), findsOneWidget);
     },
   );
 

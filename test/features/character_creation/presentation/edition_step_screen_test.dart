@@ -70,7 +70,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('1. Édition'), findsOneWidget);
-      expect(find.text('Étape 1 / 10'), findsOneWidget);
+      expect(find.text('Étape 1 / 11'), findsOneWidget);
       expect(find.text('2014 — Manuel des Joueurs'), findsOneWidget);
       expect(find.text('2024 — Manuel des Joueurs revu'), findsOneWidget);
     },

@@ -60,7 +60,7 @@ class SubraceStepScreen extends ConsumerStatefulWidget {
 }
 
 class _SubraceStepScreenState extends ConsumerState<SubraceStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   int? _raceId;
   int? _selectedSubraceId;

@@ -690,7 +690,7 @@ void main() {
       selectClass(2);
     });
 
-    testWidgets('icône "?" du bandeau ouvre l\'aide de l\'étape 6 "Sorts"', (
+    testWidgets('icône "?" du bandeau ouvre l\'aide de l\'étape 7 "Sorts"', (
       tester,
     ) async {
       await pumpSpellsStep(tester);
@@ -698,7 +698,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.help_outline));
       await tester.pumpAndSettle();
 
-      expect(find.text('7. SORTS'), findsOneWidget);
+      expect(find.text('8. SORTS'), findsOneWidget);
     });
 
     testWidgets(

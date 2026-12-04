@@ -79,18 +79,20 @@ import 'character_creation_failure_l10n.dart';
 /// suggérées à l'origine.
 ///
 /// **Piège déjà corrigé une fois** (régression relevée par `qa-testeur`) :
-/// l'étape 7/10 "Sorts" est absente de la pile pour une classe non lanceuse
+/// l'étape 8/11 "Sorts" est absente de la pile pour une classe non lanceuse
 /// de sorts (`SkillsAndToolsStepScreen._submit` la saute, poussant
-/// directement l'étape 8/10) — la pile ne contient alors que 9 écrans au
-/// lieu de 10. Le simple calcul `_totalSteps - stepNumber` suppose à tort
-/// que les 10 étapes sont toujours présentes : il dépile une fois de trop
-/// pour toute étape cible **avant** l'étape 7 absente (5 "Caractéristiques"
-/// et 6 "Compétences"/"Outils"/"Langues"), même si aucune ligne ne cible
-/// jamais l'étape 7 elle-même pour une telle classe (les lignes "Sorts
+/// directement l'étape 9/11) — la pile ne contient alors que 10 écrans au
+/// lieu de 11. Le simple calcul `_totalSteps - stepNumber` suppose à tort
+/// que les 11 étapes sont toujours présentes : il dépile une fois de trop
+/// pour toute étape cible **avant** l'étape 8 absente (6 "Caractéristiques"
+/// et 7 "Compétences"/"Outils"/"Langues"), même si aucune ligne ne cible
+/// jamais l'étape 8 elle-même pour une telle classe (les lignes "Sorts
 /// mineurs"/"Sorts niveau 1" sont masquées, voir
 /// [_SummaryStepScreenState._buildContent]) — ce masquage ne suffisait donc
 /// pas à rendre le calcul correct pour les étapes situées *avant* le trou.
-/// Voir [_SummaryStepScreenState._editStep].
+/// Voir [_SummaryStepScreenState._editStep]. Numéros de `stepNumber` décalés
+/// de +1 par le ticket Project #7 (nouvelle étape "Niveau" insérée après
+/// "Classe") — voir le commentaire de [_editStep].
 ///
 /// Porte aussi, comme les étapes 1-8, le pied de page [DraftAutosaveFooter]
 /// avec son lien "Abandonner" — décision du chef de projet suite à une
@@ -109,7 +111,7 @@ class SummaryStepScreen extends ConsumerStatefulWidget {
 }
 
 class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   late final TextEditingController _nameController;
 
@@ -187,17 +189,25 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
         (editSession?.canEditSpells ?? true);
 
     var popsNeeded = _totalSteps - stepNumber;
-    // L'étape 7/10 "Sorts" est absente de la pile pour une classe non
+    // L'étape 8/11 "Sorts" est absente de la pile pour une classe non
     // lanceuse de sorts (voir la documentation de classe) : toute étape
-    // cible strictement avant elle (5 ou 6) doit alors franchir un écran de
-    // moins pour être atteinte. Ne s'applique jamais à `stepNumber == 7`
+    // cible strictement avant elle (6 ou 7) doit alors franchir un écran de
+    // moins pour être atteinte. Ne s'applique jamais à `stepNumber == 8`
     // lui-même : aucune ligne ne le cible pour une telle classe (lignes
     // "Sorts mineurs"/"Sorts niveau 1" masquées, voir [_buildContent]).
-    if (!isSpellcaster && stepNumber <= 6) {
+    //
+    // Ticket Project #7 "Créer des personnages de niveau supérieur à 1" :
+    // tous les `stepNumber` ci-dessous et dans [rows] ont été décalés de +1
+    // par rapport à l'ancien schéma en 10 étapes (nouvelle étape "Niveau"
+    // insérée après "Classe"), [_totalSteps] étant passé de 10 à 11 en même
+    // temps — la différence `_totalSteps - stepNumber` (et donc les deux
+    // garde-fous ci-dessous) reste inchangée tant que les deux membres
+    // bougent ensemble.
+    if (!isSpellcaster && stepNumber <= 7) {
       popsNeeded -= 1;
     }
-    // Mode modification : l'étape 8/10 "Équipement" n'est jamais empilée.
-    if (editSession != null && stepNumber <= 7) {
+    // Mode modification : l'étape 9/11 "Équipement" n'est jamais empilée.
+    if (editSession != null && stepNumber <= 8) {
       popsNeeded -= 1;
     }
 
@@ -361,7 +371,7 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           children: [
             _Header(
               onBack: _goBack,
-              currentStep: 10,
+              currentStep: 11,
               totalSteps: _totalSteps,
               onHelp: () =>
                   showStepHelpSheet(context, CreationStepHelp.summary),
@@ -495,7 +505,7 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
       (
         title: 'Caractéristiques',
         value: _formatAbilityScores(finalAbilityScores),
-        stepNumber: 5,
+        stepNumber: 6,
       ),
       (
         title: 'Compétences',
@@ -507,7 +517,7 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
             ...?raceOption?.skillProficiencies,
           ],
         ).join(', '),
-        stepNumber: 6,
+        stepNumber: 7,
       ),
       if (draft.classToolChoices.isNotEmpty || draft.raceToolChoices.isNotEmpty)
         (
@@ -516,37 +526,37 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
             ...draft.classToolChoices,
             ...draft.raceToolChoices,
           ].join(', '),
-          stepNumber: 6,
+          stepNumber: 7,
         ),
       if (draft.backgroundLanguageChoices.isNotEmpty)
         (
           title: 'Langues',
           value: draft.backgroundLanguageChoices.join(', '),
-          stepNumber: 6,
+          stepNumber: 7,
         ),
       if (showCantripRow)
         (
           title: 'Sorts mineurs',
           value: '${draft.classCantripChoices.length} sélectionné(s)',
-          stepNumber: 7,
+          stepNumber: 8,
         ),
       if (showLevelOneRow)
         (
           title: 'Sorts niveau 1',
           value: '${draft.classLevelOneSpellChoices.length} sélectionné(s)',
-          stepNumber: 7,
+          stepNumber: 8,
         ),
       // Mode modification : l'inventaire se gère depuis l'onglet Sac.
       if (editSession == null)
         (
           title: 'Équipement',
           value: _formatEquipmentSummary(draft, data),
-          stepNumber: 8,
+          stepNumber: 9,
         ),
       (
         title: 'Histoire & portrait',
         value: _hasAnyAppearanceText(draft) ? 'Renseignés' : 'Non renseignés',
-        stepNumber: 9,
+        stepNumber: 10,
       ),
     ];
 
@@ -1036,7 +1046,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '10. Récapitulatif',
+                          '11. Récapitulatif',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

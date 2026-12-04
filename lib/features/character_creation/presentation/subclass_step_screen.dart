@@ -56,7 +56,7 @@ class SubclassStepScreen extends ConsumerStatefulWidget {
 }
 
 class _SubclassStepScreenState extends ConsumerState<SubclassStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   int? _classId;
   int? _selectedSubclassId;
@@ -99,7 +99,13 @@ class _SubclassStepScreenState extends ConsumerState<SubclassStepScreen> {
     // Après `setClass` (qui efface ce champ si la sous-classe a changé) :
     // réécrit la valeur actuelle de l'écran, correctif D99.
     notifier.setSubclassFeatureChoice(_selectedSubclassFeatureOptionName);
-    context.push('/characters/new/step-3');
+    // Nouvelle étape "Niveau" (ticket Project #7) en création ; directement
+    // "Historique" en modification — même rationale que
+    // `ClassStepScreen._nextRouteAfterClass`.
+    final editSession = ref.read(characterEditSessionControllerProvider);
+    context.push(
+      editSession == null ? '/characters/new/level' : '/characters/new/step-3',
+    );
   }
 
   @override

@@ -65,7 +65,7 @@ class AppearanceAndBackstoryStepScreen extends ConsumerStatefulWidget {
 
 class _AppearanceAndBackstoryStepScreenState
     extends ConsumerState<AppearanceAndBackstoryStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   /// Les 7 champs courts d'identité puis les 9 champs texte dans l'ordre
   /// canonique, voir le commentaire de classe ci-dessus. L'index dans cette liste est aussi l'index utilisé dans
@@ -276,7 +276,7 @@ class _AppearanceAndBackstoryStepScreenState
         children: [
           _Header(
             onBack: _goBack,
-            currentStep: 9,
+            currentStep: 10,
             totalSteps: _totalSteps,
             onHelp: () => showStepHelpSheet(
               context,
@@ -672,7 +672,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '9. Histoire',
+                          '10. Histoire',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

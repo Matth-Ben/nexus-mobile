@@ -351,10 +351,10 @@ void main() {
 
       await pumpBackgroundStep(tester);
 
-      final title = tester.widget<Text>(find.text('4. Historique'));
+      final title = tester.widget<Text>(find.text('5. Historique'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 4 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 5 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       final woodBanner = find
@@ -639,14 +639,14 @@ void main() {
   group('aide contextuelle / abandon (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
     testWidgets(
-      'icône "?" du bandeau ouvre l\'aide de l\'étape 3 "Historique"',
+      'icône "?" du bandeau ouvre l\'aide de l\'étape 4 "Historique"',
       (tester) async {
         await pumpBackgroundStep(tester);
 
         await tester.tap(find.byIcon(Icons.help_outline));
         await tester.pumpAndSettle();
 
-        expect(find.text('4. HISTORIQUE'), findsOneWidget);
+        expect(find.text('5. HISTORIQUE'), findsOneWidget);
       },
     );
 

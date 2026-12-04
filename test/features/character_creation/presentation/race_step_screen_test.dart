@@ -482,7 +482,7 @@ void main() {
       final title = tester.widget<Text>(find.text('2. Race'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 2 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 2 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       final woodBanner = find

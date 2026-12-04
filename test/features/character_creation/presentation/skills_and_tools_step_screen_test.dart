@@ -463,10 +463,10 @@ void main() {
 
       await pumpSkillsAndToolsStep(tester);
 
-      final title = tester.widget<Text>(find.text('6. Compétences'));
+      final title = tester.widget<Text>(find.text('7. Compétences'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 6 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 7 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       final woodBanner = find
@@ -1446,7 +1446,7 @@ void main() {
   group('aide contextuelle / abandon (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
     testWidgets(
-      'icône "?" du bandeau ouvre l\'aide de l\'étape 5 "Compétences"',
+      'icône "?" du bandeau ouvre l\'aide de l\'étape 6 "Compétences"',
       (tester) async {
         selectClassAndBackground(classId: 1, backgroundId: 10);
         await pumpSkillsAndToolsStep(tester);
@@ -1454,7 +1454,7 @@ void main() {
         await tester.tap(find.byIcon(Icons.help_outline));
         await tester.pumpAndSettle();
 
-        expect(find.text('6. COMPÉTENCES'), findsOneWidget);
+        expect(find.text('7. COMPÉTENCES'), findsOneWidget);
       },
     );
 

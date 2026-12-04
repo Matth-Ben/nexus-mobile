@@ -255,10 +255,10 @@ void main() {
     (WidgetTester tester) async {
       await pumpAbilityScoreStep(tester);
 
-      final title = tester.widget<Text>(find.text('5. Caractéristiques'));
+      final title = tester.widget<Text>(find.text('6. Caractéristiques'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 5 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 6 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       final woodBanner = find
@@ -587,14 +587,14 @@ void main() {
   group('aide contextuelle / abandon (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
     testWidgets(
-      'icône "?" du bandeau ouvre l\'aide de l\'étape 4 "Caractéristiques"',
+      'icône "?" du bandeau ouvre l\'aide de l\'étape 5 "Caractéristiques"',
       (tester) async {
         await pumpAbilityScoreStep(tester);
 
         await tester.tap(find.byIcon(Icons.help_outline));
         await tester.pumpAndSettle();
 
-        expect(find.text('5. CARACTÉRISTIQUES'), findsOneWidget);
+        expect(find.text('6. CARACTÉRISTIQUES'), findsOneWidget);
       },
     );
 

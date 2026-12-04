@@ -189,6 +189,18 @@ void main() {
               const Scaffold(body: Center(child: Text('Étape Historique'))),
         ),
         GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7) : stub texte DISTINCT
+          // de '/characters/new/step-3' ci-dessus (code-reviewer, PR #322) —
+          // en création (hors édition), `ClassChoiceStepScreen` pousse
+          // désormais celle-ci (Guerrier/Rôdeur). Un texte identique aux deux
+          // stubs rendrait les assertions ci-dessous incapables de prouver
+          // qu'une session de modification évite bien cette étape en cas
+          // d'inversion accidentelle de la condition.
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Niveau'))),
+        ),
+        GoRoute(
           path: '/characters/new/step-7',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Équipement'))),
@@ -287,7 +299,7 @@ void main() {
             classFeatureChoiceValue: 'Duel',
           ),
         );
-        expect(find.text('Étape Historique'), findsOneWidget);
+        expect(find.text('Étape Niveau'), findsOneWidget);
       },
     );
 
@@ -320,7 +332,7 @@ void main() {
             classFeatureChoiceValue: 'Dragons',
           ),
         );
-        expect(find.text('Étape Historique'), findsOneWidget);
+        expect(find.text('Étape Niveau'), findsOneWidget);
       },
     );
 

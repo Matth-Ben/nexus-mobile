@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/ability_score_method.dart';
 import '../../domain/character_creation_draft.dart';
+import '../../domain/class_level_entry.dart';
 import '../../domain/equipment_choice_tab.dart';
 
 part 'character_creation_draft_provider.g.dart';
@@ -358,6 +359,148 @@ class CharacterCreationDraftController
   /// Définit (ou retire, avec `null`) l'alignement de l'étape 8.
   void setAlignment(int? alignmentId) {
     state = state.copyWith(alignmentId: alignmentId);
+  }
+
+  /// Met à jour le niveau total de l'étape "Niveau" (`LevelStepScreen`) — 1
+  /// à 20, voir `domain/character_creation_draft.dart::totalLevel`.
+  ///
+  /// Mono-classe (aucune [CharacterCreationDraft.additionalClasses]) : la
+  /// classe de départ absorbe tout le niveau automatiquement
+  /// ([CharacterCreationDraft.primaryClassLevel] suit [totalLevel]) — même
+  /// comportement que `docs/spec-creation-niveau-n.md` section 8 ("le
+  /// joueur qui veut juste un Guerrier niveau 5 ne voit jamais la notion de
+  /// multiclassage"). Dès qu'une classe a été ajoutée, ce suivi automatique
+  /// s'arrête : le joueur répartit lui-même les niveaux entre les lignes de
+  /// `ClassLevelRow`.
+  ///
+  /// Borne basse défensive (bug QA, ticket Project #7, PR #322) : avec au
+  /// moins une [CharacterCreationDraft.additionalClasses], [totalLevel] ne
+  /// peut jamais descendre sous le nombre de niveaux déjà alloués
+  /// ([CharacterCreationDraft.primaryClassLevel] + la somme des niveaux
+  /// additionnels) — sinon la somme des classes dépasserait le total
+  /// affiché, contredisant l'invariant "jamais de somme > N" de la spec
+  /// (section 7). `LevelStepScreen` désactive déjà le bouton « - » de la
+  /// tuile « Niveau total » dans ce cas (même garde-fou côté UI) ; ce clamp
+  /// protège aussi tout appel direct à cette méthode (ex. depuis un test ou
+  /// un futur appelant qui oublierait ce garde-fou UI).
+  void setTotalLevel(int totalLevel) {
+    final allocated =
+        state.primaryClassLevel +
+        state.additionalClasses.fold<int>(0, (sum, entry) => sum + entry.level);
+    final minLevel = state.additionalClasses.isEmpty ? 1 : allocated;
+    final clamped = totalLevel.clamp(minLevel, 20);
+    state = state.additionalClasses.isEmpty
+        ? state.copyWith(totalLevel: clamped, primaryClassLevel: clamped)
+        : state.copyWith(totalLevel: clamped);
+  }
+
+  /// Met à jour le niveau DANS la classe de départ, via le `StepperCounter`
+  /// de sa `ClassLevelRow` (étape "Niveau", affichée quand
+  /// [CharacterCreationDraft.totalLevel] > 1). Borné à 1 et à
+  /// [CharacterCreationDraft.totalLevel] (jamais au-delà, voir
+  /// `domain/direct_creation_multiclass_validator.dart`).
+  ///
+  /// Durci (bug QA, ticket Project #7, PR #322) : la borne haute tient aussi
+  /// compte des niveaux déjà alloués aux [CharacterCreationDraft
+  /// .additionalClasses] (max = [CharacterCreationDraft.totalLevel] moins
+  /// leur somme), pas seulement de [CharacterCreationDraft.totalLevel] —
+  /// sinon un appel direct (hors `StepperCounter`, qui applique déjà cette
+  /// borne côté UI) pourrait sur-allouer le build en multiclasse (somme > N),
+  /// contredisant l'invariant "jamais de somme > N" de la spec (section 7).
+  void setPrimaryClassLevel(int level) {
+    final additionalAllocated = state.additionalClasses.fold<int>(
+      0,
+      (sum, entry) => sum + entry.level,
+    );
+    final maxLevel = state.totalLevel - additionalAllocated;
+    state = state.copyWith(
+      primaryClassLevel: level.clamp(1, maxLevel < 1 ? 1 : maxLevel),
+    );
+  }
+
+  /// Ajoute une classe au build (bouton "+ Ajouter une classe" de
+  /// `LevelStepScreen`, validé sur `AddClassStepScreen`) — niveau initial 1,
+  /// voir `docs/spec-creation-niveau-n.md` section 2.
+  ///
+  /// No-op défensif (bug QA, ticket Project #7, PR #322) s'il ne reste
+  /// aucune place pour ce niveau 1 ([CharacterCreationDraft.primaryClassLevel]
+  /// + la somme des niveaux additionnels déjà égale à [totalLevel]) : ajouter
+  /// quand même sur-allouerait le build (somme > N), contredisant
+  /// l'invariant "jamais de somme > N" de la spec (section 7).
+  /// `LevelStepScreen` désactive déjà le bouton « + Ajouter une classe »
+  /// dans ce cas (même garde-fou côté UI, le joueur doit d'abord libérer de
+  /// la place en diminuant le niveau d'une classe déjà présente) ; ce
+  /// garde-fou protège aussi tout appel direct à cette méthode.
+  void addClass(int classId) {
+    final allocated =
+        state.primaryClassLevel +
+        state.additionalClasses.fold<int>(0, (sum, entry) => sum + entry.level);
+    if (allocated >= state.totalLevel) return;
+    state = state.copyWith(
+      additionalClasses: [
+        ...state.additionalClasses,
+        ClassLevelEntry(classId: classId, level: 1),
+      ],
+    );
+  }
+
+  /// Retire la classe additionnelle à [index] (icône corbeille de sa
+  /// `ClassLevelRow`) — jamais appelée pour la classe de départ (pas de
+  /// corbeille sur sa ligne, voir `docs/spec-creation-niveau-n.md` section
+  /// 2).
+  void removeClass(int index) {
+    final updated = [...state.additionalClasses]..removeAt(index);
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Met à jour le niveau de la classe additionnelle à [index] — borné à 1
+  /// et à [CharacterCreationDraft.totalLevel], même rationale que
+  /// [setPrimaryClassLevel].
+  ///
+  /// Durci (bug QA, ticket Project #7, PR #322) : la borne haute tient aussi
+  /// compte de [CharacterCreationDraft.primaryClassLevel] et des AUTRES
+  /// classes additionnelles déjà alloués (max = [CharacterCreationDraft
+  /// .totalLevel] moins leur somme), même rationale que
+  /// [setPrimaryClassLevel].
+  void setAdditionalClassLevel({required int index, required int level}) {
+    final otherAllocated =
+        state.primaryClassLevel +
+        state.additionalClasses.indexed
+            .where((entry) => entry.$1 != index)
+            .fold<int>(0, (sum, entry) => sum + entry.$2.level);
+    final maxLevel = state.totalLevel - otherAllocated;
+    final updated = [...state.additionalClasses];
+    updated[index] = updated[index].copyWith(
+      level: level.clamp(1, maxLevel < 1 ? 1 : maxLevel),
+    );
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Désigne la classe additionnelle à [index] comme nouvelle classe de
+  /// départ (radio "Classe de départ" d'une `ClassLevelRow`) — échange ses
+  /// champs avec ceux de la classe de départ actuelle. RAW doc §0 : aucune
+  /// autre donnée ne dépend de laquelle est "la première" au sens
+  /// chronologique, seule la désignation finale compte.
+  ///
+  /// Efface le choix de sous-classe/choix nommé de niveau 1 (ils ne valent
+  /// que pour l'ancienne classe de départ) — à refaire pour la nouvelle,
+  /// boucle "Sous-classe" hors périmètre de cette itération (voir le rapport
+  /// de tâche du ticket Project #7).
+  void promoteToPrimaryClass(int index) {
+    final entries = [...state.additionalClasses];
+    final promoted = entries[index];
+    entries[index] = ClassLevelEntry(
+      classId: state.classId!,
+      level: state.primaryClassLevel,
+    );
+    state = state.copyWith(
+      classId: promoted.classId,
+      primaryClassLevel: promoted.level,
+      additionalClasses: entries,
+      subclassId: null,
+      classFeatureChoiceValue: null,
+      subclassFeatureChoiceValue: null,
+    );
   }
 
   /// Remplace tout le brouillon — utilisé uniquement pour pré-remplir
