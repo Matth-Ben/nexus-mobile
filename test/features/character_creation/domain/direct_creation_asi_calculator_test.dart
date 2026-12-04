@@ -64,5 +64,62 @@ void main() {
       ];
       expect(DirectCreationAsiCalculator.totalAsiCount(classes), 3);
     });
+
+    test('mono-classe niveau 10 -> 2 ASI', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 10,
+          isPrimary: true,
+        ),
+      ];
+      expect(DirectCreationAsiCalculator.totalAsiCount(classes), 2);
+    });
+
+    test('mono-classe niveau 20 -> 5 ASI', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 20,
+          isPrimary: true,
+        ),
+      ];
+      expect(DirectCreationAsiCalculator.totalAsiCount(classes), 5);
+    });
+
+    test(
+      'decision produit actee : Guerrier et Roublard suivent la MEME table '
+      "que toute autre classe (pas l'exception RAW stricte a 7/6 ASI)",
+      () {
+        const guerrierSeul = <DirectCreationClassBuild>[
+          (
+            className: 'Guerrier',
+            hitDie: 10,
+            subclassName: null,
+            level: 19,
+            isPrimary: true,
+          ),
+        ];
+        const magicienSeul = <DirectCreationClassBuild>[
+          (
+            className: 'Magicien',
+            hitDie: 6,
+            subclassName: null,
+            level: 19,
+            isPrimary: true,
+          ),
+        ];
+        expect(
+          DirectCreationAsiCalculator.totalAsiCount(guerrierSeul),
+          DirectCreationAsiCalculator.totalAsiCount(magicienSeul),
+        );
+        expect(DirectCreationAsiCalculator.totalAsiCount(guerrierSeul), 5);
+      },
+    );
+
   });
 }

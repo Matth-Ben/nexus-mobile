@@ -179,5 +179,99 @@ void main() {
       // max(1, 4 - 5) = 1 chacun -> 2.
       expect(result, 1 + 2);
     });
+
+    test('mono-classe niveau 10 : Guerrier (d10)', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 10,
+          isPrimary: true,
+        ),
+      ];
+      final result = DirectCreationHitPointsCalculator.maxHp(
+        classes: classes,
+        constitutionModifier: 2,
+        subraceName: null,
+        hasToughFeat: false,
+      );
+      // Niveau 1 : 10 + 2 = 12. Niveaux 2-10 (9x) : moyenne(d10) = 6, + 2 =
+      // 8 chacun -> 72.
+      expect(result, 12 + 9 * 8);
+    });
+
+    test('mono-classe niveau 20 : Guerrier (d10)', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 20,
+          isPrimary: true,
+        ),
+      ];
+      final result = DirectCreationHitPointsCalculator.maxHp(
+        classes: classes,
+        constitutionModifier: 2,
+        subraceName: null,
+        hasToughFeat: false,
+      );
+      // Niveau 1 : 10 + 2 = 12. Niveaux 2-20 (19x) : moyenne(d10) = 6, + 2 =
+      // 8 chacun -> 152.
+      expect(result, 12 + 19 * 8);
+    });
+
+    test('mono-classe niveau 20 : Magicien (d6)', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Magicien',
+          hitDie: 6,
+          subclassName: null,
+          level: 20,
+          isPrimary: true,
+        ),
+      ];
+      final result = DirectCreationHitPointsCalculator.maxHp(
+        classes: classes,
+        constitutionModifier: 1,
+        subraceName: null,
+        hasToughFeat: false,
+      );
+      // Niveau 1 : 6 + 1 = 7. Niveaux 2-20 (19x) : moyenne(d6) = 4, + 1 = 5
+      // chacun -> 95.
+      expect(result, 7 + 19 * 5);
+    });
+
+    test(
+      'Nain des collines ET don Robuste cumulés : +1 et +2 par niveau TOTAL '
+      'additionnes, jamais multiplies entre eux',
+      () {
+        const classes = <DirectCreationClassBuild>[
+          (
+            className: 'Guerrier',
+            hitDie: 10,
+            subclassName: null,
+            level: 10,
+            isPrimary: true,
+          ),
+        ];
+        final withoutBonuses = DirectCreationHitPointsCalculator.maxHp(
+          classes: classes,
+          constitutionModifier: 2,
+          subraceName: null,
+          hasToughFeat: false,
+        );
+        final withBothBonuses = DirectCreationHitPointsCalculator.maxHp(
+          classes: classes,
+          constitutionModifier: 2,
+          subraceName: 'Nain des collines',
+          hasToughFeat: true,
+        );
+        // +1 (Nain) et +2 (Robuste) par niveau TOTAL (10) -> +30.
+        expect(withBothBonuses - withoutBonuses, 3 * 10);
+      },
+    );
+
   });
 }
