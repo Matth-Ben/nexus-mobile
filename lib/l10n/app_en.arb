@@ -1651,6 +1651,8 @@
   "@spellInfoPanelRitualLabel": {"description": "Libellé de la ligne « Rituel » du panneau « Infos » d'un sort."},
   "spellInfoPanelRitualValue": "Yes · +10 min casting time",
   "@spellInfoPanelRitualValue": {"description": "Valeur de la ligne « Rituel » : le +10 min est un libellé fixe, castingTime n'est jamais modifié."},
+  "spellInfoPanelReactionTriggerLabel": "Trigger",
+  "spellOptionInfoSheetReactionTriggerLabel": "Trigger",
   "groupTreasureItemSourceLabel": "Source",
   "groupTreasureItemSourceCatalog": "Catalog",
   "groupTreasureItemQuantityLabel": "Quantity",

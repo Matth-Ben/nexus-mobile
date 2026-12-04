@@ -424,6 +424,10 @@ CharacterSpellEntry _mapSpell(
     status: status ?? SpellStatus.fromValue(row['status'] as String?),
     castingTime: row['casting_time'] as String? ?? '',
     range: row['range'] as String? ?? '',
+    // `build_character_sheet_json` n'expose pas encore cette colonne :
+    // absente, retombe sur `null` (pas de ligne « Déclencheur » affichée) —
+    // même repli que `ritual`/`spellDuration` ci-dessous.
+    reactionTrigger: row['reaction_trigger'] as String?,
     components: _mapOf(row['components']) ?? const {},
     duration: row['duration'] as String? ?? '',
     concentration: row['concentration'] == true,

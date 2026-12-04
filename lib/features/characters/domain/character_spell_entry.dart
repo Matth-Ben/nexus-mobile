@@ -18,6 +18,7 @@ class CharacterSpellEntry {
     required this.status,
     this.castingTime = '',
     this.range = '',
+    this.reactionTrigger,
     this.components = const {},
     this.duration = '',
     this.concentration = false,
@@ -53,6 +54,17 @@ class CharacterSpellEntry {
 
   /// `spells.range`, même convention que [castingTime].
   final String range;
+
+  /// `spells.reaction_trigger`, `null` pour tout sort sans déclencheur
+  /// documenté (y compris un sort qui n'est pas une réaction) — seuls
+  /// quelques sorts à réaction l'ont (Bouclier, Chute de plumes, Contresort,
+  /// Représailles infernales). Affiché par le panneau "Infos"
+  /// (`presentation/widgets/spell_info_panel.dart`) dans une ligne
+  /// conditionnelle juste après [castingTime], jamais dans les listes de
+  /// sorts (ticket Project #7, `docs/spec-declencheur-reaction.md`). Même
+  /// convention que [ritual] : `null`/absent plutôt qu'une chaîne vide,
+  /// data du catalogue statique mise en cache comme [castingTime]/[range].
+  final String? reactionTrigger;
 
   /// `spells.components` (jsonb `{verbal, somatic, material,
   /// material_desc}`) tel quel — voir
@@ -208,6 +220,7 @@ class CharacterSpellEntry {
       storedStatus: nextStored,
       castingTime: castingTime,
       range: range,
+      reactionTrigger: reactionTrigger,
       components: components,
       duration: duration,
       concentration: concentration,
@@ -234,6 +247,7 @@ class CharacterSpellEntry {
         status: status,
         castingTime: castingTime,
         range: range,
+        reactionTrigger: reactionTrigger,
         components: components,
         duration: duration,
         concentration: concentration,

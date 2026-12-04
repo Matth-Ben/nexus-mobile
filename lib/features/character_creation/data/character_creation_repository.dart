@@ -769,8 +769,8 @@ class SupabaseCharacterCreationRepository
         spellRows = await _client
             .from('spells')
             .select(
-              'id, level, school, casting_time, range, components, '
-              'duration, concentration, is_incomplete',
+              'id, level, school, casting_time, range, reaction_trigger, '
+              'components, duration, concentration, is_incomplete',
             )
             .inFilter('id', spellIds.toList())
             .order('id', ascending: true);

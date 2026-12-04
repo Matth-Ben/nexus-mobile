@@ -9126,8 +9126,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
       spellRows = await _client
           .from('spells')
           .select(
-            'id, level, school, casting_time, range, components, '
-            'duration, concentration, ritual, '
+            'id, level, school, casting_time, range, reaction_trigger, '
+            'components, duration, concentration, ritual, '
             'duration_kind, duration_value, duration_unit',
           )
           .inFilter('id', spellIds.toList());
