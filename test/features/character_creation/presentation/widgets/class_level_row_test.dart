@@ -26,10 +26,7 @@ void main() {
     );
 
     final addButton = tester.widget<Opacity>(
-      find.ancestor(
-        of: find.byIcon(Icons.add),
-        matching: find.byType(Opacity),
-      ),
+      find.ancestor(of: find.byIcon(Icons.add), matching: find.byType(Opacity)),
     );
     expect(addButton.opacity, 0.4);
   });
@@ -156,29 +153,25 @@ void main() {
     expect(selected, isTrue);
   });
 
-  testWidgets(
-    'errorMessage affiche un texte accent.brick sous la ligne',
-    (tester) async {
-      await tester.pumpWidget(
-        wrap(
-          ClassLevelRow(
-            className: 'Guerrier',
-            level: 1,
-            isPrimary: true,
-            onIncrement: () {},
-            onDecrement: () {},
-            onSelectAsPrimary: () {},
-            errorMessage: 'Prefere 13 en Force ou en Dexterite.',
-          ),
+  testWidgets('errorMessage affiche un texte accent.brick sous la ligne', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        ClassLevelRow(
+          className: 'Guerrier',
+          level: 1,
+          isPrimary: true,
+          onIncrement: () {},
+          onDecrement: () {},
+          onSelectAsPrimary: () {},
+          errorMessage: 'Prefere 13 en Force ou en Dexterite.',
         ),
-      );
+      ),
+    );
 
-      expect(
-        find.text('Prefere 13 en Force ou en Dexterite.'),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(find.text('Prefere 13 en Force ou en Dexterite.'), findsOneWidget);
+  });
 
   testWidgets('errorMessage absent par defaut : aucun texte d-erreur', (
     tester,

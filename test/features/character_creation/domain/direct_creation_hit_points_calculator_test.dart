@@ -243,35 +243,31 @@ void main() {
       expect(result, 7 + 19 * 5);
     });
 
-    test(
-      'Nain des collines ET don Robuste cumulés : +1 et +2 par niveau TOTAL '
-      'additionnes, jamais multiplies entre eux',
-      () {
-        const classes = <DirectCreationClassBuild>[
-          (
-            className: 'Guerrier',
-            hitDie: 10,
-            subclassName: null,
-            level: 10,
-            isPrimary: true,
-          ),
-        ];
-        final withoutBonuses = DirectCreationHitPointsCalculator.maxHp(
-          classes: classes,
-          constitutionModifier: 2,
-          subraceName: null,
-          hasToughFeat: false,
-        );
-        final withBothBonuses = DirectCreationHitPointsCalculator.maxHp(
-          classes: classes,
-          constitutionModifier: 2,
-          subraceName: 'Nain des collines',
-          hasToughFeat: true,
-        );
-        // +1 (Nain) et +2 (Robuste) par niveau TOTAL (10) -> +30.
-        expect(withBothBonuses - withoutBonuses, 3 * 10);
-      },
-    );
-
+    test('Nain des collines ET don Robuste cumulés : +1 et +2 par niveau TOTAL '
+        'additionnes, jamais multiplies entre eux', () {
+      const classes = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 10,
+          isPrimary: true,
+        ),
+      ];
+      final withoutBonuses = DirectCreationHitPointsCalculator.maxHp(
+        classes: classes,
+        constitutionModifier: 2,
+        subraceName: null,
+        hasToughFeat: false,
+      );
+      final withBothBonuses = DirectCreationHitPointsCalculator.maxHp(
+        classes: classes,
+        constitutionModifier: 2,
+        subraceName: 'Nain des collines',
+        hasToughFeat: true,
+      );
+      // +1 (Nain) et +2 (Robuste) par niveau TOTAL (10) -> +30.
+      expect(withBothBonuses - withoutBonuses, 3 * 10);
+    });
   });
 }

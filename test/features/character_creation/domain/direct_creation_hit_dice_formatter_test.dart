@@ -56,35 +56,37 @@ void main() {
       expect(DirectCreationHitDiceFormatter.format(classes), '20d12');
     });
 
-    test('trois classes : un terme chacune, classe de depart toujours en tete', () {
-      const classes = <DirectCreationClassBuild>[
-        (
-          className: 'Roublard',
-          hitDie: 8,
-          subclassName: null,
-          level: 4,
-          isPrimary: false,
-        ),
-        (
-          className: 'Magicien',
-          hitDie: 6,
-          subclassName: null,
-          level: 6,
-          isPrimary: false,
-        ),
-        (
-          className: 'Guerrier',
-          hitDie: 10,
-          subclassName: null,
-          level: 10,
-          isPrimary: true,
-        ),
-      ];
-      expect(
-        DirectCreationHitDiceFormatter.format(classes),
-        '10d10 + 4d8 + 6d6',
-      );
-    });
-
+    test(
+      'trois classes : un terme chacune, classe de depart toujours en tete',
+      () {
+        const classes = <DirectCreationClassBuild>[
+          (
+            className: 'Roublard',
+            hitDie: 8,
+            subclassName: null,
+            level: 4,
+            isPrimary: false,
+          ),
+          (
+            className: 'Magicien',
+            hitDie: 6,
+            subclassName: null,
+            level: 6,
+            isPrimary: false,
+          ),
+          (
+            className: 'Guerrier',
+            hitDie: 10,
+            subclassName: null,
+            level: 10,
+            isPrimary: true,
+          ),
+        ];
+        expect(
+          DirectCreationHitDiceFormatter.format(classes),
+          '10d10 + 4d8 + 6d6',
+        );
+      },
+    );
   });
 }

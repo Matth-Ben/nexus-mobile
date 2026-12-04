@@ -91,35 +91,31 @@ void main() {
       expect(DirectCreationAsiCalculator.totalAsiCount(classes), 5);
     });
 
-    test(
-      'decision produit actee : Guerrier et Roublard suivent la MEME table '
-      "que toute autre classe (pas l'exception RAW stricte a 7/6 ASI)",
-      () {
-        const guerrierSeul = <DirectCreationClassBuild>[
-          (
-            className: 'Guerrier',
-            hitDie: 10,
-            subclassName: null,
-            level: 19,
-            isPrimary: true,
-          ),
-        ];
-        const magicienSeul = <DirectCreationClassBuild>[
-          (
-            className: 'Magicien',
-            hitDie: 6,
-            subclassName: null,
-            level: 19,
-            isPrimary: true,
-          ),
-        ];
-        expect(
-          DirectCreationAsiCalculator.totalAsiCount(guerrierSeul),
-          DirectCreationAsiCalculator.totalAsiCount(magicienSeul),
-        );
-        expect(DirectCreationAsiCalculator.totalAsiCount(guerrierSeul), 5);
-      },
-    );
-
+    test('decision produit actee : Guerrier et Roublard suivent la MEME table '
+        "que toute autre classe (pas l'exception RAW stricte a 7/6 ASI)", () {
+      const guerrierSeul = <DirectCreationClassBuild>[
+        (
+          className: 'Guerrier',
+          hitDie: 10,
+          subclassName: null,
+          level: 19,
+          isPrimary: true,
+        ),
+      ];
+      const magicienSeul = <DirectCreationClassBuild>[
+        (
+          className: 'Magicien',
+          hitDie: 6,
+          subclassName: null,
+          level: 19,
+          isPrimary: true,
+        ),
+      ];
+      expect(
+        DirectCreationAsiCalculator.totalAsiCount(guerrierSeul),
+        DirectCreationAsiCalculator.totalAsiCount(magicienSeul),
+      );
+      expect(DirectCreationAsiCalculator.totalAsiCount(guerrierSeul), 5);
+    });
   });
 }
