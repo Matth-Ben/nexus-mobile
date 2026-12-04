@@ -35,6 +35,36 @@ _Rien pour l'instant._
 
 ---
 
+## [1.0.11] — 2026-12-04 (build 12)
+
+### Notes de version (stores)
+
+```
+<fr-FR>
+Nouveautés :
+• Objets : fixe ou modifie le prix de n'importe quel objet, dans l'inventaire et dans le butin de groupe
+• Combat du MJ : bouton « Tour suivant » pour avancer, et mise en attente d'un participant sans le retirer du combat
+</fr-FR>
+```
+
+### Ajouté
+- Prix d'un objet modifiable partout (inventaire, butin de groupe,
+  surcharge du coût officiel d'un objet du catalogue) ; pastille
+  « Modifié » quand le prix d'un objet du catalogue a été changé (#316).
+- Combat de groupe : bouton MJ « Tour suivant » (#317) et mise en attente
+  ou remise active d'un participant, sans y retirer sa place dans le
+  combat (#318).
+- Catalogues d'objets préparés pour une future arrivée de contenu 2024
+  (filtre par édition) et classement courante/martiale des armes aligné
+  sur la donnée du catalogue plutôt que sur son nom, pour qu'un futur
+  renommage ne puisse plus le faire perdre. Aucun effet aujourd'hui :
+  aucun objet 2024 n'existe encore en base. Un défaut introduit par ce
+  chantier (perte du bonus de maîtrise à l'attaque pour une arme
+  renommée) a été trouvé et corrigé par `regles-dnd` en cours de
+  développement, avant tout merge — jamais livré à un joueur (#319).
+
+---
+
 ## [1.0.10] — 2026-11-26 (build 11)
 
 ### Notes de version (stores)
