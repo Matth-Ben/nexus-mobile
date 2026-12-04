@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ClassLevelEntry {
 
- int get classId; int get level;
+/// `classes.id` de cette classe additionnelle.
+ int get classId;/// Niveau DANS cette classe (1 à `CharacterCreationDraft.totalLevel`).
+ int get level;
 /// Create a copy of ClassLevelEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -209,9 +211,11 @@ return $default(_that.classId,_that.level);case _:
 
 class _ClassLevelEntry implements ClassLevelEntry {
   const _ClassLevelEntry({required this.classId, required this.level});
+  
 
-
+/// `classes.id` de cette classe additionnelle.
 @override final  int classId;
+/// Niveau DANS cette classe (1 à `CharacterCreationDraft.totalLevel`).
 @override final  int level;
 
 /// Create a copy of ClassLevelEntry

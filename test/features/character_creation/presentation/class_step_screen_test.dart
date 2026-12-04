@@ -224,12 +224,16 @@ void main() {
               const Scaffold(body: Center(child: Text('Étape suivante'))),
         ),
         GoRoute(
-          // Nouvelle étape "Niveau" (ticket Project #7) : même stub générique
-          // que '/characters/new/step-3' ci-dessus — en création (hors
-          // édition), `ClassStepScreen` pousse désormais celle-ci à la place.
+          // Nouvelle étape "Niveau" (ticket Project #7) : stub texte DISTINCT
+          // de '/characters/new/step-3' ci-dessus (code-reviewer, PR #322) —
+          // en création (hors édition), `ClassStepScreen` pousse désormais
+          // celle-ci à la place. Un texte identique aux deux stubs rendrait
+          // les assertions ci-dessous incapables de prouver qu'une session de
+          // modification évite bien cette étape (ou l'inverse en création) en
+          // cas d'inversion accidentelle de la condition.
           path: '/characters/new/level',
           builder: (context, state) =>
-              const Scaffold(body: Center(child: Text('Étape suivante'))),
+              const Scaffold(body: Center(child: Text('Étape Niveau'))),
         ),
       ],
     );
@@ -396,7 +400,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(readDraft(), const CharacterCreationDraft(classId: 2));
-      expect(find.text('Étape suivante'), findsOneWidget);
+      expect(find.text('Étape Niveau'), findsOneWidget);
     },
   );
 
@@ -570,7 +574,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Étape choix de classe'), findsNothing);
-        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Niveau'), findsOneWidget);
       },
     );
   });
@@ -688,7 +692,7 @@ void main() {
 
         expect(readDraft().classId, 2);
         expect(readDraft().subclassId, isNull);
-        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Niveau'), findsOneWidget);
         expect(find.text('Étape sous-classe'), findsNothing);
       },
     );
@@ -738,7 +742,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(readDraft().classId, 2);
-      expect(find.text('Étape suivante'), findsOneWidget);
+      expect(find.text('Étape Niveau'), findsOneWidget);
       expect(find.text('Étape sous-classe'), findsNothing);
     });
 
@@ -788,7 +792,7 @@ void main() {
 
         expect(readDraft().classId, 3);
         expect(readDraft().subclassId, isNull);
-        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Niveau'), findsOneWidget);
         expect(find.text('Étape sous-classe'), findsNothing);
       },
     );

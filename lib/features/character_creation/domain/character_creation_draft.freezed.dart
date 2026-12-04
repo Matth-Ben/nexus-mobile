@@ -835,7 +835,15 @@ class _CharacterCreationDraft implements CharacterCreationDraft {
 @override@JsonKey() final  bool expertiseThievesToolsSubstitution;
 /// Niveau total du personnage (1 à 20), nouvelle étape "Niveau" —
 /// ticket Project #7 "Créer des personnages de niveau supérieur à 1",
-/// voir `docs/regles-creation-niveau-n.md`.
+/// voir `docs/regles-creation-niveau-n.md`. `1` par défaut (comportement
+/// actuel inchangé pour un personnage mono-classe niveau 1, cas
+/// majoritaire — `docs/spec-creation-niveau-n.md` section 8).
+///
+/// Fondations uniquement à ce stade (voir le rapport de tâche) :
+/// `presentation/level_step_screen.dart` désactive "Suivant" tant que ce
+/// champ n'est pas `1` — le reste de l'assistant (sorts/équipement/
+/// récapitulatif/`createCharacter`) ne sait pas encore construire un
+/// personnage de niveau > 1, mono ou multiclasse.
 @override@JsonKey() final  int totalLevel;
 /// Niveau DANS la classe de départ ([classId]) — voir [totalLevel]. Les
 /// classes ADDITIONNELLES (multiclassage) sont dans [additionalClasses],

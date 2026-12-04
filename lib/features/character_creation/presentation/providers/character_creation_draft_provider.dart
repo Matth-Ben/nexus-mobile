@@ -399,8 +399,23 @@ class CharacterCreationDraftController
   /// [CharacterCreationDraft.totalLevel] > 1). Borné à 1 et à
   /// [CharacterCreationDraft.totalLevel] (jamais au-delà, voir
   /// `domain/direct_creation_multiclass_validator.dart`).
+  ///
+  /// Durci (bug QA, ticket Project #7, PR #322) : la borne haute tient aussi
+  /// compte des niveaux déjà alloués aux [CharacterCreationDraft
+  /// .additionalClasses] (max = [CharacterCreationDraft.totalLevel] moins
+  /// leur somme), pas seulement de [CharacterCreationDraft.totalLevel] —
+  /// sinon un appel direct (hors `StepperCounter`, qui applique déjà cette
+  /// borne côté UI) pourrait sur-allouer le build en multiclasse (somme > N),
+  /// contredisant l'invariant "jamais de somme > N" de la spec (section 7).
   void setPrimaryClassLevel(int level) {
-    state = state.copyWith(primaryClassLevel: level.clamp(1, state.totalLevel));
+    final additionalAllocated = state.additionalClasses.fold<int>(
+      0,
+      (sum, entry) => sum + entry.level,
+    );
+    final maxLevel = state.totalLevel - additionalAllocated;
+    state = state.copyWith(
+      primaryClassLevel: level.clamp(1, maxLevel < 1 ? 1 : maxLevel),
+    );
   }
 
   /// Ajoute une classe au build (bouton "+ Ajouter une classe" de
@@ -441,10 +456,22 @@ class CharacterCreationDraftController
   /// Met à jour le niveau de la classe additionnelle à [index] — borné à 1
   /// et à [CharacterCreationDraft.totalLevel], même rationale que
   /// [setPrimaryClassLevel].
+  ///
+  /// Durci (bug QA, ticket Project #7, PR #322) : la borne haute tient aussi
+  /// compte de [CharacterCreationDraft.primaryClassLevel] et des AUTRES
+  /// classes additionnelles déjà alloués (max = [CharacterCreationDraft
+  /// .totalLevel] moins leur somme), même rationale que
+  /// [setPrimaryClassLevel].
   void setAdditionalClassLevel({required int index, required int level}) {
+    final otherAllocated =
+        state.primaryClassLevel +
+        state.additionalClasses.indexed
+            .where((entry) => entry.$1 != index)
+            .fold<int>(0, (sum, entry) => sum + entry.$2.level);
+    final maxLevel = state.totalLevel - otherAllocated;
     final updated = [...state.additionalClasses];
     updated[index] = updated[index].copyWith(
-      level: level.clamp(1, state.totalLevel),
+      level: level.clamp(1, maxLevel < 1 ? 1 : maxLevel),
     );
     state = state.copyWith(additionalClasses: updated);
   }
