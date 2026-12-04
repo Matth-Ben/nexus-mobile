@@ -77,7 +77,7 @@ class EquipmentStepScreen extends ConsumerStatefulWidget {
 }
 
 class _EquipmentStepScreenState extends ConsumerState<EquipmentStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   late EquipmentChoiceTab _activeTab;
   late Map<String, int> _cart;
@@ -230,7 +230,7 @@ class _EquipmentStepScreenState extends ConsumerState<EquipmentStepScreen> {
       children: [
         _Header(
           onBack: _goBack,
-          currentStep: 8,
+          currentStep: 9,
           totalSteps: _totalSteps,
           onHelp: () => showStepHelpSheet(context, CreationStepHelp.equipment),
         ),
@@ -623,7 +623,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '8. Équipement',
+                          '9. Équipement',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

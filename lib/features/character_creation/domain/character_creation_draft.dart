@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'ability_score_method.dart';
+import 'class_level_entry.dart';
 import 'equipment_choice_tab.dart';
 
 part 'character_creation_draft.freezed.dart';
@@ -297,5 +298,28 @@ abstract class CharacterCreationDraft with _$CharacterCreationDraft {
     /// texte 2024 l'a supprimée) — seulement exploitable quand [edition]
     /// vaut `'2014'`, voir `presentation/class_choice_step_screen.dart`.
     @Default(false) bool expertiseThievesToolsSubstitution,
+
+    /// Niveau total du personnage (1 à 20), nouvelle étape "Niveau" —
+    /// ticket Project #7 "Créer des personnages de niveau supérieur à 1",
+    /// voir `docs/regles-creation-niveau-n.md`. `1` par défaut (comportement
+    /// actuel inchangé pour un personnage mono-classe niveau 1, cas
+    /// majoritaire — `docs/spec-creation-niveau-n.md` section 8).
+    ///
+    /// Fondations uniquement à ce stade (voir le rapport de tâche) :
+    /// `presentation/level_step_screen.dart` désactive "Suivant" tant que ce
+    /// champ n'est pas `1` — le reste de l'assistant (sorts/équipement/
+    /// récapitulatif/`createCharacter`) ne sait pas encore construire un
+    /// personnage de niveau > 1, mono ou multiclasse.
+    @Default(1) int totalLevel,
+
+    /// Niveau DANS la classe de départ ([classId]) — voir [totalLevel]. Les
+    /// classes ADDITIONNELLES (multiclassage) sont dans [additionalClasses],
+    /// jamais ici.
+    @Default(1) int primaryClassLevel,
+
+    /// Classes ajoutées au-delà de la classe de départ, à l'étape "Niveau"
+    /// (bouton "+ Ajouter une classe") — vide en mono-classe. Voir
+    /// [ClassLevelEntry] et [totalLevel].
+    @Default(<ClassLevelEntry>[]) List<ClassLevelEntry> additionalClasses,
   }) = _CharacterCreationDraft;
 }

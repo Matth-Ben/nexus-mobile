@@ -58,7 +58,7 @@ class EditionStepScreen extends ConsumerStatefulWidget {
 }
 
 class _EditionStepScreenState extends ConsumerState<EditionStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   late String _selectedEdition;
 

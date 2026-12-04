@@ -50,7 +50,7 @@ class ClassStepScreen extends ConsumerStatefulWidget {
 }
 
 class _ClassStepScreenState extends ConsumerState<ClassStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   int? _selectedClassId;
 
@@ -111,10 +111,20 @@ class _ClassStepScreenState extends ConsumerState<ClassStepScreen> {
   /// concernée doit toujours filer directement vers l'étape 3, mais une
   /// classe concernée ne doit jamais manquer sa propre étape faute d'avoir
   /// attendu la réponse réseau.
+  /// Prochaine route après le choix de classe, quand aucune sous-classe/
+  /// aucun choix nommé ne s'intercale : la nouvelle étape "Niveau" (ticket
+  /// Project #7) en création, directement l'étape "Historique" en
+  /// modification — la classe/le niveau d'un personnage existant restent
+  /// modifiés uniquement via `LevelUpScreen`, jamais par cet assistant.
+  String get _nextRouteAfterClass =>
+      ref.read(characterEditSessionControllerProvider) == null
+      ? '/characters/new/level'
+      : '/characters/new/step-3';
+
   Future<void> _submit() async {
     // Classe verrouillée : ni sous-classe à choisir ni brouillon à changer.
     if (_isClassLocked) {
-      context.push('/characters/new/step-3');
+      context.push(_nextRouteAfterClass);
       return;
     }
     final classId = _selectedClassId!;
@@ -154,7 +164,7 @@ class _ClassStepScreenState extends ConsumerState<ClassStepScreen> {
     if (concerned) {
       context.push('/characters/new/subclass');
     } else {
-      context.push('/characters/new/step-3');
+      context.push(_nextRouteAfterClass);
     }
   }
 

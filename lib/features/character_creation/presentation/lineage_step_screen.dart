@@ -54,7 +54,7 @@ class LineageStepScreen extends ConsumerStatefulWidget {
 }
 
 class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   int? _raceId;
   int? _selectedLineageId;

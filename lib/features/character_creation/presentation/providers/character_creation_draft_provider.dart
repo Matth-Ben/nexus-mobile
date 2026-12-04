@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/ability_score_method.dart';
 import '../../domain/character_creation_draft.dart';
+import '../../domain/class_level_entry.dart';
 import '../../domain/equipment_choice_tab.dart';
 
 part 'character_creation_draft_provider.g.dart';
@@ -358,6 +359,92 @@ class CharacterCreationDraftController
   /// Définit (ou retire, avec `null`) l'alignement de l'étape 8.
   void setAlignment(int? alignmentId) {
     state = state.copyWith(alignmentId: alignmentId);
+  }
+
+  /// Met à jour le niveau total de l'étape "Niveau" (`LevelStepScreen`) — 1
+  /// à 20, voir `domain/character_creation_draft.dart::totalLevel`.
+  ///
+  /// Mono-classe (aucune [CharacterCreationDraft.additionalClasses]) : la
+  /// classe de départ absorbe tout le niveau automatiquement
+  /// ([CharacterCreationDraft.primaryClassLevel] suit [totalLevel]) — même
+  /// comportement que `docs/spec-creation-niveau-n.md` section 8 ("le
+  /// joueur qui veut juste un Guerrier niveau 5 ne voit jamais la notion de
+  /// multiclassage"). Dès qu'une classe a été ajoutée, ce suivi automatique
+  /// s'arrête : le joueur répartit lui-même les niveaux entre les lignes de
+  /// `ClassLevelRow`.
+  void setTotalLevel(int totalLevel) {
+    final clamped = totalLevel.clamp(1, 20);
+    state = state.additionalClasses.isEmpty
+        ? state.copyWith(totalLevel: clamped, primaryClassLevel: clamped)
+        : state.copyWith(totalLevel: clamped);
+  }
+
+  /// Met à jour le niveau DANS la classe de départ, via le `StepperCounter`
+  /// de sa `ClassLevelRow` (étape "Niveau", affichée quand
+  /// [CharacterCreationDraft.totalLevel] > 1). Borné à 1 et à
+  /// [CharacterCreationDraft.totalLevel] (jamais au-delà, voir
+  /// `domain/direct_creation_multiclass_validator.dart`).
+  void setPrimaryClassLevel(int level) {
+    state = state.copyWith(primaryClassLevel: level.clamp(1, state.totalLevel));
+  }
+
+  /// Ajoute une classe au build (bouton "+ Ajouter une classe" de
+  /// `LevelStepScreen`, validé sur `AddClassStepScreen`) — niveau initial 1,
+  /// voir `docs/spec-creation-niveau-n.md` section 2.
+  void addClass(int classId) {
+    state = state.copyWith(
+      additionalClasses: [
+        ...state.additionalClasses,
+        ClassLevelEntry(classId: classId, level: 1),
+      ],
+    );
+  }
+
+  /// Retire la classe additionnelle à [index] (icône corbeille de sa
+  /// `ClassLevelRow`) — jamais appelée pour la classe de départ (pas de
+  /// corbeille sur sa ligne, voir `docs/spec-creation-niveau-n.md` section
+  /// 2).
+  void removeClass(int index) {
+    final updated = [...state.additionalClasses]..removeAt(index);
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Met à jour le niveau de la classe additionnelle à [index] — borné à 1
+  /// et à [CharacterCreationDraft.totalLevel], même rationale que
+  /// [setPrimaryClassLevel].
+  void setAdditionalClassLevel({required int index, required int level}) {
+    final updated = [...state.additionalClasses];
+    updated[index] = updated[index].copyWith(
+      level: level.clamp(1, state.totalLevel),
+    );
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Désigne la classe additionnelle à [index] comme nouvelle classe de
+  /// départ (radio "Classe de départ" d'une `ClassLevelRow`) — échange ses
+  /// champs avec ceux de la classe de départ actuelle. RAW doc §0 : aucune
+  /// autre donnée ne dépend de laquelle est "la première" au sens
+  /// chronologique, seule la désignation finale compte.
+  ///
+  /// Efface le choix de sous-classe/choix nommé de niveau 1 (ils ne valent
+  /// que pour l'ancienne classe de départ) — à refaire pour la nouvelle,
+  /// boucle "Sous-classe" hors périmètre de cette itération (voir le rapport
+  /// de tâche du ticket Project #7).
+  void promoteToPrimaryClass(int index) {
+    final entries = [...state.additionalClasses];
+    final promoted = entries[index];
+    entries[index] = ClassLevelEntry(
+      classId: state.classId!,
+      level: state.primaryClassLevel,
+    );
+    state = state.copyWith(
+      classId: promoted.classId,
+      primaryClassLevel: promoted.level,
+      additionalClasses: entries,
+      subclassId: null,
+      classFeatureChoiceValue: null,
+      subclassFeatureChoiceValue: null,
+    );
   }
 
   /// Remplace tout le brouillon — utilisé uniquement pour pré-remplir

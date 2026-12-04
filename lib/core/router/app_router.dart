@@ -8,12 +8,14 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/character_creation/presentation/ability_score_step_screen.dart';
+import '../../features/character_creation/presentation/add_class_step_screen.dart';
 import '../../features/character_creation/presentation/appearance_and_backstory_step_screen.dart';
 import '../../features/character_creation/presentation/background_step_screen.dart';
 import '../../features/character_creation/presentation/class_choice_step_screen.dart';
 import '../../features/character_creation/presentation/class_step_screen.dart';
 import '../../features/character_creation/presentation/edition_step_screen.dart';
 import '../../features/character_creation/presentation/equipment_step_screen.dart';
+import '../../features/character_creation/presentation/level_step_screen.dart';
 import '../../features/character_creation/presentation/lineage_step_screen.dart';
 import '../../features/character_creation/presentation/race_step_screen.dart';
 import '../../features/character_creation/presentation/skills_and_tools_step_screen.dart';
@@ -236,6 +238,27 @@ GoRouter appRouter(Ref ref) {
         name: 'character-creation-class-choice',
         path: '/characters/new/class-choice',
         builder: (context, state) => const ClassChoiceStepScreen(),
+      ),
+      GoRoute(
+        // Nouvelle étape 4/11 "Niveau" (ticket Project #7 "Créer des
+        // personnages de niveau supérieur à 1") — atteinte depuis
+        // '/characters/new/step-2' (`ClassStepScreen._submit`),
+        // '/characters/new/subclass' (`SubclassStepScreen._submit`) ou
+        // '/characters/new/class-choice' (`ClassChoiceStepScreen._submit`,
+        // Guerrier/Rôdeur) en création, JAMAIS en modification (un
+        // personnage existant garde son niveau courant, modifié uniquement
+        // via `LevelUpScreen` — voir `CharacterEditSessionController`).
+        name: 'character-creation-level',
+        path: '/characters/new/level',
+        builder: (context, state) => const LevelStepScreen(),
+      ),
+      GoRoute(
+        // Second écran de l'étape "Niveau" (bouton "+ Ajouter une classe"),
+        // ne fait pas avancer le compteur d'étape — voir la doc de classe de
+        // `AddClassStepScreen`.
+        name: 'character-creation-level-add-class',
+        path: '/characters/new/level/add-class',
+        builder: (context, state) => const AddClassStepScreen(),
       ),
       GoRoute(
         name: 'character-creation-background',

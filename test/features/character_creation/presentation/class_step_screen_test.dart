@@ -223,6 +223,14 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape suivante'))),
         ),
+        GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7) : même stub générique
+          // que '/characters/new/step-3' ci-dessus — en création (hors
+          // édition), `ClassStepScreen` pousse désormais celle-ci à la place.
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape suivante'))),
+        ),
       ],
     );
     return router;
@@ -312,7 +320,7 @@ void main() {
       final title = tester.widget<Text>(find.text('3. Classe'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 3 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 3 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       final woodBanner = find

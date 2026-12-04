@@ -164,7 +164,15 @@ class _ClassChoiceStepScreenState extends ConsumerState<ClassChoiceStepScreen> {
       );
     } else {
       notifier.setClassFeatureChoice(_selectedValue);
-      context.push('/characters/new/step-3');
+      // Nouvelle étape "Niveau" (ticket Project #7) en création ;
+      // directement "Historique" en modification — même rationale que
+      // `ClassStepScreen._nextRouteAfterClass`.
+      final editSession = ref.read(characterEditSessionControllerProvider);
+      context.push(
+        editSession == null
+            ? '/characters/new/level'
+            : '/characters/new/step-3',
+      );
     }
   }
 

@@ -58,8 +58,22 @@ abstract final class CreationStepHelp {
         'certaines classes, les sorts que tu pourras lancer.',
   );
 
+  /// Ticket Project #7 "Créer des personnages de niveau supérieur à 1" —
+  /// nouvelle étape "Niveau", insérée après "3. Classe" (voir
+  /// `docs/spec-creation-niveau-n.md` section 1).
+  static const level = StepHelpContent(
+    title: '4. Niveau',
+    body:
+        'Choisis le niveau total de ton personnage (1 à 20). Un personnage '
+        "de niveau supérieur à 1 a plus de points de vie, davantage "
+        "d'emplacements de sorts s'il en lance, et peut avoir des niveaux "
+        'dans plusieurs classes à la fois (multiclassage) — une seule de '
+        'ces classes reste sa "classe de départ", qui détermine son '
+        'équipement initial.',
+  );
+
   static const background = StepHelpContent(
-    title: '4. Historique',
+    title: '5. Historique',
     body:
         "L'historique raconte ce que faisait ton personnage avant de "
         'devenir aventurier (soldat, érudit, criminel…). Il apporte des '
@@ -68,7 +82,7 @@ abstract final class CreationStepHelp {
   );
 
   static const abilityScore = StepHelpContent(
-    title: '5. Caractéristiques',
+    title: '6. Caractéristiques',
     body:
         'Les 6 caractéristiques (Force, Dextérité, Constitution, '
         'Intelligence, Sagesse, Charisme) mesurent les aptitudes physiques '
@@ -80,7 +94,7 @@ abstract final class CreationStepHelp {
   );
 
   static const skillsAndTools = StepHelpContent(
-    title: '6. Compétences',
+    title: '7. Compétences',
     body:
         'Les compétences représentent ce que ton personnage sait '
         'particulièrement bien faire (Discrétion, Persuasion, Arcanes…). '
@@ -90,7 +104,7 @@ abstract final class CreationStepHelp {
   );
 
   static const spells = StepHelpContent(
-    title: '7. Sorts',
+    title: '8. Sorts',
     body:
         'Si ta classe lance des sorts, cette étape te permet de choisir '
         'tes sorts mineurs (utilisables à volonté, sans limite) et tes '
@@ -99,7 +113,7 @@ abstract final class CreationStepHelp {
   );
 
   static const equipment = StepHelpContent(
-    title: '8. Équipement',
+    title: '9. Équipement',
     body:
         "Choisis l'équipement de départ de ton personnage : soit le "
         'paquetage standard proposé par ta classe et ton historique, soit '
@@ -108,7 +122,7 @@ abstract final class CreationStepHelp {
   );
 
   static const appearanceAndBackstory = StepHelpContent(
-    title: '9. Apparence, histoire et portrait',
+    title: '10. Apparence, histoire et portrait',
     body:
         "Ces champs sont facultatifs : ils t'aident à donner vie à ton "
         'personnage (apparence physique, traits de personnalité, idéaux, '
@@ -117,7 +131,7 @@ abstract final class CreationStepHelp {
   );
 
   static const summary = StepHelpContent(
-    title: '10. Récapitulatif',
+    title: '11. Récapitulatif',
     body:
         "Vérifie l'ensemble des choix faits aux étapes précédentes avant "
         'de créer définitivement ton personnage. Tu peux encore revenir '

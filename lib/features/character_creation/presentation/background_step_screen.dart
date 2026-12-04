@@ -53,7 +53,7 @@ class BackgroundStepScreen extends ConsumerStatefulWidget {
 }
 
 class _BackgroundStepScreenState extends ConsumerState<BackgroundStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   int? _selectedBackgroundId;
 
@@ -158,7 +158,7 @@ class _BackgroundStepScreenState extends ConsumerState<BackgroundStepScreen> {
       children: [
         _Header(
           onBack: _goBack,
-          currentStep: 4,
+          currentStep: 5,
           totalSteps: _totalSteps,
           onHelp: () => showStepHelpSheet(context, CreationStepHelp.background),
         ),
@@ -313,7 +313,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '4. Historique',
+                          '5. Historique',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

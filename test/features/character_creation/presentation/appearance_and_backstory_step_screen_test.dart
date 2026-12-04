@@ -166,10 +166,10 @@ void main() {
       // bois" (`textOnWood`/`textOnWoodMuted`), pas les couleurs "sur
       // parchemin" (`textPrimary`/`textMuted`) utilisées par erreur avant
       // correction.
-      final title = tester.widget<Text>(find.text('9. Histoire'));
+      final title = tester.widget<Text>(find.text('10. Histoire'));
       expect(title.style?.color, AppColors.textOnWood);
 
-      final stepLabel = tester.widget<Text>(find.text('Étape 9 / 10'));
+      final stepLabel = tester.widget<Text>(find.text('Étape 10 / 11'));
       expect(stepLabel.style?.color, AppColors.textOnWoodMuted);
 
       // `StepProgressBar` doit être un descendant du même `ColoredBox` bois
@@ -540,14 +540,14 @@ void main() {
 
   group('aide contextuelle / abandon (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
-    testWidgets('icône "?" du bandeau ouvre l\'aide de l\'étape 8 "Apparence, '
+    testWidgets('icône "?" du bandeau ouvre l\'aide de l\'étape 9 "Apparence, '
         'histoire et portrait"', (tester) async {
       await pumpStep(tester);
 
       await tester.tap(find.byIcon(Icons.help_outline));
       await tester.pumpAndSettle();
 
-      expect(find.text('9. APPARENCE, HISTOIRE ET PORTRAIT'), findsOneWidget);
+      expect(find.text('10. APPARENCE, HISTOIRE ET PORTRAIT'), findsOneWidget);
     });
 
     testWidgets(

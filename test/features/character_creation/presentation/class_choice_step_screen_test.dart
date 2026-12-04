@@ -189,6 +189,15 @@ void main() {
               const Scaffold(body: Center(child: Text('Étape Historique'))),
         ),
         GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7) : même stub que
+          // '/characters/new/step-3' ci-dessus — en création (hors édition),
+          // `ClassChoiceStepScreen` pousse désormais celle-ci (Guerrier/
+          // Rôdeur).
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Historique'))),
+        ),
+        GoRoute(
           path: '/characters/new/step-7',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Équipement'))),

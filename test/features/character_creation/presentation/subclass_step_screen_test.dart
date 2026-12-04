@@ -209,6 +209,14 @@ void main() {
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape suivante'))),
         ),
+        GoRoute(
+          // Nouvelle étape "Niveau" (ticket Project #7) : même stub générique
+          // que '/characters/new/step-3' ci-dessus — en création (hors
+          // édition), `SubclassStepScreen` pousse désormais celle-ci.
+          path: '/characters/new/level',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape suivante'))),
+        ),
       ],
     );
     return router;

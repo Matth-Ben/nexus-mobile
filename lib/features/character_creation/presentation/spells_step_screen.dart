@@ -58,7 +58,7 @@ class SpellsStepScreen extends ConsumerStatefulWidget {
 enum _SpellTab { cantrip, levelOne }
 
 class _SpellsStepScreenState extends ConsumerState<SpellsStepScreen> {
-  static const int _totalSteps = 10;
+  static const int _totalSteps = 11;
 
   late List<String> _selectedCantrips;
   late List<String> _selectedLevelOneSpells;
@@ -248,7 +248,7 @@ class _SpellsStepScreenState extends ConsumerState<SpellsStepScreen> {
       children: [
         _Header(
           onBack: _goBack,
-          currentStep: 7,
+          currentStep: 8,
           totalSteps: _totalSteps,
           onHelp: () => showStepHelpSheet(context, CreationStepHelp.spells),
           showCantripTab: showCantripTab,
@@ -535,7 +535,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '7. Sorts',
+                          '8. Sorts',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
