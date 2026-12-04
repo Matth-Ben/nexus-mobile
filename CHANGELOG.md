@@ -35,6 +35,37 @@ _Rien pour l'instant._
 
 ---
 
+## [1.0.11] — 2026-12-04 (build 12)
+
+### Notes de version (stores)
+
+```
+<fr-FR>
+Correction :
+• Certains écrans d'objets pouvaient s'afficher vides pour un personnage en règles 2024
+• La maîtrise d'une arme est désormais toujours bien reconnue, même si l'objet du catalogue a été renommé récemment
+</fr-FR>
+```
+
+### Ajouté
+- Prix d'un objet modifiable partout (inventaire, butin de groupe,
+  surcharge du coût officiel d'un objet du catalogue) ; pastille
+  « Modifié » quand le prix d'un objet du catalogue a été changé (#316).
+- Combat de groupe : bouton MJ « Tour suivant » (#317) et mise en attente
+  ou remise active d'un participant, sans y retirer sa place dans le
+  combat (#318).
+
+### Corrigé
+- Certains écrans d'objets pouvaient s'afficher vides pour un personnage
+  en règles 2024 : les catalogues (ajout d'objet, création de personnage,
+  panneaux de maîtrise, formes d'arme de pacte) sont désormais filtrés
+  par édition sans rien exclure à tort (#319).
+- La maîtrise d'une arme est désormais reconnue d'après la donnée du
+  catalogue plutôt que son nom : un objet renommé ne fait plus perdre le
+  bonus de maîtrise à l'attaque (#319).
+
+---
+
 ## [1.0.10] — 2026-11-26 (build 11)
 
 ### Notes de version (stores)
