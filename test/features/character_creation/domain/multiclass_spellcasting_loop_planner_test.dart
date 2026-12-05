@@ -41,6 +41,13 @@ const _guerrier = ClassOption(
   description: '',
   hitDie: 10,
 );
+const _artificier = ClassOption(
+  id: 13,
+  name: 'Artificier',
+  description: '',
+  hitDie: 8,
+);
+const _barde = ClassOption(id: 2, name: 'Barde', description: '', hitDie: 8);
 
 const _catalog = ClassCatalog(
   classes: [
@@ -51,6 +58,8 @@ const _catalog = ClassCatalog(
     _paladin,
     _rodeur,
     _guerrier,
+    _artificier,
+    _barde,
   ],
 );
 
@@ -173,6 +182,64 @@ void main() {
       );
       expect(magicien.isPreparedCaster, isFalse);
       expect(magicien.maxCastableSpellLevel, 1);
+    });
+
+    test('Artificier 1 / Barde 1 (multiclasse, demi-lanceur "préparé" '
+        'DIFFÉRENT du Paladin déjà couvert ci-dessus + lanceur complet '
+        '"connu") : généralise le garde-fou RAW niveau 1 à une autre classe '
+        'que celle précédemment testée (Paladin/Magicien) — qa-testeur, '
+        'ticket Project #7 PR 2/6', () {
+      final loop = MulticlassSpellcastingLoopPlanner.plan(
+        draft: CharacterCreationDraft(
+          classId: 13, // Artificier, classe de départ
+          primaryClassLevel: 1,
+          additionalClasses: const [ClassLevelEntry(classId: 2, level: 1)],
+        ),
+        classCatalog: _catalog,
+        finalAbilityScores: const {'int': 14, 'cha': 10}, // Artificier +2
+      );
+
+      // Niveau de lanceur combiné = 1 (Barde, complet) + 1~/2=0 (Artificier,
+      // demi) = 1 -> niveau castable PARTAGÉ non nul, exactement la même
+      // structure que la régression Paladin/Magicien déjà corrigée, mais
+      // avec une PAIRE DE CLASSES DIFFÉRENTE (demi-lanceur "préparé" !=
+      // Paladin, lanceur complet "connu" != Magicien) : si le garde-fou
+      // n'était pas généralisé (ex. codé en dur pour "Paladin" plutôt que
+      // pour tout lanceur demi/"préparé"), ce cas resterait RAW-faux.
+      final artificier = loop.casters.singleWhere(
+        (item) => item.className == 'Artificier',
+      );
+      expect(artificier.isPreparedCaster, isTrue);
+      // Cantrips CONNUS de l'Artificier à son propre niveau 1 : RAW réel (2,
+      // table dédiée `SpellsKnownProgression`, indépendante des emplacements
+      // de sorts) — PAS affecté par ce garde-fou (qui ne porte que sur les
+      // sorts "préparés", jamais les cantrips).
+      expect(artificier.cantripQuota, 2);
+      // Sorts "préparables" de niveau >= 1 : DOIT rester à 0 malgré le
+      // niveau castable PARTAGÉ non nul, exactement comme pour le Paladin —
+      // l'Artificier n'a RAW (table simplifiée Paladin/Rôdeur, D41) aucun
+      // emplacement de sort à SON PROPRE niveau 1.
+      expect(
+        artificier.spellQuota,
+        0,
+        reason:
+            'comme le Paladin, l\'Artificier demi-lanceur niveau 1 ne doit '
+            'RAW proposer aucun sort préparable, même multiclassé avec un '
+            'lanceur complet qui contribue des emplacements au niveau '
+            'combiné',
+      );
+
+      // Le Barde reste intact : lanceur "connu", jamais concerné par ce
+      // garde-fou, quotas pris directement dans la table à SON PROPRE
+      // niveau 1.
+      final barde = loop.casters.singleWhere(
+        (item) => item.className == 'Barde',
+      );
+      expect(barde.isPreparedCaster, isFalse);
+      expect(barde.cantripQuota, 2); // cantripsKnownByLevel['Barde'][1]
+      expect(barde.spellQuota, 4); // spellsKnownByLevel['Barde'][1]
+      expect(barde.maxCastableSpellLevel, 1); // niveau combiné partagé
+      expect(artificier.maxCastableSpellLevel, 1); // même valeur, partagée
     });
 
     test('Paladin mono-classe niveau 5 : quota = moitié du niveau (arrondi '

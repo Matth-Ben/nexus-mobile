@@ -140,6 +140,13 @@ const _guerrier = ClassOption(
   description: '',
   hitDie: 10,
 );
+const _paladin = ClassOption(
+  id: 4,
+  name: 'Paladin',
+  description: '',
+  hitDie: 10,
+);
+const _rodeur = ClassOption(id: 8, name: 'Rôdeur', description: '', hitDie: 10);
 
 void main() {
   late _FakeCharacterCreationRepository fakeRepository;
@@ -529,6 +536,116 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Étape Apparence'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Paladin 5 / Rôdeur 3 (2 demi-lanceurs non-pacte) : niveau de lanceur '
+    'combiné PARTAGÉ dans les onglets des deux itérations (RAW doc section '
+    '5.1), mais quotas connus/préparés calculés séparément par classe '
+    '(qa-testeur, ticket Project #7 PR 2/6)',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_paladin, _rodeur],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        4: SpellCatalog(
+          spells: [
+            _spell(1, 'Bénédiction', 1),
+            _spell(2, 'Cercle de protection : Mal et Bien', 2),
+          ],
+        ),
+        8: SpellCatalog(
+          spells: [
+            _spell(3, 'Piège de feu', 1),
+            _spell(4, 'Marque du chasseur', 1),
+            _spell(5, 'Croissance végétale', 2),
+          ],
+        ),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            CharacterCreationDraft(
+              classId: 4, // Paladin, classe de départ
+              totalLevel: 8,
+              primaryClassLevel: 5,
+              abilityScores: const {'cha': 10}, // modificateur +0
+              additionalClasses: const [ClassLevelEntry(classId: 8, level: 3)],
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      // Niveau de lanceur combiné (RAW doc section 5.1) = 0 (complet) +
+      // (5+3)~/2=4 (demi) = 4 -> table des lanceurs complets au niveau 4
+      // ([4, 3, 0...]) -> niveau de sort max castable = 2, PARTAGÉ entre les
+      // deux itérations : les DEUX classes doivent proposer les onglets
+      // "Niveau 1" ET "Niveau 2", alors qu'un Paladin seul à son propre
+      // niveau 5 (table demi-lanceur autonome) ne verrait RAW que le niveau
+      // 1 (_halfCasterSlots[5] = [4, 2, ...] -> en fait 2, mais ce test fixe
+      // délibérément des niveaux (5/3) qui divergent entre le calcul
+      // "autonome" et le calcul "combiné" pour rendre la différence
+      // vérifiable : voir l'assertion de quota ci-dessous, qui confirme que
+      // le niveau partagé ne change PAS le quota propre à chaque classe).
+      expect(find.textContaining('Classe 1 sur 2'), findsOneWidget);
+      expect(find.textContaining('Paladin (niveau 5)'), findsWidgets);
+      expect(find.text('Niveau 1'), findsOneWidget);
+      expect(find.text('Niveau 2'), findsOneWidget);
+      // Paladin = lanceur "préparé" : quota = 5~/2=2 + modificateur Charisme
+      // (+0) = 2, INDÉPENDANT du niveau combiné partagé affiché ci-dessus.
+      expect(find.textContaining('PRÉPARABLES'), findsOneWidget);
+      expect(find.textContaining('0 / 2'), findsOneWidget);
+
+      await tester.tap(find.text('Bénédiction'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Niveau 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cercle de protection : Mal et Bien'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().multiclassSpellSelections[4]!.spells, [
+        'Bénédiction',
+        'Cercle de protection : Mal et Bien',
+      ]);
+
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      // Deuxième itération (Rôdeur) : MÊMES onglets "Niveau 1"/"Niveau 2"
+      // (niveau combiné partagé, inchangé), mais quota et libellé propres au
+      // Rôdeur — lanceur "connu" (jamais "préparé"), quota pris directement
+      // dans `SpellsKnownProgression.spellsKnownByLevel['Rôdeur'][3]`.
+      expect(find.textContaining('Classe 2 sur 2'), findsOneWidget);
+      expect(find.textContaining('Rôdeur (niveau 3)'), findsWidgets);
+      expect(find.text('Niveau 1'), findsOneWidget);
+      expect(find.text('Niveau 2'), findsOneWidget);
+      expect(find.textContaining('CONNUS'), findsOneWidget);
+      expect(find.textContaining('PRÉPARABLES'), findsNothing);
+      expect(find.textContaining('0 / 3'), findsOneWidget);
+
+      await tester.tap(find.text('Piège de feu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marque du chasseur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Niveau 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Croissance végétale'));
+      await tester.pumpAndSettle();
+
+      expect(
+        readDraft().multiclassSpellSelections[8]!.spells,
+        containsAll([
+          'Piège de feu',
+          'Marque du chasseur',
+          'Croissance végétale',
+        ]),
+      );
+
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape Équipement'), findsOneWidget);
     },
   );
 }

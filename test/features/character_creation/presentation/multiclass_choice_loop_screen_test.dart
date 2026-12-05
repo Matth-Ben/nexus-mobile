@@ -355,4 +355,120 @@ void main() {
       expect(find.text('Étape Niveau'), findsNothing);
     },
   );
+
+  testWidgets(
+    'build à 2 classes additionnelles, UNE SEULE atteint son seuil de '
+    'sous-classe (l\'autre ni sous-classe ni choix nommé) : une seule '
+    'itération affichée, jamais de badge de progression (qa-testeur, '
+    'docs/spec-creation-niveau-n.md section 3 : "jamais de sélecteur à un '
+    'seul choix")',
+    (tester) async {
+      fakeSubclassRepository.anyLevelCatalog = const SubclassChoiceCatalog(
+        optionsByClassId: {
+          3: [_domaineVie],
+        },
+        availableFromLevelByClassId: {3: 1, 1: 2},
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            CharacterCreationDraft(
+              classId: 5, // Guerrier, classe de départ (choix nommé déjà
+              // résolu plus tôt dans l'assistant, jamais re-proposé ici)
+              primaryClassLevel: 1,
+              additionalClasses: const [
+                // Clerc additionnel : seuil 1 déjà atteint -> sous-classe
+                // en attente.
+                ClassLevelEntry(classId: 3, level: 2),
+                // Magicien additionnel : seuil 2 PAS atteint (niveau 1) et
+                // aucun choix nommé pour cette classe -> ZÉRO élément.
+                ClassLevelEntry(classId: 1, level: 1),
+              ],
+            ),
+          );
+
+      await pumpLoopScreen(tester);
+
+      // Une seule itération dans la boucle (le Clerc) : jamais de badge
+      // "Classe X sur Y", même avec 2 classes additionnelles dans le build.
+      expect(find.text('4. Sous-classe'), findsOneWidget);
+      expect(find.textContaining('sur'), findsNothing);
+      expect(find.text('Domaine de la Vie'), findsOneWidget);
+
+      await tester.tap(find.text('Domaine de la Vie'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().additionalClasses[0].subclassId, 31);
+      // Navigation directe vers "Historique" : une seule itération, pas de
+      // deuxième écran pour le Magicien (qui n'avait rien en attente).
+      expect(find.text('Étape Historique'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'build à 3 classes (1 primaire + 2 additionnelles) qui atteignent '
+    'TOUTES leur seuil/choix nommé : badge de progression présent et '
+    'incrémente correctement "Classe 1 sur 3" -> "2 sur 3" -> "3 sur 3" '
+    '(qa-testeur, docs/spec-creation-niveau-n.md section 3)',
+    (tester) async {
+      fakeSubclassRepository.anyLevelCatalog = const SubclassChoiceCatalog(
+        optionsByClassId: {
+          1: [_ecoleEvocation],
+          3: [_domaineVie],
+        },
+        availableFromLevelByClassId: {1: 2, 3: 1},
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            CharacterCreationDraft(
+              classId: 1, // Magicien, classe de départ, seuil 2 atteint
+              primaryClassLevel: 5,
+              additionalClasses: const [
+                // Clerc additionnel : seuil 1 -> sous-classe en attente.
+                ClassLevelEntry(classId: 3, level: 2),
+                // Guerrier additionnel : choix nommé toujours en attente.
+                ClassLevelEntry(classId: 5, level: 1),
+              ],
+            ),
+          );
+
+      await pumpLoopScreen(tester);
+
+      expect(find.textContaining('Classe 1 sur 3'), findsOneWidget);
+      expect(find.text('École Évocation'), findsOneWidget);
+      await tester.tap(find.text('École Évocation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().classId, 1);
+      expect(readDraft().subclassId, 11);
+
+      expect(find.textContaining('Classe 2 sur 3'), findsOneWidget);
+      expect(find.text('Domaine de la Vie'), findsOneWidget);
+      await tester.tap(find.text('Domaine de la Vie'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().additionalClasses[0].subclassId, 31);
+
+      expect(find.textContaining('Classe 3 sur 3'), findsOneWidget);
+      expect(find.textContaining('Style de combat'), findsWidgets);
+      await tester.tap(find.text('Combat à deux mains'));
+      await tester.pumpAndSettle();
+
+      expect(
+        readDraft().additionalClasses[1].classFeatureChoiceValue,
+        'Combat à deux mains',
+      );
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape Historique'), findsOneWidget);
+    },
+  );
 }
