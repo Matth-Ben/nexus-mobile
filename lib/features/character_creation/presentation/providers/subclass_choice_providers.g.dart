@@ -112,3 +112,63 @@ final class SubclassChoiceCatalogProvider
 
 String _$subclassChoiceCatalogHash() =>
     r'689ea67c545bc67d12cf069d35e28380d1594c68';
+
+/// Variante "any level" de [subclassChoiceCatalogProvider] — ticket
+/// Project #7 PR 2/6, exposée à `MulticlassChoiceLoopScreen` (boucle
+/// "Sous-classe" généralisée au multiclassage/aux seuils 2/3). Provider
+/// DISTINCT de [subclassChoiceCatalogProvider] : `ClassStepScreen`/
+/// `SubclassStepScreen` continuent d'utiliser ce dernier, inchangé.
+
+@ProviderFor(multiclassSubclassChoiceCatalog)
+final multiclassSubclassChoiceCatalogProvider =
+    MulticlassSubclassChoiceCatalogProvider._();
+
+/// Variante "any level" de [subclassChoiceCatalogProvider] — ticket
+/// Project #7 PR 2/6, exposée à `MulticlassChoiceLoopScreen` (boucle
+/// "Sous-classe" généralisée au multiclassage/aux seuils 2/3). Provider
+/// DISTINCT de [subclassChoiceCatalogProvider] : `ClassStepScreen`/
+/// `SubclassStepScreen` continuent d'utiliser ce dernier, inchangé.
+
+final class MulticlassSubclassChoiceCatalogProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<SubclassChoiceCatalog>,
+          SubclassChoiceCatalog,
+          FutureOr<SubclassChoiceCatalog>
+        >
+    with
+        $FutureModifier<SubclassChoiceCatalog>,
+        $FutureProvider<SubclassChoiceCatalog> {
+  /// Variante "any level" de [subclassChoiceCatalogProvider] — ticket
+  /// Project #7 PR 2/6, exposée à `MulticlassChoiceLoopScreen` (boucle
+  /// "Sous-classe" généralisée au multiclassage/aux seuils 2/3). Provider
+  /// DISTINCT de [subclassChoiceCatalogProvider] : `ClassStepScreen`/
+  /// `SubclassStepScreen` continuent d'utiliser ce dernier, inchangé.
+  MulticlassSubclassChoiceCatalogProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'multiclassSubclassChoiceCatalogProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$multiclassSubclassChoiceCatalogHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<SubclassChoiceCatalog> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<SubclassChoiceCatalog> create(Ref ref) {
+    return multiclassSubclassChoiceCatalog(ref);
+  }
+}
+
+String _$multiclassSubclassChoiceCatalogHash() =>
+    r'c8c5aeb7ae379b16d034ac2b25c88be85604b225';

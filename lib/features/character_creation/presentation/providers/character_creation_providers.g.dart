@@ -861,6 +861,161 @@ final class EquipmentStepDataProvider
 
 String _$equipmentStepDataHash() => r'5ddafbc13327741c2569583e43dd058a81ea2a61';
 
+@ProviderFor(multiclassChoiceLoopData)
+final multiclassChoiceLoopDataProvider = MulticlassChoiceLoopDataProvider._();
+
+final class MulticlassChoiceLoopDataProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MulticlassChoiceLoopData>,
+          MulticlassChoiceLoopData,
+          FutureOr<MulticlassChoiceLoopData>
+        >
+    with
+        $FutureModifier<MulticlassChoiceLoopData>,
+        $FutureProvider<MulticlassChoiceLoopData> {
+  MulticlassChoiceLoopDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'multiclassChoiceLoopDataProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$multiclassChoiceLoopDataHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<MulticlassChoiceLoopData> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MulticlassChoiceLoopData> create(Ref ref) {
+    return multiclassChoiceLoopData(ref);
+  }
+}
+
+String _$multiclassChoiceLoopDataHash() =>
+    r'fa6678f3dba5b1524ce29e0aeba435e0f92cd076';
+
+@ProviderFor(multiclassSpellsStepData)
+final multiclassSpellsStepDataProvider = MulticlassSpellsStepDataProvider._();
+
+final class MulticlassSpellsStepDataProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MulticlassSpellsStepData>,
+          MulticlassSpellsStepData,
+          FutureOr<MulticlassSpellsStepData>
+        >
+    with
+        $FutureModifier<MulticlassSpellsStepData>,
+        $FutureProvider<MulticlassSpellsStepData> {
+  MulticlassSpellsStepDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'multiclassSpellsStepDataProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$multiclassSpellsStepDataHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<MulticlassSpellsStepData> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MulticlassSpellsStepData> create(Ref ref) {
+    return multiclassSpellsStepData(ref);
+  }
+}
+
+String _$multiclassSpellsStepDataHash() =>
+    r'6cd89f84f264d3d5e3a5d118cd93aca19be17890';
+
+/// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,
+/// Occultiste) — boucle généralisée "Sorts" (ticket Project #7 PR 2/6).
+/// Réutilise `WarlockPactSpellRepository.fetchAllCantrips` tel quel, même
+/// source que la montée de niveau (`presentation/providers
+/// /level_up_provider.dart`). Simplification assumée par rapport à la
+/// montée de niveau : aucune exclusion des cantrips déjà choisis par
+/// ailleurs dans CETTE création (`knownSpellIds` toujours vide) — à la
+/// création, rien n'est encore "déjà appris" avant cet écran, contrairement
+/// à la montée de niveau d'un personnage existant.
+
+@ProviderFor(pactCantripCandidates)
+final pactCantripCandidatesProvider = PactCantripCandidatesProvider._();
+
+/// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,
+/// Occultiste) — boucle généralisée "Sorts" (ticket Project #7 PR 2/6).
+/// Réutilise `WarlockPactSpellRepository.fetchAllCantrips` tel quel, même
+/// source que la montée de niveau (`presentation/providers
+/// /level_up_provider.dart`). Simplification assumée par rapport à la
+/// montée de niveau : aucune exclusion des cantrips déjà choisis par
+/// ailleurs dans CETTE création (`knownSpellIds` toujours vide) — à la
+/// création, rien n'est encore "déjà appris" avant cet écran, contrairement
+/// à la montée de niveau d'un personnage existant.
+
+final class PactCantripCandidatesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SpellOption>>,
+          List<SpellOption>,
+          FutureOr<List<SpellOption>>
+        >
+    with
+        $FutureModifier<List<SpellOption>>,
+        $FutureProvider<List<SpellOption>> {
+  /// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,
+  /// Occultiste) — boucle généralisée "Sorts" (ticket Project #7 PR 2/6).
+  /// Réutilise `WarlockPactSpellRepository.fetchAllCantrips` tel quel, même
+  /// source que la montée de niveau (`presentation/providers
+  /// /level_up_provider.dart`). Simplification assumée par rapport à la
+  /// montée de niveau : aucune exclusion des cantrips déjà choisis par
+  /// ailleurs dans CETTE création (`knownSpellIds` toujours vide) — à la
+  /// création, rien n'est encore "déjà appris" avant cet écran, contrairement
+  /// à la montée de niveau d'un personnage existant.
+  PactCantripCandidatesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'pactCantripCandidatesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pactCantripCandidatesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<SpellOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<SpellOption>> create(Ref ref) {
+    return pactCantripCandidates(ref);
+  }
+}
+
+String _$pactCantripCandidatesHash() =>
+    r'c1f1b49accd104710335593195297fe699f6712f';
+
 /// Catalogue des 18 compétences de l'étape 9/9 "Récapitulatif", exposé à
 /// `SummaryStepScreen` — même rationale que [toolCatalog] (`autoDispose`,
 /// pas de retry automatique).

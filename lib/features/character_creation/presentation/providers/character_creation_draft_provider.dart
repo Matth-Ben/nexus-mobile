@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../domain/ability_score_method.dart';
 import '../../domain/character_creation_draft.dart';
 import '../../domain/class_level_entry.dart';
+import '../../domain/class_spell_selection.dart';
 import '../../domain/equipment_choice_tab.dart';
 
 part 'character_creation_draft_provider.g.dart';
@@ -482,25 +483,115 @@ class CharacterCreationDraftController
   /// autre donnée ne dépend de laquelle est "la première" au sens
   /// chronologique, seule la désignation finale compte.
   ///
-  /// Efface le choix de sous-classe/choix nommé de niveau 1 (ils ne valent
-  /// que pour l'ancienne classe de départ) — à refaire pour la nouvelle,
-  /// boucle "Sous-classe" hors périmètre de cette itération (voir le rapport
-  /// de tâche du ticket Project #7).
+  /// Échange aussi [ClassLevelEntry.subclassId]/[ClassLevelEntry
+  /// .classFeatureChoiceValue]/[ClassLevelEntry.subclassFeatureChoiceValue]
+  /// avec les champs correspondants de la classe de départ (ticket
+  /// Project #7 PR 2/6 : ces champs existent désormais sur [ClassLevelEntry],
+  /// voir sa doc de classe) — PLUS une limite résiduelle assumée, signalée
+  /// au chef de projet plutôt que traitée ici : si la classe promue est
+  /// Guerrier/Rôdeur et que son choix nommé de niveau 1 n'a encore JAMAIS
+  /// été résolu (`classFeatureChoiceValue` encore `null`, ex. ajoutée après
+  /// l'étape "Niveau" sans être passée par la boucle
+  /// `MulticlassChoiceLoopScreen`), ce `null` devient celui de la classe de
+  /// départ sans qu'aucun écran ne le redemande ensuite (`ClassChoiceStepScreen`
+  /// n'est atteinte QUE depuis `ClassStepScreen._submit`, déjà repassée pour
+  /// l'ancienne classe de départ) — gap préexistant à cette méthode (déjà le
+  /// comportement d'avant ce ticket, qui effaçait purement et simplement ce
+  /// champ), pas une régression introduite ici.
   void promoteToPrimaryClass(int index) {
     final entries = [...state.additionalClasses];
     final promoted = entries[index];
     entries[index] = ClassLevelEntry(
       classId: state.classId!,
       level: state.primaryClassLevel,
+      subclassId: state.subclassId,
+      classFeatureChoiceValue: state.classFeatureChoiceValue,
+      subclassFeatureChoiceValue: state.subclassFeatureChoiceValue,
     );
     state = state.copyWith(
       classId: promoted.classId,
       primaryClassLevel: promoted.level,
       additionalClasses: entries,
-      subclassId: null,
-      classFeatureChoiceValue: null,
+      subclassId: promoted.subclassId,
+      classFeatureChoiceValue: promoted.classFeatureChoiceValue,
+      subclassFeatureChoiceValue: promoted.subclassFeatureChoiceValue,
+    );
+  }
+
+  /// Met à jour la sous-classe de la classe ADDITIONNELLE à [index] — boucle
+  /// généralisée "Sous-classe" (ticket Project #7 PR 2/6,
+  /// `MulticlassChoiceLoopScreen`). Efface son éventuel second choix de
+  /// niveau 1 (`subclassFeatureChoiceValue`) si la sous-classe change — même
+  /// rationale que [setClass] pour la classe de départ.
+  void setAdditionalClassSubclass({required int index, int? subclassId}) {
+    final updated = [...state.additionalClasses];
+    final previous = updated[index];
+    if (previous.subclassId == subclassId) return;
+    updated[index] = previous.copyWith(
+      subclassId: subclassId,
       subclassFeatureChoiceValue: null,
     );
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Met à jour le second choix de niveau 1 propre à la sous-classe de la
+  /// classe ADDITIONNELLE à [index] (ex. Ancêtre draconique) — même
+  /// rationale que [setAdditionalClassSubclass].
+  void setAdditionalClassSubclassFeatureChoice({
+    required int index,
+    String? value,
+  }) {
+    final updated = [...state.additionalClasses];
+    updated[index] = updated[index].copyWith(subclassFeatureChoiceValue: value);
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Met à jour le choix nommé de niveau 1 (Style de combat/Ennemi juré) de
+  /// la classe ADDITIONNELLE à [index] — boucle généralisée "Choix nommé"
+  /// (ticket Project #7 PR 2/6, `MulticlassChoiceLoopScreen`).
+  void setAdditionalClassFeatureChoice({required int index, String? value}) {
+    final updated = [...state.additionalClasses];
+    updated[index] = updated[index].copyWith(classFeatureChoiceValue: value);
+    state = state.copyWith(additionalClasses: updated);
+  }
+
+  /// Met à jour les sorts choisis pour la classe [classId] à la boucle
+  /// généralisée "Sorts" (ticket Project #7 PR 2/6,
+  /// `presentation/spells_step_screen.dart`, branche `totalLevel > 1`) —
+  /// voir `domain/character_creation_draft.dart::multiclassSpellSelections`.
+  /// Jamais appelée pour l'Occultiste (voir [setWarlockPact]/
+  /// [setWarlockPactCantrips]).
+  void setMulticlassSpellSelection({
+    required int classId,
+    required List<String> cantrips,
+    required List<String> spells,
+  }) {
+    state = state.copyWith(
+      multiclassSpellSelections: {
+        ...state.multiclassSpellSelections,
+        classId: ClassSpellSelection(cantrips: cantrips, spells: spells),
+      },
+    );
+  }
+
+  /// Met à jour le pacte choisi pour l'Occultiste du build — boucle
+  /// généralisée "Sorts", onglet "Pacte" (ticket Project #7 PR 2/6). Efface
+  /// les cantrips du Livre des ombres si le NOUVEAU pacte n'est plus celui
+  /// du grimoire (ils ne valent que pour ce pacte) — même rationale que
+  /// [setClass] pour la sous-classe.
+  void setWarlockPact(String? pactKey) {
+    state = state.copyWith(
+      warlockPactKey: pactKey,
+      warlockPactCantrips: pactKey == 'grimoire'
+          ? state.warlockPactCantrips
+          : const <String>[],
+    );
+  }
+
+  /// Met à jour les cantrips du Livre des ombres choisis (pacte du grimoire
+  /// uniquement) — boucle généralisée "Sorts", onglet "Pacte".
+  void setWarlockPactCantrips(List<String> cantrips) {
+    state = state.copyWith(warlockPactCantrips: cantrips);
   }
 
   /// Remplace tout le brouillon — utilisé uniquement pour pré-remplir

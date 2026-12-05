@@ -57,7 +57,12 @@ class _LevelStepScreenState extends ConsumerState<LevelStepScreen> {
   void _goBack() => context.pop();
 
   void _submit() {
-    context.push('/characters/new/step-3');
+    // Ticket Project #7 PR 2/6 : désormais la boucle généralisée
+    // "Sous-classe"/"Choix nommé" (`MulticlassChoiceLoopScreen`), qui
+    // redirige elle-même silencieusement vers "Historique" si elle n'a rien
+    // à proposer (cas mono-classe niveau 1, voir sa doc de classe) — jamais
+    // directement "Historique" depuis cet écran.
+    context.push('/characters/new/level/class-choices');
   }
 
   @override

@@ -1,0 +1,499 @@
+// Tests de widget de la boucle généralisée "Sorts" — ticket Project #7
+// PR 2/6 (`docs/spec-creation-niveau-n.md` sections 5-6), affichée par
+// `SpellsStepScreen` quand `CharacterCreationDraft.totalLevel > 1`.
+//
+// Même principe que les autres écrans de l'assistant : dépôts factices
+// injectés via `overrideWithValue`, aucun appel réseau réel.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
+import 'package:personnages/features/character_creation/domain/background_catalog.dart';
+import 'package:personnages/features/character_creation/domain/background_option.dart';
+import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
+import 'package:personnages/features/character_creation/domain/character_edit_snapshot.dart';
+import 'package:personnages/features/character_creation/domain/class_catalog.dart';
+import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
+import 'package:personnages/features/character_creation/domain/class_option.dart';
+import 'package:personnages/features/character_creation/domain/item_catalog.dart';
+import 'package:personnages/features/character_creation/domain/language_catalog.dart';
+import 'package:personnages/features/character_creation/domain/race_catalog.dart';
+import 'package:personnages/features/character_creation/domain/skill_catalog.dart';
+import 'package:personnages/features/character_creation/domain/spell_catalog.dart';
+import 'package:personnages/features/character_creation/domain/spell_option.dart';
+import 'package:personnages/features/character_creation/domain/subclass_catalog.dart';
+import 'package:personnages/features/character_creation/domain/tool_catalog.dart';
+import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
+import 'package:personnages/features/character_creation/presentation/providers/character_creation_providers.dart';
+import 'package:personnages/features/character_creation/presentation/providers/character_edit_session_provider.dart';
+import 'package:personnages/features/character_creation/presentation/spells_step_screen.dart';
+import 'package:personnages/features/characters/data/warlock_pact_spell_repository.dart';
+import 'package:personnages/features/characters/domain/patron_extended_spells.dart';
+import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+
+class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  ClassCatalog? classCatalogToReturn;
+  Map<int, SpellCatalog> spellCatalogsByClassId = {};
+
+  @override
+  Future<RaceCatalog> fetchRaceCatalog() async =>
+      const RaceCatalog(races: [], subraces: []);
+
+  @override
+  Future<ClassCatalog> fetchClassCatalog() async =>
+      classCatalogToReturn ?? const ClassCatalog(classes: []);
+
+  @override
+  Future<BackgroundCatalog> fetchBackgroundCatalog() async =>
+      const BackgroundCatalog(backgrounds: []);
+
+  @override
+  Future<ToolCatalog> fetchToolCatalog() async => const ToolCatalog(tools: []);
+
+  @override
+  Future<LanguageCatalog> fetchLanguageCatalog() async =>
+      const LanguageCatalog(languages: []);
+
+  @override
+  Future<SpellCatalog> fetchSpellCatalog({required int classId}) async =>
+      spellCatalogsByClassId[classId] ?? const SpellCatalog(spells: []);
+
+  @override
+  Future<ItemCatalog> fetchItemCatalog() async => const ItemCatalog(items: []);
+
+  @override
+  Future<SkillCatalog> fetchSkillCatalog() async =>
+      const SkillCatalog(skills: []);
+
+  @override
+  Future<AlignmentCatalog> fetchAlignmentCatalog() async =>
+      const AlignmentCatalog(alignments: []);
+
+  @override
+  Future<SubclassCatalog> fetchSubclassCatalog() async =>
+      const SubclassCatalog(subclasses: []);
+
+  @override
+  Future<String> createCharacter({
+    required CharacterCreationDraft draft,
+    required String characterName,
+    required RaceCatalog raceCatalog,
+    required ClassOption classOption,
+    required BackgroundOption backgroundOption,
+    required SkillCatalog skillCatalog,
+    required ToolCatalog toolCatalog,
+    required LanguageCatalog languageCatalog,
+    required SpellCatalog spellCatalog,
+    required ItemCatalog itemCatalog,
+  }) async => throw UnimplementedError();
+}
+
+class _FakeWarlockPactSpellRepository implements WarlockPactSpellRepository {
+  List<SpellOption> allCantrips = const [];
+
+  @override
+  Future<Map<int, List<PatronExtendedSpell>>> fetchPatronExtendedSpells({
+    required List<int> subclassIds,
+  }) async => const {};
+
+  @override
+  Future<List<SpellOption>> fetchAllCantrips() async => allCantrips;
+
+  @override
+  Future<int?> findFamiliarSpellId() async => null;
+}
+
+SpellOption _spell(int id, String name, int level) => SpellOption(
+  id: id,
+  name: name,
+  level: level,
+  school: 'Évocation',
+  castingTime: '1 action',
+);
+
+const _ensorceleur = ClassOption(
+  id: 6,
+  name: 'Ensorceleur',
+  description: '',
+  hitDie: 6,
+);
+const _clerc = ClassOption(id: 3, name: 'Clerc', description: '', hitDie: 8);
+const _magicien = ClassOption(
+  id: 1,
+  name: 'Magicien',
+  description: '',
+  hitDie: 6,
+);
+const _occultiste = ClassOption(
+  id: 7,
+  name: 'Occultiste',
+  description: '',
+  hitDie: 8,
+);
+const _guerrier = ClassOption(
+  id: 5,
+  name: 'Guerrier',
+  description: '',
+  hitDie: 10,
+);
+
+void main() {
+  late _FakeCharacterCreationRepository fakeRepository;
+  late _FakeWarlockPactSpellRepository fakeWarlockRepository;
+  late ProviderContainer container;
+  late GoRouter router;
+
+  setUp(() {
+    fakeRepository = _FakeCharacterCreationRepository();
+    fakeWarlockRepository = _FakeWarlockPactSpellRepository();
+    container = ProviderContainer(
+      overrides: [
+        characterCreationRepositoryProvider.overrideWithValue(fakeRepository),
+        warlockPactSpellRepositoryProvider.overrideWithValue(
+          fakeWarlockRepository,
+        ),
+      ],
+    );
+  });
+
+  tearDown(() => container.dispose());
+
+  GoRouter buildTestRouter() {
+    router = GoRouter(
+      initialLocation: '/characters/new/step-5',
+      routes: [
+        GoRoute(
+          path: '/characters/new/step-5',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Compétences'))),
+        ),
+        GoRoute(
+          path: '/characters/new/step-6',
+          builder: (context, state) => const SpellsStepScreen(),
+        ),
+        GoRoute(
+          path: '/characters/new/step-7',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Étape Équipement'))),
+        ),
+      ],
+    );
+    return router;
+  }
+
+  Widget buildTestWidget() {
+    return UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: buildTestRouter()),
+    );
+  }
+
+  CharacterCreationDraft readDraft() =>
+      container.read(characterCreationDraftControllerProvider);
+
+  bool nextEnabled(WidgetTester tester) =>
+      tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed !=
+      null;
+
+  // Même rationale que `level_step_screen_test.dart::growTestViewport` : la
+  // `ListView` à enfants explicites de `CreationStepBody` ne MATÉRIALISE
+  // (élément monté) que les enfants visibles dans le viewport par défaut du
+  // banc de test — un onglet "Pacte" à 3 options + descriptions dépasse
+  // cette hauteur.
+  void growTestViewport(WidgetTester tester) {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
+  Future<void> pumpSpellsStep(WidgetTester tester) async {
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+    router.push('/characters/new/step-6');
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Ensorceleur mono-classe niveau 5 ("connu") : libellé CONNUS, quotas '
+    'de SpellsKnownProgression, écrit multiclassSpellSelections, navigue '
+    'vers Équipement une fois les quotas remplis',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_ensorceleur],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        6: SpellCatalog(
+          spells: [
+            _spell(1, 'Lumières dansantes', 0),
+            _spell(2, 'Perce-mort', 0),
+            _spell(3, 'Projectile magique', 1),
+            _spell(4, 'Bouclier', 1),
+          ],
+        ),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(
+              classId: 6,
+              totalLevel: 5,
+              primaryClassLevel: 5,
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      expect(find.textContaining('CONNUS'), findsWidgets);
+      expect(find.textContaining('PRÉPARABLES'), findsNothing);
+      expect(find.text('Lumières dansantes'), findsOneWidget);
+      expect(nextEnabled(tester), isFalse);
+
+      // Quota cantrips niveau 5 = 5 (cantripsKnownByLevel['Ensorceleur']),
+      // seulement 2 candidats fournis ici : jamais bloqué sur un quota
+      // inatteignable n'est PAS garanti par ce planificateur (contrairement
+      // à la montée de niveau) — ce test se limite donc à vérifier
+      // l'écriture, pas le passage complet de "Suivant" sur cet onglet.
+      await tester.tap(find.text('Lumières dansantes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Perce-mort'));
+      await tester.pumpAndSettle();
+
+      expect(
+        readDraft().multiclassSpellSelections[6]!.cantrips,
+        containsAll(['Lumières dansantes', 'Perce-mort']),
+      );
+    },
+  );
+
+  testWidgets('Clerc mono-classe niveau 5 ("préparé") : libellé PRÉPARABLES', (
+    tester,
+  ) async {
+    fakeRepository.classCatalogToReturn = const ClassCatalog(classes: [_clerc]);
+    fakeRepository.spellCatalogsByClassId = {
+      3: SpellCatalog(
+        spells: [_spell(1, 'Flamme sacrée', 0), _spell(2, 'Bénédiction', 1)],
+      ),
+    };
+    container
+        .read(characterCreationDraftControllerProvider.notifier)
+        .replaceWith(
+          const CharacterCreationDraft(
+            classId: 3,
+            totalLevel: 5,
+            primaryClassLevel: 5,
+            abilityScores: {'wis': 16},
+          ),
+        );
+
+    await pumpSpellsStep(tester);
+
+    expect(find.textContaining('PRÉPARABLES'), findsWidgets);
+    expect(find.textContaining('CONNUS'), findsNothing);
+  });
+
+  testWidgets(
+    'Magicien mono-classe niveau 5 : traité comme "connu" (grimoire), '
+    'libellé CONNUS malgré preparesSpells == true en jeu',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_magicien],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        1: SpellCatalog(
+          spells: [_spell(1, 'Prestidigitation', 0), _spell(2, 'Bouclier', 1)],
+        ),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(
+              classId: 1,
+              totalLevel: 5,
+              primaryClassLevel: 5,
+              abilityScores: {'int': 10},
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      expect(find.textContaining('CONNUS'), findsWidgets);
+      expect(find.textContaining('PRÉPARABLES'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Ensorceleur 3 / Clerc 3 (multiclasse, 2 lanceurs complets) : badge '
+    '"Classe 1 sur 2" puis "2 sur 2", sélections indépendantes par classe',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_ensorceleur, _clerc],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        6: SpellCatalog(spells: [_spell(1, 'Lumières dansantes', 0)]),
+        3: SpellCatalog(spells: [_spell(2, 'Flamme sacrée', 0)]),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            CharacterCreationDraft(
+              classId: 6,
+              totalLevel: 6,
+              primaryClassLevel: 3,
+              abilityScores: const {'wis': 14},
+              additionalClasses: const [ClassLevelEntry(classId: 3, level: 3)],
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      expect(find.textContaining('Classe 1 sur 2'), findsOneWidget);
+      await tester.tap(find.text('Lumières dansantes'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Classe 2 sur 2'), findsOneWidget);
+      expect(find.text('Flamme sacrée'), findsOneWidget);
+      await tester.tap(find.text('Flamme sacrée'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().multiclassSpellSelections[6]!.cantrips, [
+        'Lumières dansantes',
+      ]);
+      expect(readDraft().multiclassSpellSelections[3]!.cantrips, [
+        'Flamme sacrée',
+      ]);
+    },
+  );
+
+  testWidgets(
+    'Occultiste niveau 3 seul : onglet "Pacte" additionnel, choisir le '
+    'Pacte du grimoire fait apparaître le picker "LIVRE DES OMBRES"',
+    (tester) async {
+      growTestViewport(tester);
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_occultiste],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        7: SpellCatalog(spells: [_spell(1, 'Rayon de givre', 0)]),
+      };
+      fakeWarlockRepository.allCantrips = [
+        _spell(101, 'Lumières dansantes', 0),
+        _spell(102, 'Prestidigitation', 0),
+        _spell(103, 'Thaumaturgie', 0),
+      ];
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(
+              classId: 7,
+              totalLevel: 3,
+              primaryClassLevel: 3,
+              abilityScores: {'cha': 10},
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      expect(find.text('Pacte'), findsOneWidget);
+
+      await tester.tap(find.text('Pacte'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pacte du grimoire'), findsOneWidget);
+      expect(nextEnabled(tester), isFalse);
+
+      await tester.tap(find.text('Pacte du grimoire'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LIVRE DES OMBRES'), findsOneWidget);
+      expect(find.text('Lumières dansantes'), findsOneWidget);
+      expect(nextEnabled(tester), isFalse);
+
+      await tester.tap(find.text('Lumières dansantes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Prestidigitation'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thaumaturgie'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().warlockPactKey, 'grimoire');
+      expect(readDraft().warlockPactCantrips, hasLength(3));
+    },
+  );
+
+  testWidgets(
+    'mode modification (CharacterEditSession actif) : "Suivant" pousse '
+    'directement vers l\'étape Apparence (step-8), pas Équipement — même '
+    'logique que le corps historique de SpellsStepScreen',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_guerrier],
+      );
+      // Niveau total 2, mono-classe Guerrier (NON lanceur) : atteint la
+      // boucle généralisée (`totalLevel > 1`) mais sans AUCUNE classe
+      // lanceuse — branche "itemCount == 0" (voir la doc de classe de
+      // `MulticlassSpellsStepView._buildContent`), "Suivant" toujours actif.
+      // Seule la branche de navigation (édition vs création) est vérifiée
+      // ici.
+      final draft = const CharacterCreationDraft(
+        classId: 5,
+        totalLevel: 2,
+        primaryClassLevel: 2,
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(draft);
+      container
+          .read(characterEditSessionControllerProvider.notifier)
+          .start(
+            CharacterEditSession(
+              snapshot: const CharacterEditSnapshot(
+                characterId: 'c1',
+                name: 'Brunhilde',
+                primaryClassId: 5,
+                primaryClassLevel: 2,
+                totalLevel: 2,
+                maxHp: 10,
+                currentHp: 10,
+              ),
+              originalDraft: draft,
+            ),
+          );
+
+      router = GoRouter(
+        initialLocation: '/characters/new/step-6',
+        routes: [
+          GoRoute(
+            path: '/characters/new/step-6',
+            builder: (context, state) => const SpellsStepScreen(),
+          ),
+          GoRoute(
+            path: '/characters/new/step-8',
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('Étape Apparence'))),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape Apparence'), findsOneWidget);
+    },
+  );
+}

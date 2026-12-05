@@ -17,6 +17,7 @@ import '../../features/character_creation/presentation/edition_step_screen.dart'
 import '../../features/character_creation/presentation/equipment_step_screen.dart';
 import '../../features/character_creation/presentation/level_step_screen.dart';
 import '../../features/character_creation/presentation/lineage_step_screen.dart';
+import '../../features/character_creation/presentation/multiclass_choice_loop_screen.dart';
 import '../../features/character_creation/presentation/race_step_screen.dart';
 import '../../features/character_creation/presentation/skills_and_tools_step_screen.dart';
 import '../../features/character_creation/presentation/spells_step_screen.dart';
@@ -259,6 +260,21 @@ GoRouter appRouter(Ref ref) {
         name: 'character-creation-level-add-class',
         path: '/characters/new/level/add-class',
         builder: (context, state) => const AddClassStepScreen(),
+      ),
+      GoRoute(
+        // Boucle généralisée "Sous-classe"/"Choix nommé" (ticket Project #7
+        // PR 2/6, `docs/spec-creation-niveau-n.md` section 3) — atteinte
+        // depuis '/characters/new/level' (`LevelStepScreen._submit`) ou
+        // '/characters/new/level/add-class' en création UNIQUEMENT (jamais
+        // en modification, même garde que '/characters/new/level' —
+        // `CharacterEditSessionController`). Voir la doc de classe de
+        // `MulticlassChoiceLoopScreen` pour le rationale de cette position
+        // (APRÈS l'étape "Niveau", qui doit connaître le build complet
+        // avant de pouvoir vérifier le seuil de sous-classe de chaque
+        // classe additionnelle).
+        name: 'character-creation-multiclass-choices',
+        path: '/characters/new/level/class-choices',
+        builder: (context, state) => const MulticlassChoiceLoopScreen(),
       ),
       GoRoute(
         name: 'character-creation-background',

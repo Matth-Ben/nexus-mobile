@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'ability_score_method.dart';
 import 'class_level_entry.dart';
+import 'class_spell_selection.dart';
 import 'equipment_choice_tab.dart';
 
 part 'character_creation_draft.freezed.dart';
@@ -321,5 +322,41 @@ abstract class CharacterCreationDraft with _$CharacterCreationDraft {
     /// (bouton "+ Ajouter une classe") — vide en mono-classe. Voir
     /// [ClassLevelEntry] et [totalLevel].
     @Default(<ClassLevelEntry>[]) List<ClassLevelEntry> additionalClasses,
+
+    /// Sorts choisis à la boucle généralisée "Sorts" (ticket Project #7
+    /// PR 2/6, `docs/spec-creation-niveau-n.md` sections 5-6), clé =
+    /// `classes.id` — couvre TOUTES les classes lanceuses "non-pacte" du
+    /// build (classe de départ ET additionnelles, rangées dans la MÊME
+    /// carte, par opposition à [additionalClasses] qui ne porte, lui, que
+    /// les classes additionnelles : un seul endroit à consulter pour
+    /// résoudre les sorts de n'importe quelle classe du build, pas une
+    /// duplication champ-par-champ-additionnel comme [ClassLevelEntry
+    /// .subclassId] et consorts). L'Occultiste (magie de pacte) n'y figure
+    /// JAMAIS : voir [warlockPactKey]/[warlockPactCantrips], toujours à
+    /// part (RAW doc section 5.1).
+    ///
+    /// Utilisée UNIQUEMENT quand [totalLevel] > 1 — voir
+    /// [ClassSpellSelection] pour le rationale complet de ce champ par
+    /// rapport à [classCantripChoices]/[classLevelOneSpellChoices]
+    /// (comportement mono-classe niveau 1 strictement inchangé).
+    @Default(<int, ClassSpellSelection>{})
+    Map<int, ClassSpellSelection> multiclassSpellSelections,
+
+    /// Pacte choisi pour l'Occultiste du build (`WarlockPact.key` — RAW doc
+    /// section 5.4/`domain/warlock_pact.dart`), `null` tant que non choisi,
+    /// si aucune classe du build n'est l'Occultiste, ou si son niveau n'a
+    /// pas encore atteint 3 (faveur de pacte, `class_features.choice_type =
+    /// 'pacte'`). Résolu par la boucle généralisée "Sorts", onglet "Pacte"
+    /// (`docs/spec-creation-niveau-n.md` section 5-6, réutilisation du
+    /// mécanisme déjà construit pour la montée de niveau,
+    /// `features/characters/presentation/level_up_screen.dart
+    /// ::_SpellSelectionTab.pact`).
+    String? warlockPactKey,
+
+    /// Sorts mineurs du Livre des ombres (pacte du grimoire UNIQUEMENT, voir
+    /// [warlockPactKey] et `domain/warlock_pact_rewards.dart
+    /// ::WarlockPactRewards.tomeCantripCount`), noms affichés — vide pour
+    /// tout autre pacte, ou tant qu'ils ne sont pas encore choisis.
+    @Default(<String>[]) List<String> warlockPactCantrips,
   }) = _CharacterCreationDraft;
 }

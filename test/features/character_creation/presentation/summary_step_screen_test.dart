@@ -164,6 +164,12 @@ class _FakeSubclassChoiceRepository implements SubclassChoiceRepository {
     if (fail) throw const CharacterCreationFailure('hors-ligne');
     return catalog;
   }
+
+  @override
+  Future<SubclassChoiceCatalog> fetchSubclassChoices() async {
+    if (fail) throw const CharacterCreationFailure('hors-ligne');
+    return catalog;
+  }
 }
 
 class _FakeWarlockPactSpellRepository implements WarlockPactSpellRepository {

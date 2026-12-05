@@ -118,6 +118,68 @@ void main() {
       expect(catalog.nameOf(classId: 3, subclassId: 99), isNull);
       expect(catalog.nameOf(classId: 9, subclassId: 31), isNull);
     });
+
+    group('collectThresholdsByClassId / toCatalogAnyLevel (any level, '
+        'ticket Project #7 PR 2/6)', () {
+      test('collectThresholdsByClassId renvoie le NIVEAU de chaque classe '
+          "concernée (level 1, 2 OU 3), pas seulement 1", () {
+        final thresholds = SubclassChoiceRowMapper.collectThresholdsByClassId([
+          {
+            'class_id': 3,
+            'level': 1,
+            'choice_type': 'sous_classe',
+            'subclass_id': null,
+          },
+          {
+            'class_id': 1,
+            'level': 2,
+            'choice_type': 'sous_classe',
+            'subclass_id': null,
+          },
+          {
+            'class_id': 5,
+            'level': 3,
+            'choice_type': 'sous_classe',
+            'subclass_id': null,
+          },
+          {
+            'class_id': 8,
+            'level': 1,
+            'choice_type': 'style_combat',
+            'subclass_id': null,
+          },
+          {
+            'class_id': 6,
+            'level': 1,
+            'choice_type': 'sous_classe',
+            'subclass_id': 99,
+          },
+        ]);
+
+        expect(thresholds, {3: 1, 1: 2, 5: 3});
+      });
+
+      test('toCatalogAnyLevel ne filtre PAS les sous-classes par '
+          'available_from_level (chaque classe a déjà son seuil via '
+          'thresholdsByClassId)', () {
+        final catalog = SubclassChoiceRowMapper.toCatalogAnyLevel(
+          thresholdsByClassId: {1: 2, 5: 3},
+          subclassRows: [
+            {'id': 11, 'class_id': 1, 'available_from_level': 2},
+            {'id': 12, 'class_id': 1, 'available_from_level': 2},
+            {'id': 51, 'class_id': 5, 'available_from_level': 3},
+          ],
+          names: {'11': 'École Évocation', '51': 'Maître de guerre'},
+          descriptions: const {},
+        );
+
+        expect(catalog.availableFromLevelFor(1), 2);
+        expect(catalog.availableFromLevelFor(5), 3);
+        expect(catalog.availableFromLevelFor(99), isNull);
+        expect(catalog.optionsFor(1)!.map((o) => o.id), [11, 12]);
+        expect(catalog.optionsFor(5)!.single.name, 'Maître de guerre');
+      });
+    });
   });
 
   group('SupabaseSubclassChoiceRepository', () {
@@ -246,6 +308,134 @@ void main() {
           client,
           cache,
         ).fetchLevelOneSubclassChoices(),
+        throwsA(isA<CharacterCreationFailure>()),
+      );
+    });
+  });
+
+  group('SupabaseSubclassChoiceRepository.fetchSubclassChoices (any level, '
+      'ticket Project #7 PR 2/6)', () {
+    test('requête class_features SANS filtre level, subclasses SANS '
+        'filtre available_from_level — catalogue avec seuils > 1 '
+        'inclus (Magicien niveau 2, Guerrier niveau 3)', () async {
+      final requests = <http.Request>[];
+      final client = _client((request) {
+        requests.add(request);
+        switch (request.url.pathSegments.last) {
+          case 'class_features':
+            return [
+              {
+                'class_id': 1,
+                'level': 2,
+                'choice_type': 'sous_classe',
+                'subclass_id': null,
+              },
+              {
+                'class_id': 5,
+                'level': 3,
+                'choice_type': 'sous_classe',
+                'subclass_id': null,
+              },
+            ];
+          case 'subclasses':
+            return [
+              {'id': 11, 'class_id': 1, 'available_from_level': 2},
+              {'id': 51, 'class_id': 5, 'available_from_level': 3},
+            ];
+          case 'translations':
+            final field = request.url.queryParameters['field_name'];
+            return [
+              {
+                'entity_id': '11',
+                'value': field == 'eq.name' ? 'École Évocation' : 'x',
+              },
+              {
+                'entity_id': '51',
+                'value': field == 'eq.name' ? 'Maître de guerre' : 'x',
+              },
+            ];
+        }
+        return const [];
+      });
+
+      final catalog = await SupabaseSubclassChoiceRepository(
+        client,
+        cache,
+      ).fetchSubclassChoices();
+
+      expect(catalog.availableFromLevelFor(1), 2);
+      expect(catalog.availableFromLevelFor(5), 3);
+      expect(catalog.optionsFor(1)!.single.name, 'École Évocation');
+      expect(catalog.optionsFor(5)!.single.name, 'Maître de guerre');
+
+      final features = requests.firstWhere(
+        (r) => r.url.pathSegments.last == 'class_features',
+      );
+      expect(features.url.queryParameters.containsKey('level'), isFalse);
+      final subclasses = requests.firstWhere(
+        (r) => r.url.pathSegments.last == 'subclasses',
+      );
+      expect(
+        subclasses.url.queryParameters.containsKey('available_from_level'),
+        isFalse,
+      );
+    });
+
+    test('provider DISTINCT de fetchLevelOneSubclassChoices : un cache '
+        'frais pour l\'un ne dispense jamais l\'autre de requêter', () async {
+      Object handler(http.Request request) {
+        switch (request.url.pathSegments.last) {
+          case 'class_features':
+            return [
+              {
+                'class_id': 1,
+                'level': 2,
+                'choice_type': 'sous_classe',
+                'subclass_id': null,
+              },
+            ];
+          case 'subclasses':
+            return [
+              {'id': 11, 'class_id': 1, 'available_from_level': 2},
+            ];
+          case 'translations':
+            return [
+              {'entity_id': '11', 'value': 'École Évocation'},
+            ];
+        }
+        return const [];
+      }
+
+      // Remplit le cache "any level" uniquement.
+      await SupabaseSubclassChoiceRepository(
+        _client(handler),
+        cache,
+      ).fetchSubclassChoices();
+
+      var requests = 0;
+      final offlineForAnyLevel = _client((request) {
+        requests++;
+        return const [];
+      });
+      // "niveau 1 uniquement" doit quand même requêter (cache séparé) —
+      // Magicien (seuil 2) n'y apparaît jamais, catalogue vide.
+      final levelOneCatalog = await SupabaseSubclassChoiceRepository(
+        offlineForAnyLevel,
+        cache,
+      ).fetchLevelOneSubclassChoices();
+
+      expect(requests, greaterThan(0));
+      expect(levelOneCatalog.optionsByClassId, isEmpty);
+    });
+
+    test('erreur HTTP : CharacterCreationFailure', () async {
+      final client = _client(
+        (request) => {'message': 'boom', 'code': 'PGRST000'},
+        status: 500,
+      );
+
+      expect(
+        SupabaseSubclassChoiceRepository(client, cache).fetchSubclassChoices(),
         throwsA(isA<CharacterCreationFailure>()),
       );
     });
