@@ -130,6 +130,51 @@ void main() {
       expect(loop.casters, isEmpty);
     });
 
+    test('Paladin 1 / Magicien 1 (multiclasse) : le Paladin, demi-lanceur '
+        'RAW sans aucun sort à SON PROPRE niveau 1, ne doit PAS obtenir un '
+        'quota de sorts préparables simplement parce que le Magicien '
+        'contribue des emplacements au niveau combiné — régression du '
+        'garde-fou qui comparait à tort au niveau castable PARTAGÉ plutôt '
+        'qu\'au niveau castable STANDALONE du Paladin seul', () {
+      final loop = MulticlassSpellcastingLoopPlanner.plan(
+        draft: CharacterCreationDraft(
+          classId: 4, // Paladin, classe de départ
+          primaryClassLevel: 1,
+          additionalClasses: const [ClassLevelEntry(classId: 1, level: 1)],
+        ),
+        classCatalog: _catalog,
+        finalAbilityScores: const {'cha': 18, 'int': 10}, // Paladin mod +4
+      );
+
+      // Niveau de lanceur combiné = 1 (Magicien, complet) + 1~/2=0 (Paladin,
+      // demi) = 1 -> le niveau castable PARTAGÉ est donc >= 1 (non nul),
+      // c'est précisément ce qui faisait échouer l'ancien garde-fou RAW-faux
+      // pour le Paladin : son propre niveau 1 n'a RAW aucun emplacement de
+      // sort (demi-lanceur, `_halfCasterSlots[1]` = tout à zéro).
+      final paladinEntries = loop.casters.where(
+        (item) => item.className == 'Paladin',
+      );
+      expect(
+        paladinEntries,
+        isEmpty,
+        reason:
+            'le Paladin niveau 1 ne doit RAW proposer ni cantrip ni sort '
+            'préparable, même multiclassé avec un lanceur qui contribue des '
+            'emplacements au niveau combiné — même comportement que mono-'
+            'classe (voir le test "Paladin mono-classe niveau 1" ci-dessus)',
+      );
+
+      // Le Magicien reste intact : son propre quota "connu" (pas affecté par
+      // ce garde-fou, réservé aux lanceurs "préparés") et le niveau castable
+      // PARTAGÉ (RAW doc section 5.1, intentionnellement inchangé par ce
+      // correctif) restent corrects.
+      final magicien = loop.casters.singleWhere(
+        (item) => item.className == 'Magicien',
+      );
+      expect(magicien.isPreparedCaster, isFalse);
+      expect(magicien.maxCastableSpellLevel, 1);
+    });
+
     test('Paladin mono-classe niveau 5 : quota = moitié du niveau (arrondi '
         'inférieur) + modificateur de Charisme', () {
       final loop = MulticlassSpellcastingLoopPlanner.plan(

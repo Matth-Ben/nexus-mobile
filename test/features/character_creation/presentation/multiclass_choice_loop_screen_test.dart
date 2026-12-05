@@ -236,6 +236,15 @@ void main() {
 
     await pumpLoopScreen(tester);
 
+    // Régression du préfixe numérique du titre codé en dur à "3." (copié du
+    // gabarit `SubclassStepScreen`) alors que `currentStep` vaut 4 pour cet
+    // écran (deuxième écran de l'étape "Niveau", ne consomme pas de segment
+    // propre — confirmation direction-artistique) : le titre doit refléter
+    // `currentStep`, cohérent avec le badge "Étape 4 / 11" juste en dessous.
+    expect(find.text('4. Sous-classe'), findsOneWidget);
+    expect(find.text('3. Sous-classe'), findsNothing);
+    expect(find.text('Étape 4 / 11'), findsOneWidget);
+
     expect(find.text('École Évocation'), findsOneWidget);
     expect(find.textContaining('sur'), findsNothing); // pas de badge
     expect(nextEnabled(tester), isFalse);

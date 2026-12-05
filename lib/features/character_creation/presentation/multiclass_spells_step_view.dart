@@ -360,8 +360,18 @@ class _CasterItemView extends ConsumerWidget {
               items: resolvedTab == _cantripTab
                   ? _spellSection(
                       context: context,
+                      // Décision du chef de projet (RAW confirmée par
+                      // regles-dnd) : les cantrips d'un lanceur "à
+                      // préparation" (Clerc/Druide/Paladin/Artificier) sont
+                      // connus à demeure, jamais re-choisis chaque jour —
+                      // contrairement aux sorts de niveau >= 1 "préparés".
+                      // Cet onglet ignore donc TOUJOURS
+                      // `item.isPreparedCaster` et affiche "CONNUS",
+                      // "PRÉPARABLES" étant réservé aux onglets de niveau
+                      // >= 1 d'un lanceur préparé (voir le `_sectionTitle`
+                      // ci-dessous).
                       title: _sectionTitle(
-                        isPrepared: item.isPreparedCaster,
+                        isPrepared: false,
                         levelLabel: 'MINEURS',
                       ),
                       quota: cantripQuota,

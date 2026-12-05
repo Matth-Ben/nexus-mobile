@@ -245,11 +245,19 @@ abstract final class MulticlassSpellcastingLoopPlanner {
         // un niveau de classe où il n'a RAW ENCORE AUCUN emplacement de
         // sort (Paladin/Rôdeur niveau 1, RAW : aucun sort avant le niveau
         // 2) — ce plancher n'est RAW valide que pour un lanceur qui CASTE
-        // déjà au moins un niveau de sort. [maxCastableSpellLevel] (partagé,
-        // RAW doc section 5.1) est la seule source fiable de "ce personnage
-        // a-t-il seulement un emplacement de sort" : à 0, aucun sort de
-        // niveau >= 1 ne peut être préparé, quel que soit le modificateur.
-        if (maxCastableSpellLevel == 0) spellQuota = 0;
+        // déjà au moins un niveau de sort À SON PROPRE NIVEAU DE CLASSE.
+        // [maxCastableSpellLevel] (partagé/combiné, RAW doc section 5.1)
+        // n'est PAS la bonne source ici : RAW, les sorts connus/préparés de
+        // CHAQUE classe se calculent "comme si elle était seule", à SON
+        // PROPRE niveau (RAW doc section 6) — utiliser la valeur partagée
+        // ferait apparaître à tort un quota pour un demi-lanceur niveau 1
+        // (ex. Paladin) dès qu'une AUTRE classe lanceuse du build contribue
+        // des emplacements. On recalcule donc le plus haut niveau de sort
+        // castable STANDALONE de cette classe, à son propre niveau.
+        final ownMaxCastableLevel = SpellSlotProgression.maxCastableSpellLevel(
+          SpellSlotProgression.slotsForLevel(entry.className, entry.level),
+        );
+        if (ownMaxCastableLevel == 0) spellQuota = 0;
       } else {
         cantripQuota =
             SpellsKnownProgression.cantripsKnownByLevel[entry.className]?[entry

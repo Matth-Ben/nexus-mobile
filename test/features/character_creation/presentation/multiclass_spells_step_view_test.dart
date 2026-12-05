@@ -270,31 +270,46 @@ void main() {
     },
   );
 
-  testWidgets('Clerc mono-classe niveau 5 ("préparé") : libellé PRÉPARABLES', (
-    tester,
-  ) async {
-    fakeRepository.classCatalogToReturn = const ClassCatalog(classes: [_clerc]);
-    fakeRepository.spellCatalogsByClassId = {
-      3: SpellCatalog(
-        spells: [_spell(1, 'Flamme sacrée', 0), _spell(2, 'Bénédiction', 1)],
-      ),
-    };
-    container
-        .read(characterCreationDraftControllerProvider.notifier)
-        .replaceWith(
-          const CharacterCreationDraft(
-            classId: 3,
-            totalLevel: 5,
-            primaryClassLevel: 5,
-            abilityScores: {'wis': 16},
-          ),
-        );
+  testWidgets(
+    'Clerc mono-classe niveau 5 ("préparé") : onglet Mineurs → CONNUS '
+    '(cantrips RAW toujours "connus", décision du chef de projet), onglet '
+    'Niveau 1 → PRÉPARABLES',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_clerc],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        3: SpellCatalog(
+          spells: [_spell(1, 'Flamme sacrée', 0), _spell(2, 'Bénédiction', 1)],
+        ),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(
+              classId: 3,
+              totalLevel: 5,
+              primaryClassLevel: 5,
+              abilityScores: {'wis': 16},
+            ),
+          );
 
-    await pumpSpellsStep(tester);
+      await pumpSpellsStep(tester);
 
-    expect(find.textContaining('PRÉPARABLES'), findsWidgets);
-    expect(find.textContaining('CONNUS'), findsNothing);
-  });
+      // Onglet "Mineurs" sélectionné par défaut : cantrips TOUJOURS
+      // "connus", même pour un lanceur "à préparation" comme le Clerc.
+      expect(find.textContaining('SORTS MINEURS CONNUS'), findsOneWidget);
+      expect(find.textContaining('PRÉPARABLES'), findsNothing);
+
+      await tester.tap(find.text('Niveau 1'));
+      await tester.pumpAndSettle();
+
+      // Onglet "Niveau 1" : sorts de niveau >= 1 d'un lanceur "préparé" ->
+      // "PRÉPARABLES", jamais "CONNUS".
+      expect(find.textContaining('PRÉPARABLES'), findsOneWidget);
+      expect(find.textContaining('CONNUS'), findsNothing);
+    },
+  );
 
   testWidgets(
     'Magicien mono-classe niveau 5 : traité comme "connu" (grimoire), '
@@ -328,14 +343,18 @@ void main() {
 
   testWidgets(
     'Ensorceleur 3 / Clerc 3 (multiclasse, 2 lanceurs complets) : badge '
-    '"Classe 1 sur 2" puis "2 sur 2", sélections indépendantes par classe',
+    '"Classe 1 sur 2" puis "2 sur 2", sélections indépendantes par classe, '
+    'libellé du Clerc : onglet Mineurs → CONNUS, onglet Niveau 1 → '
+    'PRÉPARABLES (même règle en multiclasse qu\'en mono-classe)',
     (tester) async {
       fakeRepository.classCatalogToReturn = const ClassCatalog(
         classes: [_ensorceleur, _clerc],
       );
       fakeRepository.spellCatalogsByClassId = {
         6: SpellCatalog(spells: [_spell(1, 'Lumières dansantes', 0)]),
-        3: SpellCatalog(spells: [_spell(2, 'Flamme sacrée', 0)]),
+        3: SpellCatalog(
+          spells: [_spell(2, 'Flamme sacrée', 0), _spell(3, 'Bénédiction', 1)],
+        ),
       };
       container
           .read(characterCreationDraftControllerProvider.notifier)
@@ -359,6 +378,22 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Classe 2 sur 2'), findsOneWidget);
+
+      // Le Clerc est un lanceur "à préparation" : onglet Mineurs (actif par
+      // défaut) → "CONNUS" malgré `isPreparedCaster == true`, puis onglet
+      // Niveau 1 → "PRÉPARABLES".
+      expect(find.textContaining('SORTS MINEURS CONNUS'), findsOneWidget);
+      expect(find.textContaining('PRÉPARABLES'), findsNothing);
+
+      await tester.tap(find.text('Niveau 1'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('PRÉPARABLES'), findsOneWidget);
+      expect(find.textContaining('CONNUS'), findsNothing);
+
+      await tester.tap(find.text('Mineurs'));
+      await tester.pumpAndSettle();
+
       expect(find.text('Flamme sacrée'), findsOneWidget);
       await tester.tap(find.text('Flamme sacrée'));
       await tester.pumpAndSettle();

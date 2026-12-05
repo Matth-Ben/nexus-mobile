@@ -589,7 +589,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          '3. $title',
+                          '$currentStep. $title',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
