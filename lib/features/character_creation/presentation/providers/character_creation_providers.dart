@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../../core/cache/cache_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../characters/domain/item_edition_filter.dart';
+import '../../../characters/domain/level_up_feat_option.dart';
 import '../../../characters/domain/patron_extended_spells.dart';
 import '../../../characters/domain/warlock_pact_rewards.dart';
 import '../../../characters/presentation/providers/character_providers.dart';
@@ -17,6 +18,7 @@ import '../../domain/character_creation_failure.dart';
 import '../../domain/class_catalog.dart';
 import '../../domain/class_option.dart';
 import '../../domain/class_starting_equipment.dart';
+import '../../domain/direct_creation_asi_step_planner.dart';
 import '../../domain/final_ability_scores_resolver.dart';
 import '../../domain/item_catalog.dart';
 import '../../domain/language_catalog.dart';
@@ -414,6 +416,51 @@ Future<MulticlassSpellsStepData> multiclassSpellsStepData(Ref ref) async {
   }
 
   return (casters: casters, warlock: warlock);
+}
+
+/// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
+/// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+@Riverpod(retry: _noRetry)
+Future<List<LevelUpFeatOption>> featCatalog(Ref ref) {
+  return ref.watch(characterCreationRepositoryProvider).fetchFeatCatalog();
+}
+
+/// Données déjà résolues nécessaires à `AsiStepScreen` (ticket Project #7
+/// PR 3/6, `docs/spec-creation-niveau-n.md` section 4) : les cartes du build
+/// complet ([DirectCreationAsiStepPlanner]), le catalogue des dons
+/// ([featCatalogProvider]) et les scores de caractéristiques FINAUX (bonus
+/// racial inclus, AVANT toute augmentation de cet écran — voir
+/// `domain/asi_card_selection_rules.dart::AsiCardSelectionRules
+/// .scoresBeforeCard`) — même calcul que [multiclassSpellsStepData].
+typedef AsiStepData = ({
+  List<AsiCardItem> cards,
+  List<LevelUpFeatOption> feats,
+  Map<String, int> baseAbilityScores,
+});
+
+@Riverpod(retry: _noRetry)
+Future<AsiStepData> asiStepData(Ref ref) async {
+  final draft = ref.watch(characterCreationDraftControllerProvider);
+  final classCatalog = await ref.watch(classCatalogProvider.future);
+  final raceCatalog = await ref.watch(raceCatalogProvider.future);
+  final feats = await ref.watch(featCatalogProvider.future);
+
+  final baseAbilityScores = FinalAbilityScoresResolver.resolve(
+    baseScores: draft.abilityScores ?? const <String, int>{},
+    raceCatalog: raceCatalog,
+    raceId: draft.raceId,
+    subraceId: draft.subraceId,
+    edition: draft.edition,
+    racialBonusChoices: draft.racialBonusChoices,
+  );
+
+  final cards = DirectCreationAsiStepPlanner.plan(
+    draft: draft,
+    classCatalog: classCatalog,
+  );
+
+  return (cards: cards, feats: feats, baseAbilityScores: baseAbilityScores);
 }
 
 /// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,

@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/auth/data/auth_state_stream.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_option.dart';
@@ -219,6 +220,9 @@ class _FakeAuthStateStream implements AuthStateStream {
 /// censé être appelé par ce préchargeur, voir les tests ci-dessus).
 /// `createCharacter` n'est jamais exercé par ces tests.
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   int raceCatalogCallCount = 0;
   int classCatalogCallCount = 0;
   int backgroundCatalogCallCount = 0;

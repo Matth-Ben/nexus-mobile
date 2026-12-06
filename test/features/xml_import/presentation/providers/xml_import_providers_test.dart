@@ -7,6 +7,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_option.dart';
@@ -30,6 +31,9 @@ import 'package:personnages/features/xml_import/domain/xml_named_option.dart';
 import 'package:personnages/features/xml_import/presentation/providers/xml_import_providers.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   RaceCatalog raceCatalogToReturn = const RaceCatalog(races: [], subraces: []);
   ClassCatalog classCatalogToReturn = const ClassCatalog(classes: []);
   BackgroundCatalog backgroundCatalogToReturn = const BackgroundCatalog(

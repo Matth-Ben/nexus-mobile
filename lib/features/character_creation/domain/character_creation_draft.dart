@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'ability_score_method.dart';
+import 'asi_card_selection.dart';
 import 'class_level_entry.dart';
 import 'class_spell_selection.dart';
 import 'equipment_choice_tab.dart';
@@ -358,5 +359,16 @@ abstract class CharacterCreationDraft with _$CharacterCreationDraft {
     /// ::WarlockPactRewards.tomeCantripCount`), noms affichés — vide pour
     /// tout autre pacte, ou tant qu'ils ne sont pas encore choisis.
     @Default(<String>[]) List<String> warlockPactCantrips,
+
+    /// Choix faits à l'écran "Dons & augmentations" (ticket Project #7 PR
+    /// 3/6, `docs/spec-creation-niveau-n.md` section 4), clé =
+    /// `AsiCardItem.cardKey` (`domain/direct_creation_asi_step_planner.dart`)
+    /// — une entrée par carte (une classe/un seuil ASI par carte), jamais
+    /// fusionnée entre cartes. Utilisée UNIQUEMENT quand [totalLevel] > 1 ET
+    /// qu'au moins une classe du build atteint un seuil ASI — vide sinon
+    /// (comportement mono-classe niveau 1 strictement inchangé, même
+    /// convention que [multiclassSpellSelections]).
+    @Default(<String, AsiCardSelection>{})
+    Map<String, AsiCardSelection> asiCardSelections,
   }) = _CharacterCreationDraft;
 }
