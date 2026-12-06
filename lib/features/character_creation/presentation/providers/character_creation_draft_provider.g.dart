@@ -96,7 +96,7 @@ final class CharacterCreationDraftControllerProvider
 }
 
 String _$characterCreationDraftControllerHash() =>
-    r'67ef83e1de6d2970a3cf0f23a24027d27db48a6a';
+    r'0aa59e0072228cfafb02c54d6bb00d7e43c01a7c';
 
 /// Brouillon en mémoire de la session de création en cours, réutilisé par
 /// toutes les étapes de l'assistant (voir `domain/character_creation_draft.dart`).

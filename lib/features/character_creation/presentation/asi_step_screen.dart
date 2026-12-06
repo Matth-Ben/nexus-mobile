@@ -37,20 +37,24 @@ import 'character_creation_failure_l10n.dart';
 /// `AddClassStepScreen`/`MulticlassChoiceLoopScreen` pour l'étape 4
 /// "Niveau") : [_currentStep] reste 6, [_totalSteps] reste 11.
 ///
-/// **Ambiguïté de numérotation signalée au chef de projet** (voir le
-/// rapport de la tâche qui a introduit cet écran) : la spec visuelle liste
-/// la section 4 "Dons / ASI" juste après la section 3 "Sous-classe" (donc
-/// avant "Historique"/"Caractéristiques"), mais SANS trancher explicitement
-/// sa position exacte dans le parcours complet. Cet écran a besoin des
-/// scores de caractéristiques FINAUX (bonus racial inclus) pour afficher le
-/// score "actuel" de chaque caractéristique et plafonner chaque allocation à
-/// [AsiCardSelectionRules.abilityScoreCap] — valeur qui n'est connue qu'une
-/// fois `AbilityScoreStepScreen` (étape 6) validé. Il ne pouvait donc PAS se
-/// greffer juste après la boucle "Sous-classe"/"Choix nommé" (PR 2/6, avant
-/// "Historique") comme le suggérerait une lecture littérale de l'ordre des
-/// sections du document — ce choix est donc posé ici en second écran de
-/// l'étape "Caractéristiques" plutôt qu'en second écran de l'étape "Niveau",
-/// à valider par `direction-artistique` si besoin.
+/// **Placement et titre validés par `direction-artistique`** (voir le
+/// rapport de la tâche qui a introduit cet écran, puis le correctif de
+/// titre) : la spec visuelle liste la section 4 "Dons / ASI" juste après la
+/// section 3 "Sous-classe" (donc avant "Historique"/"Caractéristiques"),
+/// mais SANS trancher explicitement sa position exacte dans le parcours
+/// complet. Cet écran a besoin des scores de caractéristiques FINAUX (bonus
+/// racial inclus) pour afficher le score "actuel" de chaque caractéristique
+/// et plafonner chaque allocation à [AsiCardSelectionRules.abilityScoreCap]
+/// — valeur qui n'est connue qu'une fois `AbilityScoreStepScreen` (étape 6)
+/// validé. Il ne pouvait donc PAS se greffer juste après la boucle
+/// "Sous-classe"/"Choix nommé" (PR 2/6, avant "Historique") comme le
+/// suggérerait une lecture littérale de l'ordre des sections du document —
+/// ce choix est donc posé ici en second écran de l'étape "Caractéristiques"
+/// plutôt qu'en second écran de l'étape "Niveau". `direction-artistique` a
+/// validé ce placement, ainsi que le titre affiché sous la forme
+/// `'$_currentStep. Dons & augmentations'`, cohérent avec le format des
+/// autres continuations forcées du module (`SubclassStepScreen`,
+/// `MulticlassChoiceLoopScreen`).
 ///
 /// Affiché uniquement quand [AsiStepData.cards] n'est pas vide — voir
 /// `presentation/ability_score_step_screen.dart::_submit`, qui ne pousse cet
@@ -583,7 +587,7 @@ class _Header extends StatelessWidget {
                       spacing: AppSpacing.sm,
                       children: [
                         Text(
-                          'Dons & augmentations',
+                          '$currentStep. Dons & augmentations',
                           style: AppTypography.body(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

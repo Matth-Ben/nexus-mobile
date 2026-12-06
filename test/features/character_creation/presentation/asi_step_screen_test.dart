@@ -227,7 +227,7 @@ void main() {
       await pumpAsiStep(tester);
 
       expect(find.text('Étape suivante'), findsOneWidget);
-      expect(find.text('Dons & augmentations'), findsNothing);
+      expect(find.text('6. Dons & augmentations'), findsNothing);
     },
   );
 
@@ -247,7 +247,7 @@ void main() {
 
       await pumpAsiStep(tester);
 
-      expect(find.text('Dons & augmentations'), findsOneWidget);
+      expect(find.text('6. Dons & augmentations'), findsOneWidget);
       expect(find.text('Étape 6 / 11'), findsOneWidget);
       expect(
         find.text('Augmentation n°1 — Guerrier (niveau 4)'),
