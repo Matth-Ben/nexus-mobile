@@ -19,6 +19,7 @@ import '../domain/spells_step_selection.dart';
 import 'providers/character_creation_draft_provider.dart';
 import 'providers/character_edit_session_provider.dart';
 import 'providers/character_creation_providers.dart';
+import 'multiclass_spells_step_view.dart';
 import 'widgets/abandon_creation_flow.dart';
 import 'widgets/creation_mode_title.dart';
 import 'widgets/creation_step_body.dart';
@@ -131,6 +132,16 @@ class _SpellsStepScreenState extends ConsumerState<SpellsStepScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Ticket Project #7 PR 2/6 : boucle généralisée "Sorts" pour
+    // `totalLevel > 1` (`docs/spec-creation-niveau-n.md` sections 5-6) —
+    // branche AJOUTÉE au tout début de `build`, le reste de cette classe
+    // (corps historique ci-dessous) reste par ailleurs intégralement
+    // inchangé pour un personnage mono-classe de niveau 1 (cas majoritaire,
+    // voir `docs/spec-creation-niveau-n.md` section 8).
+    if (ref.watch(characterCreationDraftControllerProvider).totalLevel > 1) {
+      return const MulticlassSpellsStepView();
+    }
+
     final dataAsync = ref.watch(spellsStepDataProvider);
 
     return Scaffold(

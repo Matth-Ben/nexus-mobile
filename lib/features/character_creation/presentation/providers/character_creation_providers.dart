@@ -4,6 +4,7 @@ import '../../../../core/cache/cache_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../characters/domain/item_edition_filter.dart';
 import '../../../characters/domain/patron_extended_spells.dart';
+import '../../../characters/domain/warlock_pact_rewards.dart';
 import '../../../characters/presentation/providers/character_providers.dart';
 import '../../data/character_creation_repository.dart';
 import '../../domain/alignment_catalog.dart';
@@ -16,12 +17,16 @@ import '../../domain/character_creation_failure.dart';
 import '../../domain/class_catalog.dart';
 import '../../domain/class_option.dart';
 import '../../domain/class_starting_equipment.dart';
+import '../../domain/final_ability_scores_resolver.dart';
 import '../../domain/item_catalog.dart';
 import '../../domain/language_catalog.dart';
+import '../../domain/multiclass_spellcasting_loop_planner.dart';
 import '../../domain/race_catalog.dart';
 import '../../domain/race_option.dart';
 import '../../domain/skill_catalog.dart';
 import '../../domain/spell_catalog.dart';
+import '../../domain/spell_option.dart';
+import '../../domain/subclass_choice_catalog.dart';
 import '../../domain/tool_catalog.dart';
 import 'character_creation_draft_provider.dart';
 import 'subclass_choice_providers.dart';
@@ -330,6 +335,104 @@ Future<EquipmentStepData> equipmentStepData(Ref ref) async {
     startingGold: startingGold,
     historyEquipment: historyEquipment,
     classEquipmentOptions: classEquipmentOptions,
+  );
+}
+
+/// Données déjà résolues nécessaires à `MulticlassChoiceLoopScreen` (boucle
+/// généralisée "Sous-classe"/"Choix nommé", ticket Project #7 PR 2/6) : le
+/// [ClassCatalog] complet (résolution des noms de classe pour
+/// `MulticlassChoiceLoopPlanner.plan`) et le catalogue "any level" des
+/// choix de sous-classe (voir [multiclassSubclassChoiceCatalogProvider],
+/// DISTINCT du catalogue "niveau 1 uniquement" utilisé par
+/// `ClassStepScreen`/`SubclassStepScreen`).
+typedef MulticlassChoiceLoopData = ({
+  ClassCatalog classCatalog,
+  SubclassChoiceCatalog subclassCatalog,
+});
+
+@Riverpod(retry: _noRetry)
+Future<MulticlassChoiceLoopData> multiclassChoiceLoopData(Ref ref) async {
+  final classCatalog = await ref.watch(classCatalogProvider.future);
+  final subclassCatalog = await ref.watch(
+    multiclassSubclassChoiceCatalogProvider.future,
+  );
+  return (classCatalog: classCatalog, subclassCatalog: subclassCatalog);
+}
+
+/// Un élément de sort déjà résolu de la boucle généralisée "Sorts" (ticket
+/// Project #7 PR 2/6, `presentation/spells_step_screen.dart` branche
+/// `totalLevel > 1`) : les champs de `SpellcastingLoopItem`/
+/// `WarlockSpellcastingLoopItem` sont déjà connus (brouillon), seul le
+/// [SpellCatalog] de cette classe doit encore être chargé — même rationale
+/// que [SpellsStepData].
+typedef MulticlassSpellsStepData = ({
+  List<({SpellcastingLoopItem item, SpellCatalog catalog})> casters,
+  ({WarlockSpellcastingLoopItem item, SpellCatalog catalog})? warlock,
+});
+
+@Riverpod(retry: _noRetry)
+Future<MulticlassSpellsStepData> multiclassSpellsStepData(Ref ref) async {
+  final draft = ref.watch(characterCreationDraftControllerProvider);
+  final classCatalog = await ref.watch(classCatalogProvider.future);
+
+  final raceCatalog = await ref.watch(raceCatalogProvider.future);
+  final finalAbilityScores = FinalAbilityScoresResolver.resolve(
+    baseScores: draft.abilityScores ?? const <String, int>{},
+    raceCatalog: raceCatalog,
+    raceId: draft.raceId,
+    subraceId: draft.subraceId,
+    edition: draft.edition,
+    racialBonusChoices: draft.racialBonusChoices,
+  );
+
+  final loop = MulticlassSpellcastingLoopPlanner.plan(
+    draft: draft,
+    classCatalog: classCatalog,
+    finalAbilityScores: finalAbilityScores,
+  );
+
+  final casters = <({SpellcastingLoopItem item, SpellCatalog catalog})>[];
+  for (final item in loop.casters) {
+    final catalog = await ref.watch(
+      creationSpellCatalogProvider(
+        classId: item.classId,
+        subclassId: item.subclassId,
+      ).future,
+    );
+    casters.add((item: item, catalog: catalog));
+  }
+
+  ({WarlockSpellcastingLoopItem item, SpellCatalog catalog})? warlock;
+  if (loop.warlock != null) {
+    final catalog = await ref.watch(
+      creationSpellCatalogProvider(
+        classId: loop.warlock!.classId,
+        subclassId: loop.warlock!.subclassId,
+      ).future,
+    );
+    warlock = (item: loop.warlock!, catalog: catalog);
+  }
+
+  return (casters: casters, warlock: warlock);
+}
+
+/// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,
+/// Occultiste) — boucle généralisée "Sorts" (ticket Project #7 PR 2/6).
+/// Réutilise `WarlockPactSpellRepository.fetchAllCantrips` tel quel, même
+/// source que la montée de niveau (`presentation/providers
+/// /level_up_provider.dart`). Simplification assumée par rapport à la
+/// montée de niveau : aucune exclusion des cantrips déjà choisis par
+/// ailleurs dans CETTE création (`knownSpellIds` toujours vide) — à la
+/// création, rien n'est encore "déjà appris" avant cet écran, contrairement
+/// à la montée de niveau d'un personnage existant.
+@Riverpod(retry: _noRetry)
+Future<List<SpellOption>> pactCantripCandidates(Ref ref) async {
+  final repository = ref.watch(warlockPactSpellRepositoryProvider);
+  final all = await repository.fetchAllCantrips();
+  return WarlockPactRewards.availableCantrips(
+    all,
+    idOf: (spell) => spell.id,
+    knownSpellIds: const <int>{},
   );
 }
 

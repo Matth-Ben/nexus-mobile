@@ -26,4 +26,14 @@ Future<SubclassChoiceCatalog> subclassChoiceCatalog(Ref ref) {
       .fetchLevelOneSubclassChoices();
 }
 
+/// Variante "any level" de [subclassChoiceCatalogProvider] — ticket
+/// Project #7 PR 2/6, exposée à `MulticlassChoiceLoopScreen` (boucle
+/// "Sous-classe" généralisée au multiclassage/aux seuils 2/3). Provider
+/// DISTINCT de [subclassChoiceCatalogProvider] : `ClassStepScreen`/
+/// `SubclassStepScreen` continuent d'utiliser ce dernier, inchangé.
+@Riverpod(retry: _noRetry)
+Future<SubclassChoiceCatalog> multiclassSubclassChoiceCatalog(Ref ref) {
+  return ref.watch(subclassChoiceRepositoryProvider).fetchSubclassChoices();
+}
+
 Duration? _noRetry(int retryCount, Object error) => null;

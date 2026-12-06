@@ -126,6 +126,12 @@ class _FakeSubclassChoiceRepository implements SubclassChoiceRepository {
     if (errorToThrow != null) throw errorToThrow!;
     return catalog;
   }
+
+  @override
+  Future<SubclassChoiceCatalog> fetchSubclassChoices() async {
+    if (errorToThrow != null) throw errorToThrow!;
+    return catalog;
+  }
 }
 
 const _magicien = ClassOption(

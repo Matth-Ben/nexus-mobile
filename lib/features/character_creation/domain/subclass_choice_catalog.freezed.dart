@@ -15,7 +15,14 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SubclassChoiceCatalog {
 
- Map<int, List<SubclassChoiceOption>> get optionsByClassId;
+ Map<int, List<SubclassChoiceOption>> get optionsByClassId;/// Niveau de déverrouillage de la sous-classe (`subclasses
+/// .available_from_level`, RAW doc section 3), par `classes.id` — rempli
+/// UNIQUEMENT par `SubclassChoiceRepository.fetchSubclassChoices` (any
+/// level, ticket Project #7 PR 2/6), vide pour le catalogue "niveau 1
+/// uniquement" historique (`fetchLevelOneSubclassChoices`), qui n'en a
+/// jamais eu besoin (son seul usage, `ClassStepScreen`/
+/// `SubclassStepScreen`, ne concerne que le niveau 1 par construction).
+ Map<int, int> get availableFromLevelByClassId;
 /// Create a copy of SubclassChoiceCatalog
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +33,16 @@ $SubclassChoiceCatalogCopyWith<SubclassChoiceCatalog> get copyWith => _$Subclass
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubclassChoiceCatalog&&const DeepCollectionEquality().equals(other.optionsByClassId, optionsByClassId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SubclassChoiceCatalog&&const DeepCollectionEquality().equals(other.optionsByClassId, optionsByClassId)&&const DeepCollectionEquality().equals(other.availableFromLevelByClassId, availableFromLevelByClassId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(optionsByClassId));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(optionsByClassId),const DeepCollectionEquality().hash(availableFromLevelByClassId));
 
 @override
 String toString() {
-  return 'SubclassChoiceCatalog(optionsByClassId: $optionsByClassId)';
+  return 'SubclassChoiceCatalog(optionsByClassId: $optionsByClassId, availableFromLevelByClassId: $availableFromLevelByClassId)';
 }
 
 
@@ -46,7 +53,7 @@ abstract mixin class $SubclassChoiceCatalogCopyWith<$Res>  {
   factory $SubclassChoiceCatalogCopyWith(SubclassChoiceCatalog value, $Res Function(SubclassChoiceCatalog) _then) = _$SubclassChoiceCatalogCopyWithImpl;
 @useResult
 $Res call({
- Map<int, List<SubclassChoiceOption>> optionsByClassId
+ Map<int, List<SubclassChoiceOption>> optionsByClassId, Map<int, int> availableFromLevelByClassId
 });
 
 
@@ -63,10 +70,11 @@ class _$SubclassChoiceCatalogCopyWithImpl<$Res>
 
 /// Create a copy of SubclassChoiceCatalog
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? optionsByClassId = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? optionsByClassId = null,Object? availableFromLevelByClassId = null,}) {
   return _then(SubclassChoiceCatalog(
 optionsByClassId: null == optionsByClassId ? _self.optionsByClassId : optionsByClassId // ignore: cast_nullable_to_non_nullable
-as Map<int, List<SubclassChoiceOption>>,
+as Map<int, List<SubclassChoiceOption>>,availableFromLevelByClassId: null == availableFromLevelByClassId ? _self.availableFromLevelByClassId : availableFromLevelByClassId // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 
@@ -151,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<int, List<SubclassChoiceOption>> optionsByClassId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<int, List<SubclassChoiceOption>> optionsByClassId,  Map<int, int> availableFromLevelByClassId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SubclassChoiceCatalog() when $default != null:
-return $default(_that.optionsByClassId);case _:
+return $default(_that.optionsByClassId,_that.availableFromLevelByClassId);case _:
   return orElse();
 
 }
@@ -172,10 +180,10 @@ return $default(_that.optionsByClassId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<int, List<SubclassChoiceOption>> optionsByClassId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<int, List<SubclassChoiceOption>> optionsByClassId,  Map<int, int> availableFromLevelByClassId)  $default,) {final _that = this;
 switch (_that) {
 case _SubclassChoiceCatalog():
-return $default(_that.optionsByClassId);case _:
+return $default(_that.optionsByClassId,_that.availableFromLevelByClassId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -192,10 +200,10 @@ return $default(_that.optionsByClassId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<int, List<SubclassChoiceOption>> optionsByClassId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<int, List<SubclassChoiceOption>> optionsByClassId,  Map<int, int> availableFromLevelByClassId)?  $default,) {final _that = this;
 switch (_that) {
 case _SubclassChoiceCatalog() when $default != null:
-return $default(_that.optionsByClassId);case _:
+return $default(_that.optionsByClassId,_that.availableFromLevelByClassId);case _:
   return null;
 
 }
@@ -207,7 +215,7 @@ return $default(_that.optionsByClassId);case _:
 
 
 class _SubclassChoiceCatalog extends SubclassChoiceCatalog {
-  const _SubclassChoiceCatalog({required  Map<int, List<SubclassChoiceOption>> optionsByClassId}): _optionsByClassId = optionsByClassId,super._();
+  const _SubclassChoiceCatalog({required  Map<int, List<SubclassChoiceOption>> optionsByClassId,  Map<int, int> availableFromLevelByClassId = const <int, int>{}}): _optionsByClassId = optionsByClassId,_availableFromLevelByClassId = availableFromLevelByClassId,super._();
   
 
  final  Map<int, List<SubclassChoiceOption>> _optionsByClassId;
@@ -215,6 +223,27 @@ class _SubclassChoiceCatalog extends SubclassChoiceCatalog {
   if (_optionsByClassId is EqualUnmodifiableMapView) return _optionsByClassId;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_optionsByClassId);
+}
+
+/// Niveau de déverrouillage de la sous-classe (`subclasses
+/// .available_from_level`, RAW doc section 3), par `classes.id` — rempli
+/// UNIQUEMENT par `SubclassChoiceRepository.fetchSubclassChoices` (any
+/// level, ticket Project #7 PR 2/6), vide pour le catalogue "niveau 1
+/// uniquement" historique (`fetchLevelOneSubclassChoices`), qui n'en a
+/// jamais eu besoin (son seul usage, `ClassStepScreen`/
+/// `SubclassStepScreen`, ne concerne que le niveau 1 par construction).
+ final  Map<int, int> _availableFromLevelByClassId;
+/// Niveau de déverrouillage de la sous-classe (`subclasses
+/// .available_from_level`, RAW doc section 3), par `classes.id` — rempli
+/// UNIQUEMENT par `SubclassChoiceRepository.fetchSubclassChoices` (any
+/// level, ticket Project #7 PR 2/6), vide pour le catalogue "niveau 1
+/// uniquement" historique (`fetchLevelOneSubclassChoices`), qui n'en a
+/// jamais eu besoin (son seul usage, `ClassStepScreen`/
+/// `SubclassStepScreen`, ne concerne que le niveau 1 par construction).
+@override@JsonKey() Map<int, int> get availableFromLevelByClassId {
+  if (_availableFromLevelByClassId is EqualUnmodifiableMapView) return _availableFromLevelByClassId;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_availableFromLevelByClassId);
 }
 
 
@@ -228,16 +257,16 @@ _$SubclassChoiceCatalogCopyWith<_SubclassChoiceCatalog> get copyWith => __$Subcl
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubclassChoiceCatalog&&const DeepCollectionEquality().equals(other._optionsByClassId, _optionsByClassId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SubclassChoiceCatalog&&const DeepCollectionEquality().equals(other._optionsByClassId, _optionsByClassId)&&const DeepCollectionEquality().equals(other._availableFromLevelByClassId, _availableFromLevelByClassId));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_optionsByClassId));
+int get hashCode => Object.hash(runtimeType,const DeepCollectionEquality().hash(_optionsByClassId),const DeepCollectionEquality().hash(_availableFromLevelByClassId));
 
 @override
 String toString() {
-  return 'SubclassChoiceCatalog(optionsByClassId: $optionsByClassId)';
+  return 'SubclassChoiceCatalog(optionsByClassId: $optionsByClassId, availableFromLevelByClassId: $availableFromLevelByClassId)';
 }
 
 
@@ -248,7 +277,7 @@ abstract mixin class _$SubclassChoiceCatalogCopyWith<$Res> implements $SubclassC
   factory _$SubclassChoiceCatalogCopyWith(_SubclassChoiceCatalog value, $Res Function(_SubclassChoiceCatalog) _then) = __$SubclassChoiceCatalogCopyWithImpl;
 @override @useResult
 $Res call({
- Map<int, List<SubclassChoiceOption>> optionsByClassId
+ Map<int, List<SubclassChoiceOption>> optionsByClassId, Map<int, int> availableFromLevelByClassId
 });
 
 
@@ -265,10 +294,11 @@ class __$SubclassChoiceCatalogCopyWithImpl<$Res>
 
 /// Create a copy of SubclassChoiceCatalog
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? optionsByClassId = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? optionsByClassId = null,Object? availableFromLevelByClassId = null,}) {
   return _then(_SubclassChoiceCatalog(
 optionsByClassId: null == optionsByClassId ? _self._optionsByClassId : optionsByClassId // ignore: cast_nullable_to_non_nullable
-as Map<int, List<SubclassChoiceOption>>,
+as Map<int, List<SubclassChoiceOption>>,availableFromLevelByClassId: null == availableFromLevelByClassId ? _self._availableFromLevelByClassId : availableFromLevelByClassId // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 

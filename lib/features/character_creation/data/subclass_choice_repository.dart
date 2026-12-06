@@ -18,6 +18,7 @@ const String _subclassChoiceErrorMessage =
 /// Clé de cache et TTL alignés sur les autres catalogues de
 /// `character_creation_repository.dart`.
 const String _cacheKey = 'subclass_choice_catalog';
+const String _anyLevelCacheKey = 'subclass_choice_catalog_any_level';
 const Duration _cacheTtl = Duration(hours: 48);
 
 /// Lecture des sous-classes à choisir au niveau 1 (étape 2/9 « Classe »).
@@ -31,6 +32,20 @@ abstract class SubclassChoiceRepository {
   /// Classes qui choisissent leur sous-classe au niveau 1 (déterminées par
   /// les données) avec leurs sous-classes disponibles.
   Future<SubclassChoiceCatalog> fetchLevelOneSubclassChoices();
+
+  /// Variante "any level" de [fetchLevelOneSubclassChoices] — ticket
+  /// Project #7 PR 2/6 (boucle "Sous-classe" généralisée au multiclassage et
+  /// aux seuils 2/3) : classes qui choisissent leur sous-classe à N'IMPORTE
+  /// QUEL niveau (1, 2 ou 3, voir RAW doc section 3), avec leur seuil
+  /// (`SubclassChoiceCatalog.availableFromLevelByClassId`) et leurs
+  /// sous-classes disponibles.
+  ///
+  /// Provider et cache DISTINCTS de [fetchLevelOneSubclassChoices] (voir
+  /// `presentation/providers/subclass_choice_providers.dart`) : les deux
+  /// catalogues ne se substituent jamais l'un à l'autre, pour ne jamais
+  /// changer le comportement de `ClassStepScreen`/`SubclassStepScreen`
+  /// (qui restent sur le catalogue "niveau 1 uniquement", inchangé).
+  Future<SubclassChoiceCatalog> fetchSubclassChoices();
 }
 
 /// Même stratégie que les catalogues de `SupabaseCharacterCreationRepository` :
@@ -110,6 +125,103 @@ class SupabaseSubclassChoiceRepository implements SubclassChoiceRepository {
       // Cache absent ou corrompu : traité comme « pas de cache ».
     }
     return null;
+  }
+
+  @override
+  Future<SubclassChoiceCatalog> fetchSubclassChoices() async {
+    final fresh = await _fromAnyLevelCache(fresh: true);
+    if (fresh != null) return fresh;
+    try {
+      // Même requête que [fetchLevelOneSubclassChoices], SANS les deux
+      // filtres `level`/`available_from_level == 1` — voir
+      // `SubclassChoiceRowMapper.collectThresholdsByClassId`/
+      // `.toCatalogAnyLevel`.
+      final featureRows = await _client
+          .from('class_features')
+          .select('class_id, level, choice_type, subclass_id')
+          .eq('choice_type', 'sous_classe')
+          .isFilter('subclass_id', null);
+      final thresholds = SubclassChoiceRowMapper.collectThresholdsByClassId(
+        featureRows,
+      );
+      var subclassRows = const <Map<String, dynamic>>[];
+      var nameRows = const <Map<String, dynamic>>[];
+      var descriptionRows = const <Map<String, dynamic>>[];
+      if (thresholds.isNotEmpty) {
+        subclassRows = await _client
+            .from('subclasses')
+            .select('id, class_id, available_from_level')
+            .inFilter('class_id', thresholds.keys.toList())
+            .order('id', ascending: true);
+        final ids = SubclassChoiceRowMapper.collectSubclassIds(subclassRows);
+        if (ids.isNotEmpty) {
+          nameRows = await _fetchTranslated(ids, 'name');
+          descriptionRows = await _fetchTranslated(ids, 'description');
+        }
+      }
+      final payload = <String, dynamic>{
+        'thresholds': thresholds.map((k, v) => MapEntry(k.toString(), v)),
+        'subclasses': subclassRows,
+        'names': nameRows,
+        'descriptions': descriptionRows,
+      };
+      try {
+        await _cache.put(_anyLevelCacheKey, payload);
+      } catch (_) {
+        // Best-effort, même rationale que [fetchLevelOneSubclassChoices].
+      }
+      return _mapAnyLevel(payload);
+    } catch (error) {
+      final cached = await _fromAnyLevelCache(fresh: false);
+      if (cached != null) return cached;
+      if (error is PostgrestException) {
+        throw mapCharacterCreationError(
+          error,
+          fallbackMessage: _subclassChoiceErrorMessage,
+        );
+      }
+      if (error is CharacterCreationFailure) rethrow;
+      throw mapUnknownCharacterCreationError();
+    }
+  }
+
+  Future<SubclassChoiceCatalog?> _fromAnyLevelCache({
+    required bool fresh,
+  }) async {
+    try {
+      final cached = fresh
+          ? await _cache.getFresh(_anyLevelCacheKey, maxAge: _cacheTtl)
+          : await _cache.get(_anyLevelCacheKey);
+      if (cached is Map<String, dynamic>) return _mapAnyLevel(cached);
+    } catch (_) {
+      // Cache absent ou corrompu : traité comme « pas de cache ».
+    }
+    return null;
+  }
+
+  SubclassChoiceCatalog _mapAnyLevel(Map<String, dynamic> payload) {
+    final rawThresholds = payload['thresholds'];
+    final thresholds = <int, int>{
+      if (rawThresholds is Map)
+        for (final entry in rawThresholds.entries)
+          int.parse(entry.key.toString()): (entry.value as num).toInt(),
+    };
+    final catalog = SubclassChoiceRowMapper.toCatalogAnyLevel(
+      thresholdsByClassId: thresholds,
+      subclassRows: _rows(payload['subclasses']),
+      names: ClassRowMapper.parseTranslatedValues(_rows(payload['names'])),
+      descriptions: ClassRowMapper.parseTranslatedValues(
+        _rows(payload['descriptions']),
+      ),
+    );
+    return SubclassChoiceCatalog(
+      optionsByClassId: {
+        for (final entry in catalog.optionsByClassId.entries)
+          entry.key: [...entry.value]
+            ..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name)),
+      },
+      availableFromLevelByClassId: catalog.availableFromLevelByClassId,
+    );
   }
 
   static List<Map<String, dynamic>> _rows(Object? value) => value is List

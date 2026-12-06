@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/data/subclass_choice_repository.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_option.dart';
@@ -27,11 +28,14 @@ import 'package:personnages/features/character_creation/domain/race_catalog.dart
 import 'package:personnages/features/character_creation/domain/skill_catalog.dart';
 import 'package:personnages/features/character_creation/domain/spell_catalog.dart';
 import 'package:personnages/features/character_creation/domain/subclass_catalog.dart';
+import 'package:personnages/features/character_creation/domain/subclass_choice_catalog.dart';
 import 'package:personnages/features/character_creation/domain/tool_catalog.dart';
 import 'package:personnages/features/character_creation/presentation/add_class_step_screen.dart';
 import 'package:personnages/features/character_creation/presentation/level_step_screen.dart';
+import 'package:personnages/features/character_creation/presentation/multiclass_choice_loop_screen.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_providers.dart';
+import 'package:personnages/features/character_creation/presentation/providers/subclass_choice_providers.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   ClassCatalog? catalogToReturn;
@@ -89,6 +93,21 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   }) async => throw UnimplementedError();
 }
 
+/// Catalogue de sous-classes TOUJOURS vide : aucun des deux tests qui
+/// atteignent `MulticlassChoiceLoopScreen` (ticket Project #7 PR 2/6) ne
+/// porte de classe concernée par un choix de sous-classe à N'IMPORTE QUEL
+/// niveau — même rationale que `fetchSubclassCatalog` ci-dessus
+/// (`SubclassCatalog`, API DIFFÉRENTE, pas `SubclassChoiceCatalog`).
+class _FakeSubclassChoiceRepository implements SubclassChoiceRepository {
+  @override
+  Future<SubclassChoiceCatalog> fetchLevelOneSubclassChoices() async =>
+      const SubclassChoiceCatalog(optionsByClassId: {});
+
+  @override
+  Future<SubclassChoiceCatalog> fetchSubclassChoices() async =>
+      const SubclassChoiceCatalog(optionsByClassId: {});
+}
+
 const _guerrier = ClassOption(
   id: 1,
   name: 'Guerrier',
@@ -114,6 +133,9 @@ void main() {
     container = ProviderContainer(
       overrides: [
         characterCreationRepositoryProvider.overrideWithValue(fakeRepository),
+        subclassChoiceRepositoryProvider.overrideWithValue(
+          _FakeSubclassChoiceRepository(),
+        ),
       ],
     );
     container
@@ -134,6 +156,15 @@ void main() {
         GoRoute(
           path: '/characters/new/level/add-class',
           builder: (context, state) => const AddClassStepScreen(),
+        ),
+        GoRoute(
+          // Ticket Project #7 PR 2/6 : `LevelStepScreen._submit` pousse
+          // désormais cette route plutôt que directement "Historique" —
+          // écran RÉEL (pas un stub), pour exercer sa redirection
+          // silencieuse (aucun élément en attente, voir sa doc de classe)
+          // jusqu'à "Étape suivante" ci-dessous.
+          path: '/characters/new/level/class-choices',
+          builder: (context, state) => const MulticlassChoiceLoopScreen(),
         ),
         GoRoute(
           path: '/characters/new/step-3',
