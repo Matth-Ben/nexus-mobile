@@ -129,6 +129,9 @@ class _AppliedLevelUp {
 /// (l'étape `classDecision` reste alors invisible), quels que soient les
 /// scores de caractéristiques du personnage testé.
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   ClassCatalog classCatalogToReturn = const ClassCatalog(classes: []);
   Map<int, SpellCatalog> spellCatalogByClassId = {};
 

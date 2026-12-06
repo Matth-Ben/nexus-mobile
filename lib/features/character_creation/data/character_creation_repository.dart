@@ -4,7 +4,9 @@ import '../../../core/cache/reference_data_cache.dart';
 import '../../../core/crash_reporting/crash_reporter.dart';
 import '../../../core/rules/spell_status.dart';
 import '../../../core/utils/french_text_normalizer.dart';
+import '../../characters/data/level_up_feat_row_mapper.dart';
 import '../../characters/data/racial_innate_spell_repository.dart';
+import '../../characters/domain/level_up_feat_option.dart';
 import '../../characters/domain/spell_slot_progression.dart';
 import '../domain/ability_score_rules.dart';
 import '../domain/alignment_catalog.dart';
@@ -38,6 +40,7 @@ import '../domain/tool_proficiency_resolver.dart';
 import 'background_row_mapper.dart';
 import 'character_creation_error_mapper.dart';
 import 'class_row_mapper.dart';
+import 'feat_catalog_row_mapper.dart';
 import 'item_row_mapper.dart';
 import 'language_row_mapper.dart';
 import 'race_row_mapper.dart';
@@ -81,6 +84,9 @@ const String _alignmentCatalogErrorMessage =
 const String _subclassCatalogErrorMessage =
     'Impossible de charger les sous-classes disponibles. Réessayez.';
 
+const String _featCatalogErrorMessage =
+    'Impossible de charger les dons disponibles. Réessayez.';
+
 const String _createCharacterErrorMessage =
     'Impossible de créer le personnage. Réessayez.';
 
@@ -97,6 +103,7 @@ const String _itemCatalogCacheKey = 'item_catalog';
 const String _skillCatalogCacheKey = 'skill_catalog';
 const String _alignmentCatalogCacheKey = 'alignment_catalog';
 const String _subclassCatalogCacheKey = 'subclass_catalog';
+const String _featCatalogCacheKey = 'feat_catalog';
 
 /// Passerelle vers les données de l'assistant de création de personnage.
 ///
@@ -192,6 +199,25 @@ abstract class CharacterCreationRepository {
   /// distinct et volontairement filtré) — même rationale que
   /// [fetchAlignmentCatalog].
   Future<SubclassCatalog> fetchSubclassCatalog();
+
+  /// Récupère l'intégralité des dons disponibles (`feats`), avec leur nom et
+  /// leur description déjà résolus (`translations`, locale FR) — écran
+  /// "Dons & augmentations" (ticket Project #7 PR 3/6,
+  /// `docs/spec-creation-niveau-n.md` section 4), mode don. Réutilise le
+  /// type [LevelUpFeatOption] et le mapper
+  /// `characters/data/level_up_feat_row_mapper.dart::LevelUpFeatRowMapper`
+  /// de la montée de niveau existante (même structure `feats`/
+  /// `translations`) — AUCUNE exclusion "déjà possédé" ici (contrairement à
+  /// `CharacterRepository.fetchAvailableFeats`, qui exclut
+  /// `character_feats` d'un personnage déjà créé) : à la création, aucun
+  /// personnage n'existe encore, donc aucun don ne peut déjà être "possédé".
+  ///
+  /// **Même dette que la montée de niveau, pas à corriger ici (D280,
+  /// `docs/dette-technique.md`)** : AUCUN filtre d'édition n'est appliqué,
+  /// y compris sur `feats.category = 'epic_boon'` — comportement
+  /// volontairement identique à `fetchAvailableFeats` pour ne pas introduire
+  /// une divergence entre les deux écrans qui proposent des dons.
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog();
 
   /// Crée le personnage complet à partir du brouillon [draft] et des
   /// catalogues déjà résolus (déjà chargés par l'écran "Récapitulatif" pour
@@ -1076,6 +1102,89 @@ class SupabaseCharacterCreationRepository
           .map((row) => SubclassRowMapper.toSubclassOption(row, names: names))
           .toList(),
     );
+  }
+
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async {
+    final freshCached = await _mappedFromFreshCache(
+      _featCatalogCacheKey,
+      _mapFeatCatalogPayload,
+    );
+    if (freshCached != null) return freshCached;
+    try {
+      final featRows = await _selectFeatRows();
+      final featIds = LevelUpFeatRowMapper.collectFeatIds(featRows);
+      final nameRows = await _fetchTranslationRows(
+        entityType: 'feat',
+        entityIds: featIds,
+      );
+      final descriptionRows = await _fetchTranslationRows(
+        entityType: 'feat',
+        entityIds: featIds,
+        fieldName: 'description',
+      );
+
+      final payload = <String, dynamic>{
+        'feats': featRows,
+        'featNames': nameRows,
+        'featDescriptions': descriptionRows,
+      };
+      await _writeCacheBestEffort(_featCatalogCacheKey, payload);
+      return _mapFeatCatalogPayload(payload);
+    } on PostgrestException catch (error) {
+      final cached = await _mappedFromCache(
+        _featCatalogCacheKey,
+        _mapFeatCatalogPayload,
+      );
+      if (cached != null) return cached;
+      throw mapCharacterCreationError(
+        error,
+        fallbackMessage: _featCatalogErrorMessage,
+      );
+    } catch (_) {
+      final cached = await _mappedFromCache(
+        _featCatalogCacheKey,
+        _mapFeatCatalogPayload,
+      );
+      if (cached != null) return cached;
+      throw mapUnknownCharacterCreationError();
+    }
+  }
+
+  List<LevelUpFeatOption> _mapFeatCatalogPayload(Map<String, dynamic> payload) {
+    final names = FeatCatalogRowMapper.parseTranslatedValues(
+      _rowsOf(payload['featNames']),
+    );
+    final descriptions = FeatCatalogRowMapper.parseTranslatedValues(
+      _rowsOf(payload['featDescriptions']),
+    );
+    return LevelUpFeatRowMapper.toFeatOptions(
+      _rowsOf(payload['feats']),
+      names: names,
+      descriptions: descriptions,
+    );
+  }
+
+  /// Lit `feats` avec les colonnes d'étiquette `category`/`source` (P13),
+  /// avec la même tolérance de schéma que
+  /// `characters/data/character_repository.dart
+  /// ::SupabaseCharacterRepository._selectFeatsWithTags` (dupliquée ici
+  /// plutôt qu'appelée, cette méthode étant privée à l'autre repository) :
+  /// sur une base antérieure à la migration
+  /// `20261112120000_feats_category_source_edition` (colonne inexistante,
+  /// SQLSTATE 42703 ou PGRST204), relit sans ces colonnes — aucune pastille
+  /// n'est alors affichée. La production possède les colonnes.
+  Future<List<Map<String, dynamic>>> _selectFeatRows() async {
+    try {
+      return await _client
+          .from('feats')
+          .select('id, prerequisites, ability_increase, category, source');
+    } on PostgrestException catch (error) {
+      if (error.code != '42703' && error.code != 'PGRST204') rethrow;
+      return _client
+          .from('feats')
+          .select('id, prerequisites, ability_increase');
+    }
   }
 
   @override

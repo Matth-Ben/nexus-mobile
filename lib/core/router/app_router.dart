@@ -10,6 +10,7 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/character_creation/presentation/ability_score_step_screen.dart';
 import '../../features/character_creation/presentation/add_class_step_screen.dart';
 import '../../features/character_creation/presentation/appearance_and_backstory_step_screen.dart';
+import '../../features/character_creation/presentation/asi_step_screen.dart';
 import '../../features/character_creation/presentation/background_step_screen.dart';
 import '../../features/character_creation/presentation/class_choice_step_screen.dart';
 import '../../features/character_creation/presentation/class_step_screen.dart';
@@ -285,6 +286,18 @@ GoRouter appRouter(Ref ref) {
         name: 'character-creation-ability-scores',
         path: '/characters/new/step-4',
         builder: (context, state) => const AbilityScoreStepScreen(),
+      ),
+      GoRoute(
+        // Second écran de l'étape "Caractéristiques" (ticket Project #7 PR
+        // 3/6, `docs/spec-creation-niveau-n.md` section 4), ne fait pas
+        // avancer le compteur d'étape — voir la doc de classe d'
+        // `AsiStepScreen` pour le rationale de cette position (a besoin des
+        // scores finaux résolus par `AbilityScoreStepScreen`). Atteinte
+        // depuis '/characters/new/step-4' UNIQUEMENT quand le build a au
+        // moins un seuil ASI atteint, jamais en modification.
+        name: 'character-creation-asi',
+        path: '/characters/new/asi',
+        builder: (context, state) => const AsiStepScreen(),
       ),
       GoRoute(
         name: 'character-creation-skills-tools',

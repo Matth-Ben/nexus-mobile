@@ -67,6 +67,9 @@ import 'package:personnages/features/xml_import/presentation/xml_import_review_s
 import '../../../core/widgets/display_scale_helpers.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   RaceCatalog raceCatalogToReturn = const RaceCatalog(races: [], subraces: []);
   ClassCatalog classCatalogToReturn = const ClassCatalog(classes: []);
   BackgroundCatalog backgroundCatalogToReturn = const BackgroundCatalog(

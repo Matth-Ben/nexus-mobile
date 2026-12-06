@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../domain/ability_score_method.dart';
+import '../../domain/asi_card_selection.dart';
 import '../../domain/character_creation_draft.dart';
 import '../../domain/class_level_entry.dart';
 import '../../domain/class_spell_selection.dart';
@@ -592,6 +593,20 @@ class CharacterCreationDraftController
   /// uniquement) — boucle généralisée "Sorts", onglet "Pacte".
   void setWarlockPactCantrips(List<String> cantrips) {
     state = state.copyWith(warlockPactCantrips: cantrips);
+  }
+
+  /// Met à jour le choix fait sur une carte de l'écran "Dons &
+  /// augmentations" (ticket Project #7 PR 3/6) — voir
+  /// `domain/character_creation_draft.dart::asiCardSelections`. [cardKey]
+  /// vient de `AsiCardItem.cardKey`
+  /// (`domain/direct_creation_asi_step_planner.dart`).
+  void setAsiCardSelection({
+    required String cardKey,
+    required AsiCardSelection selection,
+  }) {
+    state = state.copyWith(
+      asiCardSelections: {...state.asiCardSelections, cardKey: selection},
+    );
   }
 
   /// Remplace tout le brouillon — utilisé uniquement pour pré-remplir

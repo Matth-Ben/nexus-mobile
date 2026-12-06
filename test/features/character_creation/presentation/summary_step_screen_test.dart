@@ -17,6 +17,7 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/data/subclass_choice_repository.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -54,6 +55,9 @@ import 'package:personnages/features/character_creation/presentation/widgets/dra
 import 'creation_scale_checks.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   RaceCatalog raceCatalogToReturn = const RaceCatalog(races: [], subraces: []);
   ClassCatalog classCatalogToReturn = const ClassCatalog(classes: []);
   BackgroundCatalog backgroundCatalogToReturn = const BackgroundCatalog(

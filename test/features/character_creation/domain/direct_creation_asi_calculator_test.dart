@@ -118,4 +118,39 @@ void main() {
       expect(DirectCreationAsiCalculator.totalAsiCount(guerrierSeul), 5);
     });
   });
+
+  group('DirectCreationAsiCalculator.thresholdsForClassLevel', () {
+    test('liste vide sous le premier seuil', () {
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(1), <int>[]);
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(3), <int>[]);
+    });
+
+    test('seuils croissants au fur et à mesure du niveau', () {
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(4), [4]);
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(7), [4]);
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(8), [4, 8]);
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(19), [
+        4,
+        8,
+        12,
+        16,
+        19,
+      ]);
+      expect(DirectCreationAsiCalculator.thresholdsForClassLevel(20), [
+        4,
+        8,
+        12,
+        16,
+        19,
+      ]);
+    });
+  });
+
+  group('DirectCreationAsiCalculator.totalAsiCountForLevels', () {
+    test('même résultat que totalAsiCount, sans passer par le catalogue', () {
+      expect(DirectCreationAsiCalculator.totalAsiCountForLevels([10, 5]), 3);
+      expect(DirectCreationAsiCalculator.totalAsiCountForLevels([3, 2]), 0);
+      expect(DirectCreationAsiCalculator.totalAsiCountForLevels(const []), 0);
+    });
+  });
 }
