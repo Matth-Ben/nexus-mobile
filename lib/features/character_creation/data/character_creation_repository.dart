@@ -1444,6 +1444,29 @@ class SupabaseCharacterCreationRepository
       );
     }
 
+    // Même défense en profondeur que le garde-fou §8.1 ci-dessus, pour les
+    // invariants RAW doc §9.1 (somme des niveaux de classe EXACTEMENT égale
+    // à `draft.totalLevel`) et §9.5 (aucune classe individuelle hors 1-20) —
+    // signalé par `regles-dnd` : garantis aujourd'hui seulement par les
+    // clamps de `character_creation_draft_provider.dart`
+    // (`setTotalLevel`/`setPrimaryClassLevel`/les méthodes équivalentes des
+    // classes additionnelles), jamais revérifiés côté repository. Les deux
+    // méthodes de [DirectCreationMulticlassValidator] existaient déjà (RAW
+    // doc §9.1/§9.5) mais n'étaient appelées nulle part avant cette
+    // correction. AVANT tout appel réseau, même discipline que le garde-fou
+    // §8.1 : un échec ici ne crée donc aucune ligne `characters` à nettoyer.
+    if (!DirectCreationMulticlassValidator.sumMatchesTotalLevel(
+          totalLevel: draft.totalLevel,
+          classes: classBuilds,
+        ) ||
+        !DirectCreationMulticlassValidator.allClassLevelsWithinBounds(
+          classBuilds,
+        )) {
+      throw const CharacterCreationFailure(
+        'Répartition de niveaux invalide entre les classes du personnage.',
+      );
+    }
+
     final maxHp = DirectCreationHitPointsCalculator.maxHp(
       classes: classBuilds,
       constitutionModifier: constitutionModifier,
@@ -1765,28 +1788,51 @@ class SupabaseCharacterCreationRepository
       // raciaux) — l'excédent est rétrogradé à `'connu'` par
       // [SpellSelectionResolver.capToPreparedLimit], voir sa documentation.
       // Classe niveau 1 (la seule en jeu à la création) : `classLevel: 1`.
-      final spellRows = SpellSelectionResolver.capToPreparedLimit(
-        rows: SpellSelectionResolver.resolve(
-          cantripNames: draft.classCantripChoices,
-          levelOneSpellNames: draft.classLevelOneSpellChoices,
+      //
+      // GARDE-FOU (bug signalé par `regles-dnd`, ticket Project #7 PR 4/6) :
+      // ce bloc historique n'est alimenté par l'UI (`draft.classCantripChoices`/
+      // `draft.classLevelOneSpellChoices`) QUE pour un personnage mono-classe
+      // de niveau 1 — `SpellsStepScreen` bascule entièrement sur
+      // `MulticlassSpellsStepView` dès que `draft.totalLevel > 1`, sans
+      // jamais appeler `setSpells`. Sans ce `if`, un joueur qui (a) choisit
+      // ses sorts à `totalLevel == 1`, (b) revient en arrière à l'étape
+      // "Niveau" pour monter le total au-delà de 1 (sans que
+      // `classCantripChoices`/`classLevelOneSpellChoices` soient jamais vidés
+      // par `setTotalLevel`), puis (c) revisite l'étape Sorts (qui alimente
+      // alors `draft.multiclassSpellSelections[classOption.id]` À LA PLACE),
+      // verrait les DEUX chemins écrire pour la MÊME classe de départ : soit
+      // une violation de contrainte unique (même sort choisi deux fois), soit
+      // plus de sorts connus/préparés que la RAW n'autorise. La boucle
+      // généralisée plus bas ([MulticlassSpellcastingLoopPlanner.plan] via
+      // `draft.multiclassSpellSelections`) couvre déjà la classe de départ
+      // dès que `totalLevel > 1` (`allClasses` y inclut toujours
+      // `draft.classId` en première entrée, y compris pour un mono-classe
+      // niveau > 1) : ce bloc historique ne doit donc jamais s'exécuter dans
+      // ce cas.
+      if (draft.totalLevel <= 1) {
+        final spellRows = SpellSelectionResolver.capToPreparedLimit(
+          rows: SpellSelectionResolver.resolve(
+            cantripNames: draft.classCantripChoices,
+            levelOneSpellNames: draft.classLevelOneSpellChoices,
+            catalog: spellCatalog,
+            className: classOption.name,
+          ),
           catalog: spellCatalog,
           className: classOption.name,
-        ),
-        catalog: spellCatalog,
-        className: classOption.name,
-        classLevel: 1,
-        abilityScores: finalAbilityScores,
-      );
-      if (spellRows.isNotEmpty) {
-        await _client.from('character_spells').insert([
-          for (final row in spellRows)
-            {
-              'character_id': characterId,
-              'spell_id': row.spellId,
-              'status': row.status.value,
-              'source_class_id': draft.classId,
-            },
-        ]);
+          classLevel: 1,
+          abilityScores: finalAbilityScores,
+        );
+        if (spellRows.isNotEmpty) {
+          await _client.from('character_spells').insert([
+            for (final row in spellRows)
+              {
+                'character_id': characterId,
+                'spell_id': row.spellId,
+                'status': row.status.value,
+                'source_class_id': draft.classId,
+              },
+          ]);
+        }
       }
 
       // Sorts innés raciaux (`racial_innate_spells`, lignes sans choix de
