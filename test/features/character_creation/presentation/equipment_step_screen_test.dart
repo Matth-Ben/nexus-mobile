@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_option.dart';
@@ -38,6 +39,9 @@ import 'package:personnages/features/character_creation/presentation/widgets/dra
 import 'creation_scale_checks.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   BackgroundCatalog? backgroundCatalogToReturn;
   Object? backgroundCatalogErrorToThrow;
   Completer<BackgroundCatalog>? backgroundCatalogCompleter;

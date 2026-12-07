@@ -18,6 +18,7 @@ import '../domain/ability_score_modifier_calculator.dart';
 import '../domain/ability_score_rules.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/creation_step_help.dart';
+import '../domain/direct_creation_asi_calculator.dart';
 import '../domain/race_catalog.dart';
 import '../domain/race_summary_formatter.dart';
 import '../domain/racial_bonus_choice.dart';
@@ -214,20 +215,42 @@ class _AbilityScoreStepScreenState
   /// appel réseau ici, même rationale que les étapes précédentes. Toujours
   /// actif : pas de validation bloquante sur cette étape (voir la
   /// documentation de la classe).
+  ///
+  /// Ticket Project #7 PR 3/6 : en création (jamais en modification, même
+  /// garde que `/characters/new/level`), passe par le nouvel écran "Dons &
+  /// augmentations" (`/characters/new/asi`, second écran de CETTE étape —
+  /// ne fait pas avancer `_currentStep`, voir la doc de classe d'
+  /// `AsiStepScreen`) dès que le build a au moins un seuil ASI atteint
+  /// (`DirectCreationAsiCalculator.totalAsiCountForLevels`, RAW doc section
+  /// 4) ; direction `/characters/new/step-5` inchangée sinon, y compris
+  /// pour tout personnage mono-classe de niveau 1 (section 8 de la spec
+  /// visuelle). Calculé depuis les seuls niveaux déjà connus du brouillon
+  /// (pas le catalogue de classes) pour que cette décision reste sans appel
+  /// réseau.
   void _submit() {
     final controller = ref.read(
       characterCreationDraftControllerProvider.notifier,
     );
     if (_editSession != null) {
       controller.setFinalAbilityScores(_scores);
-    } else {
-      controller.setAbilityScores(
-        method: _method,
-        scores: _scores,
-        racialBonusChoices: _racialChoices,
-      );
+      context.push('/characters/new/step-5');
+      return;
     }
-    context.push('/characters/new/step-5');
+
+    controller.setAbilityScores(
+      method: _method,
+      scores: _scores,
+      racialBonusChoices: _racialChoices,
+    );
+
+    final draft = ref.read(characterCreationDraftControllerProvider);
+    final classLevels = [
+      draft.primaryClassLevel,
+      for (final entry in draft.additionalClasses) entry.level,
+    ];
+    final hasAsi =
+        DirectCreationAsiCalculator.totalAsiCountForLevels(classLevels) > 0;
+    context.push(hasAsi ? '/characters/new/asi' : '/characters/new/step-5');
   }
 
   /// Bonus raciaux à répartir pour la race/sous-race du brouillon, `null` si

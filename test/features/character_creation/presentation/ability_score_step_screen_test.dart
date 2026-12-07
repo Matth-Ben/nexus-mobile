@@ -31,6 +31,7 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/step_progress_bar.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/ability_score_method.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -56,6 +57,9 @@ import 'package:personnages/features/character_creation/presentation/widgets/dra
 import 'creation_scale_checks.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
+  @override
+  Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
   RaceCatalog? catalogToReturn;
   Object? catalogErrorToThrow;
   Completer<RaceCatalog>? catalogCompleter;
@@ -167,6 +171,12 @@ void main() {
           path: '/characters/new/step-5',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape suivante'))),
+        ),
+        GoRoute(
+          path: '/characters/new/asi',
+          builder: (context, state) => const Scaffold(
+            body: Center(child: Text('Étape Dons & augmentations')),
+          ),
         ),
       ],
     );
@@ -582,6 +592,114 @@ void main() {
 
       expect(readDraft().racialBonusChoices, {'dex': 2, 'con': 1});
     });
+  });
+
+  group('ticket Project #7 PR 3/6 : routage conditionnel vers "Dons & '
+      'augmentations"', () {
+    testWidgets(
+      'mono-classe niveau 1 (cas majoritaire) : "Suivant" va directement à '
+      "l'étape suivante, jamais à l'écran Dons & augmentations",
+      (WidgetTester tester) async {
+        await pumpAbilityScoreStep(tester);
+
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Dons & augmentations'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'classe de départ niveau 4 (seuil ASI atteint) : "Suivant" va à '
+      "l'écran Dons & augmentations plutôt qu'à l'étape suivante",
+      (WidgetTester tester) async {
+        final notifier = container.read(
+          characterCreationDraftControllerProvider.notifier,
+        );
+        notifier.setClass(classId: 5);
+        // `additionalClasses` encore vide à ce stade : `setTotalLevel`
+        // met aussi à jour `primaryClassLevel` dans ce cas (voir sa doc de
+        // classe), ce qui suffit à placer la classe de départ au niveau 4.
+        notifier.setTotalLevel(4);
+
+        await pumpAbilityScoreStep(tester);
+
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape Dons & augmentations'), findsOneWidget);
+        expect(find.text('Étape suivante'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'classe additionnelle au seuil ASI (classe de départ niveau 1) : '
+      "l'écran Dons & augmentations est tout de même déclenché",
+      (WidgetTester tester) async {
+        final notifier = container.read(
+          characterCreationDraftControllerProvider.notifier,
+        );
+        notifier.setClass(classId: 5);
+        notifier.setTotalLevel(5);
+        notifier.setPrimaryClassLevel(1);
+        notifier.addClass(9);
+        notifier.setAdditionalClassLevel(index: 0, level: 4);
+
+        await pumpAbilityScoreStep(tester);
+
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape Dons & augmentations'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'mode modification : jamais vers "Dons & augmentations", même à un '
+      'niveau qui franchirait un seuil ASI',
+      (WidgetTester tester) async {
+        const draft = CharacterCreationDraft(
+          raceId: 1,
+          abilityScores: {
+            'str': 16,
+            'dex': 14,
+            'con': 14,
+            'int': 10,
+            'wis': 12,
+            'cha': 8,
+          },
+        );
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
+            .replaceWith(draft);
+        container
+            .read(characterEditSessionControllerProvider.notifier)
+            .start(
+              CharacterEditSession(
+                snapshot: CharacterEditSnapshot(
+                  characterId: 'c1',
+                  name: 'Brunhilde',
+                  primaryClassId: 2,
+                  primaryClassLevel: 8,
+                  totalLevel: 8,
+                  maxHp: 40,
+                  currentHp: 40,
+                  raceId: 1,
+                ),
+                originalDraft: draft,
+              ),
+            );
+
+        await pumpAbilityScoreStep(tester);
+
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Dons & augmentations'), findsNothing);
+      },
+    );
   });
 
   group('aide contextuelle / abandon (docs/cahier-des-charges/'

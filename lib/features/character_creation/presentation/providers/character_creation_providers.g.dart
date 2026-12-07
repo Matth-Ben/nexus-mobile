@@ -945,6 +945,97 @@ final class MulticlassSpellsStepDataProvider
 String _$multiclassSpellsStepDataHash() =>
     r'6cd89f84f264d3d5e3a5d118cd93aca19be17890';
 
+/// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
+/// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+
+@ProviderFor(featCatalog)
+final featCatalogProvider = FeatCatalogProvider._();
+
+/// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
+/// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+
+final class FeatCatalogProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LevelUpFeatOption>>,
+          List<LevelUpFeatOption>,
+          FutureOr<List<LevelUpFeatOption>>
+        >
+    with
+        $FutureModifier<List<LevelUpFeatOption>>,
+        $FutureProvider<List<LevelUpFeatOption>> {
+  /// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
+  /// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
+  /// (`autoDispose`, pas de retry automatique).
+  FeatCatalogProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'featCatalogProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$featCatalogHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<LevelUpFeatOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<LevelUpFeatOption>> create(Ref ref) {
+    return featCatalog(ref);
+  }
+}
+
+String _$featCatalogHash() => r'2ee8043ae689039b928ff5205956da65660a473e';
+
+@ProviderFor(asiStepData)
+final asiStepDataProvider = AsiStepDataProvider._();
+
+final class AsiStepDataProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<AsiStepData>,
+          AsiStepData,
+          FutureOr<AsiStepData>
+        >
+    with $FutureModifier<AsiStepData>, $FutureProvider<AsiStepData> {
+  AsiStepDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'asiStepDataProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$asiStepDataHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<AsiStepData> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<AsiStepData> create(Ref ref) {
+    return asiStepData(ref);
+  }
+}
+
+String _$asiStepDataHash() => r'ef3f2a3705f02147ab2d7cbfb2dd17201e6891e9';
+
 /// Sorts mineurs candidats au Livre des ombres (pacte du grimoire,
 /// Occultiste) — boucle généralisée "Sorts" (ticket Project #7 PR 2/6).
 /// Réutilise `WarlockPactSpellRepository.fetchAllCantrips` tel quel, même

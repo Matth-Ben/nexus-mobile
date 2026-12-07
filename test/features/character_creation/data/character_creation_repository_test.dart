@@ -354,6 +354,86 @@ void main() {
       },
     );
 
+    group('fetchFeatCatalog (ticket Project #7 PR 3/6, écran "Dons & '
+        'augmentations")', () {
+      // Pas `_testCatalogCaching` ici (contrairement aux 9 autres '
+      // catalogues) : `LevelUpFeatOption` (`features/characters/domain/'
+      // level_up_feat_option.dart`) est une classe simple SANS `==` '
+      // surchargé (voir sa doc de classe) — `expect(catalog, '
+      // expectedCatalog)` comparerait alors par IDENTITÉ d'instance, '
+      // jamais égal entre deux appels distincts même à données '
+      // identiques. Compare donc explicitement sur les champs plutôt '
+      // que l'objet entier.
+      const featTableRows = {
+        'feats': [
+          {'id': 10, 'prerequisites': <String, dynamic>{}},
+        ],
+        // Sert `name`/`description` (notre double ne filtre pas par
+        // query string) — sans conséquence, ce test n'assert que sur
+        // `name`.
+        'translations': [
+          {'entity_id': '10', 'value': 'Robuste physiquement'},
+        ],
+      };
+
+      test(
+        'succès réseau : écrit le cache et retourne le catalogue mappé',
+        () async {
+          final repository = SupabaseCharacterCreationRepository(
+            _buildFakeSupabaseClient(tableRows: featTableRows),
+            cache,
+          );
+
+          final catalog = await repository.fetchFeatCatalog();
+
+          expect(catalog, hasLength(1));
+          expect(catalog.single.name, 'Robuste physiquement');
+          expect(
+            await cache.get('feat_catalog'),
+            isNotNull,
+            reason: 'le succès réseau doit avoir peuplé le cache',
+          );
+        },
+      );
+
+      test(
+        'échec réseau + cache déjà présent : retombe sur le cache et '
+        'produit le même catalogue (même id/name) que le mapper direct',
+        () async {
+          final onlineRepository = SupabaseCharacterCreationRepository(
+            _buildFakeSupabaseClient(tableRows: featTableRows),
+            cache,
+          );
+          await onlineRepository.fetchFeatCatalog();
+
+          final offlineRepository = SupabaseCharacterCreationRepository(
+            _buildFakeSupabaseClient(failureStatusCode: 500),
+            cache,
+          );
+          final catalog = await offlineRepository.fetchFeatCatalog();
+
+          expect(catalog, hasLength(1));
+          expect(catalog.single.id, 10);
+          expect(catalog.single.name, 'Robuste physiquement');
+        },
+      );
+
+      test(
+        'échec réseau + aucun cache : relance l\'erreur d\'origine',
+        () async {
+          final repository = SupabaseCharacterCreationRepository(
+            _buildFakeSupabaseClient(throwOnRequest: true),
+            cache,
+          );
+
+          await expectLater(
+            repository.fetchFeatCatalog(),
+            throwsA(isA<CharacterCreationFailure>()),
+          );
+        },
+      );
+    });
+
     group('filtrage du contenu marqué is_incomplete', () {
       // Un seul test par catalogue suffit : le filtre vit dans
       // `_mapXxxCatalogPayload`, le même mapper que celui utilisé sur le
@@ -918,6 +998,75 @@ void main() {
         expect(catalog.alignments.single.name, 'Loyal bon');
       },
     );
+
+    test("tolerance de schema _selectFeatRows (P13) : si feats.category/"
+        "feats.source n'existent pas encore (base anterieure a la "
+        "migration 20261112120000_feats_category_source_edition), "
+        "fetchFeatCatalog retente sans ces colonnes plutot que d'echouer "
+        "entierement, meme principe que "
+        "character_repository.dart::_selectFeatsWithTags", () async {
+      var featsRequestCount = 0;
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          final table = request.url.pathSegments.last;
+          if (table == 'feats') {
+            featsRequestCount++;
+            final select = request.url.queryParameters['select'] ?? '';
+            if (select.contains('category')) {
+              return http.Response(
+                jsonEncode({
+                  'message': 'column feats.category does not exist',
+                  'code': '42703',
+                }),
+                400,
+                request: request,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode([
+                {'id': 10, 'prerequisites': <String, dynamic>{}},
+              ]),
+              200,
+              request: request,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          final rows = table == 'translations'
+              ? [
+                  {'entity_id': '10', 'value': 'Robuste physiquement'},
+                ]
+              : const <Map<String, dynamic>>[];
+          return http.Response(
+            jsonEncode(rows),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      final repository = SupabaseCharacterCreationRepository(client, cache);
+
+      final catalog = await repository.fetchFeatCatalog();
+
+      expect(
+        featsRequestCount,
+        2,
+        reason:
+            "premiere requete (avec category/source) en echec, puis "
+            "relecture sans ces colonnes, jamais un echec complet de "
+            "tout l'ecran Dons & augmentations sur une base anterieure "
+            "a P13",
+      );
+      expect(catalog, hasLength(1));
+      expect(catalog.single.name, 'Robuste physiquement');
+    });
 
     group('fetchRaceCatalog : résolution de skill_choice/tool_choice/'
         'skill_proficiencies (choix de compétence(s)/outil(s) de race, carte '
