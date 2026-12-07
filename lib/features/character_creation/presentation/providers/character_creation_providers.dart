@@ -522,6 +522,21 @@ typedef SummaryStepData = ({
   SpellCatalog spellCatalog,
   ItemCatalog itemCatalog,
 
+  /// Catalogue COMPLET des classes (ticket Project #7 PR 4/6) — nécessaire
+  /// pour résoudre le nom des classes ADDITIONNELLES d'un build multiclasse
+  /// (ligne "Classes" du récapitulatif, section 9 de la spec visuelle) et
+  /// pour la persistance (`CharacterCreationRepository.createCharacter`,
+  /// nouveau paramètre `classCatalog`).
+  ClassCatalog classCatalog,
+
+  /// Catalogue des dons (ticket Project #7 PR 4/6) — nécessaire pour
+  /// résoudre le nom du don choisi sur chaque carte "Dons & augmentations"
+  /// (`draft.asiCardSelections`), afin de détecter "Robuste physiquement"
+  /// pour l'aperçu des points de vie max (voir
+  /// `domain/direct_creation_ability_score_planner.dart`, logique PARTAGÉE
+  /// avec `CharacterCreationRepository.createCharacter`).
+  List<LevelUpFeatOption> feats,
+
   /// Nom de la sous-classe choisie à l'étape 2/9, `null` si aucune ou si son
   /// nom n'a pu être résolu (l'écran affiche alors un repli).
   String? subclassName,
@@ -540,6 +555,7 @@ Future<SummaryStepData> summaryStepData(Ref ref) async {
   final itemCatalog = await ref.watch(
     itemCatalogProvider(edition: draft.edition).future,
   );
+  final feats = await ref.watch(featCatalogProvider.future);
 
   final classOption = classCatalog.classes.firstWhere(
     (option) => option.id == draft.classId,
@@ -588,6 +604,8 @@ Future<SummaryStepData> summaryStepData(Ref ref) async {
     languageCatalog: languageCatalog,
     spellCatalog: spellCatalog,
     itemCatalog: itemCatalog,
+    classCatalog: classCatalog,
+    feats: feats,
     subclassName: subclassName,
   );
 }

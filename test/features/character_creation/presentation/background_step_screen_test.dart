@@ -107,6 +107,7 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   }) async => throw UnimplementedError();
 }
 

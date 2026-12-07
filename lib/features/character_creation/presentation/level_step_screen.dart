@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/step_progress_bar.dart';
@@ -23,22 +22,20 @@ import 'widgets/draft_autosave_footer.dart';
 import 'widgets/step_help_sheet.dart';
 import 'character_creation_failure_l10n.dart';
 
-/// Nouvelle étape "Niveau" de l'assistant de création (4/11) — ticket
-/// Project #7 "Créer des personnages de niveau supérieur à 1", insérée juste
-/// après "3. Classe"/"Sous-classe"/"Choix nommé", avant "5. Historique" —
-/// voir `docs/spec-creation-niveau-n.md` section 1 et
+/// Étape "Niveau" de l'assistant de création (4/11) — ticket Project #7
+/// "Créer des personnages de niveau supérieur à 1", insérée juste après
+/// "3. Classe"/"Sous-classe"/"Choix nommé", avant "5. Historique" — voir
+/// `docs/spec-creation-niveau-n.md` section 1 et
 /// `docs/regles-creation-niveau-n.md`.
 ///
-/// **Fondations uniquement à ce stade** (voir le rapport de la tâche qui a
-/// introduit cet écran) : le reste de l'assistant (Sorts/Équipement/
-/// Récapitulatif/`createCharacter`) ne sait pas encore construire un
-/// personnage de niveau > 1, mono ou multiclasse — tant que
-/// [CharacterCreationDraft.totalLevel] n'est pas exactement `1`, "Suivant"
-/// reste désactivé et un [AlertBanner] l'explique. Les interactions (niveau
-/// total, répartition par classe, ajout/retrait de classe, classe de
-/// départ) sont toutes fonctionnelles et persistées dans le brouillon dès
-/// cette itération, pour que `direction-artistique`/`qa-testeur` puissent
-/// les valider avant que la suite de l'assistant ne les exploite.
+/// Garde-fou central levé (PR 4/6) : tout le reste de l'assistant (boucles
+/// "Sous-classe"/"Choix nommé"/"Sorts" généralisées, écran "Dons &
+/// augmentations", récapitulatif étendu, `CharacterCreationRepository
+/// .createCharacter`) sait désormais construire un personnage de niveau
+/// N > 1, mono ou multiclasse — "Suivant" n'est plus bloqué sur
+/// `totalLevel == 1`, seulement sur la répartition ENTIÈREMENT allouée
+/// (`allocated == totalLevel`, déjà garanti par construction, voir la spec
+/// section 7).
 ///
 /// Pour N == 1 (mono-classe, cas majoritaire), cet écran se résume à la
 /// seule tuile "Niveau total" : aucune section "Répartition par classe",
@@ -146,9 +143,16 @@ class _LevelStepScreenState extends ConsumerState<LevelStepScreen> {
         draft.primaryClassLevel +
         draft.additionalClasses.fold<int>(0, (sum, entry) => sum + entry.level);
     final isFullyAllocated = allocated == totalLevel;
-    // Fondations (voir la doc de classe) : seul N == 1 peut aboutir à la
-    // création d'un personnage pour l'instant.
-    final canProceed = totalLevel == 1;
+    // Ticket Project #7 PR 4/6 : garde-fou central levé — tout le pipeline
+    // (volets A/B de la tâche : récapitulatif étendu, `createCharacter`
+    // généralisé au multiclassage) sait désormais construire un personnage
+    // de niveau N > 1, mono ou multiclasse. "Suivant" ne dépend plus que de
+    // l'invariant déjà garanti par construction (section 7 de la spec
+    // visuelle) : la répartition doit être ENTIÈREMENT allouée. En
+    // mono-classe, `primaryClassLevel` suit toujours `totalLevel` (voir
+    // `setTotalLevel`), donc `isFullyAllocated` est alors toujours vrai —
+    // comportement strictement inchangé pour N == 1.
+    final canProceed = isFullyAllocated;
 
     return Column(
       children: [
@@ -272,16 +276,13 @@ class _LevelStepScreenState extends ConsumerState<LevelStepScreen> {
                         : null,
                   ),
                 ],
-                if (!canProceed) ...[
-                  const SizedBox(height: AppSpacing.lg),
-                  const AlertBanner(
-                    message:
-                        'Les niveaux supérieurs à 1 et le multiclassage à la '
-                        "création arrivent bientôt. Crée ce personnage au "
-                        'niveau 1 pour l\'instant : tu pourras le faire '
-                        'monter de niveau ensuite depuis sa fiche.',
-                  ),
-                ],
+                // Ticket Project #7 PR 4/6 : plus de bandeau d'alerte ici
+                // ("arrivent bientôt" — le multiclassage/niveau > 1 à la
+                // création sont désormais disponibles). Un total encore
+                // incomplet (`!canProceed`) reste un état TRANSITOIRE
+                // normal pendant la saisie, jamais une erreur à signaler
+                // par un bandeau (spec visuelle section 7 : le badge "X / N
+                // niveaux répartis", déjà affiché plus haut, suffit).
               ],
               footer: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),

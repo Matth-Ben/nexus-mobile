@@ -135,6 +135,7 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   }) async {
     createCharacterCallCount++;
     capturedDraft = draft;
@@ -984,7 +985,11 @@ void main() {
 
       expect(find.text('Domaine divin'), findsOneWidget);
       expect(find.text('Domaine de la Vie'), findsOneWidget);
-      const subtitle = 'Elfe · Clerc (Domaine de la Vie) · Niveau 1';
+      // Ticket Project #7 PR 4/6 : le sous-titre ne liste plus la
+      // sous-classe (déjà détaillée par la ligne "Domaine divin"
+      // ci-dessus et, désormais, par la nouvelle ligne "Classes" du
+      // récapitulatif) — voir `docs/spec-creation-niveau-n.md` section 9.
+      const subtitle = 'Elfe · Clerc · Niveau 1';
       expect(find.text(subtitle), findsOneWidget);
       expect(tester.widget<Text>(find.text(subtitle)).maxLines, isNull);
 
@@ -1016,10 +1021,9 @@ void main() {
 
       expect(find.text('Patron protecteur'), findsOneWidget);
       expect(find.text('Le Grand Ancien'), findsOneWidget);
-      expect(
-        find.text('Elfe · Occultiste (Le Grand Ancien) · Niveau 1'),
-        findsOneWidget,
-      );
+      // Ticket Project #7 PR 4/6 : voir le commentaire du test Clerc
+      // ci-dessus (sous-titre sans la sous-classe).
+      expect(find.text('Elfe · Occultiste · Niveau 1'), findsOneWidget);
     });
 
     testWidgets('le crayon de la ligne renvoie à l\'étape 2 Classe', (
