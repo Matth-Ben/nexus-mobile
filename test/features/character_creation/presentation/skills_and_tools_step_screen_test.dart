@@ -19,6 +19,8 @@ import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/step_progress_bar.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -52,6 +54,18 @@ import 'creation_scale_checks.dart';
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   ClassCatalog? classCatalogToReturn;
   BackgroundCatalog? backgroundCatalogToReturn;
@@ -368,6 +382,16 @@ void main() {
           path: '/characters/new/class-choice',
           builder: (context, state) => const Scaffold(
             body: Center(child: Text('Étape choix de classe')),
+          ),
+        ),
+        GoRoute(
+          // Ticket Project #7 PR 5/6 : stub de `ExpertiseStepScreen`, testé
+          // dans son propre fichier (`expertise_step_screen_test.dart`) —
+          // ici on vérifie seulement que `SkillsAndToolsStepScreen` pousse
+          // bien cette route quand le quota combiné du Groupe C est > 0.
+          path: '/characters/new/step-5/expertise',
+          builder: (context, state) => const Scaffold(
+            body: Center(child: Text('Étape Expertise (Groupe C)')),
           ),
         ),
       ],
@@ -1658,6 +1682,69 @@ void main() {
 
         expect(find.text('Étape choix de classe'), findsNothing);
         expect(find.text('Étape suivante (sorts sautés)'), findsOneWidget);
+      },
+    );
+  });
+
+  group('ticket Project #7 PR 5/6 : Groupe C (Expertise niveau >= 3/10 du '
+      'Barde)', () {
+    const bardeMinimal = ClassOption(
+      id: 2,
+      name: 'Barde',
+      description: '',
+      hitDie: 8,
+    );
+    // Au moins 2 compétences déjà maîtrisées (octroi automatique
+    // d'historique, non interactif) : sans ça, le pool de candidats à
+    // l'Expertise est vide et le quota EFFECTIF retombe à 0 (plafonné aux
+    // candidats disponibles, voir `ExpertiseCreationPlanner.plan`).
+    const ermiteAvecCompetences = BackgroundOption(
+      id: 20,
+      name: 'Ermite',
+      skillProficiencies: ['Arcanes', 'Histoire'],
+      featureName: '',
+      featureDescription: '',
+    );
+
+    testWidgets('Barde niveau 3 (quota Groupe C > 0) : "Suivant" pousse '
+        '`ExpertiseStepScreen` au lieu de "Sorts"', (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [bardeMinimal],
+      );
+      fakeRepository.backgroundCatalogToReturn = const BackgroundCatalog(
+        backgrounds: [ermiteAvecCompetences],
+      );
+      selectClassAndBackground(classId: 2, backgroundId: 20);
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .setTotalLevel(3);
+
+      await pumpSkillsAndToolsStep(tester);
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape Expertise (Groupe C)'), findsOneWidget);
+      expect(find.text('Étape suivante'), findsNothing);
+    });
+
+    testWidgets(
+      'Barde niveau 1 (seuil 3 pas encore atteint) : "Suivant" pousse '
+      'directement "Sorts", comme avant',
+      (tester) async {
+        fakeRepository.classCatalogToReturn = const ClassCatalog(
+          classes: [bardeMinimal],
+        );
+        fakeRepository.backgroundCatalogToReturn = const BackgroundCatalog(
+          backgrounds: [ermiteAvecCompetences],
+        );
+        selectClassAndBackground(classId: 2, backgroundId: 20);
+
+        await pumpSkillsAndToolsStep(tester);
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape suivante'), findsOneWidget);
+        expect(find.text('Étape Expertise (Groupe C)'), findsNothing);
       },
     );
   });

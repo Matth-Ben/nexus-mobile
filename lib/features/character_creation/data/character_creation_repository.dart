@@ -5,9 +5,11 @@ import '../../../core/crash_reporting/crash_reporter.dart';
 import '../../../core/rules/spell_status.dart';
 import '../../../core/utils/french_text_normalizer.dart';
 import '../../characters/data/level_up_feat_row_mapper.dart';
+import '../../characters/data/level_up_invocation_row_mapper.dart';
 import '../../characters/data/racial_innate_spell_repository.dart';
 import '../../characters/data/warlock_pact_spell_repository.dart';
 import '../../characters/domain/level_up_feat_option.dart';
+import '../../characters/domain/level_up_invocation_option.dart';
 import '../../characters/domain/spell_slot_progression.dart';
 import '../../characters/domain/warlock_pact.dart';
 import '../domain/ability_score_rules.dart';
@@ -21,6 +23,8 @@ import '../domain/character_creation_equipment_resolver.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/class_catalog.dart';
 import '../domain/class_choice_rules.dart';
+import '../domain/class_feature_mechanic.dart';
+import '../domain/class_feature_option.dart';
 import '../domain/class_option.dart';
 import '../domain/direct_creation_ability_score_planner.dart';
 import '../domain/direct_creation_asi_step_planner.dart';
@@ -226,6 +230,36 @@ abstract class CharacterCreationRepository {
   /// volontairement identique à `fetchAvailableFeats` pour ne pas introduire
   /// une divergence entre les deux écrans qui proposent des dons.
   Future<List<LevelUpFeatOption>> fetchFeatCatalog();
+
+  /// Récupère les options d'une des 6 mécaniques du Groupe A (Manœuvres/
+  /// Tirs arcaniques/Runes/Disciplines élémentaires/Métamagie/Infusions,
+  /// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section
+  /// 1), toutes celles dont `min_level <= targetLevel` (jamais de delta de
+  /// montée de niveau, voir `domain/class_feature_mechanic.dart`) — AUCUNE
+  /// exclusion "déjà connu" (aucun personnage en base encore, même
+  /// rationale que [fetchFeatCatalog]).
+  ///
+  /// Exactement un de [classId]/[subclassId] doit être non `null` (aptitude
+  /// de CLASSE pour Métamagie/Infusions, de SOUS-classe pour les 4 autres —
+  /// voir `domain/class_feature_mechanic.dart::ClassFeatureMechanicDefinition
+  /// .isClassAptitude`), jamais les deux ni aucun des deux.
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  });
+
+  /// Récupère l'intégralité des invocations occultistes disponibles
+  /// (`invocations`), avec leur nom/description/prérequis déjà résolus
+  /// (`translations`, locale FR) — `InvocationsStepScreen` (Groupe B,
+  /// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section
+  /// 2). AUCUNE exclusion "déjà connue" (même rationale que
+  /// [fetchFeatCatalog]) : contrairement à
+  /// `CharacterRepository.fetchAvailableInvocations` (montée de niveau d'un
+  /// personnage déjà en base), rien n'est encore "déjà connu" à la
+  /// création.
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog();
 
   /// Crée le personnage complet à partir du brouillon [draft] et des
   /// catalogues déjà résolus (déjà chargés par l'écran "Récapitulatif" pour
@@ -1217,6 +1251,132 @@ class SupabaseCharacterCreationRepository
   }
 
   @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async {
+    assert(
+      (classId == null) != (subclassId == null),
+      'fetchClassFeatureOptionCatalog attend exactement un de classId/'
+      'subclassId, jamais les deux ni aucun des deux.',
+    );
+    try {
+      final rows = classId != null
+          ? await _client
+                .from('class_options')
+                .select('id, prerequisites')
+                .eq('option_type', optionType)
+                .eq('class_id', classId)
+                .lte('min_level', targetLevel)
+          : await _client
+                .from('class_options')
+                .select('id, prerequisites')
+                .eq('option_type', optionType)
+                .eq('subclass_id', subclassId!)
+                .lte('min_level', targetLevel);
+
+      final ids = <String>{
+        for (final row in rows)
+          if (row['id'] != null) row['id'].toString(),
+      };
+      final names = FeatCatalogRowMapper.parseTranslatedValues(
+        await _fetchTranslationRows(entityType: 'class_option', entityIds: ids),
+      );
+      final descriptions = FeatCatalogRowMapper.parseTranslatedValues(
+        await _fetchTranslationRows(
+          entityType: 'class_option',
+          entityIds: ids,
+          fieldName: 'description',
+        ),
+      );
+
+      final options = [
+        for (final row in rows)
+          if (row['id'] != null)
+            ClassFeatureOption(
+              id: row['id'] as Object,
+              name:
+                  names[row['id'].toString()] ??
+                  'Option #${row['id']} ($optionType)',
+              description: descriptions[row['id'].toString()] ?? '',
+              extraText: _classOptionExtraTextFor(row),
+            ),
+      ]..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name));
+      return options;
+    } on PostgrestException catch (error) {
+      throw mapCharacterCreationError(
+        error,
+        fallbackMessage: _classFeatureOptionCatalogErrorMessage,
+      );
+    } catch (_) {
+      throw mapUnknownCharacterCreationError();
+    }
+  }
+
+  /// `class_options.prerequisites->>'cost'` (Métamagie) ou `->>'text'`
+  /// (Infusions), `null` pour les 4 autres mécaniques — voir la doc de
+  /// classe de [ClassFeatureOption.extraText].
+  static String? _classOptionExtraTextFor(Map<String, dynamic> row) {
+    final prerequisites = row['prerequisites'];
+    if (prerequisites is Map) {
+      final cost = prerequisites['cost'];
+      if (cost is String && cost.isNotEmpty) return cost;
+      final text = prerequisites['text'];
+      if (text is String && text.isNotEmpty) return text;
+    }
+    return null;
+  }
+
+  static const String _classFeatureOptionCatalogErrorMessage =
+      'Impossible de charger ces options de classe. Réessayez.';
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async {
+    try {
+      final allRows = await _client
+          .from('invocations')
+          .select('id, prerequisites');
+
+      final ids = LevelUpInvocationRowMapper.collectInvocationIds(allRows);
+      final names = FeatCatalogRowMapper.parseTranslatedValues(
+        await _fetchTranslationRows(entityType: 'invocation', entityIds: ids),
+      );
+      final descriptions = FeatCatalogRowMapper.parseTranslatedValues(
+        await _fetchTranslationRows(
+          entityType: 'invocation',
+          entityIds: ids,
+          fieldName: 'description',
+        ),
+      );
+      final cantripNames = FeatCatalogRowMapper.parseTranslatedValues(
+        await _fetchTranslationRows(
+          entityType: 'spell',
+          entityIds: LevelUpInvocationRowMapper.collectCantripSpellIds(allRows),
+        ),
+      );
+
+      return LevelUpInvocationRowMapper.toInvocationOptions(
+        allRows,
+        names: names,
+        descriptions: descriptions,
+        cantripNames: cantripNames,
+      );
+    } on PostgrestException catch (error) {
+      throw mapCharacterCreationError(
+        error,
+        fallbackMessage: _invocationCatalogErrorMessage,
+      );
+    } catch (_) {
+      throw mapUnknownCharacterCreationError();
+    }
+  }
+
+  static const String _invocationCatalogErrorMessage =
+      'Impossible de charger les invocations disponibles. Réessayez.';
+
+  @override
   Future<String> createCharacter({
     required CharacterCreationDraft draft,
     required String characterName,
@@ -1265,6 +1425,16 @@ class SupabaseCharacterCreationRepository
       classOption.id: classOption.name,
       for (final entry in draft.additionalClasses)
         entry.classId: _classNameFromCatalog(classCatalog, entry.classId) ?? '',
+    };
+    // Ticket Project #7 PR 5/6 : sous-classe choisie par `classes.id`, pour
+    // résoudre la mécanique du Groupe A déclenchée par chaque classe du
+    // build (voir [_resolveSubclassName]/[ClassFeatureMechanics.matchFor]
+    // plus bas). `null` pour une classe sans sous-classe choisie (ou qui
+    // n'en a simplement pas, ex. Guerrier niveau < seuil).
+    final subclassIdByClassId = <int, int?>{
+      classOption.id: draft.subclassId,
+      for (final entry in draft.additionalClasses)
+        entry.classId: entry.subclassId,
     };
     final asiCardItems = DirectCreationAsiStepPlanner.plan(
       draft: draft,
@@ -1682,10 +1852,18 @@ class SupabaseCharacterCreationRepository
       );
       // Rehausse la maîtrise des compétences choisies pour l'Expertise du
       // Roublard au niveau 1 ('competente' -> 'expertise', voir
-      // `domain/expertise_step_selection.dart`) — correctif D99. Vide pour
-      // toute autre classe, ou tant que rien n'est choisi.
+      // `domain/expertise_step_selection.dart`) — correctif D99 — PLUS
+      // celles du Groupe C (ticket Project #7 PR 5/6, Roublard niveau >= 6
+      // et/ou Barde, `draft.expertiseLevelNSkillChoices`) : les deux
+      // ensembles sont fusionnés avant la rehausse, jamais deux appels
+      // séparés (une même compétence ne pourrait de toute façon jamais
+      // apparaître dans les deux, voir `domain/expertise_creation_planner
+      // .dart::ExpertiseCreationPlanner.plan`, exclusion cumulative). Vide
+      // pour toute autre classe, ou tant que rien n'est choisi.
       final expertiseSkillIds = <int>{
         for (final name in draft.expertiseSkillChoices) ?skillIdByName[name],
+        for (final name in draft.expertiseLevelNSkillChoices)
+          ?skillIdByName[name],
       };
       final skillRows = ExpertiseStepSelection.upgradeToExpertise(
         skillRows: rawSkillRows,
@@ -2071,6 +2249,114 @@ class SupabaseCharacterCreationRepository
         );
       }
 
+      // Groupe A (ticket Project #7 PR 5/6, Manœuvres/Tirs arcaniques/
+      // Runes/Disciplines élémentaires/Métamagie/Infusions,
+      // `draft.classFeatureOptionChoices`, clé `classes.id`) : vide pour un
+      // build sans aucune des 6 mécaniques, sans effet sur le chemin
+      // historique. La mécanique déclenchée par chaque classe est
+      // re-dérivée ici (jamais stockée dans le brouillon elle-même, voir
+      // `ClassFeatureChoiceLoopPlanner`) via le nom de classe (Métamagie/
+      // Infusions, aptitudes de CLASSE) ou le nom de la sous-classe choisie
+      // (les 4 autres, aptitudes de SOUS-classe — résolu via `translations`,
+      // même principe que [_resolveSubclassNameIfSorcerer]) : une classe
+      // sans correspondance (ne devrait jamais arriver, voir
+      // `ClassFeatureMechanics.matchFor`) n'écrit simplement rien.
+      for (final classId in subclassIdByClassId.keys) {
+        final chosenNames = draft.classFeatureOptionChoices[classId];
+        if (chosenNames == null || chosenNames.isEmpty) continue;
+        final className = classNameById[classId] ?? '';
+        final subclassId = subclassIdByClassId[classId];
+        final subclassName = subclassId == null
+            ? null
+            : await _resolveSubclassName(subclassId);
+        final definition = ClassFeatureMechanics.matchFor(
+          className: className,
+          subclassName: subclassName,
+        );
+        if (definition == null) continue;
+        await _writeClassFeatureOptionChoices(
+          characterId: characterId,
+          definition: definition,
+          classId: classId,
+          level: levelByClassId[classId] ?? 1,
+          chosenNames: chosenNames,
+        );
+      }
+
+      // Groupe C (ticket Project #7 PR 5/6, Expertise niveau >= 6 du
+      // Roublard et/ou niveau >= 3/10 du Barde, `draft
+      // .expertiseLevelNSkillChoices`/`expertiseLevelNThievesToolsSubstitution`)
+      // : même table/même `choice_type = 'expertise'` que l'Expertise
+      // niveau 1 du Roublard (voir plus haut), mais sans refaire la
+      // rehausse `character_skill_proficiencies` (déjà faite plus haut,
+      // fusionnée avec le niveau 1 — voir [expertiseSkillIds]). `level`
+      // stocké = niveau FINAL de la classe qui déclenche cette étape
+      // (Roublard si son niveau >= 6 est atteint dans ce build, sinon
+      // Barde — même convention que le Groupe A, "niveau de la classe où
+      // le choix est pris") : décision pragmatique de ce ticket en
+      // l'absence d'attribution par compétence du pool combiné, signalée
+      // au chef de projet dans le rapport de tâche.
+      if (draft.expertiseLevelNSkillChoices.isNotEmpty ||
+          draft.expertiseLevelNThievesToolsSubstitution) {
+        final expertiseLevelNFeatureRows = await _client
+            .from('class_features')
+            .select('id')
+            .eq('choice_type', 'expertise')
+            .limit(1);
+        if (expertiseLevelNFeatureRows.isNotEmpty) {
+          final expertiseLevelNFeatureId =
+              (expertiseLevelNFeatureRows.first['id'] as num).toInt();
+          int? roguishLevel;
+          int? bardLevel;
+          String? roguishToolName;
+          for (final classId in subclassIdByClassId.keys) {
+            final name = classNameById[classId];
+            final level = levelByClassId[classId];
+            if (name == 'Roublard' && level != null && level >= 6) {
+              roguishLevel = level;
+            }
+            if (name == 'Barde' && level != null) {
+              bardLevel = level;
+            }
+          }
+          for (final option in classCatalog.classes) {
+            if (option.name == 'Roublard' &&
+                option.grantedToolNames.isNotEmpty) {
+              roguishToolName = option.grantedToolNames.first;
+              break;
+            }
+          }
+          final expertiseLevelNLevel = roguishLevel ?? bardLevel ?? 1;
+          final thievesToolsName =
+              draft.expertiseLevelNThievesToolsSubstitution &&
+                  draft.edition == '2014' &&
+                  roguishToolName != null
+              ? roguishToolName
+              : null;
+          final expertiseLevelNRows = [
+            for (final name in draft.expertiseLevelNSkillChoices)
+              {
+                'character_id': characterId,
+                'class_feature_id': expertiseLevelNFeatureId,
+                'level': expertiseLevelNLevel,
+                'chosen_value': name,
+              },
+            if (thievesToolsName != null)
+              {
+                'character_id': characterId,
+                'class_feature_id': expertiseLevelNFeatureId,
+                'level': expertiseLevelNLevel,
+                'chosen_value': thievesToolsName,
+              },
+          ];
+          if (expertiseLevelNRows.isNotEmpty) {
+            await _client
+                .from('character_class_options')
+                .insert(expertiseLevelNRows);
+          }
+        }
+      }
+
       // Dons/augmentations de caractéristique (ticket Project #7 PR 4/6,
       // `draft.asiCardSelections`) : une ligne `character_ability_increases`
       // par caractéristique augmentée (mode allocation : 1 ou 2 lignes :
@@ -2253,6 +2539,35 @@ class SupabaseCharacterCreationRepository
         }
       }
 
+      // Groupe B (ticket Project #7 PR 5/6, `InvocationsStepScreen`,
+      // `draft.warlockInvocationChoices`) — toujours APRÈS la faveur de
+      // pacte ci-dessus (dépendance d'ordre RAW déjà respectée côté
+      // parcours, voir `docs/regles-choix-classe-avances.md` Groupe B),
+      // sans effet sur cet ordre d'écriture lui-même. Vide si l'Occultiste
+      // n'est pas dans le build ou que son quota est nul à ce niveau.
+      // `invocations.id` résolu par nom contre [fetchInvocationCatalog],
+      // rechargé ici (même principe que `catalogForClass` plus haut pour
+      // `multiclassSpellSelections` : pas de paramètre dédié sur
+      // [createCharacter] pour ce catalogue, peu coûteux à relire une
+      // seconde fois).
+      if (draft.warlockInvocationChoices.isNotEmpty) {
+        final invocationCatalog = await fetchInvocationCatalog();
+        final invocationIdByName = {
+          for (final invocation in invocationCatalog)
+            invocation.name: invocation.id,
+        };
+        final invocationIds = <int>{
+          for (final name in draft.warlockInvocationChoices)
+            if (invocationIdByName[name] case final id?) (id as num).toInt(),
+        };
+        if (invocationIds.isNotEmpty) {
+          await _client.from('character_invocations').insert([
+            for (final invocationId in invocationIds)
+              {'character_id': characterId, 'invocation_id': invocationId},
+          ]);
+        }
+      }
+
       return characterId;
     } on PostgrestException catch (error) {
       await _cleanupPartialCharacter(characterId);
@@ -2382,6 +2697,74 @@ class SupabaseCharacterCreationRepository
       'level': 1,
       'chosen_value': chosenValue,
     });
+  }
+
+  /// Nom (traduit) de la sous-classe [subclassId] — ticket Project #7 PR
+  /// 5/6, utilisé par [createCharacter] pour résoudre la mécanique du
+  /// Groupe A déclenchée par chaque classe du build
+  /// (`ClassFeatureMechanics.matchFor`), même requête que
+  /// [_resolveSubclassNameIfSorcerer] mais sans le gating par nom de
+  /// classe (ici appelée pour N'IMPORTE QUELLE sous-classe candidate,
+  /// Guerrier/Moine inclus).
+  Future<String?> _resolveSubclassName(int subclassId) async {
+    final rows = await _client
+        .from('translations')
+        .select('value')
+        .eq('entity_type', 'subclass')
+        .eq('entity_id', '$subclassId')
+        .eq('field_name', 'name')
+        .eq('locale', 'fr');
+    return rows.firstOrNull?['value'] as String?;
+  }
+
+  /// Écrit les [chosenNames] d'une mécanique du Groupe A (ticket Project #7
+  /// PR 5/6, `docs/spec-choix-classe-avances.md` section 1) pour [classId] —
+  /// une ligne `character_class_options` par option choisie, `level`
+  /// stocké = niveau FINAL de [classId] dans le build (jamais le niveau
+  /// total du personnage ni le palier RAW où la mécanique apparaît pour la
+  /// première fois — même règle que la Faveur de pacte, PR 4/6). Résolution
+  /// de la ligne `class_features` : `choice_type` SEUL pour une aptitude de
+  /// SOUS-classe (globalement unique dans toute la base, même principe que
+  /// [CharacterRepository.fetchAvailableManeuvers] côté montée de niveau —
+  /// `class_features.class_id` est NULL sur ces lignes, D85/D86 du registre
+  /// de dette technique) ; `choice_type` + `class_id`, triée par `level`
+  /// croissant (ancre la plus basse), pour une aptitude de CLASSE
+  /// (Métamagie : 3 lignes existent, Infusions : 1 seule) — même principe
+  /// que `CharacterRepository.fetchAvailableMetamagicOptions`. Ne fait rien
+  /// si [chosenNames] est vide ou si la ligne `class_features`
+  /// correspondante est introuvable (défensif).
+  Future<void> _writeClassFeatureOptionChoices({
+    required String characterId,
+    required ClassFeatureMechanicDefinition definition,
+    required int classId,
+    required int level,
+    required List<String> chosenNames,
+  }) async {
+    if (chosenNames.isEmpty) return;
+    final rows = definition.isClassAptitude
+        ? await _client
+              .from('class_features')
+              .select('id')
+              .eq('class_id', classId)
+              .eq('choice_type', definition.optionType)
+              .order('level', ascending: true)
+              .limit(1)
+        : await _client
+              .from('class_features')
+              .select('id')
+              .eq('choice_type', definition.optionType)
+              .limit(1);
+    if (rows.isEmpty) return;
+    final featureId = (rows.first['id'] as num).toInt();
+    await _client.from('character_class_options').insert([
+      for (final name in chosenNames)
+        {
+          'character_id': characterId,
+          'class_feature_id': featureId,
+          'level': level,
+          'chosen_value': name,
+        },
+    ]);
   }
 
   /// Nettoyage best-effort après un échec d'insert de table enfant survenu

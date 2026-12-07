@@ -609,6 +609,43 @@ class CharacterCreationDraftController
     );
   }
 
+  /// Met à jour les choix de la boucle généralisée "Groupe A" (Manœuvres/
+  /// Tirs arcaniques/Runes/Disciplines élémentaires/Métamagie/Infusions,
+  /// ticket Project #7 PR 5/6) pour la classe [classId] — voir
+  /// `domain/character_creation_draft.dart::classFeatureOptionChoices`.
+  void setClassFeatureOptionChoices({
+    required int classId,
+    required List<String> values,
+  }) {
+    state = state.copyWith(
+      classFeatureOptionChoices: {
+        ...state.classFeatureOptionChoices,
+        classId: values,
+      },
+    );
+  }
+
+  /// Met à jour les invocations occultistes choisies à
+  /// `InvocationsStepScreen` (Groupe B, ticket Project #7 PR 5/6) — voir
+  /// `domain/character_creation_draft.dart::warlockInvocationChoices`.
+  void setWarlockInvocationChoices(List<String> values) {
+    state = state.copyWith(warlockInvocationChoices: values);
+  }
+
+  /// Met à jour l'Expertise du Roublard (niveau >= 6) et/ou du Barde à
+  /// `ExpertiseStepScreen` (Groupe C, ticket Project #7 PR 5/6) — voir
+  /// `domain/character_creation_draft.dart::expertiseLevelNSkillChoices`/
+  /// `expertiseLevelNThievesToolsSubstitution`.
+  void setExpertiseLevelNChoices({
+    required List<String> skillNames,
+    required bool thievesToolsSubstitution,
+  }) {
+    state = state.copyWith(
+      expertiseLevelNSkillChoices: skillNames,
+      expertiseLevelNThievesToolsSubstitution: thievesToolsSubstitution,
+    );
+  }
+
   /// Remplace tout le brouillon — utilisé uniquement pour pré-remplir
   /// l'assistant en mode modification d'un personnage existant (voir
   /// `CharacterEditHydrator`).

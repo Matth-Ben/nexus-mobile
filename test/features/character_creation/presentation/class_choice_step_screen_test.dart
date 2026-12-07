@@ -14,6 +14,8 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -40,6 +42,18 @@ import 'creation_scale_checks.dart';
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   ClassCatalog? classCatalogToReturn;
   BackgroundCatalog? backgroundCatalogToReturn;
@@ -214,6 +228,17 @@ void main() {
           path: '/characters/new/step-8',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Apparence'))),
+        ),
+        GoRoute(
+          // Ticket Project #7 PR 5/6 : stub de `ExpertiseStepScreen`, testé
+          // dans son propre fichier (`expertise_step_screen_test.dart`) —
+          // ici on vérifie seulement que la branche Roublard de
+          // `ClassChoiceStepScreen._submit` pousse bien cette route APRÈS
+          // le niveau 1, quand le Groupe C est aussi concerné.
+          path: '/characters/new/step-5/expertise',
+          builder: (context, state) => const Scaffold(
+            body: Center(child: Text('Étape Expertise (Groupe C)')),
+          ),
         ),
       ],
     );
@@ -602,6 +627,28 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Étape Apparence'), findsOneWidget);
+        expect(find.text('Étape Équipement'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'ticket Project #7 PR 5/6 : Roublard niveau 6 (atteint AUSSI le '
+      'Groupe C) : après le niveau 1, "Suivant" pousse `ExpertiseStepScreen` '
+      'au lieu de "Équipement"',
+      (WidgetTester tester) async {
+        await pumpRoublardStep(tester);
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
+            .setTotalLevel(6);
+
+        await tester.tap(find.text('Discrétion'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Perception'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Étape Expertise (Groupe C)'), findsOneWidget);
         expect(find.text('Étape Équipement'), findsNothing);
       },
     );

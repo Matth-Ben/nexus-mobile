@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/data/subclass_choice_repository.dart';
 import 'package:personnages/features/character_creation/data/subclass_feature_choice_repository.dart';
@@ -39,6 +41,18 @@ import 'package:personnages/features/character_creation/presentation/providers/s
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   ClassCatalog? catalogToReturn;
 
@@ -180,6 +194,14 @@ void main() {
           path: '/characters/new/step-3',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Historique'))),
+        ),
+        GoRoute(
+          // Ticket Project #7 PR 5/6 : stub de la boucle "Groupe A",
+          // destination alternative à '/characters/new/step-3' quand au
+          // moins une des 6 mécaniques est déclenchée.
+          path: '/characters/new/level/class-features',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Boucle Groupe A'))),
         ),
       ],
     );
@@ -474,6 +496,65 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Étape Historique'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ticket Project #7 PR 5/6 : une fois la sous-classe choisie, si elle '
+    'déclenche le Groupe A (ici Maître de guerre -> Manœuvres), "Suivant" '
+    'pousse la boucle "Groupe A" au lieu de "Historique"',
+    (tester) async {
+      fakeSubclassRepository.anyLevelCatalog = const SubclassChoiceCatalog(
+        optionsByClassId: {
+          5: [SubclassChoiceOption(id: 50, name: 'Maître de guerre')],
+        },
+        availableFromLevelByClassId: {5: 3},
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(classId: 5, primaryClassLevel: 7),
+          );
+
+      await pumpLoopScreen(tester);
+
+      expect(find.text('Maître de guerre'), findsOneWidget);
+      await tester.tap(find.text('Maître de guerre'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(readDraft().subclassId, 50);
+      expect(find.text('Boucle Groupe A'), findsOneWidget);
+      expect(find.text('Étape Historique'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ticket Project #7 PR 5/6 : sous-classe sans mécanique du Groupe A '
+    '(Champion) : "Suivant" pousse directement "Historique", comme avant',
+    (tester) async {
+      fakeSubclassRepository.anyLevelCatalog = const SubclassChoiceCatalog(
+        optionsByClassId: {
+          5: [SubclassChoiceOption(id: 53, name: 'Champion')],
+        },
+        availableFromLevelByClassId: {5: 3},
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(classId: 5, primaryClassLevel: 7),
+          );
+
+      await pumpLoopScreen(tester);
+
+      await tester.tap(find.text('Champion'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape Historique'), findsOneWidget);
+      expect(find.text('Boucle Groupe A'), findsNothing);
     },
   );
 }

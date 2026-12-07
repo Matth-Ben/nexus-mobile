@@ -14,6 +14,8 @@ import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/data/subclass_choice_repository.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
@@ -48,6 +50,18 @@ import 'creation_scale_checks.dart';
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   ClassCatalog? catalogToReturn;
 

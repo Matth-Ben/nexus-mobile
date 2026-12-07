@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
 import 'package:personnages/features/character_creation/domain/background_catalog.dart';
@@ -39,6 +41,18 @@ import 'package:personnages/features/characters/presentation/providers/character
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async => const [];
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   ClassCatalog? classCatalogToReturn;
   Map<int, SpellCatalog> spellCatalogsByClassId = {};
@@ -191,6 +205,14 @@ void main() {
           path: '/characters/new/step-7',
           builder: (context, state) =>
               const Scaffold(body: Center(child: Text('Étape Équipement'))),
+        ),
+        GoRoute(
+          // Ticket Project #7 PR 5/6 : stub de `InvocationsStepScreen`,
+          // destination alternative à '/characters/new/step-7' quand le
+          // quota d'invocations de l'Occultiste du build est > 0.
+          path: '/characters/new/step-6/invocations',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Écran Invocations'))),
         ),
       ],
     );
@@ -651,6 +673,64 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Étape Équipement'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ticket Project #7 PR 5/6 : Occultiste niveau 2 (quota d\'invocations '
+    '> 0, pas encore de Pacte à ce niveau) : "Suivant" pousse '
+    '`InvocationsStepScreen` au lieu de "Équipement"',
+    (tester) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_occultiste],
+      );
+      fakeRepository.spellCatalogsByClassId = {
+        7: SpellCatalog(
+          spells: [
+            _spell(1, 'Rayon de givre', 0),
+            _spell(2, 'Main de mage', 0),
+            _spell(3, 'Marque de chasseur', 1),
+            _spell(4, 'Bouclier', 1),
+            _spell(5, 'Invisibilité', 1),
+          ],
+        ),
+      };
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .replaceWith(
+            const CharacterCreationDraft(
+              classId: 7,
+              totalLevel: 2,
+              primaryClassLevel: 2,
+              abilityScores: {'cha': 10},
+            ),
+          );
+
+      await pumpSpellsStep(tester);
+
+      // Niveau 2 : pas encore de faveur de pacte (niveau 3), jamais
+      // d'onglet "Pacte" ici.
+      expect(find.text('Pacte'), findsNothing);
+
+      await tester.tap(find.text('Rayon de givre'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Main de mage'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Niveau 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marque de chasseur'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bouclier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Invisibilité'));
+      await tester.pumpAndSettle();
+
+      expect(nextEnabled(tester), isTrue);
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Écran Invocations'), findsOneWidget);
+      expect(find.text('Étape Équipement'), findsNothing);
     },
   );
 }
