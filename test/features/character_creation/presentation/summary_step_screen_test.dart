@@ -1080,45 +1080,40 @@ void main() {
       skillChoices: ClassSkillChoices(count: 1, choices: ['Athlétisme']),
     );
 
-    testWidgets(
-      'build à 2 classes qui échoue le prérequis (Rôdeur, Sagesse '
-      'manquante) : bandeau affiché listant la classe et le prérequis '
-      'manquant, "Créer le personnage" désactivé même avec un nom saisi',
-      (tester) async {
-        fakeRepository.classCatalogToReturn = const ClassCatalog(
-          classes: [_magicien, rodeur],
-        );
-        container.read(characterCreationDraftControllerProvider.notifier)
-            .state = _fullDraft.copyWith(
-          totalLevel: 2,
-          primaryClassLevel: 1,
-          additionalClasses: const [ClassLevelEntry(classId: 7, level: 1)],
-        );
+    testWidgets('build à 2 classes qui échoue le prérequis (Rôdeur, Sagesse '
+        'manquante) : bandeau affiché listant la classe et le prérequis '
+        'manquant, "Créer le personnage" désactivé même avec un nom saisi', (
+      tester,
+    ) async {
+      fakeRepository.classCatalogToReturn = const ClassCatalog(
+        classes: [_magicien, rodeur],
+      );
+      container
+          .read(characterCreationDraftControllerProvider.notifier)
+          .state = _fullDraft.copyWith(
+        totalLevel: 2,
+        primaryClassLevel: 1,
+        additionalClasses: const [ClassLevelEntry(classId: 7, level: 1)],
+      );
 
-        await pumpSummaryStep(tester);
-        await tester.enterText(
-          find.byType(TextFormField),
-          'Halltesse Ambrelune',
-        );
-        await tester.pump();
+      await pumpSummaryStep(tester);
+      await tester.enterText(find.byType(TextFormField), 'Halltesse Ambrelune');
+      await tester.pump();
 
-        expect(
-          find.text('Rôdeur : nécessite Dextérité 13 et Sagesse 13'),
-          findsOneWidget,
-        );
-        final button = tester.widget<PrimaryButton>(
-          find.byType(PrimaryButton),
-        );
-        expect(button.onPressed, isNull);
+      expect(
+        find.text('Rôdeur : nécessite Dextérité 13 et Sagesse 13'),
+        findsOneWidget,
+      );
+      final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      expect(button.onPressed, isNull);
 
-        // Le bouton étant désactivé, le tapoter ne doit jamais appeler
-        // `createCharacter` — défense en profondeur côté UI, revérifiée côté
-        // dépôt par ailleurs (`character_creation_repository_test.dart`).
-        await tester.tap(find.text('CRÉER LE PERSONNAGE'));
-        await tester.pump();
-        expect(fakeRepository.createCharacterCallCount, 0);
-      },
-    );
+      // Le bouton étant désactivé, le tapoter ne doit jamais appeler
+      // `createCharacter` — défense en profondeur côté UI, revérifiée côté
+      // dépôt par ailleurs (`character_creation_repository_test.dart`).
+      await tester.tap(find.text('CRÉER LE PERSONNAGE'));
+      await tester.pump();
+      expect(fakeRepository.createCharacterCallCount, 0);
+    });
 
     testWidgets(
       'build à 2 classes qui remplit le prérequis (Guerrier, clause OU '
@@ -1128,7 +1123,8 @@ void main() {
         fakeRepository.classCatalogToReturn = const ClassCatalog(
           classes: [_magicien, guerrierOk],
         );
-        container.read(characterCreationDraftControllerProvider.notifier)
+        container
+            .read(characterCreationDraftControllerProvider.notifier)
             .state = _fullDraft.copyWith(
           totalLevel: 2,
           primaryClassLevel: 1,
