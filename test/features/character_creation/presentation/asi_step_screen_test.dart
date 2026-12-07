@@ -459,6 +459,133 @@ void main() {
     },
   );
 
+  testWidgets('multiclassage : validation indépendante, "Suivant" ne s\'active '
+      'qu\'une fois les DEUX cartes complètes (jamais par une validation '
+      'croisée entre cartes)', (tester) async {
+    setDraft(
+      const CharacterCreationDraft(
+        classId: 5,
+        primaryClassLevel: 4,
+        totalLevel: 8,
+        abilityScores: baseScores,
+        additionalClasses: [ClassLevelEntry(classId: 9, level: 4)],
+      ),
+    );
+
+    await pumpAsiStep(tester);
+
+    // Carte 1 (Guerrier) : mode don, "Robuste physiquement" (sans
+    // caractéristique à choisir derrière) -> carte 1 complète.
+    await tester.tap(find.text('CHOISIR UN DON').at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Robuste physiquement').first);
+    await tester.pumpAndSettle();
+
+    expect(
+      nextEnabled(tester),
+      isFalse,
+      reason:
+          'carte 1 complète, mais carte 2 (Roublard) encore vide : '
+          '"Suivant" doit rester désactivé tant que TOUTES les cartes '
+          'ne sont pas complètes, sans validation croisée',
+    );
+    expect(readDraft().asiCardSelections['5:4']!.featId, 1);
+
+    // Carte 2 (Roublard) : même don -> complète aussi.
+    await tester.tap(find.text('CHOISIR UN DON').at(1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Robuste physiquement').last);
+    await tester.pumpAndSettle();
+
+    expect(nextEnabled(tester), isTrue);
+    expect(readDraft().asiCardSelections['9:4']!.featId, 1);
+  });
+
+  testWidgets(
+    'plafond à 20 CUMULÉ ENTRE cartes (mode allocation) : l\'allocation '
+    'complète de la carte 1 sur une caractéristique désactive déjà le '
+    '"+" de cette même caractéristique à la carte 2, avant tout clic sur '
+    'la carte 2 — jamais un plafond carte par carte isolément',
+    (tester) async {
+      setDraft(
+        const CharacterCreationDraft(
+          classId: 5,
+          primaryClassLevel: 8,
+          totalLevel: 8,
+          abilityScores: {
+            'str': 19,
+            'dex': 10,
+            'con': 10,
+            'int': 10,
+            'wis': 10,
+            'cha': 10,
+          },
+        ),
+      );
+
+      await pumpAsiStep(tester);
+
+      // Mono-classe niveau 8 : 2 cartes (seuils 4 et 8) sur la même classe.
+      expect(
+        find.text('Augmentation n°1 — Guerrier (niveau 4)'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Augmentation n°2 — Guerrier (niveau 8)'),
+        findsOneWidget,
+      );
+
+      // Carte 1 : +1 Force (19 -> 20) et +1 Dextérité, pour épuiser son
+      // budget de 2 points.
+      final card1ForceRow = find.ancestor(
+        of: find.text('FORCE').first,
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: card1ForceRow, matching: find.byIcon(Icons.add)),
+      );
+      await tester.pumpAndSettle();
+
+      final card1DexRow = find.ancestor(
+        of: find.text('DEXTÉRITÉ').first,
+        matching: find.byType(Row),
+      );
+      await tester.tap(
+        find.descendant(of: card1DexRow, matching: find.byIcon(Icons.add)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tous les points sont répartis.').first, findsOneWidget);
+
+      // Carte 2 : le score "avant carte 2" inclut déjà le +1 Force de la
+      // carte 1 (19 -> 20 cumulé) : le bouton "+" de Force doit être
+      // désactivé D'EMBLÉE sur la carte 2, sans qu'on y touche.
+      final card2ForceRow = find.ancestor(
+        of: find.text('FORCE').last,
+        matching: find.byType(Row),
+      );
+      final card2ForceStepper = tester.widget<StepperCounter>(
+        find.descendant(
+          of: card2ForceRow,
+          matching: find.byType(StepperCounter),
+        ),
+      );
+      expect(
+        card2ForceStepper.onIncrement,
+        isNull,
+        reason:
+            'le plafond de 20 doit se vérifier sur le total CUMULÉ entre '
+            'cartes (20 après la carte 1), pas sur le score de base (19, '
+            'qui laisserait croire qu\'un point est encore disponible)',
+      );
+      expect(
+        find.descendant(of: card2ForceRow, matching: find.text('20')),
+        findsOneWidget,
+        reason: 'la carte 2 doit afficher le score déjà cumulé (20), pas 19',
+      );
+    },
+  );
+
   testWidgets('"Retour" dépile vers l\'étape précédente', (tester) async {
     setDraft(
       const CharacterCreationDraft(
