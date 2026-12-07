@@ -3094,6 +3094,125 @@ void _testCatalogTtl({
       expect(classInserts, hasLength(2));
       expect(classInserts.map((row) => row['class_id']), containsAll([20, 22]));
     });
+
+    // Ticket Project #7 (RAW doc section 9, §9.1/§9.5) : garde-fou câblé par
+    // la PR 4/6 (`character_creation_repository.dart` lignes ~1458-1468)
+    // mais jamais revérifié à son site d'appel par aucun test avant ce
+    // correctif `qa-testeur`. Vérifié au passage : les clamps de
+    // `character_creation_draft_provider.dart` (`setTotalLevel`/
+    // `setPrimaryClassLevel`/`setAdditionalClassLevel`) rendent ces deux
+    // états RIGOUREUSEMENT inatteignables en passant par les écrans de
+    // l'assistant -- la seule façon de les produire est de construire le
+    // `CharacterCreationDraft` directement, comme ci-dessous (ex. un futur
+    // bug dans ces clamps, ou un appel direct au dépôt). Le garde-fou est
+    // donc une pure défense en profondeur, jamais exercée par un parcours
+    // utilisateur réel aujourd'hui -- ce qui ne le rend pas inutile (c'est
+    // justement son rôle), mais confirme qu'aucun joueur ne peut le
+    // déclencher avec l'UI actuelle.
+    test('§9.1 : somme des niveaux de classe (2) ≠ niveau total déclaré (3) '
+        '-> lève une CharacterCreationFailure avant tout appel réseau, '
+        'aucune ligne `characters` écrite', () async {
+      const guerrier = ClassOption(
+        id: 22,
+        name: 'Guerrier',
+        description: '',
+        hitDie: 10,
+      );
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final requestedTables = <String>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) =>
+            requestedTables.add(request.url.pathSegments.last),
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      await expectLater(
+        repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 1,
+            totalLevel: 3,
+            additionalClasses: [ClassLevelEntry(classId: 22, level: 1)],
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien, guerrier]),
+        ),
+        throwsA(
+          isA<CharacterCreationFailure>().having(
+            (failure) => failure.message,
+            'message',
+            'Répartition de niveaux invalide entre les classes du personnage.',
+          ),
+        ),
+      );
+      expect(
+        requestedTables,
+        isEmpty,
+        reason:
+            'le garde-fou doit lever AVANT tout appel réseau, même rationale '
+            'que le garde-fou de prérequis ci-dessus',
+      );
+    });
+
+    test('§9.5 : une classe individuelle (ici la classe de départ seule) à '
+        'un niveau > 20, bien que la somme égale le niveau total déclaré -> '
+        'lève une CharacterCreationFailure avant tout appel réseau', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final requestedTables = <String>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) =>
+            requestedTables.add(request.url.pathSegments.last),
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      await expectLater(
+        repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 25,
+            totalLevel: 25,
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien]),
+        ),
+        throwsA(
+          isA<CharacterCreationFailure>().having(
+            (failure) => failure.message,
+            'message',
+            'Répartition de niveaux invalide entre les classes du personnage.',
+          ),
+        ),
+      );
+      expect(requestedTables, isEmpty);
+    });
   });
 
   // Bug signalé par `regles-dnd` (ticket Project #7 PR 4/6) : le bloc
