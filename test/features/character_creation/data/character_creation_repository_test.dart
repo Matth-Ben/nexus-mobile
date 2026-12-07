@@ -4082,6 +4082,544 @@ void _testCatalogTtl({
       });
     },
   );
+
+  // Ticket Project #7 PR 5/6 (Groupes A/B/C, `docs/regles-choix-classe-
+  // avances.md`/`docs/spec-choix-classe-avances.md`) : signalé explicitement
+  // par `dev-flutter` comme AUCUN test au niveau `createCharacter` avant
+  // cette tâche qa-testeur (seuls des tests de planners/domaine et de
+  // widgets existaient). Même harnais JWT/transport HTTP dupliqué que les
+  // groupes précédents (voir la doc de classe de ce fichier).
+  group('SupabaseCharacterCreationRepository.createCharacter — Groupe A '
+      '(Manœuvres/Tirs arcaniques/Runes/Disciplines élémentaires/Métamagie/'
+      'Infusions, draft.classFeatureOptionChoices)', () {
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    test('Guerrier Maître de guerre niveau 10 : écrit une ligne '
+        'character_class_options par manœuvre choisie (7, quota RAW à ce '
+        'niveau), toutes avec le class_feature_id résolu et level = niveau '
+        'DE LA CLASSE où le choix est fait (10), jamais le palier RAW du '
+        'premier gain (3) ni le niveau total du personnage', () async {
+      const guerrier = ClassOption(
+        id: 5,
+        name: 'Guerrier',
+        description: '',
+        hitDie: 10,
+      );
+      const backgroundOption = BackgroundOption(
+        id: 1,
+        name: 'Soldat',
+        skillProficiencies: [],
+        featureName: '',
+        featureDescription: '',
+      );
+      const chosenManeuvers = [
+        'Attaque précise',
+        'Feinte',
+        'Bousculade',
+        'Désarçonnement',
+        'Interception',
+        'Parade',
+        'Riposte',
+      ];
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final classOptionInserts = <Map<String, dynamic>>[];
+      final client = await signedInClient(
+        tableRows: {
+          'class_features': [
+            {'id': 150},
+          ],
+          'translations': [
+            {'entity_id': '20', 'value': 'Maître de guerre'},
+          ],
+        },
+        onRequest: (request) {
+          if (request.method != 'POST') return;
+          final table = request.url.pathSegments.last;
+          final body = jsonDecode(request.body);
+          final rows = body is List
+              ? body.map((row) => Map<String, dynamic>.from(row as Map))
+              : [Map<String, dynamic>.from(body as Map)];
+          if (table == 'character_class_options') {
+            classOptionInserts.addAll(rows);
+          }
+        },
+      );
+
+      final characterId =
+          await SupabaseCharacterCreationRepository(
+            client,
+            ReferenceDataCache(db),
+          ).createCharacter(
+            draft: CharacterCreationDraft(
+              classId: 5,
+              subclassId: 20,
+              primaryClassLevel: 10,
+              totalLevel: 10,
+              classFeatureOptionChoices: const {5: chosenManeuvers},
+            ),
+            characterName: 'Test',
+            raceCatalog: const RaceCatalog(races: [], subraces: []),
+            classOption: guerrier,
+            backgroundOption: backgroundOption,
+            skillCatalog: const SkillCatalog(skills: []),
+            toolCatalog: const ToolCatalog(tools: []),
+            languageCatalog: const LanguageCatalog(languages: []),
+            spellCatalog: const SpellCatalog(spells: []),
+            itemCatalog: const ItemCatalog(items: []),
+          );
+
+      expect(characterId, 'char-1');
+      expect(classOptionInserts, hasLength(7));
+      expect(
+        classOptionInserts.every((row) => row['class_feature_id'] == 150),
+        isTrue,
+      );
+      expect(
+        classOptionInserts.every((row) => row['level'] == 10),
+        isTrue,
+        reason:
+            'niveau DE LA CLASSE où les manœuvres sont choisies (10), '
+            'jamais le palier RAW de 1er gain (3) ni un éventuel niveau '
+            'total différent en multiclasse',
+      );
+      expect(
+        classOptionInserts.map((row) => row['chosen_value']),
+        containsAll(chosenManeuvers),
+      );
+    });
+  });
+
+  group('SupabaseCharacterCreationRepository.createCharacter — Groupe B '
+      '(Invocations occultistes, ticket Project #7 PR 5/6, '
+      'draft.warlockInvocationChoices)', () {
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    test('Occultiste niveau 5 (quota RAW = 3) avec un pacte choisi : écrit la '
+        'faveur de pacte PUIS les 3 invocations (ordre d’écriture respecté, '
+        'pas seulement en UI), aucune invocation perdue/dupliquée', () async {
+      const occultiste = ClassOption(
+        id: 30,
+        name: 'Occultiste',
+        description: '',
+        hitDie: 8,
+      );
+      const backgroundOption = BackgroundOption(
+        id: 1,
+        name: 'Ermite',
+        skillProficiencies: [],
+        featureName: '',
+        featureDescription: '',
+      );
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final classOptionInserts = <Map<String, dynamic>>[];
+      final invocationInserts = <Map<String, dynamic>>[];
+      final writeOrder = <String>[];
+      final client = await signedInClient(
+        tableRows: {
+          'class_features': [
+            {'id': 99},
+          ],
+          'invocations': [
+            {'id': 201, 'prerequisites': <String, dynamic>{}},
+            {'id': 202, 'prerequisites': <String, dynamic>{}},
+            {'id': 203, 'prerequisites': <String, dynamic>{}},
+          ],
+          'translations': [
+            {'entity_id': '201', 'value': 'Vue dans les ténèbres'},
+            {'entity_id': '202', 'value': 'Agile esquive'},
+            {'entity_id': '203', 'value': 'Pacte des lames'},
+          ],
+        },
+        onRequest: (request) {
+          if (request.method != 'POST') return;
+          final table = request.url.pathSegments.last;
+          writeOrder.add(table);
+          final body = jsonDecode(request.body);
+          final rows = body is List
+              ? body.map((row) => Map<String, dynamic>.from(row as Map))
+              : [Map<String, dynamic>.from(body as Map)];
+          if (table == 'character_class_options') {
+            classOptionInserts.addAll(rows);
+          } else if (table == 'character_invocations') {
+            invocationInserts.addAll(rows);
+          }
+        },
+      );
+
+      final characterId =
+          await SupabaseCharacterCreationRepository(
+            client,
+            ReferenceDataCache(db),
+            null,
+            const _FakeWarlockPactSpellRepository(),
+          ).createCharacter(
+            draft: CharacterCreationDraft(
+              classId: 30,
+              primaryClassLevel: 5,
+              totalLevel: 5,
+              warlockPactKey: WarlockPact.blade.key,
+              warlockInvocationChoices: [
+                'Vue dans les ténèbres',
+                'Agile esquive',
+                'Pacte des lames',
+              ],
+            ),
+            characterName: 'Test',
+            raceCatalog: const RaceCatalog(races: [], subraces: []),
+            classOption: occultiste,
+            backgroundOption: backgroundOption,
+            skillCatalog: const SkillCatalog(skills: []),
+            toolCatalog: const ToolCatalog(tools: []),
+            languageCatalog: const LanguageCatalog(languages: []),
+            spellCatalog: const SpellCatalog(spells: []),
+            itemCatalog: const ItemCatalog(items: []),
+          );
+
+      expect(characterId, 'char-1');
+
+      expect(classOptionInserts, hasLength(1));
+      expect(classOptionInserts.single['class_feature_id'], 99);
+      expect(classOptionInserts.single['level'], 5);
+      expect(classOptionInserts.single['chosen_value'], WarlockPact.blade.key);
+
+      expect(invocationInserts, hasLength(3));
+      expect(
+        invocationInserts.map((row) => row['invocation_id']),
+        containsAll([201, 202, 203]),
+      );
+      expect(
+        invocationInserts.every((row) => row['character_id'] == characterId),
+        isTrue,
+      );
+
+      final pactWriteIndex = writeOrder.indexOf('character_class_options');
+      final invocationWriteIndex = writeOrder.indexOf('character_invocations');
+      expect(pactWriteIndex, isNonNegative);
+      expect(invocationWriteIndex, isNonNegative);
+      expect(
+        pactWriteIndex,
+        lessThan(invocationWriteIndex),
+        reason:
+            'la faveur de pacte doit être écrite AVANT les invocations '
+            '(docs/regles-choix-classe-avances.md Groupe B), pas '
+            'seulement respecté par le parcours UI',
+      );
+    });
+  });
+
+  group('SupabaseCharacterCreationRepository.createCharacter — Groupe C '
+      '(Expertise niveau >= 6 du Roublard et/ou Barde, ticket Project #7 '
+      'PR 5/6, draft.expertiseLevelNSkillChoices)', () {
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    test('multiclasse Roublard niveau 6 / Barde niveau 10 : fusionne '
+        'l’Expertise niveau 1 du Roublard (draft.expertiseSkillChoices) '
+        'ET '
+        'celle du Groupe C (draft.expertiseLevelNSkillChoices) sur la MÊME '
+        'class_feature_id, sans aucune compétence dupliquée entre les deux '
+        'pools, ET le level stocké pour le Groupe C suit la convention '
+        'actée par regles-dnd : niveau du Roublard (6) car il atteint le '
+        'seuil >= 6, PAS le niveau du Barde (10)', () async {
+      const roublard = ClassOption(
+        id: 9,
+        name: 'Roublard',
+        description: '',
+        hitDie: 8,
+        grantedToolNames: ['outils de voleur'],
+      );
+      const barde = ClassOption(
+        id: 20,
+        name: 'Barde',
+        description: '',
+        hitDie: 8,
+      );
+      const classCatalog = ClassCatalog(classes: [roublard, barde]);
+      const backgroundOption = BackgroundOption(
+        id: 1,
+        name: 'Artiste',
+        skillProficiencies: ['Perception', 'Persuasion', 'Tromperie'],
+        featureName: '',
+        featureDescription: '',
+      );
+      const skillCatalog = SkillCatalog(
+        skills: [
+          SkillOption(id: 50, name: 'Discrétion', abilityId: 'dex'),
+          SkillOption(id: 51, name: 'Perception', abilityId: 'wis'),
+          SkillOption(id: 52, name: 'Intimidation', abilityId: 'cha'),
+          SkillOption(id: 53, name: 'Persuasion', abilityId: 'cha'),
+          SkillOption(id: 54, name: 'Tromperie', abilityId: 'cha'),
+        ],
+      );
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final classOptionInserts = <Map<String, dynamic>>[];
+      final skillInserts = <Map<String, dynamic>>[];
+      final client = await signedInClient(
+        tableRows: {
+          'class_features': [
+            {'id': 33},
+          ],
+        },
+        onRequest: (request) {
+          if (request.method != 'POST') return;
+          final table = request.url.pathSegments.last;
+          final body = jsonDecode(request.body);
+          final rows = body is List
+              ? body.map((row) => Map<String, dynamic>.from(row as Map))
+              : [Map<String, dynamic>.from(body as Map)];
+          if (table == 'character_class_options') {
+            classOptionInserts.addAll(rows);
+          } else if (table == 'character_skill_proficiencies') {
+            skillInserts.addAll(rows);
+          }
+        },
+      );
+      final characterId =
+          await SupabaseCharacterCreationRepository(
+            client,
+            ReferenceDataCache(db),
+          ).createCharacter(
+            draft: const CharacterCreationDraft(
+              classId: 9,
+              primaryClassLevel: 6,
+              totalLevel: 16,
+              abilityScores: {
+                'str': 10,
+                'dex': 15,
+                'con': 10,
+                'int': 10,
+                'wis': 10,
+                'cha': 15,
+              },
+              classSkillChoices: ['Discrétion', 'Intimidation'],
+              expertiseSkillChoices: ['Discrétion', 'Perception'],
+              expertiseLevelNSkillChoices: [
+                'Intimidation',
+                'Persuasion',
+                'Tromperie',
+              ],
+              additionalClasses: [ClassLevelEntry(classId: 20, level: 10)],
+            ),
+            characterName: 'Test',
+            raceCatalog: const RaceCatalog(races: [], subraces: []),
+            classOption: roublard,
+            backgroundOption: backgroundOption,
+            skillCatalog: skillCatalog,
+            toolCatalog: const ToolCatalog(tools: []),
+            languageCatalog: const LanguageCatalog(languages: []),
+            spellCatalog: const SpellCatalog(spells: []),
+            itemCatalog: const ItemCatalog(items: []),
+            classCatalog: classCatalog,
+          );
+      expect(characterId, 'char-1');
+
+      expect(classOptionInserts, hasLength(5));
+      expect(
+        classOptionInserts.every((row) => row['class_feature_id'] == 33),
+        isTrue,
+      );
+      final chosenValues = classOptionInserts
+          .map((row) => row['chosen_value'] as String)
+          .toList();
+      expect(
+        chosenValues.toSet(),
+        hasLength(5),
+        reason:
+            'aucune compétence ne doit être persistée deux fois entre '
+            'le pool niveau 1 du Roublard et celui du Groupe C',
+      );
+      expect(chosenValues.toSet(), {
+        'Discrétion',
+        'Perception',
+        'Intimidation',
+        'Persuasion',
+        'Tromperie',
+      });
+
+      final levelOneRows = classOptionInserts.where(
+        (row) =>
+            row['chosen_value'] == 'Discrétion' ||
+            row['chosen_value'] == 'Perception',
+      );
+      expect(levelOneRows, hasLength(2));
+      expect(levelOneRows.every((row) => row['level'] == 1), isTrue);
+
+      final levelNRows = classOptionInserts.where(
+        (row) =>
+            row['chosen_value'] == 'Intimidation' ||
+            row['chosen_value'] == 'Persuasion' ||
+            row['chosen_value'] == 'Tromperie',
+      );
+      expect(levelNRows, hasLength(3));
+      expect(
+        levelNRows.every((row) => row['level'] == 6),
+        isTrue,
+        reason:
+            'convention actée par regles-dnd : level = niveau du '
+            'Roublard (6) car il atteint le seuil >= 6, jamais le '
+            'niveau du Barde (10) même si celui-ci déclenche aussi le '
+            'Groupe C',
+      );
+
+      expect(skillInserts, hasLength(5));
+      expect(
+        skillInserts.every((row) => row['proficiency'] == 'expertise'),
+        isTrue,
+      );
+    });
+  });
 }
 
 /// Réécrit directement (hors `ReferenceDataCache`, en accédant à [db]) le
