@@ -14,6 +14,7 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/spell_level_tab_selector.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../characters/domain/invocations_known_progression.dart';
 import '../../characters/domain/warlock_pact.dart';
 import '../../characters/domain/warlock_pact_rewards.dart';
 import '../domain/character_creation_draft.dart';
@@ -97,8 +98,24 @@ class _MulticlassSpellsStepViewState
     context.pop();
   }
 
-  void _submit(int itemCount) {
+  /// Ticket Project #7 PR 5/6 : pousse `InvocationsStepScreen`
+  /// (`/characters/new/step-6/invocations`) juste APRÈS la résolution du
+  /// Pacte quand l'Occultiste du build (s'il y en a un) a un quota
+  /// d'invocations strictement positif à son niveau final — dépendance
+  /// d'ordre RAW, `docs/regles-choix-classe-avances.md` Groupe B. [warlock]
+  /// vient de la MÊME donnée déjà chargée pour cet écran, `null` si aucune
+  /// classe du build n'est l'Occultiste.
+  void _submit(int itemCount, WarlockSpellcastingLoopItem? warlock) {
     if (_itemIndex + 1 >= itemCount) {
+      final invocationQuota = warlock == null
+          ? 0
+          : (InvocationsKnownProgression.invocationsKnownByLevel[warlock
+                    .classLevel] ??
+                0);
+      if (invocationQuota > 0) {
+        context.push('/characters/new/step-6/invocations');
+        return;
+      }
       context.push(
         ref.read(characterEditSessionControllerProvider) != null
             ? '/characters/new/step-8'
@@ -188,7 +205,10 @@ class _MulticlassSpellsStepViewState
                     ),
                   ),
                 ],
-                footer: _footer(onGoBack: _goBack, onSubmit: () => _submit(0)),
+                footer: _footer(
+                  onGoBack: _goBack,
+                  onSubmit: () => _submit(0, null),
+                ),
               ),
             ),
           ),
@@ -221,7 +241,7 @@ class _MulticlassSpellsStepViewState
             activeTab: _activeTab,
             onTabChanged: (tab) => setState(() => _activeTab = tab),
             onGoBack: _goBack,
-            onSubmit: () => _submit(itemCount),
+            onSubmit: () => _submit(itemCount, data.warlock?.item),
             onHelp: _showHelp,
           )
         : _CasterItemView(
@@ -233,7 +253,7 @@ class _MulticlassSpellsStepViewState
             activeTab: _activeTab,
             onTabChanged: (tab) => setState(() => _activeTab = tab),
             onGoBack: _goBack,
-            onSubmit: () => _submit(itemCount),
+            onSubmit: () => _submit(itemCount, data.warlock?.item),
             onHelp: _showHelp,
           );
   }

@@ -4,6 +4,7 @@ import '../../../../core/cache/cache_providers.dart';
 import '../../../../core/network/supabase_client_provider.dart';
 import '../../../characters/domain/item_edition_filter.dart';
 import '../../../characters/domain/level_up_feat_option.dart';
+import '../../../characters/domain/level_up_invocation_option.dart';
 import '../../../characters/domain/patron_extended_spells.dart';
 import '../../../characters/domain/warlock_pact_rewards.dart';
 import '../../../characters/presentation/providers/character_providers.dart';
@@ -16,16 +17,21 @@ import '../../domain/background_equipment_resolver.dart';
 import '../../domain/background_option.dart';
 import '../../domain/character_creation_failure.dart';
 import '../../domain/class_catalog.dart';
+import '../../domain/class_feature_choice_loop_planner.dart';
+import '../../domain/class_feature_option.dart';
 import '../../domain/class_option.dart';
 import '../../domain/class_starting_equipment.dart';
 import '../../domain/direct_creation_asi_step_planner.dart';
+import '../../domain/expertise_creation_planner.dart';
 import '../../domain/final_ability_scores_resolver.dart';
+import '../../domain/invocations_creation_planner.dart';
 import '../../domain/item_catalog.dart';
 import '../../domain/language_catalog.dart';
 import '../../domain/multiclass_spellcasting_loop_planner.dart';
 import '../../domain/race_catalog.dart';
 import '../../domain/race_option.dart';
 import '../../domain/skill_catalog.dart';
+import '../../domain/skill_proficiency_resolver.dart';
 import '../../domain/spell_catalog.dart';
 import '../../domain/spell_option.dart';
 import '../../domain/subclass_choice_catalog.dart';
@@ -418,6 +424,169 @@ Future<MulticlassSpellsStepData> multiclassSpellsStepData(Ref ref) async {
   return (casters: casters, warlock: warlock);
 }
 
+/// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+/// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+/// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+/// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+@Riverpod(retry: _noRetry)
+Future<List<ClassFeatureOption>> classFeatureOptionCatalog(
+  Ref ref, {
+  required String optionType,
+  int? classId,
+  int? subclassId,
+  required int targetLevel,
+}) {
+  return ref
+      .watch(characterCreationRepositoryProvider)
+      .fetchClassFeatureOptionCatalog(
+        optionType: optionType,
+        classId: classId,
+        subclassId: subclassId,
+        targetLevel: targetLevel,
+      );
+}
+
+/// Catalogue complet des invocations occultistes (ticket Project #7 PR
+/// 5/6), exposé à `InvocationsStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+@Riverpod(retry: _noRetry)
+Future<List<LevelUpInvocationOption>> invocationCatalog(Ref ref) {
+  return ref
+      .watch(characterCreationRepositoryProvider)
+      .fetchInvocationCatalog();
+}
+
+/// Données déjà résolues nécessaires à `InvocationsStepScreen` (Groupe B,
+/// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 2) :
+/// l'unique itération possible ([InvocationsCreationItem], `null` si
+/// l'Occultiste n'est pas dans le build ou que son quota est nul à son
+/// niveau final — l'écran n'est alors jamais poussé, voir
+/// `presentation/multiclass_spells_step_view.dart::_submit`) et le
+/// catalogue complet des invocations ([invocationCatalogProvider]).
+typedef InvocationsStepData = ({
+  InvocationsCreationItem? item,
+  List<LevelUpInvocationOption> catalog,
+});
+
+@Riverpod(retry: _noRetry)
+Future<InvocationsStepData> invocationsStepData(Ref ref) async {
+  final draft = ref.watch(characterCreationDraftControllerProvider);
+  final classCatalog = await ref.watch(classCatalogProvider.future);
+
+  int? warlockClassId;
+  int? warlockLevel;
+  int? warlockSubclassId;
+  if (draft.classId != null &&
+      _nameFromCatalog(classCatalog, draft.classId!) == 'Occultiste') {
+    warlockClassId = draft.classId;
+    warlockLevel = draft.primaryClassLevel;
+    warlockSubclassId = draft.subclassId;
+  } else {
+    for (final entry in draft.additionalClasses) {
+      if (_nameFromCatalog(classCatalog, entry.classId) == 'Occultiste') {
+        warlockClassId = entry.classId;
+        warlockLevel = entry.level;
+        warlockSubclassId = entry.subclassId;
+        break;
+      }
+    }
+  }
+
+  if (warlockClassId == null || warlockLevel == null) {
+    return (item: null, catalog: const <LevelUpInvocationOption>[]);
+  }
+
+  // Sorts mineurs déjà connus de l'Occultiste (classe lanceuse "Arcanes
+  // mystiques", boucle généralisée "Sorts") — pour
+  // `LevelUpInvocationOption.eligibilityFor`. Résolution par nom contre le
+  // catalogue de sorts de l'Occultiste, même principe que
+  // [multiclassSpellsStepData].
+  final knownCantripSpellIds = <int>{};
+  final warlockSelection = draft.multiclassSpellSelections[warlockClassId];
+  if (warlockSelection != null && warlockSelection.cantrips.isNotEmpty) {
+    final spellCatalog = await ref.watch(
+      creationSpellCatalogProvider(
+        classId: warlockClassId,
+        subclassId: warlockSubclassId,
+      ).future,
+    );
+    final idByName = {
+      for (final spell in spellCatalog.spells) spell.name: spell.id,
+    };
+    for (final name in warlockSelection.cantrips) {
+      final id = idByName[name];
+      if (id != null) knownCantripSpellIds.add(id);
+    }
+  }
+
+  final item = InvocationsCreationPlanner.plan(
+    classId: warlockClassId,
+    classLevel: warlockLevel,
+    warlockPactKey: draft.warlockPactKey,
+    knownCantripSpellIds: knownCantripSpellIds,
+  );
+  if (item == null) {
+    return (item: null, catalog: const <LevelUpInvocationOption>[]);
+  }
+
+  final catalog = await ref.watch(invocationCatalogProvider.future);
+  return (item: item, catalog: catalog);
+}
+
+String? _nameFromCatalog(ClassCatalog catalog, int classId) {
+  for (final option in catalog.classes) {
+    if (option.id == classId) return option.name;
+  }
+  return null;
+}
+
+/// Données déjà résolues nécessaires à `ExpertiseStepScreen` (Groupe C,
+/// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 3) :
+/// le [ExpertiseCreationPlan] (quota combiné/pool de candidats, `quota == 0`
+/// si aucun déclenchement concerné — l'écran n'est alors jamais poussé, voir
+/// `presentation/skills_and_tools_step_screen.dart`/`class_choice_step_screen.dart`
+/// ::`_submit`).
+@Riverpod(retry: _noRetry)
+Future<ExpertiseCreationPlan> expertiseLevelNStepData(Ref ref) async {
+  final draft = ref.watch(characterCreationDraftControllerProvider);
+  final classCatalog = await ref.watch(classCatalogProvider.future);
+  final backgroundCatalog = await ref.watch(backgroundCatalogProvider.future);
+
+  final backgroundOption = backgroundCatalog.backgrounds.firstWhere(
+    (option) => option.id == draft.backgroundId,
+    orElse: () => throw const CharacterCreationFailure(
+      "Historique introuvable pour l'étape Expertise. Revenez à l'étape "
+      'Historique.',
+    ),
+  );
+
+  RaceOption? raceOption;
+  if (draft.raceId != null) {
+    final raceCatalog = await ref.watch(raceCatalogProvider.future);
+    for (final option in raceCatalog.races) {
+      if (option.id == draft.raceId) {
+        raceOption = option;
+        break;
+      }
+    }
+  }
+
+  final allProficientSkillNames = SkillProficiencyResolver.resolveNames(
+    classSkillNames: draft.classSkillChoices,
+    backgroundSkillNames: backgroundOption.skillProficiencies,
+    raceSkillNames: [
+      ...draft.raceSkillChoices,
+      ...(raceOption?.skillProficiencies ?? const <String>[]),
+    ],
+  );
+
+  return ExpertiseCreationPlanner.plan(
+    draft: draft,
+    classCatalog: classCatalog,
+    allProficientSkillNames: allProficientSkillNames,
+  );
+}
+
 /// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
 /// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
 /// (`autoDispose`, pas de retry automatique).
@@ -540,6 +709,16 @@ typedef SummaryStepData = ({
   /// Nom de la sous-classe choisie à l'étape 2/9, `null` si aucune ou si son
   /// nom n'a pu être résolu (l'écran affiche alors un repli).
   String? subclassName,
+
+  /// Itérations du Groupe A (ticket Project #7 PR 5/6) effectivement
+  /// déclenchées par le build — pour les lignes "Manœuvres"/"Tirs
+  /// arcaniques"/"Runes"/"Disciplines élémentaires"/"Métamagie"/
+  /// "Infusions" du récapitulatif (`docs/spec-choix-classe-avances.md`
+  /// section 4) : vide si aucune des 6 mécaniques n'est concernée, ou en
+  /// cas d'échec best-effort de résolution de sous-classe (même rationale
+  /// que [subclassName] — le récapitulatif ne doit jamais échouer pour
+  /// ça).
+  List<ClassFeatureLoopItem> classFeatureLoopItems,
 });
 
 @Riverpod(retry: _noRetry)
@@ -595,6 +774,23 @@ Future<SummaryStepData> summaryStepData(Ref ref) async {
     }
   }
 
+  // Itérations du Groupe A (ticket Project #7 PR 5/6) — lecture best-effort
+  // (même rationale que [subclassName] : jamais bloquant pour le
+  // récapitulatif).
+  var classFeatureLoopItems = const <ClassFeatureLoopItem>[];
+  try {
+    final anyLevelSubclassCatalog = await ref.watch(
+      multiclassSubclassChoiceCatalogProvider.future,
+    );
+    classFeatureLoopItems = ClassFeatureChoiceLoopPlanner.plan(
+      draft: draft,
+      classCatalog: classCatalog,
+      anyLevelSubclassCatalog: anyLevelSubclassCatalog,
+    );
+  } catch (_) {
+    classFeatureLoopItems = const <ClassFeatureLoopItem>[];
+  }
+
   return (
     raceCatalog: raceCatalog,
     classOption: classOption,
@@ -607,6 +803,7 @@ Future<SummaryStepData> summaryStepData(Ref ref) async {
     classCatalog: classCatalog,
     feats: feats,
     subclassName: subclassName,
+    classFeatureLoopItems: classFeatureLoopItems,
   );
 }
 

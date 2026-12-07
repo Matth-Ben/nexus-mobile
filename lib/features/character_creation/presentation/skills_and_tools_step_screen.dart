@@ -13,9 +13,11 @@ import '../domain/background_option.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/class_option.dart';
 import '../domain/creation_step_help.dart';
+import '../domain/expertise_creation_planner.dart';
 import '../domain/language_selection_resolver.dart';
 import '../domain/race_option.dart';
 import '../domain/skill_ability_mapping.dart';
+import '../domain/skill_proficiency_resolver.dart';
 import '../domain/skills_and_tools_step_selection.dart';
 import '../domain/spellcasting_rules.dart';
 import 'providers/character_creation_draft_provider.dart';
@@ -149,7 +151,11 @@ class _SkillsAndToolsStepScreenState
   /// juste après la classe).
   static const int _roublardClassId = 9;
 
-  void _submit(ClassOption classOption) {
+  Future<void> _submit(
+    ClassOption classOption,
+    BackgroundOption backgroundOption,
+    RaceOption? raceOption,
+  ) async {
     ref
         .read(characterCreationDraftControllerProvider.notifier)
         .setSkillsAndTools(
@@ -174,12 +180,43 @@ class _SkillsAndToolsStepScreenState
     // `CharacterEditPlanner`/`CharacterEditRepository` pré-remplissent et
     // persistent désormais `expertiseSkillChoices`/
     // `expertiseThievesToolsSubstitution` au même titre que la classe
-    // elle-même.
+    // elle-même. Le détour niveau 1 résout LUI-MÊME l'Expertise Groupe C
+    // (ticket Project #7 PR 5/6, `ClassChoiceStepScreen._submit`) — ne pas
+    // la recalculer ici pour ce cas, elle serait de toute façon toujours
+    // vide à ce stade (compétences pas encore écrites).
     if (classOption.id == _roublardClassId &&
         (editSession == null || editSession.canChangeClass)) {
       context.push('/characters/new/class-choice');
       return;
     }
+
+    // Ticket Project #7 PR 5/6, Groupe C (Expertise niveau >= 6 du
+    // Roublard et/ou niveau >= 3/10 du Barde) : 2ᵉ écran de continuation de
+    // cette étape, APRÈS les choix de compétences ci-dessus (même
+    // dépendance que l'Expertise niveau 1, le pool de compétences
+    // candidates n'existe pas encore avant). Sauté si aucun déclenchement
+    // concerné (quota nul).
+    final classCatalog = await ref.read(classCatalogProvider.future);
+    final allProficientSkillNames = SkillProficiencyResolver.resolveNames(
+      classSkillNames: _selectedClassSkills,
+      backgroundSkillNames: backgroundOption.skillProficiencies,
+      raceSkillNames: [
+        ..._selectedRaceSkills,
+        ...(raceOption?.skillProficiencies ?? const <String>[]),
+      ],
+    );
+    final draft = ref.read(characterCreationDraftControllerProvider);
+    final expertisePlan = ExpertiseCreationPlanner.plan(
+      draft: draft,
+      classCatalog: classCatalog,
+      allProficientSkillNames: allProficientSkillNames,
+    );
+    if (!mounted) return;
+    if (expertisePlan.quota > 0) {
+      context.push('/characters/new/step-5/expertise');
+      return;
+    }
+
     final spellsStepApplies =
         SpellcastingRules.isSpellcastingClass(classOption.name) &&
         (editSession?.canEditSpells ?? true);
@@ -421,7 +458,11 @@ class _SkillsAndToolsStepScreenState
                           child: PrimaryButton(
                             label: 'Suivant',
                             onPressed: canProceed
-                                ? () => _submit(classOption)
+                                ? () => _submit(
+                                    classOption,
+                                    backgroundOption,
+                                    raceOption,
+                                  )
                                 : null,
                           ),
                         ),

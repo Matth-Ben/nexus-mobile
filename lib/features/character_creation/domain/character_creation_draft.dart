@@ -370,5 +370,46 @@ abstract class CharacterCreationDraft with _$CharacterCreationDraft {
     /// convention que [multiclassSpellSelections]).
     @Default(<String, AsiCardSelection>{})
     Map<String, AsiCardSelection> asiCardSelections,
+
+    /// Choix faits à la boucle généralisée "Groupe A" (Manœuvres/Tirs
+    /// arcaniques/Runes/Disciplines élémentaires/Métamagie/Infusions —
+    /// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md`
+    /// section 1), clé = `classes.id` de la classe qui déclenche la
+    /// mécanique — une classe du build ne déclenche jamais plus d'une de
+    /// ces 6 mécaniques simultanément (RAW doc section 1), donc jamais
+    /// d'ambiguïté sur quelle mécanique une entrée représente. Noms
+    /// affichés (même décision noms-plutôt-qu'ids que [classSkillChoices]).
+    /// Vide tant qu'aucune de ces mécaniques n'est déclenchée par aucune
+    /// classe du build.
+    @Default(<int, List<String>>{})
+    Map<int, List<String>> classFeatureOptionChoices,
+
+    /// Invocations occultistes choisies à `InvocationsStepScreen` (Groupe
+    /// B, ticket Project #7 PR 5/6,
+    /// `docs/spec-choix-classe-avances.md` section 2), noms affichés — vide
+    /// si l'Occultiste n'est pas dans le build ou que son quota
+    /// d'invocations à son niveau final est nul.
+    @Default(<String>[]) List<String> warlockInvocationChoices,
+
+    /// Compétences choisies pour l'Expertise du Roublard (niveau >= 6) ET/OU
+    /// du Barde (niveau >= 3/10) à `ExpertiseStepScreen` (Groupe C, ticket
+    /// Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 3) —
+    /// pool PARTAGÉ et EXCLUSIF entre les deux classes, distinct de
+    /// [expertiseSkillChoices] (niveau 1 du Roublard, déjà résolu plus tôt
+    /// dans le parcours, jamais réoffert ici). Noms affichés, même décision
+    /// que [classSkillChoices]. Vide tant qu'aucun déclenchement concerné
+    /// n'est atteint.
+    @Default(<String>[]) List<String> expertiseLevelNSkillChoices,
+
+    /// `true` si l'un des emplacements d'Expertise de [expertiseLevelNSkillChoices]
+    /// est utilisé sur la maîtrise des outils de voleur plutôt que sur une
+    /// compétence (RAW 2014 PHB, substitution Roublard uniquement, voir
+    /// `ExpertiseKnownProgression.allowsThievesToolsSubstitution`) —
+    /// déclenchement INDÉPENDANT de [expertiseThievesToolsSubstitution]
+    /// (niveau 1, déjà résolu) : RAW doc Groupe C, "la substitution
+    /// s'applique aux DEUX déclenchements du Roublard (1 et 6)
+    /// indépendamment l'un de l'autre". `false` par défaut/tant que rien
+    /// n'est choisi.
+    @Default(false) bool expertiseLevelNThievesToolsSubstitution,
   }) = _CharacterCreationDraft;
 }

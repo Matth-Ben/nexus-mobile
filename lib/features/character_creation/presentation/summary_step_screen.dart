@@ -20,6 +20,7 @@ import '../domain/ability_score_rules.dart';
 import '../domain/asi_card_selection.dart';
 import '../domain/character_creation_draft.dart';
 import '../domain/class_catalog.dart';
+import '../domain/class_feature_mechanic.dart';
 import '../domain/class_starting_equipment.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/character_edit_planner.dart';
@@ -712,6 +713,43 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
             value: '$totalAsiCount augmentation(s)',
             stepNumber: 6,
           ),
+        // Ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md`
+        // section 4 : nouvelles lignes du Groupe A (Manœuvres/Tirs
+        // arcaniques/Runes/Disciplines élémentaires/Métamagie/Infusions),
+        // une par classe du build qui déclenche effectivement une de ces 6
+        // mécaniques (`data.classFeatureLoopItems`, résolution best-effort
+        // — voir [summaryStepDataProvider]).
+        for (final item in data.classFeatureLoopItems)
+          if ((draft.classFeatureOptionChoices[item.classId] ?? const [])
+              .isNotEmpty)
+            (
+              title: item.definition.title,
+              value: _classFeatureSummaryValue(
+                item.definition.kind,
+                draft.classFeatureOptionChoices[item.classId]!.length,
+              ),
+              stepNumber: 4,
+            ),
+        // Invocations (Groupe B) : condition d'affichage = au moins une
+        // invocation choisie (quota jamais partiellement atteint à ce
+        // stade, l'écran dédié bloquant "Suivant" jusqu'au quota exact).
+        if (draft.warlockInvocationChoices.isNotEmpty)
+          (
+            title: 'Invocations',
+            value: '${draft.warlockInvocationChoices.length} invocation(s)',
+            stepNumber: 8,
+          ),
+        // Expertise (Groupe C) : couvre AUSSI le niveau 1 du Roublard déjà
+        // existant avant cette PR (décision du chef de projet du
+        // 07/12/2026, section 4 de la spec visuelle) — noms des
+        // compétences (et, le cas échéant, de la substitution outils de
+        // voleur), jamais un simple compte.
+        if (_expertiseSummaryNames(draft).isNotEmpty)
+          (
+            title: 'Expertise',
+            value: _expertiseSummaryNames(draft).join(', '),
+            stepNumber: 7,
+          ),
       ],
       (
         title: 'Caractéristiques',
@@ -1014,6 +1052,40 @@ bool _hasAnyAppearanceText(CharacterCreationDraft draft) {
     draft.treasureText,
   ];
   return texts.any((text) => text != null);
+}
+
+/// Libellé de la ligne "{titre}" du Groupe A (ticket Project #7 PR 5/6,
+/// `docs/spec-choix-classe-avances.md` section 4) — "{N} manœuvre(s)",
+/// "{N} tir(s) arcanique(s)"... un libellé singulier/pluriel propre par
+/// mécanique, jamais un simple "{N} sélectionné(s)" générique.
+String _classFeatureSummaryValue(ClassFeatureMechanicKind kind, int count) {
+  final noun = switch (kind) {
+    ClassFeatureMechanicKind.maneuver => 'manœuvre(s)',
+    ClassFeatureMechanicKind.arcaneShot => 'tir(s) arcanique(s)',
+    ClassFeatureMechanicKind.rune => 'rune(s)',
+    ClassFeatureMechanicKind.elementalDiscipline => 'discipline(s)',
+    ClassFeatureMechanicKind.metamagic => 'option(s) de métamagie',
+    ClassFeatureMechanicKind.infusion => 'infusion(s)',
+  };
+  return '$count $noun';
+}
+
+/// Noms des compétences en Expertise (ticket Project #7 PR 5/6, Groupe C) —
+/// fusionne le niveau 1 du Roublard DÉJÀ existant avant cette PR
+/// (`expertiseSkillChoices`) et le Groupe C (`expertiseLevelNSkillChoices`),
+/// plus "Outils de voleur" si l'une des deux substitutions est active
+/// (décision du chef de projet du 07/12/2026, section 4 de la spec
+/// visuelle) — dédupliqué (`Set`) pour ne jamais afficher "Outils de
+/// voleur" deux fois si les DEUX déclenchements (niveau 1 ET niveau >= 6)
+/// l'utilisent.
+List<String> _expertiseSummaryNames(CharacterCreationDraft draft) {
+  return {
+    ...draft.expertiseSkillChoices,
+    ...draft.expertiseLevelNSkillChoices,
+    if (draft.expertiseThievesToolsSubstitution ||
+        draft.expertiseLevelNThievesToolsSubstitution)
+      'Outils de voleur',
+  }.toList();
 }
 
 /// Champ "Nom du personnage" en tête du contenu scrollable — reproduit

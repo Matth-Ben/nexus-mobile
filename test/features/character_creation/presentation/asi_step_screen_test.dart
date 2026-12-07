@@ -16,6 +16,7 @@ import 'package:personnages/features/character_creation/domain/background_catalo
 import 'package:personnages/features/character_creation/domain/background_option.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/domain/class_catalog.dart';
+import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
 import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
 import 'package:personnages/features/character_creation/domain/class_option.dart';
 import 'package:personnages/features/character_creation/domain/item_catalog.dart';
@@ -29,6 +30,7 @@ import 'package:personnages/features/character_creation/presentation/asi_step_sc
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_providers.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
+import 'package:personnages/features/characters/domain/level_up_invocation_option.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   ClassCatalog classCatalogToReturn = const ClassCatalog(classes: []);
@@ -44,6 +46,18 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
   Future<List<LevelUpFeatOption>> fetchFeatCatalog() async =>
       featCatalogToReturn;
+
+  @override
+  Future<List<ClassFeatureOption>> fetchClassFeatureOptionCatalog({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) async => const [];
+
+  @override
+  Future<List<LevelUpInvocationOption>> fetchInvocationCatalog() async =>
+      const [];
 
   @override
   Future<BackgroundCatalog> fetchBackgroundCatalog() async =>

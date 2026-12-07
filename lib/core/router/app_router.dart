@@ -13,9 +13,12 @@ import '../../features/character_creation/presentation/appearance_and_backstory_
 import '../../features/character_creation/presentation/asi_step_screen.dart';
 import '../../features/character_creation/presentation/background_step_screen.dart';
 import '../../features/character_creation/presentation/class_choice_step_screen.dart';
+import '../../features/character_creation/presentation/class_feature_choice_loop_screen.dart';
 import '../../features/character_creation/presentation/class_step_screen.dart';
 import '../../features/character_creation/presentation/edition_step_screen.dart';
 import '../../features/character_creation/presentation/equipment_step_screen.dart';
+import '../../features/character_creation/presentation/expertise_step_screen.dart';
+import '../../features/character_creation/presentation/invocations_step_screen.dart';
 import '../../features/character_creation/presentation/level_step_screen.dart';
 import '../../features/character_creation/presentation/lineage_step_screen.dart';
 import '../../features/character_creation/presentation/multiclass_choice_loop_screen.dart';
@@ -278,6 +281,19 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const MulticlassChoiceLoopScreen(),
       ),
       GoRoute(
+        // Boucle généralisée "Groupe A" (Manœuvres/Tirs arcaniques/Runes/
+        // Disciplines élémentaires/Métamagie/Infusions) — ticket Project
+        // #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 1. 3ᵉ
+        // écran de l'étape 4 "Niveau", poussée par
+        // '/characters/new/level/class-choices'
+        // (`MulticlassChoiceLoopScreen._submit`) à la place de
+        // '/characters/new/step-3' quand au moins une des 6 mécaniques est
+        // déclenchée par au moins une classe du build.
+        name: 'character-creation-class-features',
+        path: '/characters/new/level/class-features',
+        builder: (context, state) => const ClassFeatureChoiceLoopScreen(),
+      ),
+      GoRoute(
         name: 'character-creation-background',
         path: '/characters/new/step-3',
         builder: (context, state) => const BackgroundStepScreen(),
@@ -305,9 +321,33 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const SkillsAndToolsStepScreen(),
       ),
       GoRoute(
+        // Écran fusionné "Expertise" (Roublard niveau >= 6 et/ou Barde,
+        // Groupe C) — ticket Project #7 PR 5/6,
+        // `docs/spec-choix-classe-avances.md` section 3. 2ᵉ écran de
+        // continuation de l'étape 5 "Compétences et outils", poussée par
+        // '/characters/new/step-5' (`SkillsAndToolsStepScreen._submit`) ou
+        // '/characters/new/class-choice' (`ClassChoiceStepScreen._submit`,
+        // branche Expertise niveau 1 du Roublard) quand le quota combiné
+        // est > 0.
+        name: 'character-creation-expertise-level-n',
+        path: '/characters/new/step-5/expertise',
+        builder: (context, state) => const ExpertiseStepScreen(),
+      ),
+      GoRoute(
         name: 'character-creation-spells',
         path: '/characters/new/step-6',
         builder: (context, state) => const SpellsStepScreen(),
+      ),
+      GoRoute(
+        // Écran dédié "Invocations" (Occultiste, Groupe B) — ticket Project
+        // #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 2. 2ᵉ
+        // écran de continuation de l'étape 6 "Sorts", poussée par
+        // '/characters/new/step-6' (`MulticlassSpellsStepView._submit`)
+        // juste APRÈS la résolution du Pacte, quand le quota d'invocations
+        // est > 0.
+        name: 'character-creation-invocations',
+        path: '/characters/new/step-6/invocations',
+        builder: (context, state) => const InvocationsStepScreen(),
       ),
       GoRoute(
         // Atteinte directement depuis l'étape 6/10 pour une classe non

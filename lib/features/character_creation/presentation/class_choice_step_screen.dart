@@ -139,7 +139,7 @@ class _ClassChoiceStepScreenState extends ConsumerState<ClassChoiceStepScreen> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final notifier = ref.read(
       characterCreationDraftControllerProvider.notifier,
     );
@@ -153,6 +153,23 @@ class _ClassChoiceStepScreenState extends ConsumerState<ClassChoiceStepScreen> {
         skillNames: _selectedSkillNames,
         thievesToolsSubstitution: _thievesToolsSubstitution,
       );
+
+      // Ticket Project #7 PR 5/6, Groupe C : si ce MÊME Roublard atteint
+      // AUSSI le niveau 6 dans ce build (ou qu'une autre classe du build
+      // est un Barde niveau >= 3), `ExpertiseStepScreen` (2ᵉ écran de
+      // continuation) prend le relais ICI, APRÈS le niveau 1 ci-dessus
+      // (dépendance d'ordre, voir sa doc de classe) — réutilise
+      // `expertiseLevelNStepDataProvider` tel quel plutôt que de
+      // recalculer le pool de compétences localement.
+      final expertisePlan = await ref.read(
+        expertiseLevelNStepDataProvider.future,
+      );
+      if (!mounted) return;
+      if (expertisePlan.quota > 0) {
+        context.push('/characters/new/step-5/expertise');
+        return;
+      }
+
       final editSession = ref.read(characterEditSessionControllerProvider);
       // Roublard non lanceur de sorts à aucun niveau : jamais l'étape 6/9,
       // même route que `SkillsAndToolsStepScreen._submit` choisirait pour
@@ -201,7 +218,7 @@ class _ClassChoiceStepScreenState extends ConsumerState<ClassChoiceStepScreen> {
                 () => _thievesToolsSubstitution = !_thievesToolsSubstitution,
               ),
               onGoBack: _goBack,
-              onSubmit: _submit,
+              onSubmit: () => _submit(),
               onAnnounce: _announceOnce,
             )
           : _NamedChoiceBody(
@@ -210,7 +227,7 @@ class _ClassChoiceStepScreenState extends ConsumerState<ClassChoiceStepScreen> {
               selectedValue: _selectedValue,
               onSelect: (value) => setState(() => _selectedValue = value),
               onGoBack: _goBack,
-              onSubmit: _submit,
+              onSubmit: () => _submit(),
               onAnnounce: _announceOnce,
             ),
     );

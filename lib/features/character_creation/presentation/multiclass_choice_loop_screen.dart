@@ -14,6 +14,7 @@ import '../../characters/domain/level_up_choice_options.dart';
 import '../domain/character_creation_draft.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/class_choice_rules.dart';
+import '../domain/class_feature_choice_loop_planner.dart';
 import '../domain/creation_step_help.dart';
 import '../domain/multiclass_choice_loop_planner.dart';
 import '../domain/subclass_choice_catalog.dart';
@@ -109,9 +110,26 @@ class _MulticlassChoiceLoopScreenState
 
   void _showHelp() => showStepHelpSheet(context, CreationStepHelp.classStep);
 
-  void _submit(int itemCount) {
+  /// Ticket Project #7 PR 5/6 : pousse la boucle généralisée "Groupe A"
+  /// (`/characters/new/level/class-features`) à la place de
+  /// '/characters/new/step-3' quand au moins une des 6 mécaniques
+  /// (Manœuvres/Tirs arcaniques/Runes/Disciplines élémentaires/Métamagie/
+  /// Infusions) est déclenchée par au moins une classe du build — sinon
+  /// comportement inchangé. [data] vient de la MÊME requête déjà chargée
+  /// pour cet écran (`classCatalog`/`subclassCatalog` any-level) : aucun
+  /// appel réseau supplémentaire.
+  void _submit(int itemCount, MulticlassChoiceLoopData data) {
     if (_index + 1 >= itemCount) {
-      context.push('/characters/new/step-3');
+      final hasClassFeatureChoices = ClassFeatureChoiceLoopPlanner.plan(
+        draft: ref.read(characterCreationDraftControllerProvider),
+        classCatalog: data.classCatalog,
+        anyLevelSubclassCatalog: data.subclassCatalog,
+      ).isNotEmpty;
+      context.push(
+        hasClassFeatureChoices
+            ? '/characters/new/level/class-features'
+            : '/characters/new/step-3',
+      );
       return;
     }
     setState(() => _index++);
@@ -219,13 +237,13 @@ class _MulticlassChoiceLoopScreenState
                     key: ValueKey('subclass-${item.classId}'),
                     item: item,
                     onGoBack: _goBack,
-                    onSubmit: () => _submit(items.length),
+                    onSubmit: () => _submit(items.length, data),
                   )
                 : _NamedChoiceItemBody(
                     key: ValueKey('named-${item.classId}'),
                     item: item,
                     onGoBack: _goBack,
-                    onSubmit: () => _submit(items.length),
+                    onSubmit: () => _submit(items.length, data),
                   ),
           ),
         ),

@@ -945,6 +945,300 @@ final class MulticlassSpellsStepDataProvider
 String _$multiclassSpellsStepDataHash() =>
     r'6cd89f84f264d3d5e3a5d118cd93aca19be17890';
 
+/// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+/// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+/// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+/// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+
+@ProviderFor(classFeatureOptionCatalog)
+final classFeatureOptionCatalogProvider = ClassFeatureOptionCatalogFamily._();
+
+/// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+/// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+/// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+/// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+
+final class ClassFeatureOptionCatalogProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ClassFeatureOption>>,
+          List<ClassFeatureOption>,
+          FutureOr<List<ClassFeatureOption>>
+        >
+    with
+        $FutureModifier<List<ClassFeatureOption>>,
+        $FutureProvider<List<ClassFeatureOption>> {
+  /// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+  /// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+  /// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+  /// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+  ClassFeatureOptionCatalogProvider._({
+    required ClassFeatureOptionCatalogFamily super.from,
+    required ({
+      String optionType,
+      int? classId,
+      int? subclassId,
+      int targetLevel,
+    })
+    super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'classFeatureOptionCatalogProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$classFeatureOptionCatalogHash();
+
+  @override
+  String toString() {
+    return r'classFeatureOptionCatalogProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ClassFeatureOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ClassFeatureOption>> create(Ref ref) {
+    final argument =
+        this.argument
+            as ({
+              String optionType,
+              int? classId,
+              int? subclassId,
+              int targetLevel,
+            });
+    return classFeatureOptionCatalog(
+      ref,
+      optionType: argument.optionType,
+      classId: argument.classId,
+      subclassId: argument.subclassId,
+      targetLevel: argument.targetLevel,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is ClassFeatureOptionCatalogProvider &&
+        other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$classFeatureOptionCatalogHash() =>
+    r'1a27e4cd2dad48fdabc8e97368dd14013269d1f5';
+
+/// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+/// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+/// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+/// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+
+final class ClassFeatureOptionCatalogFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<ClassFeatureOption>>,
+          ({String optionType, int? classId, int? subclassId, int targetLevel})
+        > {
+  ClassFeatureOptionCatalogFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'classFeatureOptionCatalogProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Options d'une mécanique du Groupe A (Manœuvres/Tirs arcaniques/Runes/
+  /// Disciplines élémentaires/Métamagie/Infusions, ticket Project #7 PR 5/6),
+  /// exposées à `ClassFeatureChoiceLoopScreen` — même rationale que
+  /// [spellCatalog] (`family`, `autoDispose`, pas de retry automatique).
+
+  ClassFeatureOptionCatalogProvider call({
+    required String optionType,
+    int? classId,
+    int? subclassId,
+    required int targetLevel,
+  }) => ClassFeatureOptionCatalogProvider._(
+    argument: (
+      optionType: optionType,
+      classId: classId,
+      subclassId: subclassId,
+      targetLevel: targetLevel,
+    ),
+    from: this,
+  );
+
+  @override
+  String toString() => r'classFeatureOptionCatalogProvider';
+}
+
+/// Catalogue complet des invocations occultistes (ticket Project #7 PR
+/// 5/6), exposé à `InvocationsStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+
+@ProviderFor(invocationCatalog)
+final invocationCatalogProvider = InvocationCatalogProvider._();
+
+/// Catalogue complet des invocations occultistes (ticket Project #7 PR
+/// 5/6), exposé à `InvocationsStepScreen` — même rationale que [skillCatalog]
+/// (`autoDispose`, pas de retry automatique).
+
+final class InvocationCatalogProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<LevelUpInvocationOption>>,
+          List<LevelUpInvocationOption>,
+          FutureOr<List<LevelUpInvocationOption>>
+        >
+    with
+        $FutureModifier<List<LevelUpInvocationOption>>,
+        $FutureProvider<List<LevelUpInvocationOption>> {
+  /// Catalogue complet des invocations occultistes (ticket Project #7 PR
+  /// 5/6), exposé à `InvocationsStepScreen` — même rationale que [skillCatalog]
+  /// (`autoDispose`, pas de retry automatique).
+  InvocationCatalogProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'invocationCatalogProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$invocationCatalogHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<LevelUpInvocationOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<LevelUpInvocationOption>> create(Ref ref) {
+    return invocationCatalog(ref);
+  }
+}
+
+String _$invocationCatalogHash() => r'cacad9e2d09b0c4fc7d88a82f10247545c4c685c';
+
+@ProviderFor(invocationsStepData)
+final invocationsStepDataProvider = InvocationsStepDataProvider._();
+
+final class InvocationsStepDataProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<InvocationsStepData>,
+          InvocationsStepData,
+          FutureOr<InvocationsStepData>
+        >
+    with
+        $FutureModifier<InvocationsStepData>,
+        $FutureProvider<InvocationsStepData> {
+  InvocationsStepDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'invocationsStepDataProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$invocationsStepDataHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<InvocationsStepData> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<InvocationsStepData> create(Ref ref) {
+    return invocationsStepData(ref);
+  }
+}
+
+String _$invocationsStepDataHash() =>
+    r'd8415b7983b544082a70c4677ae18e7dab048a32';
+
+/// Données déjà résolues nécessaires à `ExpertiseStepScreen` (Groupe C,
+/// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 3) :
+/// le [ExpertiseCreationPlan] (quota combiné/pool de candidats, `quota == 0`
+/// si aucun déclenchement concerné — l'écran n'est alors jamais poussé, voir
+/// `presentation/skills_and_tools_step_screen.dart`/`class_choice_step_screen.dart`
+/// ::`_submit`).
+
+@ProviderFor(expertiseLevelNStepData)
+final expertiseLevelNStepDataProvider = ExpertiseLevelNStepDataProvider._();
+
+/// Données déjà résolues nécessaires à `ExpertiseStepScreen` (Groupe C,
+/// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 3) :
+/// le [ExpertiseCreationPlan] (quota combiné/pool de candidats, `quota == 0`
+/// si aucun déclenchement concerné — l'écran n'est alors jamais poussé, voir
+/// `presentation/skills_and_tools_step_screen.dart`/`class_choice_step_screen.dart`
+/// ::`_submit`).
+
+final class ExpertiseLevelNStepDataProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<ExpertiseCreationPlan>,
+          ExpertiseCreationPlan,
+          FutureOr<ExpertiseCreationPlan>
+        >
+    with
+        $FutureModifier<ExpertiseCreationPlan>,
+        $FutureProvider<ExpertiseCreationPlan> {
+  /// Données déjà résolues nécessaires à `ExpertiseStepScreen` (Groupe C,
+  /// ticket Project #7 PR 5/6, `docs/spec-choix-classe-avances.md` section 3) :
+  /// le [ExpertiseCreationPlan] (quota combiné/pool de candidats, `quota == 0`
+  /// si aucun déclenchement concerné — l'écran n'est alors jamais poussé, voir
+  /// `presentation/skills_and_tools_step_screen.dart`/`class_choice_step_screen.dart`
+  /// ::`_submit`).
+  ExpertiseLevelNStepDataProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _noRetry,
+        name: r'expertiseLevelNStepDataProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$expertiseLevelNStepDataHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<ExpertiseCreationPlan> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<ExpertiseCreationPlan> create(Ref ref) {
+    return expertiseLevelNStepData(ref);
+  }
+}
+
+String _$expertiseLevelNStepDataHash() =>
+    r'8cafec745a3de8fcdecf5b4570f3cd04e21d607c';
+
 /// Catalogue des dons de l'écran "Dons & augmentations" (ticket Project #7
 /// PR 3/6), exposé à `AsiStepScreen` — même rationale que [skillCatalog]
 /// (`autoDispose`, pas de retry automatique).
@@ -1241,4 +1535,4 @@ final class SummaryStepDataProvider
   }
 }
 
-String _$summaryStepDataHash() => r'3389e9f78d9595e7a5886d3bd2309ab0bb1e9ece';
+String _$summaryStepDataHash() => r'3390eb76f835a381b6c617fabf1a3a6684142d94';
