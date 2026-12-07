@@ -11,6 +11,8 @@ import 'package:personnages/features/character_creation/data/character_creation_
 import 'package:personnages/features/character_creation/domain/background_option.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_failure.dart';
+import 'package:personnages/features/character_creation/domain/class_catalog.dart';
+import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
 import 'package:personnages/features/character_creation/domain/class_option.dart';
 import 'package:personnages/features/character_creation/domain/class_skill_choices.dart';
 import 'package:personnages/features/character_creation/domain/class_starting_equipment.dart';
@@ -2882,6 +2884,220 @@ void _testCatalogTtl({
           (row) => row['item_id'] == dague.id,
         );
         expect(dagueLine['equipped'], isTrue);
+      },
+    );
+  });
+
+  // Ticket Project #7 : défense en profondeur du garde-fou RAW de
+  // multiclassage (`docs/regles-creation-niveau-n.md` section 8.1), déjà
+  // appliqué côté UI par `presentation/summary_step_screen.dart` (voir ses
+  // tests) — ce groupe vérifie que `createCharacter` lève lui-même, AVANT
+  // tout appel réseau, si ce garde-fou était un jour contourné côté appelant
+  // (bug futur, test, etc.), même discipline que le plafond ASI à 20.
+  group('SupabaseCharacterCreationRepository.createCharacter — garde-fou de '
+      'prérequis de multiclassage (défense en profondeur, RAW doc section '
+      '8.1)', () {
+    // Même principe que le harnais JWT/transport HTTP des groupes
+    // précédents (`signedInClient`), dupliqué ici plutôt que factorisé —
+    // voir la doc de classe de ce fichier.
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    // Magicien (int 13 requis) comme classe de départ, satisfait par
+    // `abilityScores['int'] == 15` dans les deux tests ci-dessous — seule la
+    // classe ADDITIONNELLE diffère (Rôdeur en échec / Guerrier qui réussit).
+    const magicien = ClassOption(
+      id: 20,
+      name: 'Magicien',
+      description: '',
+      hitDie: 6,
+    );
+    const abilityScores = {
+      'str': 8,
+      'dex': 14,
+      'con': 13,
+      'int': 15,
+      'wis': 10,
+      'cha': 12,
+    };
+    const backgroundOption = BackgroundOption(
+      id: 1,
+      name: 'Sage',
+      skillProficiencies: [],
+      featureName: '',
+      featureDescription: '',
+    );
+
+    test(
+      'build à 2 classes qui échoue le prérequis (Rôdeur, Sagesse '
+      'manquante) : lève une CharacterCreationFailure avant tout appel '
+      'réseau, aucune ligne `characters` écrite',
+      () async {
+        const rodeur = ClassOption(
+          id: 21,
+          name: 'Rôdeur',
+          description: '',
+          hitDie: 10,
+        );
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final requestedTables = <String>[];
+        final client = await signedInClient(
+          tableRows: const {},
+          onRequest: (request) => requestedTables.add(
+            request.url.pathSegments.last,
+          ),
+        );
+
+        final repository = SupabaseCharacterCreationRepository(
+          client,
+          ReferenceDataCache(db),
+        );
+
+        await expectLater(
+          repository.createCharacter(
+            draft: const CharacterCreationDraft(
+              abilityScores: abilityScores,
+              primaryClassLevel: 1,
+              totalLevel: 2,
+              additionalClasses: [ClassLevelEntry(classId: 21, level: 1)],
+            ),
+            characterName: 'Test',
+            raceCatalog: const RaceCatalog(races: [], subraces: []),
+            classOption: magicien,
+            backgroundOption: backgroundOption,
+            skillCatalog: const SkillCatalog(skills: []),
+            toolCatalog: const ToolCatalog(tools: []),
+            languageCatalog: const LanguageCatalog(languages: []),
+            spellCatalog: const SpellCatalog(spells: []),
+            itemCatalog: const ItemCatalog(items: []),
+            classCatalog: const ClassCatalog(classes: [magicien, rodeur]),
+          ),
+          throwsA(
+            isA<CharacterCreationFailure>().having(
+              (failure) => failure.message,
+              'message',
+              'Rôdeur : nécessite Dextérité 13 et Sagesse 13',
+            ),
+          ),
+        );
+        expect(
+          requestedTables,
+          isEmpty,
+          reason:
+              'le garde-fou doit lever AVANT tout appel réseau, voir la '
+              'documentation de `createCharacter`',
+        );
+      },
+    );
+
+    test(
+      'build à 2 classes qui remplit le prérequis (Guerrier, clause OU '
+      'satisfaite par Dextérité) : crée le personnage normalement, une '
+      'ligne `character_classes` par classe du build',
+      () async {
+        const guerrier = ClassOption(
+          id: 22,
+          name: 'Guerrier',
+          description: '',
+          hitDie: 10,
+        );
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final classInserts = <Map<String, dynamic>>[];
+        final client = await signedInClient(
+          tableRows: const {},
+          onRequest: (request) {
+            if (request.method == 'POST' &&
+                request.url.pathSegments.last == 'character_classes') {
+              final body = jsonDecode(request.body);
+              classInserts.addAll(
+                (body as List).map(
+                  (row) => Map<String, dynamic>.from(row as Map),
+                ),
+              );
+            }
+          },
+        );
+
+        final repository = SupabaseCharacterCreationRepository(
+          client,
+          ReferenceDataCache(db),
+        );
+
+        final characterId = await repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 1,
+            totalLevel: 2,
+            additionalClasses: [ClassLevelEntry(classId: 22, level: 1)],
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien, guerrier]),
+        );
+
+        expect(characterId, 'char-1');
+        expect(classInserts, hasLength(2));
+        expect(
+          classInserts.map((row) => row['class_id']),
+          containsAll([20, 22]),
+        );
       },
     );
   });

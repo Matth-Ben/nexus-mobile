@@ -25,6 +25,7 @@ import 'package:personnages/features/character_creation/domain/background_option
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_failure.dart';
 import 'package:personnages/features/character_creation/domain/class_catalog.dart';
+import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
 import 'package:personnages/features/character_creation/domain/class_option.dart';
 import 'package:personnages/features/character_creation/domain/class_skill_choices.dart';
 import 'package:personnages/features/character_creation/domain/equipment_choice_tab.dart';
@@ -1055,6 +1056,103 @@ void main() {
       expect(find.text('Sous-classe'), findsNothing);
       expect(find.text('Elfe · Magicien · Niveau 1'), findsOneWidget);
     });
+  });
+
+  // Ticket Project #7 (correction du garde-fou central levé par la PR 4/6,
+  // `docs/regles-creation-niveau-n.md` section 8.1) : `_fullDraft` est un
+  // Magicien (int 15, satisfait toujours son propre prérequis) ; `_fullDraft`
+  // porte aussi dex 14/wis 10, utilisées ci-dessous pour construire un
+  // Rôdeur additionnel qui échoue (dex 14 OK, wis 10 < 13) ou un Guerrier
+  // additionnel qui réussit (dex 14 >= 13, clause OU).
+  group('garde-fou de prérequis de multiclassage (RAW doc section 8.1)', () {
+    const rodeur = ClassOption(
+      id: 7,
+      name: 'Rôdeur',
+      description: '',
+      hitDie: 10,
+      skillChoices: ClassSkillChoices(count: 1, choices: ['Perception']),
+    );
+    const guerrierOk = ClassOption(
+      id: 4,
+      name: 'Guerrier',
+      description: '',
+      hitDie: 10,
+      skillChoices: ClassSkillChoices(count: 1, choices: ['Athlétisme']),
+    );
+
+    testWidgets(
+      'build à 2 classes qui échoue le prérequis (Rôdeur, Sagesse '
+      'manquante) : bandeau affiché listant la classe et le prérequis '
+      'manquant, "Créer le personnage" désactivé même avec un nom saisi',
+      (tester) async {
+        fakeRepository.classCatalogToReturn = const ClassCatalog(
+          classes: [_magicien, rodeur],
+        );
+        container.read(characterCreationDraftControllerProvider.notifier)
+            .state = _fullDraft.copyWith(
+          totalLevel: 2,
+          primaryClassLevel: 1,
+          additionalClasses: const [ClassLevelEntry(classId: 7, level: 1)],
+        );
+
+        await pumpSummaryStep(tester);
+        await tester.enterText(
+          find.byType(TextFormField),
+          'Halltesse Ambrelune',
+        );
+        await tester.pump();
+
+        expect(
+          find.text('Rôdeur : nécessite Dextérité 13 et Sagesse 13'),
+          findsOneWidget,
+        );
+        final button = tester.widget<PrimaryButton>(
+          find.byType(PrimaryButton),
+        );
+        expect(button.onPressed, isNull);
+
+        // Le bouton étant désactivé, le tapoter ne doit jamais appeler
+        // `createCharacter` — défense en profondeur côté UI, revérifiée côté
+        // dépôt par ailleurs (`character_creation_repository_test.dart`).
+        await tester.tap(find.text('CRÉER LE PERSONNAGE'));
+        await tester.pump();
+        expect(fakeRepository.createCharacterCallCount, 0);
+      },
+    );
+
+    testWidgets(
+      'build à 2 classes qui remplit le prérequis (Guerrier, clause OU '
+      'satisfaite par Dextérité) : aucun bandeau, "Créer le personnage" '
+      'activé et la création réussit',
+      (tester) async {
+        fakeRepository.classCatalogToReturn = const ClassCatalog(
+          classes: [_magicien, guerrierOk],
+        );
+        container.read(characterCreationDraftControllerProvider.notifier)
+            .state = _fullDraft.copyWith(
+          totalLevel: 2,
+          primaryClassLevel: 1,
+          additionalClasses: const [ClassLevelEntry(classId: 4, level: 1)],
+        );
+
+        await pumpSummaryStep(tester);
+        await tester.enterText(
+          find.byType(TextFormField),
+          'Halltesse Ambrelune',
+        );
+        await tester.pump();
+
+        expect(find.textContaining('nécessite'), findsNothing);
+        var button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+        expect(button.onPressed, isNotNull);
+
+        await tester.tap(find.text('CRÉER LE PERSONNAGE'));
+        await tester.pumpAndSettle();
+
+        expect(fakeRepository.createCharacterCallCount, 1);
+        expect(find.text('Liste des personnages'), findsOneWidget);
+      },
+    );
   });
 
   // Grande police (D192) : x2,0 et x3,0 sur 320x568 dp avec les vraies polices.

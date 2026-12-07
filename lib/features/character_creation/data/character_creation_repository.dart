@@ -27,6 +27,7 @@ import '../domain/direct_creation_asi_step_planner.dart';
 import '../domain/direct_creation_class_build.dart';
 import '../domain/direct_creation_hit_points_calculator.dart';
 import '../domain/direct_creation_level_hp_planner.dart';
+import '../domain/direct_creation_multiclass_validator.dart';
 import '../domain/equipment_choice_tab.dart';
 import '../domain/expertise_step_selection.dart';
 import '../domain/final_ability_scores_resolver.dart';
@@ -1417,6 +1418,31 @@ class SupabaseCharacterCreationRepository
       ),
       ...additionalClassBuilds,
     ];
+
+    // Défense en profondeur (ticket Project #7, correction du garde-fou
+    // central levé par la PR 4/6 sans jamais être revérifié ailleurs) : même
+    // garde-fou RAW de multiclassage que l'étape Récapitulatif
+    // (`presentation/summary_step_screen.dart`, `docs/regles-creation-niveau-n.md`
+    // section 8.1), revérifié ici avec les scores FINAUX réellement calculés
+    // pour CE personnage ([finalAbilityScores], bonus racial + dons/
+    // augmentations inclus) — même discipline que le plafond ASI à 20
+    // (`AsiCardSelectionRules.abilityScoreCap`, voir
+    // `domain/direct_creation_ability_score_planner.dart`) : un bug/contourne
+    // futur côté UI ne doit jamais pouvoir persister un personnage
+    // RAW-invalide. AVANT tout appel réseau : un échec ici ne crée donc
+    // aucune ligne `characters` à nettoyer.
+    final failingMulticlassClasses =
+        DirectCreationMulticlassValidator.classesFailingMulticlassPrerequisite(
+          classes: classBuilds,
+          finalAbilityScores: finalAbilityScores,
+        );
+    if (failingMulticlassClasses.isNotEmpty) {
+      throw CharacterCreationFailure(
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          failingMulticlassClasses,
+        ),
+      );
+    }
 
     final maxHp = DirectCreationHitPointsCalculator.maxHp(
       classes: classBuilds,

@@ -29,6 +29,7 @@ import '../domain/direct_creation_asi_step_planner.dart';
 import '../domain/direct_creation_class_build.dart';
 import '../domain/direct_creation_hit_dice_formatter.dart';
 import '../domain/direct_creation_hit_points_calculator.dart';
+import '../domain/direct_creation_multiclass_validator.dart';
 import '../domain/equipment_choice_tab.dart';
 import '../domain/final_ability_scores_resolver.dart';
 import '../domain/race_option.dart';
@@ -551,6 +552,28 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
       featNamesById: featNamesById,
     );
 
+    // Garde-fou RAW de multiclassage (`docs/regles-creation-niveau-n.md`
+    // section 8.1, ticket Project #7 : correction du garde-fou central levé
+    // par la PR 4/6 sans jamais être revérifié ailleurs dans l'assistant) —
+    // calculé avec les scores FINAUX (bonus racial + dons/augmentations de
+    // l'écran "Dons & augmentations" inclus, `abilityScorePlan.abilityScores`),
+    // seul point du parcours où ils sont garantis connus (contrairement à
+    // l'étape "Niveau", voir `ClassLevelRow.errorMessage`/`LevelStepScreen`).
+    // `classBuilds` est toujours vide en mode modification (voir plus haut) :
+    // `classesFailingMulticlassPrerequisite` retourne alors toujours une
+    // liste vide (moins de 2 classes), sans effet sur ce mode. Même logique
+    // revérifiée en défense en profondeur par
+    // `CharacterCreationRepository.createCharacter`.
+    final failingMulticlassClasses =
+        DirectCreationMulticlassValidator.classesFailingMulticlassPrerequisite(
+          classes: classBuilds,
+          finalAbilityScores: abilityScorePlan.abilityScores,
+        );
+    final multiclassPrerequisiteMessage =
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          failingMulticlassClasses,
+        );
+
     final totalAsiCount = asiCardItems.length;
     final proficiencyBonus = editSession != null
         ? null
@@ -751,7 +774,13 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
     ];
 
     final trimmedName = _nameController.text.trim();
-    final canSubmit = trimmedName.isNotEmpty && !_isSubmitting;
+    // Bouton désactivé tant que le bandeau de prérequis de multiclassage
+    // est affiché (`failingMulticlassClasses`, voir plus haut) — toujours
+    // vide en mode modification/mono-classe, sans effet sur ces cas.
+    final canSubmit =
+        trimmedName.isNotEmpty &&
+        !_isSubmitting &&
+        failingMulticlassClasses.isEmpty;
 
     return SafeArea(
       top: false,
@@ -805,6 +834,15 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           ),
           child: Column(
             children: [
+              // Bandeau de prérequis de multiclassage (voir
+              // [failingMulticlassClasses] plus haut) : affiché dès que le
+              // récapitulatif se construit, pas seulement après un essai de
+              // validation — contrairement à [_errorMessage], jamais vidé
+              // par un simple appui sur "Créer le personnage".
+              if (multiclassPrerequisiteMessage.isNotEmpty) ...[
+                AlertBanner(message: multiclassPrerequisiteMessage),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               if (_errorMessage != null) ...[
                 AlertBanner(message: _errorMessage!),
                 const SizedBox(height: AppSpacing.sm),
