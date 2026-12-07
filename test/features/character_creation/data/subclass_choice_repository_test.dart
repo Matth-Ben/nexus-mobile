@@ -549,7 +549,14 @@ void main() {
         if (request.method == 'POST') {
           final body = jsonDecode(request.body);
           if (table == 'character_classes') {
-            classInsert = Map<String, dynamic>.from(body as Map);
+            // Ticket Project #7 PR 4/6 : `createCharacter` envoie désormais
+            // toujours une LISTE (une ligne par classe du build, classe de
+            // départ + additionnelles) plutôt qu'un objet unique — même en
+            // mono-classe (liste à un seul élément). Prend le premier
+            // élément (la classe de départ, toujours en tête) : ce test ne
+            // porte jamais de classe additionnelle.
+            final rows = body is List ? body : [body];
+            classInsert = Map<String, dynamic>.from(rows.first as Map);
           }
           if (table == 'characters') return {'id': 'char-1'};
         }

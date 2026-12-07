@@ -4,10 +4,17 @@ import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/utils/french_text_normalizer.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
+import 'package:personnages/features/character_creation/domain/asi_card_selection.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_failure.dart';
+import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
 import 'package:personnages/features/character_creation/domain/class_option.dart';
+import 'package:personnages/features/character_creation/domain/class_spell_selection.dart';
+import 'package:personnages/features/character_creation/domain/direct_creation_class_build.dart';
+import 'package:personnages/features/character_creation/domain/direct_creation_hit_points_calculator.dart';
+import 'package:personnages/features/character_creation/domain/direct_creation_level_hp_planner.dart';
 import 'package:personnages/features/character_creation/domain/equipment_choice_tab.dart';
+import 'package:personnages/features/character_creation/domain/final_ability_scores_resolver.dart';
 import 'package:personnages/features/character_creation/domain/item_catalog.dart';
 import 'package:personnages/features/character_creation/domain/language_catalog.dart';
 import 'package:personnages/features/character_creation/domain/skill_catalog.dart';
@@ -780,6 +787,282 @@ void main() {
               'character_classes (class_id inexistant) doit avoir été '
               'supprimée par le nettoyage best-effort de createCharacter',
         );
+      },
+    );
+
+    // Ticket Project #7 PR 4/6 — test le plus important de cette PR : crée
+    // un personnage MULTICLASSE complet (Guerrier 4 / Rôdeur 3, niveau
+    // total 7) avec sous-classes, choix nommés, un don/augmentation ASI et
+    // des sorts pour la classe lanceuse, puis vérifie l'état final en base
+    // table par table, en comparant chaque fois aux calculateurs
+    // AUTORITAIRES (jamais une valeur recopiée à la main) — même principe
+    // que les tests ci-dessus (`SpellSlotProgression.nonZeroSlotTotals`).
+    test(
+      'createCharacter — build multiclasse complet (Guerrier 4 / Rôdeur 3) : '
+      'classes, sous-classes, choix nommés, ASI et sorts par classe sont '
+      'tous persistés correctement',
+      () async {
+        final repository = SupabaseCharacterCreationRepository(client, cache);
+
+        final raceCatalog = await repository.fetchRaceCatalog();
+        final classCatalog = await repository.fetchClassCatalog();
+        final backgroundCatalog = await repository.fetchBackgroundCatalog();
+        final skillCatalog = await repository.fetchSkillCatalog();
+        final toolCatalog = await repository.fetchToolCatalog();
+        final languageCatalog = await repository.fetchLanguageCatalog();
+        final itemCatalog = await repository.fetchItemCatalog();
+        final subclassCatalog = await repository.fetchSubclassCatalog();
+
+        final guerrier = classCatalog.classes.singleWhere(
+          (c) => c.name == 'Guerrier',
+        );
+        final rodeur = classCatalog.classes.singleWhere(
+          (c) => c.name == 'Rôdeur',
+        );
+        final backgroundOption = backgroundCatalog.backgrounds.singleWhere(
+          (b) => b.id == reference.backgroundId,
+        );
+
+        final guerrierSubclass = subclassCatalog.subclasses.singleWhere(
+          (s) => s.classId == guerrier.id && s.name == 'Champion',
+        );
+        final rodeurSubclass = subclassCatalog.subclasses.singleWhere(
+          (s) => s.classId == rodeur.id && s.name == 'Chasseur',
+        );
+
+        final rodeurSpellCatalog = await repository.fetchSpellCatalog(
+          classId: rodeur.id,
+        );
+        final rodeurLevelOneSpellName = rodeurSpellCatalog.spells
+            .firstWhere((s) => s.level == 1)
+            .name;
+
+        // Scores choisis pour satisfaire les DEUX prérequis de
+        // multiclassage (RAW doc section 8.1) même après un éventuel bonus
+        // racial (toujours positif) : Guerrier (Force OU Dextérité 13),
+        // Rôdeur (Dextérité ET Sagesse 13).
+        const baseAbilityScores = {
+          'str': 12,
+          'dex': 15,
+          'con': 13,
+          'int': 10,
+          'wis': 13,
+          'cha': 8,
+        };
+        const asiCardKey = '4'; // seuil ASI atteint par le Guerrier niveau 4.
+
+        final draft = CharacterCreationDraft(
+          raceId: reference.raceId as int,
+          classId: guerrier.id,
+          subclassId: guerrierSubclass.id,
+          backgroundId: backgroundOption.id,
+          abilityScores: baseAbilityScores,
+          classFeatureChoiceValue: 'Duel',
+          totalLevel: 7,
+          primaryClassLevel: 4,
+          additionalClasses: [
+            ClassLevelEntry(
+              classId: rodeur.id,
+              level: 3,
+              subclassId: rodeurSubclass.id,
+              classFeatureChoiceValue: 'Dragons',
+            ),
+          ],
+          multiclassSpellSelections: {
+            rodeur.id: ClassSpellSelection(spells: [rodeurLevelOneSpellName]),
+          },
+          asiCardSelections: {
+            '${guerrier.id}:$asiCardKey': const AsiCardSelection(
+              method: AsiCardMethod.allocate,
+              abilityAllocations: {'con': 2},
+            ),
+          },
+          equipmentChoiceTab: EquipmentChoiceTab.background,
+        );
+
+        final characterId = await repository.createCharacter(
+          draft: draft,
+          characterName: 'Test Intégration Multiclasse',
+          raceCatalog: raceCatalog,
+          classOption: guerrier,
+          backgroundOption: backgroundOption,
+          skillCatalog: skillCatalog,
+          toolCatalog: toolCatalog,
+          languageCatalog: languageCatalog,
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: itemCatalog,
+          classCatalog: classCatalog,
+        );
+        addTearDown(() async {
+          await client.from('characters').delete().eq('id', characterId);
+        });
+
+        // --- character_classes : une ligne PAR classe, is_primary correct,
+        // sous-classe de CHAQUE classe, niveau DANS chaque classe (pas le
+        // niveau total).
+        final classRows = await client
+            .from('character_classes')
+            .select()
+            .eq('character_id', characterId)
+            .order('is_primary', ascending: false);
+        expect(classRows, hasLength(2));
+        expect(classRows[0]['class_id'], guerrier.id);
+        expect(classRows[0]['is_primary'], isTrue);
+        expect(classRows[0]['level'], 4);
+        expect(classRows[0]['subclass_id'], guerrierSubclass.id);
+        expect(classRows[1]['class_id'], rodeur.id);
+        expect(classRows[1]['is_primary'], isFalse);
+        expect(classRows[1]['level'], 3);
+        expect(classRows[1]['subclass_id'], rodeurSubclass.id);
+
+        // --- character_ability_scores / character_ability_increases :
+        // Constitution augmentée de +2 par la carte ASI, par rapport au
+        // score FINAL (bonus racial inclus) calculé par l'oracle
+        // `FinalAbilityScoresResolver` — jamais une valeur recopiée à la
+        // main (un bonus racial de Constitution déplacerait silencieusement
+        // l'attente autrement).
+        final baseFinalScores = FinalAbilityScoresResolver.resolve(
+          baseScores: baseAbilityScores,
+          raceCatalog: raceCatalog,
+          raceId: draft.raceId,
+          subraceId: draft.subraceId,
+          edition: draft.edition,
+          racialBonusChoices: draft.racialBonusChoices,
+        );
+        final expectedFinalCon = baseFinalScores['con']! + 2;
+        final abilityScoreRows = await client
+            .from('character_ability_scores')
+            .select()
+            .eq('character_id', characterId);
+        expect(abilityScoreRows, hasLength(6));
+        final conRow = abilityScoreRows.singleWhere(
+          (row) => row['ability_id'] == 'con',
+        );
+        expect((conRow['score'] as num).toInt(), expectedFinalCon);
+
+        final abilityIncreaseRows = await client
+            .from('character_ability_increases')
+            .select()
+            .eq('character_id', characterId);
+        expect(abilityIncreaseRows, hasLength(1));
+        expect(abilityIncreaseRows.single['ability_id'], 'con');
+        expect((abilityIncreaseRows.single['increase'] as num).toInt(), 2);
+        expect(abilityIncreaseRows.single['source'], 'asi');
+        // Niveau DANS la classe concernée par ce seuil ASI (4), pas le
+        // niveau total du personnage (7).
+        expect((abilityIncreaseRows.single['level'] as num).toInt(), 4);
+
+        // --- character_class_options : les deux choix nommés de niveau 1
+        // (Style de combat du Guerrier "classe de départ", Ennemi juré du
+        // Rôdeur "classe additionnelle") — AUCUNE autre ligne (pas de
+        // second choix de sous-classe pour Champion/Chasseur, pas de faveur
+        // de pacte sans Occultiste dans le build).
+        final classOptionRows = await client
+            .from('character_class_options')
+            .select()
+            .eq('character_id', characterId);
+        expect(classOptionRows, hasLength(2));
+        expect(
+          classOptionRows.map((r) => r['chosen_value']),
+          containsAll(['Duel', 'Dragons']),
+        );
+
+        // --- character_spells : le sort choisi pour le Rôdeur (classe
+        // "connue", jamais préparée) est bien écrit avec le bon
+        // `source_class_id`.
+        final spellRows = await client
+            .from('character_spells')
+            .select()
+            .eq('character_id', characterId);
+        expect(spellRows, hasLength(1));
+        expect(spellRows.single['source_class_id'], rodeur.id);
+        expect(spellRows.single['status'], 'connu');
+
+        // --- character_spell_slots : une seule classe lanceuse "non-pacte"
+        // dans le build (Guerrier n'est pas lanceur) -> table STANDALONE du
+        // Rôdeur à son PROPRE niveau (RAW doc section 5.1), jamais la
+        // formule combinée.
+        final expectedSlots = SpellSlotProgression.nonZeroSlotTotals([
+          (className: 'Rôdeur', level: 3),
+        ]);
+        final spellSlotRows = await client
+            .from('character_spell_slots')
+            .select()
+            .eq('character_id', characterId)
+            .order('slot_level', ascending: true);
+        expect(spellSlotRows, hasLength(expectedSlots.length));
+        for (var i = 0; i < expectedSlots.length; i++) {
+          expect(spellSlotRows[i]['slot_level'], expectedSlots[i].slotLevel);
+          expect(
+            (spellSlotRows[i]['slots_total'] as num).toInt(),
+            expectedSlots[i].total,
+          );
+        }
+
+        // --- character_pact_slots : jamais écrit, aucun Occultiste dans ce
+        // build.
+        final pactSlotRows = await client
+            .from('character_pact_slots')
+            .select()
+            .eq('character_id', characterId);
+        expect(pactSlotRows, isEmpty);
+
+        // --- characters.max_hp/current_hp : comparé à l'oracle
+        // `DirectCreationHitPointsCalculator`, jamais une valeur recopiée à
+        // la main — modificateur de Constitution FINAL (ASI incluse)
+        // appliqué UNIFORMÉMENT aux 7 niveaux (RAW doc section 2.2 : une
+        // construction directe n'a pas de logique rétroactive à part).
+        final expectedConstitutionModifier = ((expectedFinalCon - 10) / 2)
+            .floor();
+        final classBuilds = <DirectCreationClassBuild>[
+          (
+            className: 'Guerrier',
+            hitDie: guerrier.hitDie,
+            subclassName: null,
+            level: 4,
+            isPrimary: true,
+          ),
+          (
+            className: 'Rôdeur',
+            hitDie: rodeur.hitDie,
+            subclassName: null,
+            level: 3,
+            isPrimary: false,
+          ),
+        ];
+        final expectedMaxHp = DirectCreationHitPointsCalculator.maxHp(
+          classes: classBuilds,
+          constitutionModifier: expectedConstitutionModifier,
+          subraceName: null,
+          hasToughFeat: false,
+        );
+        final characterRow = await client
+            .from('characters')
+            .select()
+            .eq('id', characterId)
+            .single();
+        expect((characterRow['max_hp'] as num).toInt(), expectedMaxHp);
+        expect(characterRow['current_hp'], characterRow['max_hp']);
+
+        // --- character_level_hp : une ligne PAR NIVEAU du personnage (1 à
+        // 7, sans trou), comparée à l'oracle `DirectCreationLevelHpPlanner`.
+        final expectedLevelHpRows = DirectCreationLevelHpPlanner.rows(
+          classBuilds,
+        );
+        final levelHpRows = await client
+            .from('character_level_hp')
+            .select()
+            .eq('character_id', characterId)
+            .order('level', ascending: true);
+        expect(levelHpRows, hasLength(expectedLevelHpRows.length));
+        for (var i = 0; i < expectedLevelHpRows.length; i++) {
+          expect(levelHpRows[i]['level'], expectedLevelHpRows[i].level);
+          expect(
+            (levelHpRows[i]['hp_rolled'] as num).toInt(),
+            expectedLevelHpRows[i].hpRolled,
+          );
+          expect(levelHpRows[i]['method'], 'moyenne');
+        }
       },
     );
   });

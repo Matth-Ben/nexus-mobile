@@ -94,6 +94,7 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   }) async => throw UnimplementedError();
 }
 
@@ -237,8 +238,9 @@ void main() {
   });
 
   testWidgets(
-    'augmenter le niveau total à 5 affiche la répartition par classe et '
-    'désactive "Suivant" (fondations : seul le niveau 1 peut aboutir)',
+    'augmenter le niveau total à 5 affiche la répartition par classe — '
+    '"Suivant" reste actif (ticket Project #7 PR 4/6 : garde-fou levé, '
+    'mono-classe toujours entièrement alloué par construction)',
     (tester) async {
       growTestViewport(tester);
       await tester.pumpWidget(buildTestWidget());
@@ -254,7 +256,7 @@ void main() {
       expect(find.text('RÉPARTITION PAR CLASSE'), findsOneWidget);
       expect(find.text('5 / 5 niveaux répartis'), findsOneWidget);
       expect(find.text('Guerrier'), findsOneWidget);
-      expect(nextEnabled(tester), isFalse);
+      expect(nextEnabled(tester), isTrue);
       expect(readDraft().totalLevel, 5);
       // Mono-classe : la classe de départ absorbe tout le niveau sans
       // action supplémentaire (spec section 8).

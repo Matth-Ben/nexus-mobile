@@ -50,4 +50,26 @@ abstract final class DirectCreationMulticlassValidator {
           entry.className,
     ];
   }
+
+  /// Message du bandeau d'erreur (`AlertBanner`) pour [failingClasses] —
+  /// généralement le résultat de [classesFailingMulticlassPrerequisite],
+  /// consommé par l'étape Récapitulatif (`presentation/summary_step_screen.dart`)
+  /// ET la défense en profondeur de `data/character_creation_repository.dart
+  /// ::createCharacter`, pour ne jamais risquer une divergence de message
+  /// entre les deux. Une ligne par classe en échec, format "{Classe} :
+  /// nécessite {prérequis}" (voir `MulticlassPrerequisites
+  /// .requirementDescription`), séparées par un retour à la ligne — chaîne
+  /// vide si [failingClasses] est vide.
+  static String multiclassPrerequisiteFailureMessage(
+    List<String> failingClasses,
+  ) {
+    if (failingClasses.isEmpty) return '';
+    return failingClasses
+        .map(
+          (className) =>
+              '$className : nécessite '
+              '${MulticlassPrerequisites.requirementDescription(className)}',
+        )
+        .join('\n');
+  }
 }

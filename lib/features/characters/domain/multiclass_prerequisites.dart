@@ -120,4 +120,48 @@ abstract final class MulticlassPrerequisites {
     }
     return satisfied.toList();
   }
+
+  /// Libellé français lisible du prérequis complet de [className] (ex.
+  /// "Dextérité 13 et Sagesse 13" pour le Rôdeur, "Force 13 ou Dextérité 13"
+  /// pour le Guerrier — seule classe avec un OU réel entre deux clauses) —
+  /// sert à construire le message du garde-fou de construction directe
+  /// multiclasse (`character_creation/domain/direct_creation_multiclass_validator.dart
+  /// ::multiclassPrerequisiteFailureMessage`, étape Récapitulatif ET défense
+  /// en profondeur de `CharacterCreationRepository.createCharacter`).
+  ///
+  /// Chaîne vide pour une classe absente de [_requirementsByClassName] (ne
+  /// devrait jamais arriver en pratique côté appelants, qui ne construisent
+  /// ce message que pour une classe déjà retournée par
+  /// [classesFailingMulticlassPrerequisite], elle-même toujours un nom de
+  /// classe réellement présent dans le build).
+  static String requirementDescription(String className) {
+    final clauses = _requirementsByClassName[className];
+    if (clauses == null) return '';
+    return clauses
+        .map(
+          (clause) => clause
+              .map(
+                (requirement) =>
+                    '${_abilityLabel(requirement.$1)} ${requirement.$2}',
+              )
+              .join(' et '),
+        )
+        .join(' ou ');
+  }
+
+  /// Libellé français d'une caractéristique depuis son `ability_id` —
+  /// mapping minimal dupliqué depuis
+  /// `character_creation/domain/ability_score_definitions.dart`/
+  /// `characters/presentation/providers/level_up_provider.dart::_abilityLabel`
+  /// (même convention de duplication que le reste de ce module, voir la
+  /// documentation de classe).
+  static String _abilityLabel(String abilityId) => switch (abilityId) {
+    'str' => 'Force',
+    'dex' => 'Dextérité',
+    'con' => 'Constitution',
+    'int' => 'Intelligence',
+    'wis' => 'Sagesse',
+    'cha' => 'Charisme',
+    _ => abilityId,
+  };
 }

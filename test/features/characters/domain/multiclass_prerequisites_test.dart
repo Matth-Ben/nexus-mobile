@@ -264,4 +264,34 @@ void main() {
       );
     });
   });
+
+  group('MulticlassPrerequisites.requirementDescription', () {
+    test('clause ET (Rôdeur) -> "Dextérité 13 et Sagesse 13"', () {
+      expect(
+        MulticlassPrerequisites.requirementDescription('Rôdeur'),
+        'Dextérité 13 et Sagesse 13',
+      );
+    });
+
+    test('clause unique (Magicien) -> "Intelligence 13"', () {
+      expect(
+        MulticlassPrerequisites.requirementDescription('Magicien'),
+        'Intelligence 13',
+      );
+    });
+
+    test('OU réel (Guerrier) -> "Force 13 ou Dextérité 13"', () {
+      expect(
+        MulticlassPrerequisites.requirementDescription('Guerrier'),
+        'Force 13 ou Dextérité 13',
+      );
+    });
+
+    test('classe absente de la table -> chaîne vide, jamais une exception', () {
+      expect(
+        MulticlassPrerequisites.requirementDescription('ClasseInconnue'),
+        '',
+      );
+    });
+  });
 }

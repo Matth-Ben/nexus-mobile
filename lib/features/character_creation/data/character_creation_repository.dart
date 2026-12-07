@@ -6,11 +6,14 @@ import '../../../core/rules/spell_status.dart';
 import '../../../core/utils/french_text_normalizer.dart';
 import '../../characters/data/level_up_feat_row_mapper.dart';
 import '../../characters/data/racial_innate_spell_repository.dart';
+import '../../characters/data/warlock_pact_spell_repository.dart';
 import '../../characters/domain/level_up_feat_option.dart';
 import '../../characters/domain/spell_slot_progression.dart';
+import '../../characters/domain/warlock_pact.dart';
 import '../domain/ability_score_rules.dart';
 import '../domain/alignment_catalog.dart';
 import '../domain/alignment_option.dart';
+import '../domain/asi_card_selection.dart';
 import '../domain/background_catalog.dart';
 import '../domain/background_option.dart';
 import '../domain/character_creation_draft.dart';
@@ -19,12 +22,17 @@ import '../domain/character_creation_failure.dart';
 import '../domain/class_catalog.dart';
 import '../domain/class_choice_rules.dart';
 import '../domain/class_option.dart';
+import '../domain/direct_creation_ability_score_planner.dart';
+import '../domain/direct_creation_asi_step_planner.dart';
+import '../domain/direct_creation_class_build.dart';
+import '../domain/direct_creation_hit_points_calculator.dart';
+import '../domain/direct_creation_level_hp_planner.dart';
+import '../domain/direct_creation_multiclass_validator.dart';
 import '../domain/equipment_choice_tab.dart';
 import '../domain/expertise_step_selection.dart';
 import '../domain/final_ability_scores_resolver.dart';
 import '../../characters/domain/hit_point_bonus_rules.dart';
 import '../domain/class_starting_equipment.dart';
-import '../domain/hit_points_calculator.dart';
 import '../domain/item_catalog.dart';
 import '../domain/language_catalog.dart';
 import '../domain/language_selection_resolver.dart';
@@ -255,6 +263,16 @@ abstract class CharacterCreationRepository {
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+
+    /// Catalogue COMPLET des classes (toutes, pas seulement [classOption]) —
+    /// ticket Project #7 PR 4/6, nécessaire pour résoudre le nom/dé de vie
+    /// des classes ADDITIONNELLES d'un build multiclasse
+    /// (`draft.additionalClasses`). Vide par défaut : sans effet pour un
+    /// personnage mono-classe (`draft.additionalClasses` est alors
+    /// toujours vide, voir `domain/character_creation_draft.dart`), ce
+    /// paramètre n'est donc jamais consulté dans ce cas — tous les appels
+    /// historiques (tests inclus) restent valides sans le renseigner.
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   });
 }
 
@@ -311,9 +329,13 @@ class SupabaseCharacterCreationRepository
     this._client,
     this._cache, [
     RacialInnateSpellRepository? racialInnateSpellRepository,
+    WarlockPactSpellRepository? warlockPactSpellRepository,
   ]) : _racialInnateSpellRepository =
            racialInnateSpellRepository ??
-           SupabaseRacialInnateSpellRepository(_client, _cache);
+           SupabaseRacialInnateSpellRepository(_client, _cache),
+       _warlockPactSpellRepository =
+           warlockPactSpellRepository ??
+           SupabaseWarlockPactSpellRepository(_client, _cache);
 
   final SupabaseClient _client;
   final ReferenceDataCache _cache;
@@ -321,6 +343,13 @@ class SupabaseCharacterCreationRepository
   /// Lecture des sorts innés raciaux accordés à la création — voir
   /// `RacialInnateSpellRepository` et la documentation de [createCharacter].
   final RacialInnateSpellRepository _racialInnateSpellRepository;
+
+  /// Lecture des sorts du Livre des ombres/Appel de familier accordés par la
+  /// faveur de pacte de l'Occultiste (ticket Project #7 PR 4/6,
+  /// `draft.warlockPactKey`/`warlockPactCantrips`) — même paramètre optionnel
+  /// que [_racialInnateSpellRepository], même rationale (ne pas forcer une
+  /// mise à jour mécanique des doubles de test existants).
+  final WarlockPactSpellRepository _warlockPactSpellRepository;
 
   /// Durée de fraîcheur d'une entrée de cache de catalogue avant de retenter
   /// le réseau en priorité (voir la doc de classe, point 1) — 48h, valeur
@@ -1199,6 +1228,7 @@ class SupabaseCharacterCreationRepository
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   }) async {
     final ownerId = _client.auth.currentUser?.id;
     if (ownerId == null) {
@@ -1208,14 +1238,76 @@ class SupabaseCharacterCreationRepository
       );
     }
 
-    final finalAbilityScores = FinalAbilityScoresResolver.resolve(
-      baseScores: draft.abilityScores ?? const {},
-      raceCatalog: raceCatalog,
-      raceId: draft.raceId,
-      subraceId: draft.subraceId,
-      edition: draft.edition,
-      racialBonusChoices: draft.racialBonusChoices,
+    final baseAbilityScores = Map<String, int>.from(
+      FinalAbilityScoresResolver.resolve(
+        baseScores: draft.abilityScores ?? const {},
+        raceCatalog: raceCatalog,
+        raceId: draft.raceId,
+        subraceId: draft.subraceId,
+        edition: draft.edition,
+        racialBonusChoices: draft.racialBonusChoices,
+      ),
     );
+
+    // Ticket Project #7 PR 4/6 : niveau/classe de départ + classes
+    // additionnelles -> niveau DANS chaque classe, pour résoudre les cartes
+    // "Dons & augmentations" (`DirectCreationAsiStepPlanner`, même ordre que
+    // `presentation/asi_step_screen.dart`) et les classes du build
+    // (`DirectCreationClassBuild`, plus loin). Vide pour un personnage
+    // mono-classe niveau 1 : [asiCardItems] est alors toujours vide
+    // (aucun seuil ASI atteint au niveau 1), donc sans effet sur le chemin
+    // historique.
+    final levelByClassId = <int, int>{
+      classOption.id: draft.primaryClassLevel,
+      for (final entry in draft.additionalClasses) entry.classId: entry.level,
+    };
+    final classNameById = <int, String>{
+      classOption.id: classOption.name,
+      for (final entry in draft.additionalClasses)
+        entry.classId: _classNameFromCatalog(classCatalog, entry.classId) ?? '',
+    };
+    final asiCardItems = DirectCreationAsiStepPlanner.plan(
+      draft: draft,
+      classCatalog: classCatalog,
+    );
+    final orderedAsiSelections = [
+      for (final item in asiCardItems)
+        draft.asiCardSelections[item.cardKey] ?? const AsiCardSelection(),
+    ];
+    final chosenFeatIds = <String>{
+      for (final selection in orderedAsiSelections)
+        if (selection.method == AsiCardMethod.feat && selection.featId != null)
+          '${selection.featId}',
+    };
+    var featNamesById = const <String, String>{};
+    if (chosenFeatIds.isNotEmpty) {
+      final rows = await _fetchTranslationRows(
+        entityType: 'feat',
+        entityIds: chosenFeatIds,
+      );
+      featNamesById = {
+        for (final row in rows)
+          if (row['entity_id'] is String && row['value'] is String)
+            row['entity_id'] as String: row['value'] as String,
+      };
+    }
+    // Applique cumulativement chaque carte ASI/don à [baseAbilityScores] —
+    // AVANT le calcul du modificateur de Constitution/des PV ci-dessous : une
+    // construction DIRECTE n'a pas de logique rétroactive à part
+    // (`docs/regles-creation-niveau-n.md` section 2.2), le score final sert
+    // uniformément à tout le calcul. Logique PARTAGÉE avec l'aperçu affiché
+    // par `SummaryStepScreen` (voir la doc de classe de
+    // [DirectCreationAbilityScorePlanner]), pour ne jamais risquer une
+    // divergence entre l'aperçu et le personnage réellement créé.
+    final abilityScorePlan = DirectCreationAbilityScorePlanner.apply(
+      baseAbilityScores: baseAbilityScores,
+      asiCardItems: asiCardItems,
+      asiCardSelections: draft.asiCardSelections,
+      featNamesById: featNamesById,
+    );
+    final finalAbilityScores = abilityScorePlan.abilityScores;
+    final hasToughFeat = abilityScorePlan.hasToughFeat;
+
     final constitutionModifier = AbilityScoreRules.abilityModifier(
       finalAbilityScores['con'] ?? 10,
     );
@@ -1235,19 +1327,15 @@ class SupabaseCharacterCreationRepository
       if (race.id == draft.raceId) raceOption = race;
     }
     // Sous-classe de niveau 1 (Ensorceleur) : seul son nom compte ici, pour
-    // la Résilience draconique.
-    String? subclassName;
-    if (classOption.name == HitPointBonusRules.sorcererClassName &&
-        draft.subclassId != null) {
-      final rows = await _client
-          .from('translations')
-          .select('value')
-          .eq('entity_type', 'subclass')
-          .eq('entity_id', '${draft.subclassId}')
-          .eq('field_name', 'name')
-          .eq('locale', 'fr');
-      subclassName = rows.firstOrNull?['value'] as String?;
-    }
+    // la Résilience draconique — généralisé (ticket Project #7 PR 4/6) à
+    // CHAQUE classe du build (classe de départ ET additionnelles), la
+    // condition RAW ne portant que sur la classe/sous-classe EN TRAIN de
+    // gagner le niveau (`HitPointBonusRules.perLevelBonus`), jamais sur la
+    // classe de départ par convention.
+    final subclassName = await _resolveSubclassNameIfSorcerer(
+      className: classOption.name,
+      subclassId: draft.subclassId,
+    );
 
     // `characters.lineage_id` : choix explicite de l'étape "Lignée"
     // (Drakéide/Tieffelin/Goliath, voir `domain/lineage_choice_catalog.dart`
@@ -1298,17 +1386,93 @@ class SupabaseCharacterCreationRepository
       }
     }
 
-    final maxHp =
-        HitPointsCalculator.maxHpAtLevel1(
-          hitDie: classOption.hitDie,
-          constitutionModifier: constitutionModifier,
-        ) +
-        HitPointBonusRules.perLevelBonus(
-          subraceName: subraceName,
-          hasToughFeat: false,
-          levelingClassName: classOption.name,
-          levelingSubclassName: subclassName,
+    // Ticket Project #7 PR 4/6 : classes du build (classe de départ EN
+    // PREMIER, puis les classes additionnelles dans l'ordre de
+    // `draft.additionalClasses`), pour les calculateurs généralisés
+    // `DirectCreationHitPointsCalculator`/`DirectCreationLevelHpPlanner` —
+    // identique, résultat par résultat, à l'ancien calcul mono-classe
+    // niveau 1 quand `draft.additionalClasses` est vide (voir la doc de
+    // classe de [DirectCreationHitPointsCalculator] : `extraLevels == 0`
+    // pour la classe de départ dans ce cas, aucun terme supplémentaire).
+    final additionalClassBuilds = <DirectCreationClassBuild>[];
+    for (final entry in draft.additionalClasses) {
+      final additionalSubclassName = await _resolveSubclassNameIfSorcerer(
+        className: classNameById[entry.classId] ?? '',
+        subclassId: entry.subclassId,
+      );
+      additionalClassBuilds.add((
+        className: classNameById[entry.classId] ?? '',
+        hitDie: _classHitDieFromCatalog(classCatalog, entry.classId) ?? 8,
+        subclassName: additionalSubclassName,
+        level: entry.level,
+        isPrimary: false,
+      ));
+    }
+    final classBuilds = <DirectCreationClassBuild>[
+      (
+        className: classOption.name,
+        hitDie: classOption.hitDie,
+        subclassName: subclassName,
+        level: draft.primaryClassLevel,
+        isPrimary: true,
+      ),
+      ...additionalClassBuilds,
+    ];
+
+    // Défense en profondeur (ticket Project #7, correction du garde-fou
+    // central levé par la PR 4/6 sans jamais être revérifié ailleurs) : même
+    // garde-fou RAW de multiclassage que l'étape Récapitulatif
+    // (`presentation/summary_step_screen.dart`, `docs/regles-creation-niveau-n.md`
+    // section 8.1), revérifié ici avec les scores FINAUX réellement calculés
+    // pour CE personnage ([finalAbilityScores], bonus racial + dons/
+    // augmentations inclus) — même discipline que le plafond ASI à 20
+    // (`AsiCardSelectionRules.abilityScoreCap`, voir
+    // `domain/direct_creation_ability_score_planner.dart`) : un bug/contourne
+    // futur côté UI ne doit jamais pouvoir persister un personnage
+    // RAW-invalide. AVANT tout appel réseau : un échec ici ne crée donc
+    // aucune ligne `characters` à nettoyer.
+    final failingMulticlassClasses =
+        DirectCreationMulticlassValidator.classesFailingMulticlassPrerequisite(
+          classes: classBuilds,
+          finalAbilityScores: finalAbilityScores,
         );
+    if (failingMulticlassClasses.isNotEmpty) {
+      throw CharacterCreationFailure(
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          failingMulticlassClasses,
+        ),
+      );
+    }
+
+    // Même défense en profondeur que le garde-fou §8.1 ci-dessus, pour les
+    // invariants RAW doc §9.1 (somme des niveaux de classe EXACTEMENT égale
+    // à `draft.totalLevel`) et §9.5 (aucune classe individuelle hors 1-20) —
+    // signalé par `regles-dnd` : garantis aujourd'hui seulement par les
+    // clamps de `character_creation_draft_provider.dart`
+    // (`setTotalLevel`/`setPrimaryClassLevel`/les méthodes équivalentes des
+    // classes additionnelles), jamais revérifiés côté repository. Les deux
+    // méthodes de [DirectCreationMulticlassValidator] existaient déjà (RAW
+    // doc §9.1/§9.5) mais n'étaient appelées nulle part avant cette
+    // correction. AVANT tout appel réseau, même discipline que le garde-fou
+    // §8.1 : un échec ici ne crée donc aucune ligne `characters` à nettoyer.
+    if (!DirectCreationMulticlassValidator.sumMatchesTotalLevel(
+          totalLevel: draft.totalLevel,
+          classes: classBuilds,
+        ) ||
+        !DirectCreationMulticlassValidator.allClassLevelsWithinBounds(
+          classBuilds,
+        )) {
+      throw const CharacterCreationFailure(
+        'Répartition de niveaux invalide entre les classes du personnage.',
+      );
+    }
+
+    final maxHp = DirectCreationHitPointsCalculator.maxHp(
+      classes: classBuilds,
+      constitutionModifier: constitutionModifier,
+      subraceName: subraceName,
+      hasToughFeat: hasToughFeat,
+    );
 
     final equipmentResolution = CharacterCreationEquipmentResolver.resolve(
       tab: draft.equipmentChoiceTab ?? EquipmentChoiceTab.background,
@@ -1387,37 +1551,54 @@ class SupabaseCharacterCreationRepository
           .single();
       characterId = characterRow['id'] as String;
 
-      await _client.from('character_classes').insert({
-        'character_id': characterId,
-        'class_id': classOption.id,
-        // Sous-classe choisie à l'étape 2/9 pour les classes qui la choisissent
-        // au niveau 1 (Clerc, Occultiste, Ensorceleur) ; `null` sinon. Même
-        // colonne que celle écrite par `applyLevelUp`.
-        'subclass_id': draft.subclassId,
-        'level': 1,
-        'is_primary': true,
-      });
-
-      // `character_spell_slots` au niveau 1 (dette D14,
-      // `docs/dette-technique.md`) : avant ce correctif, cette table n'était
-      // jamais écrite à la création, laissant un lanceur de sorts neuf à 0
-      // emplacement jusqu'à son premier repos long — une règle fausse pour
-      // le joueur (il devrait pouvoir lancer un sort dès sa création s'il en
-      // a le niveau/la classe). Un simple `insert` (jamais un `upsert`)
-      // suffit : `characterId` vient d'être créé juste au-dessus, il ne peut
-      // donc exister aucune ligne `character_spell_slots` préexistante à
-      // préserver (contrairement au recalcul en place de
-      // `CharacterRepository._upsertSpellSlots`, qui lit l'existant pour ne
-      // jamais faire reculer `slots_used` — voir sa documentation). Le
-      // calcul lui-même (seule partie qui ne doit jamais être dupliquée)
-      // reste entièrement délégué à
-      // [SpellSlotProgression.nonZeroSlotTotals], qui retourne une liste
-      // vide pour une classe non lanceuse ou l'Occultiste seul (magie de
-      // pacte, mécanisme séparé — `character_pact_slots`, initialisée
-      // séparément juste en dessous, voir la dette D71).
-      final initialSpellSlots = SpellSlotProgression.nonZeroSlotTotals([
-        (className: classOption.name, level: 1),
+      // Ticket Project #7 PR 4/6 : une ligne `character_classes` PAR classe
+      // du build, pas seulement la classe de départ — [classBuilds] calculé
+      // plus haut, `allClassLevelPairs` dérivé juste en dessous pour les
+      // calculs d'emplacements de sorts. Les maîtrises d'armure/armes
+      // réduites de multiclassage (RAW doc section 9.4,
+      // `domain/multiclass_proficiencies.dart`) n'ont besoin d'AUCUNE
+      // écriture supplémentaire ici : elles sont déjà dérivées en LECTURE à
+      // partir de `is_primary` (`characters/data/character_detail_row_mapper
+      // .dart::mergeArmorProficiencyNames`/`mergeWeaponProficiencyNames`),
+      // exactement comme pour le multiclassage via la montée de niveau
+      // existante.
+      await _client.from('character_classes').insert([
+        {
+          'character_id': characterId,
+          'class_id': classOption.id,
+          // Sous-classe choisie à l'étape 2/9 pour les classes qui la
+          // choisissent au niveau 1 (Clerc, Occultiste, Ensorceleur) ; `null`
+          // sinon. Même colonne que celle écrite par `applyLevelUp`.
+          'subclass_id': draft.subclassId,
+          'level': draft.primaryClassLevel,
+          'is_primary': true,
+        },
+        for (final entry in draft.additionalClasses)
+          {
+            'character_id': characterId,
+            'class_id': entry.classId,
+            'subclass_id': entry.subclassId,
+            'level': entry.level,
+            'is_primary': false,
+          },
       ]);
+
+      // `character_spell_slots`/`character_pact_slots` (dettes D14/D71,
+      // `docs/dette-technique.md`) : au niveau DU BUILD COMPLET (ticket
+      // Project #7 PR 4/6, pas seulement le niveau 1 de la classe de départ)
+      // — [SpellSlotProgression.nonZeroSlotTotals]/[initialPactSlotFor]
+      // gèrent déjà nativement le calcul combiné multiclasse (section 5.1 de
+      // la RAW doc), identique au calcul mono-classe niveau 1 quand
+      // `draft.additionalClasses` est vide. Un simple `insert` (jamais un
+      // `upsert`) suffit toujours : `characterId` vient d'être créé, aucune
+      // ligne préexistante à préserver.
+      final allClassLevelPairs = [
+        for (final build in classBuilds)
+          (className: build.className, level: build.level),
+      ];
+      final initialSpellSlots = SpellSlotProgression.nonZeroSlotTotals(
+        allClassLevelPairs,
+      );
       if (initialSpellSlots.isNotEmpty) {
         await _client.from('character_spell_slots').insert([
           for (final slot in initialSpellSlots)
@@ -1430,17 +1611,9 @@ class SupabaseCharacterCreationRepository
         ]);
       }
 
-      // `character_pact_slots` au niveau 1 (dette D71,
-      // `docs/dette-technique.md`) : même trou que D14 ci-dessus, mais pour
-      // la magie de pacte de l'Occultiste (table séparée, une seule ligne
-      // par personnage — voir [SpellSlotProgression.initialPactSlotFor]).
-      // `null` pour toute classe autre que l'Occultiste, donc aucune ligne
-      // écrite dans ce cas. Même rationale d'`insert` plutôt qu'`upsert` :
-      // `characterId` vient d'être créé, aucune ligne `character_pact_slots`
-      // préexistante à préserver.
-      final initialPactSlot = SpellSlotProgression.initialPactSlotFor([
-        (className: classOption.name, level: 1),
-      ]);
+      final initialPactSlot = SpellSlotProgression.initialPactSlotFor(
+        allClassLevelPairs,
+      );
       if (initialPactSlot != null) {
         await _client.from('character_pact_slots').insert({
           'character_id': characterId,
@@ -1450,19 +1623,22 @@ class SupabaseCharacterCreationRepository
         });
       }
 
-      await _client.from('character_level_hp').insert({
-        'character_id': characterId,
-        'level': 1,
-        'hp_rolled': classOption.hitDie,
-        // 'moyenne' plutôt que 'lance' : il n'existe pas de vraie 3e valeur
-        // "maximum au niveau 1" dans le check `('lance', 'moyenne')` de
-        // `character_level_hp.method` — 'moyenne' est la valeur la plus
-        // proche sémantiquement d'un résultat non aléatoire (voir
-        // `domain/hit_points_calculator.dart` : le calcul RAW niveau 1 est
-        // déterministe, jamais un lancer de dé). Choix documenté ici plutôt
-        // qu'ajouté silencieusement.
-        'method': 'moyenne',
-      });
+      // `character_level_hp` : historique PUR (jamais relu pour un calcul,
+      // voir `domain/direct_creation_level_hp_planner.dart`), une ligne PAR
+      // NIVEAU du personnage (1 à N) — ticket Project #7 PR 4/6, généralise
+      // l'ancienne unique ligne "niveau 1" à un build multiclasse complet.
+      // 'moyenne' pour toutes les lignes (jamais 'lance') : même rationale
+      // que l'ancienne ligne niveau 1 unique (calcul RAW déterministe, pas
+      // un lancer de dé, pour une construction DIRECTE).
+      await _client.from('character_level_hp').insert([
+        for (final row in DirectCreationLevelHpPlanner.rows(classBuilds))
+          {
+            'character_id': characterId,
+            'level': row.level,
+            'hp_rolled': row.hpRolled,
+            'method': 'moyenne',
+          },
+      ]);
 
       if (finalAbilityScores.isNotEmpty) {
         await _client.from('character_ability_scores').insert([
@@ -1612,28 +1788,51 @@ class SupabaseCharacterCreationRepository
       // raciaux) — l'excédent est rétrogradé à `'connu'` par
       // [SpellSelectionResolver.capToPreparedLimit], voir sa documentation.
       // Classe niveau 1 (la seule en jeu à la création) : `classLevel: 1`.
-      final spellRows = SpellSelectionResolver.capToPreparedLimit(
-        rows: SpellSelectionResolver.resolve(
-          cantripNames: draft.classCantripChoices,
-          levelOneSpellNames: draft.classLevelOneSpellChoices,
+      //
+      // GARDE-FOU (bug signalé par `regles-dnd`, ticket Project #7 PR 4/6) :
+      // ce bloc historique n'est alimenté par l'UI (`draft.classCantripChoices`/
+      // `draft.classLevelOneSpellChoices`) QUE pour un personnage mono-classe
+      // de niveau 1 — `SpellsStepScreen` bascule entièrement sur
+      // `MulticlassSpellsStepView` dès que `draft.totalLevel > 1`, sans
+      // jamais appeler `setSpells`. Sans ce `if`, un joueur qui (a) choisit
+      // ses sorts à `totalLevel == 1`, (b) revient en arrière à l'étape
+      // "Niveau" pour monter le total au-delà de 1 (sans que
+      // `classCantripChoices`/`classLevelOneSpellChoices` soient jamais vidés
+      // par `setTotalLevel`), puis (c) revisite l'étape Sorts (qui alimente
+      // alors `draft.multiclassSpellSelections[classOption.id]` À LA PLACE),
+      // verrait les DEUX chemins écrire pour la MÊME classe de départ : soit
+      // une violation de contrainte unique (même sort choisi deux fois), soit
+      // plus de sorts connus/préparés que la RAW n'autorise. La boucle
+      // généralisée plus bas ([MulticlassSpellcastingLoopPlanner.plan] via
+      // `draft.multiclassSpellSelections`) couvre déjà la classe de départ
+      // dès que `totalLevel > 1` (`allClasses` y inclut toujours
+      // `draft.classId` en première entrée, y compris pour un mono-classe
+      // niveau > 1) : ce bloc historique ne doit donc jamais s'exécuter dans
+      // ce cas.
+      if (draft.totalLevel <= 1) {
+        final spellRows = SpellSelectionResolver.capToPreparedLimit(
+          rows: SpellSelectionResolver.resolve(
+            cantripNames: draft.classCantripChoices,
+            levelOneSpellNames: draft.classLevelOneSpellChoices,
+            catalog: spellCatalog,
+            className: classOption.name,
+          ),
           catalog: spellCatalog,
           className: classOption.name,
-        ),
-        catalog: spellCatalog,
-        className: classOption.name,
-        classLevel: 1,
-        abilityScores: finalAbilityScores,
-      );
-      if (spellRows.isNotEmpty) {
-        await _client.from('character_spells').insert([
-          for (final row in spellRows)
-            {
-              'character_id': characterId,
-              'spell_id': row.spellId,
-              'status': row.status.value,
-              'source_class_id': draft.classId,
-            },
-        ]);
+          classLevel: 1,
+          abilityScores: finalAbilityScores,
+        );
+        if (spellRows.isNotEmpty) {
+          await _client.from('character_spells').insert([
+            for (final row in spellRows)
+              {
+                'character_id': characterId,
+                'spell_id': row.spellId,
+                'status': row.status.value,
+                'source_class_id': draft.classId,
+              },
+          ]);
+        }
       }
 
       // Sorts innés raciaux (`racial_innate_spells`, lignes sans choix de
@@ -1849,6 +2048,211 @@ class SupabaseCharacterCreationRepository
         }
       }
 
+      // Ticket Project #7 PR 4/6 : mêmes deux choix de niveau 1 que
+      // ci-dessus (choix nommé de CLASSE, second choix de SOUS-CLASSE), mais
+      // pour CHAQUE classe ADDITIONNELLE du build (`ClassLevelEntry`) —
+      // boucle généralisée "Sous-classe"/"Choix nommé" du PR 2/6
+      // (`domain/multiclass_choice_loop_planner.dart`). Vide pour un
+      // personnage mono-classe (`draft.additionalClasses` vide), sans effet
+      // sur le chemin historique. **Hors périmètre, assumé** (voir la doc de
+      // classe de `MulticlassChoiceLoopPlanner`) : l'Expertise du Roublard
+      // n'est jamais proposée/écrite pour une classe additionnelle, même
+      // limite déjà documentée côté planification que côté écriture.
+      for (final entry in draft.additionalClasses) {
+        await _writeClassNamedChoice(
+          characterId: characterId,
+          classId: entry.classId,
+          chosenValue: entry.classFeatureChoiceValue,
+        );
+        await _writeSubclassFeatureChoice(
+          characterId: characterId,
+          subclassId: entry.subclassId,
+          chosenValue: entry.subclassFeatureChoiceValue,
+        );
+      }
+
+      // Dons/augmentations de caractéristique (ticket Project #7 PR 4/6,
+      // `draft.asiCardSelections`) : une ligne `character_ability_increases`
+      // par caractéristique augmentée (mode allocation : 1 ou 2 lignes :
+      // "+2"/une seule, ou "+1"/"+1" sur deux ; mode don : 0 ou 1 ligne, le
+      // demi-don), PLUS une ligne `character_feats` par don choisi — même
+      // mécanisme d'écriture que la montée de niveau existante
+      // (`characters/data/character_repository.dart
+      // ::_applyAbilityScoreImprovement`/`_applyFeatAbilityIncrease`), sans
+      // le double `UPDATE` de celle-ci : [finalAbilityScores] porte déjà les
+      // augmentations cumulées (voir plus haut), directement injectées dans
+      // `character_ability_scores` par un simple `INSERT` au lieu d'un
+      // `UPDATE` sur une ligne préexistante — une construction DIRECTE n'a
+      // besoin d'aucune relecture intermédiaire du score "avant" augmentation
+      // (il n'y a pas encore de ligne en base à ce stade).
+      //
+      // Vide pour un personnage sans aucun seuil ASI atteint (mono-classe
+      // niveau < 4, ou multiclassage dont aucune classe n'atteint 4) :
+      // [asiCardItems] est alors vide, cette boucle ne fait rien.
+      for (final item in asiCardItems) {
+        final selection =
+            draft.asiCardSelections[item.cardKey] ?? const AsiCardSelection();
+        if (selection.method == AsiCardMethod.feat) {
+          final featId = selection.featId;
+          if (featId == null) continue;
+          await _client.from('character_feats').insert({
+            'character_id': characterId,
+            'feat_id': featId,
+            'level_taken': item.classLevel,
+          });
+          final ability = selection.featAbility;
+          if (ability != null) {
+            await _client.from('character_ability_increases').insert({
+              'character_id': characterId,
+              'level': item.classLevel,
+              'ability_id': ability,
+              'increase': 1,
+              'source': 'feat',
+            });
+          }
+        } else {
+          for (final allocation in selection.abilityAllocations.entries) {
+            await _client.from('character_ability_increases').insert({
+              'character_id': characterId,
+              'level': item.classLevel,
+              'ability_id': allocation.key,
+              'increase': allocation.value,
+              'source': 'asi',
+            });
+          }
+        }
+      }
+
+      // Sorts par classe pour un build multiclasse (ticket Project #7 PR
+      // 4/6, `draft.multiclassSpellSelections` — boucle généralisée "Sorts"
+      // du PR 2/6, sections 5-6 de la spec visuelle) : généralise le bloc
+      // [spellRows] ci-dessus (qui ne couvre QUE `classCantripChoices`/
+      // `classLevelOneSpellChoices`, utilisés UNIQUEMENT pour un personnage
+      // mono-classe niveau 1 — voir la doc de ces deux champs) à N'IMPORTE
+      // QUELLE classe lanceuse "non-pacte" du build, classe de départ ET
+      // additionnelles rangées dans la MÊME carte (`ClassSpellSelection`).
+      // Vide pour un personnage mono-classe niveau 1, sans effet sur le
+      // chemin historique.
+      //
+      // L'Occultiste (magie de pacte) PEUT apparaître ici comme n'importe
+      // quelle autre classe (ses sorts/cantrips "Arcanes mystiques" ORDINAIRES
+      // sont bien portés par ce même champ, voir
+      // `presentation/multiclass_spells_step_view.dart::_WarlockItemView` —
+      // seule sa faveur de pacte, elle, reste séparée : voir
+      // [writtenSpellIdsByClassId]/le bloc "pacte" ci-dessous, pour ne jamais
+      // réinsérer deux fois le même sort).
+      final writtenSpellIdsByClassId = <int, Set<int>>{};
+      for (final spellEntry in draft.multiclassSpellSelections.entries) {
+        final classId = spellEntry.key;
+        final selection = spellEntry.value;
+        final className = classNameById[classId];
+        final classLevel = levelByClassId[classId];
+        if (className == null || className.isEmpty || classLevel == null) {
+          continue;
+        }
+        final catalogForClass = await fetchSpellCatalog(classId: classId);
+        final resolvedRows = SpellSelectionResolver.capToPreparedLimit(
+          rows: SpellSelectionResolver.resolve(
+            cantripNames: selection.cantrips,
+            levelOneSpellNames: selection.spells,
+            catalog: catalogForClass,
+            className: className,
+          ),
+          catalog: catalogForClass,
+          className: className,
+          classLevel: classLevel,
+          abilityScores: finalAbilityScores,
+        );
+        if (resolvedRows.isNotEmpty) {
+          await _client.from('character_spells').insert([
+            for (final row in resolvedRows)
+              {
+                'character_id': characterId,
+                'spell_id': row.spellId,
+                'status': row.status.value,
+                'source_class_id': classId,
+              },
+          ]);
+        }
+        writtenSpellIdsByClassId[classId] = {
+          for (final row in resolvedRows) row.spellId,
+        };
+      }
+
+      // Faveur de pacte de l'Occultiste (ticket Project #7 PR 4/6,
+      // `draft.warlockPactKey`/`warlockPactCantrips`) — toujours à part de la
+      // boucle ci-dessus (RAW doc section 5.1), même mécanisme que la montée
+      // de niveau existante (`character_repository.dart
+      // ::LevelUpChoiceKind.pact`/`WarlockPactRewards`) : `null` tant que
+      // l'Occultiste n'est pas dans le build ou n'a pas encore atteint le
+      // niveau 3 (faveur de pacte), voir `domain/character_creation_draft
+      // .dart::warlockPactKey`.
+      final warlockPactKey = draft.warlockPactKey;
+      if (warlockPactKey != null) {
+        int? occultisteClassId;
+        int? occultisteLevel;
+        for (final id in classNameById.keys) {
+          if (classNameById[id] == 'Occultiste') {
+            occultisteClassId = id;
+            occultisteLevel = levelByClassId[id];
+            break;
+          }
+        }
+        if (occultisteClassId != null) {
+          // `choice_type = 'pacte'` est globalement unique dans toute la
+          // base (même principe déjà établi côté montée de niveau pour
+          // `'discipline_elementaire'`, voir le commentaire de
+          // `CharacterRepository.applyLevelUp`) : pas besoin de filtrer par
+          // `class_id`/`level`.
+          final pactFeatureRows = await _client
+              .from('class_features')
+              .select('id')
+              .eq('choice_type', 'pacte')
+              .limit(1);
+          if (pactFeatureRows.isNotEmpty) {
+            await _client.from('character_class_options').insert({
+              'character_id': characterId,
+              'class_feature_id': (pactFeatureRows.first['id'] as num).toInt(),
+              'level': occultisteLevel ?? 3,
+              'chosen_value': warlockPactKey,
+            });
+          }
+
+          final pact = WarlockPact.fromKey(warlockPactKey);
+          final alreadyKnownSpellIds =
+              writtenSpellIdsByClassId[occultisteClassId] ?? const <int>{};
+          final extraSpellIds = <int>{};
+          if (pact == WarlockPact.tome &&
+              draft.warlockPactCantrips.isNotEmpty) {
+            final allCantrips = await _warlockPactSpellRepository
+                .fetchAllCantrips();
+            final cantripIdByName = {
+              for (final cantrip in allCantrips) cantrip.name: cantrip.id,
+            };
+            for (final name in draft.warlockPactCantrips) {
+              final id = cantripIdByName[name];
+              if (id != null) extraSpellIds.add(id);
+            }
+          } else if (pact == WarlockPact.chain) {
+            final familiarSpellId = await _warlockPactSpellRepository
+                .findFamiliarSpellId();
+            if (familiarSpellId != null) extraSpellIds.add(familiarSpellId);
+          }
+          final newSpellIds = extraSpellIds.difference(alreadyKnownSpellIds);
+          if (newSpellIds.isNotEmpty) {
+            await _client.from('character_spells').insert([
+              for (final spellId in newSpellIds)
+                {
+                  'character_id': characterId,
+                  'spell_id': spellId,
+                  'status': SpellStatus.known.value,
+                  'source_class_id': occultisteClassId,
+                },
+            ]);
+          }
+        }
+      }
+
       return characterId;
     } on PostgrestException catch (error) {
       await _cleanupPartialCharacter(characterId);
@@ -1866,6 +2270,118 @@ class SupabaseCharacterCreationRepository
       await _cleanupPartialCharacter(characterId);
       throw mapUnknownCharacterCreationError();
     }
+  }
+
+  /// Nom de [classId] dans [classCatalog], `null` si absent — ticket
+  /// Project #7 PR 4/6, utilisé pour résoudre les classes ADDITIONNELLES
+  /// d'un build multiclasse (`draft.additionalClasses`) dans
+  /// [createCharacter].
+  static String? _classNameFromCatalog(ClassCatalog classCatalog, int classId) {
+    for (final option in classCatalog.classes) {
+      if (option.id == classId) return option.name;
+    }
+    return null;
+  }
+
+  /// Dé de vie de [classId] dans [classCatalog], `null` si absent — même
+  /// rationale que [_classNameFromCatalog].
+  static int? _classHitDieFromCatalog(ClassCatalog classCatalog, int classId) {
+    for (final option in classCatalog.classes) {
+      if (option.id == classId) return option.hitDie;
+    }
+    return null;
+  }
+
+  /// Nom de [subclassId] si [className] est l'Ensorceleur (Résilience
+  /// draconique, `HitPointBonusRules.sorcererClassName`/`draconicSubclassName`),
+  /// `null` dans tous les autres cas (y compris [subclassId] `null`) — AUCUNE
+  /// requête réseau n'est émise si [className] n'est pas l'Ensorceleur,
+  /// même optimisation que le code d'origine (voir le rapport de la tâche
+  /// qui a introduit ce fichier, ticket Project #7 PR 4/6 : généralisé de la
+  /// seule classe de départ à N'IMPORTE QUELLE classe du build, la
+  /// résolution elle-même restant identique).
+  Future<String?> _resolveSubclassNameIfSorcerer({
+    required String className,
+    required int? subclassId,
+  }) async {
+    if (className != HitPointBonusRules.sorcererClassName ||
+        subclassId == null) {
+      return null;
+    }
+    final rows = await _client
+        .from('translations')
+        .select('value')
+        .eq('entity_type', 'subclass')
+        .eq('entity_id', '$subclassId')
+        .eq('field_name', 'name')
+        .eq('locale', 'fr');
+    return rows.firstOrNull?['value'] as String?;
+  }
+
+  /// Écrit le choix nommé de niveau 1 (Style de combat du Guerrier/Ennemi
+  /// juré du Rôdeur, `domain/class_choice_rules.dart`) de [classId] s'il en
+  /// a un et que [chosenValue] n'est pas `null` — généralisation (ticket
+  /// Project #7 PR 4/6) du bloc historique `draft.classFeatureChoiceValue`
+  /// de [createCharacter] (classe de départ UNIQUEMENT), réutilisée aussi
+  /// pour chaque classe ADDITIONNELLE du build (`ClassLevelEntry
+  /// .classFeatureChoiceValue`). Ne fait rien si [classId] n'a pas ce choix
+  /// (`ClassChoiceRules.kindFor` `null`, ex. Roublard — l'Expertise suit son
+  /// propre point d'insertion, jamais couvert ici) ou si la ligne
+  /// `class_features` correspondante est introuvable (défensif).
+  Future<void> _writeClassNamedChoice({
+    required String characterId,
+    required int classId,
+    required String? chosenValue,
+  }) async {
+    if (chosenValue == null) return;
+    final kind = ClassChoiceRules.kindFor(classId);
+    if (kind == null) return;
+    final featureRows = await _client
+        .from('class_features')
+        .select('id')
+        .eq('class_id', classId)
+        .eq('level', 1)
+        .eq('choice_type', ClassChoiceRules.choiceTypeFor(kind))
+        .limit(1);
+    if (featureRows.isEmpty) return;
+    await _client.from('character_class_options').insert({
+      'character_id': characterId,
+      'class_feature_id': (featureRows.first['id'] as num).toInt(),
+      'level': 1,
+      'chosen_value': chosenValue,
+    });
+  }
+
+  /// Écrit le second choix de niveau 1 propre à la sous-classe [subclassId]
+  /// (ex. Ancêtre draconique du Lignage draconique, Ensorceleur) s'il en a
+  /// un et que [chosenValue] n'est pas `null` — généralisation (ticket
+  /// Project #7 PR 4/6) du bloc historique `draft.subclassFeatureChoiceValue`
+  /// de [createCharacter] (classe de départ UNIQUEMENT), réutilisée aussi
+  /// pour chaque classe ADDITIONNELLE du build (`ClassLevelEntry
+  /// .subclassFeatureChoiceValue`/`.subclassId`). Ne fait rien si
+  /// [subclassId] est `null` ou si la ligne `class_features` correspondante
+  /// est introuvable (défensif).
+  Future<void> _writeSubclassFeatureChoice({
+    required String characterId,
+    required int? subclassId,
+    required String? chosenValue,
+  }) async {
+    if (chosenValue == null || subclassId == null) return;
+    final subclassFeatureRows = await _client
+        .from('class_features')
+        .select('id')
+        .eq('subclass_id', subclassId)
+        .eq('level', 1)
+        .not('choice_type', 'is', null)
+        .neq('choice_type', 'sous_classe')
+        .limit(1);
+    if (subclassFeatureRows.isEmpty) return;
+    await _client.from('character_class_options').insert({
+      'character_id': characterId,
+      'class_feature_id': (subclassFeatureRows.first['id'] as num).toInt(),
+      'level': 1,
+      'chosen_value': chosenValue,
+    });
   }
 
   /// Nettoyage best-effort après un échec d'insert de table enfant survenu

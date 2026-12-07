@@ -197,4 +197,35 @@ void main() {
       expect(failing, isEmpty);
     });
   });
+
+  group('DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage', () {
+    test('liste vide -> chaîne vide', () {
+      expect(
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          const [],
+        ),
+        '',
+      );
+    });
+
+    test('une classe en échec -> "{Classe} : nécessite {prérequis}"', () {
+      expect(
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          const ['Rôdeur'],
+        ),
+        'Rôdeur : nécessite Dextérité 13 et Sagesse 13',
+      );
+    });
+
+    test('plusieurs classes en échec -> une ligne par classe, séparées par '
+        'un retour à la ligne', () {
+      expect(
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          const ['Rôdeur', 'Paladin'],
+        ),
+        'Rôdeur : nécessite Dextérité 13 et Sagesse 13\n'
+        'Paladin : nécessite Force 13 et Charisme 13',
+      );
+    });
+  });
 }

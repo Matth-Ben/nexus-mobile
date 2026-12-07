@@ -11,8 +11,11 @@ import 'package:personnages/features/character_creation/data/character_creation_
 import 'package:personnages/features/character_creation/domain/background_option.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_failure.dart';
+import 'package:personnages/features/character_creation/domain/class_catalog.dart';
+import 'package:personnages/features/character_creation/domain/class_level_entry.dart';
 import 'package:personnages/features/character_creation/domain/class_option.dart';
 import 'package:personnages/features/character_creation/domain/class_skill_choices.dart';
+import 'package:personnages/features/character_creation/domain/class_spell_selection.dart';
 import 'package:personnages/features/character_creation/domain/class_starting_equipment.dart';
 import 'package:personnages/features/character_creation/domain/item_catalog.dart';
 import 'package:personnages/features/character_creation/domain/item_option.dart';
@@ -27,6 +30,9 @@ import 'package:personnages/features/character_creation/domain/spell_catalog.dar
 import 'package:personnages/features/character_creation/domain/spell_option.dart';
 import 'package:personnages/features/character_creation/domain/tool_catalog.dart';
 import 'package:personnages/features/character_creation/domain/tool_option.dart';
+import 'package:personnages/features/characters/data/warlock_pact_spell_repository.dart';
+import 'package:personnages/features/characters/domain/patron_extended_spells.dart';
+import 'package:personnages/features/characters/domain/warlock_pact.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Ces tests couvrent la stratégie "réseau d'abord, cache en secours" du
@@ -2886,6 +2892,879 @@ void _testCatalogTtl({
     );
   });
 
+  // Ticket Project #7 : défense en profondeur du garde-fou RAW de
+  // multiclassage (`docs/regles-creation-niveau-n.md` section 8.1), déjà
+  // appliqué côté UI par `presentation/summary_step_screen.dart` (voir ses
+  // tests) — ce groupe vérifie que `createCharacter` lève lui-même, AVANT
+  // tout appel réseau, si ce garde-fou était un jour contourné côté appelant
+  // (bug futur, test, etc.), même discipline que le plafond ASI à 20.
+  group('SupabaseCharacterCreationRepository.createCharacter — garde-fou de '
+      'prérequis de multiclassage (défense en profondeur, RAW doc section '
+      '8.1)', () {
+    // Même principe que le harnais JWT/transport HTTP des groupes
+    // précédents (`signedInClient`), dupliqué ici plutôt que factorisé —
+    // voir la doc de classe de ce fichier.
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    // Magicien (int 13 requis) comme classe de départ, satisfait par
+    // `abilityScores['int'] == 15` dans les deux tests ci-dessous — seule la
+    // classe ADDITIONNELLE diffère (Rôdeur en échec / Guerrier qui réussit).
+    const magicien = ClassOption(
+      id: 20,
+      name: 'Magicien',
+      description: '',
+      hitDie: 6,
+    );
+    const abilityScores = {
+      'str': 8,
+      'dex': 14,
+      'con': 13,
+      'int': 15,
+      'wis': 10,
+      'cha': 12,
+    };
+    const backgroundOption = BackgroundOption(
+      id: 1,
+      name: 'Sage',
+      skillProficiencies: [],
+      featureName: '',
+      featureDescription: '',
+    );
+
+    test('build à 2 classes qui échoue le prérequis (Rôdeur, Sagesse '
+        'manquante) : lève une CharacterCreationFailure avant tout appel '
+        'réseau, aucune ligne `characters` écrite', () async {
+      const rodeur = ClassOption(
+        id: 21,
+        name: 'Rôdeur',
+        description: '',
+        hitDie: 10,
+      );
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final requestedTables = <String>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) =>
+            requestedTables.add(request.url.pathSegments.last),
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      await expectLater(
+        repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 1,
+            totalLevel: 2,
+            additionalClasses: [ClassLevelEntry(classId: 21, level: 1)],
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien, rodeur]),
+        ),
+        throwsA(
+          isA<CharacterCreationFailure>().having(
+            (failure) => failure.message,
+            'message',
+            'Rôdeur : nécessite Dextérité 13 et Sagesse 13',
+          ),
+        ),
+      );
+      expect(
+        requestedTables,
+        isEmpty,
+        reason:
+            'le garde-fou doit lever AVANT tout appel réseau, voir la '
+            'documentation de `createCharacter`',
+      );
+    });
+
+    test('build à 2 classes qui remplit le prérequis (Guerrier, clause OU '
+        'satisfaite par Dextérité) : crée le personnage normalement, une '
+        'ligne `character_classes` par classe du build', () async {
+      const guerrier = ClassOption(
+        id: 22,
+        name: 'Guerrier',
+        description: '',
+        hitDie: 10,
+      );
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final classInserts = <Map<String, dynamic>>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) {
+          if (request.method == 'POST' &&
+              request.url.pathSegments.last == 'character_classes') {
+            final body = jsonDecode(request.body);
+            classInserts.addAll(
+              (body as List).map(
+                (row) => Map<String, dynamic>.from(row as Map),
+              ),
+            );
+          }
+        },
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      final characterId = await repository.createCharacter(
+        draft: const CharacterCreationDraft(
+          abilityScores: abilityScores,
+          primaryClassLevel: 1,
+          totalLevel: 2,
+          additionalClasses: [ClassLevelEntry(classId: 22, level: 1)],
+        ),
+        characterName: 'Test',
+        raceCatalog: const RaceCatalog(races: [], subraces: []),
+        classOption: magicien,
+        backgroundOption: backgroundOption,
+        skillCatalog: const SkillCatalog(skills: []),
+        toolCatalog: const ToolCatalog(tools: []),
+        languageCatalog: const LanguageCatalog(languages: []),
+        spellCatalog: const SpellCatalog(spells: []),
+        itemCatalog: const ItemCatalog(items: []),
+        classCatalog: const ClassCatalog(classes: [magicien, guerrier]),
+      );
+
+      expect(characterId, 'char-1');
+      expect(classInserts, hasLength(2));
+      expect(classInserts.map((row) => row['class_id']), containsAll([20, 22]));
+    });
+
+    // Ticket Project #7 (RAW doc section 9, §9.1/§9.5) : garde-fou câblé par
+    // la PR 4/6 (`character_creation_repository.dart` lignes ~1458-1468)
+    // mais jamais revérifié à son site d'appel par aucun test avant ce
+    // correctif `qa-testeur`. Vérifié au passage : les clamps de
+    // `character_creation_draft_provider.dart` (`setTotalLevel`/
+    // `setPrimaryClassLevel`/`setAdditionalClassLevel`) rendent ces deux
+    // états RIGOUREUSEMENT inatteignables en passant par les écrans de
+    // l'assistant -- la seule façon de les produire est de construire le
+    // `CharacterCreationDraft` directement, comme ci-dessous (ex. un futur
+    // bug dans ces clamps, ou un appel direct au dépôt). Le garde-fou est
+    // donc une pure défense en profondeur, jamais exercée par un parcours
+    // utilisateur réel aujourd'hui -- ce qui ne le rend pas inutile (c'est
+    // justement son rôle), mais confirme qu'aucun joueur ne peut le
+    // déclencher avec l'UI actuelle.
+    test('§9.1 : somme des niveaux de classe (2) ≠ niveau total déclaré (3) '
+        '-> lève une CharacterCreationFailure avant tout appel réseau, '
+        'aucune ligne `characters` écrite', () async {
+      const guerrier = ClassOption(
+        id: 22,
+        name: 'Guerrier',
+        description: '',
+        hitDie: 10,
+      );
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final requestedTables = <String>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) =>
+            requestedTables.add(request.url.pathSegments.last),
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      await expectLater(
+        repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 1,
+            totalLevel: 3,
+            additionalClasses: [ClassLevelEntry(classId: 22, level: 1)],
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien, guerrier]),
+        ),
+        throwsA(
+          isA<CharacterCreationFailure>().having(
+            (failure) => failure.message,
+            'message',
+            'Répartition de niveaux invalide entre les classes du personnage.',
+          ),
+        ),
+      );
+      expect(
+        requestedTables,
+        isEmpty,
+        reason:
+            'le garde-fou doit lever AVANT tout appel réseau, même rationale '
+            'que le garde-fou de prérequis ci-dessus',
+      );
+    });
+
+    test('§9.5 : une classe individuelle (ici la classe de départ seule) à '
+        'un niveau > 20, bien que la somme égale le niveau total déclaré -> '
+        'lève une CharacterCreationFailure avant tout appel réseau', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final requestedTables = <String>[];
+      final client = await signedInClient(
+        tableRows: const {},
+        onRequest: (request) =>
+            requestedTables.add(request.url.pathSegments.last),
+      );
+
+      final repository = SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+      );
+
+      await expectLater(
+        repository.createCharacter(
+          draft: const CharacterCreationDraft(
+            abilityScores: abilityScores,
+            primaryClassLevel: 25,
+            totalLevel: 25,
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: magicien,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+          classCatalog: const ClassCatalog(classes: [magicien]),
+        ),
+        throwsA(
+          isA<CharacterCreationFailure>().having(
+            (failure) => failure.message,
+            'message',
+            'Répartition de niveaux invalide entre les classes du personnage.',
+          ),
+        ),
+      );
+      expect(requestedTables, isEmpty);
+    });
+  });
+
+  // Bug signalé par `regles-dnd` (ticket Project #7 PR 4/6) : le bloc
+  // historique de sorts (`draft.classCantripChoices`/
+  // `classLevelOneSpellChoices`) n'est alimenté par l'UI QUE pour un
+  // personnage mono-classe de niveau 1 (`SpellsStepScreen` bascule
+  // entièrement sur `MulticlassSpellsStepView`, qui alimente
+  // `multiclassSpellSelections` À LA PLACE, dès que `totalLevel > 1`) —
+  // MAIS `character_creation_draft_provider.dart::setTotalLevel` ne vide
+  // jamais `classCantripChoices`/`classLevelOneSpellChoices` quand le total
+  // passe de 1 à plus de 1. Un joueur qui choisit ses sorts à `totalLevel ==
+  // 1`, remonte ensuite le total au-delà de 1, puis revisite l'étape Sorts
+  // (qui alimente alors `multiclassSpellSelections` en plus, sans jamais
+  // vider le champ historique) voyait donc les DEUX chemins écrire pour la
+  // MÊME classe de départ dans `character_spells`.
+  group(
+    'SupabaseCharacterCreationRepository.createCharacter — garde-fou contre '
+    'la double écriture de sorts de la classe de départ (navigation '
+    'arrière niveau 1 -> niveau N, ticket Project #7 PR 4/6)',
+    () {
+      // Même principe que le harnais JWT/transport HTTP des groupes
+      // précédents (`signedInClient`), dupliqué ici plutôt que factorisé —
+      // voir la doc de classe de ce fichier.
+      String jwt() {
+        String part(Map<String, Object> json) =>
+            base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+        return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+            '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+      }
+
+      Future<SupabaseClient> signedInClient({
+        required Map<String, List<Map<String, dynamic>>> tableRows,
+        void Function(http.Request request)? onRequest,
+      }) async {
+        final client = SupabaseClient(
+          'https://fake.supabase.test',
+          'fake-anon-key',
+          httpClient: MockClient((request) async {
+            onRequest?.call(request);
+            final table = request.url.pathSegments.last;
+            final Object body = table == 'characters'
+                ? const {'id': 'char-1'}
+                : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+            return http.Response(
+              jsonEncode(body),
+              200,
+              request: request,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+          postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+          authOptions: const AuthClientOptions(
+            authFlowType: AuthFlowType.implicit,
+          ),
+        );
+        await client.auth.recoverSession(
+          jsonEncode({
+            'access_token': jwt(),
+            'refresh_token': 'r',
+            'token_type': 'bearer',
+            'expires_in': 3600,
+            'expires_at': 4102444800,
+            'user': {
+              'id': 'user-1',
+              'aud': 'authenticated',
+              'app_metadata': <String, dynamic>{},
+              'user_metadata': <String, dynamic>{},
+              'created_at': '2026-01-01T00:00:00Z',
+            },
+          }),
+        );
+        return client;
+      }
+
+      test('sorts choisis à totalLevel == 1 (classCantripChoices/'
+          'classLevelOneSpellChoices) PUIS niveau remonté à 2 et '
+          'multiclassSpellSelections rempli pour la même classe de départ : '
+          'seule la boucle généralisée écrit, le chemin historique est '
+          'ignoré (aucune double écriture)', () async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+
+        // Ensorceleur (lanceur "connu", jamais "préparé") : évite
+        // d'entraîner `SpellSelectionResolver.capToPreparedLimit` dans ce
+        // test, non pertinent pour le bug reproduit ici.
+        const ensorceleur = ClassOption(
+          id: 6,
+          name: 'Ensorceleur',
+          description: '',
+          hitDie: 6,
+        );
+        const backgroundOption = BackgroundOption(
+          id: 1,
+          name: 'Sage',
+          skillProficiencies: [],
+          featureName: '',
+          featureDescription: '',
+        );
+        // Catalogue historique (passé directement à `createCharacter`,
+        // jamais interrogé par réseau) : ce que l'étape Sorts historique
+        // aurait résolu à `totalLevel == 1` — des sorts VALIDES,
+        // volontairement RÉSOLUBLES, pour prouver que c'est bien le garde-
+        // fou de `totalLevel` qui les ignore, pas une absence de
+        // correspondance dans le catalogue.
+        const historicalCatalog = SpellCatalog(
+          spells: [
+            SpellOption(
+              id: 20,
+              name: 'Prestidigitation',
+              level: 0,
+              school: 'Transmutation',
+              castingTime: '1 action',
+            ),
+            SpellOption(
+              id: 21,
+              name: 'Bouclier',
+              level: 1,
+              school: 'Abjuration',
+              castingTime: '1 réaction',
+            ),
+          ],
+        );
+
+        final spellInserts = <Map<String, dynamic>>[];
+        final client = await signedInClient(
+          tableRows: {
+            // Catalogue de la boucle généralisée
+            // (`fetchSpellCatalog(classId: 6)`, réseau) : sorts DIFFÉRENTS
+            // du catalogue historique ci-dessus, pour distinguer sans
+            // ambiguïté quel chemin a écrit quoi.
+            'spell_classes': [
+              {'spell_id': 10},
+              {'spell_id': 11},
+            ],
+            'spells': [
+              {
+                'id': 10,
+                'level': 0,
+                'school': 'Évocation',
+                'casting_time': '1 action',
+              },
+              {
+                'id': 11,
+                'level': 1,
+                'school': 'Illusion',
+                'casting_time': '1 action',
+              },
+            ],
+            'translations': [
+              {'entity_id': '10', 'value': 'Lumières dansantes'},
+              {'entity_id': '11', 'value': 'Déguisement astral'},
+            ],
+          },
+          onRequest: (request) {
+            if (request.method != 'POST') return;
+            if (request.url.pathSegments.last != 'character_spells') return;
+            final body = jsonDecode(request.body);
+            if (body is! List) return;
+            spellInserts.addAll(
+              body.map((row) => Map<String, dynamic>.from(row as Map)),
+            );
+          },
+        );
+
+        await SupabaseCharacterCreationRepository(
+          client,
+          ReferenceDataCache(db),
+        ).createCharacter(
+          draft: const CharacterCreationDraft(
+            classId: 6,
+            // Niveau remonté au-delà de 1 APRÈS le choix des sorts
+            // historiques ci-dessous (navigation arrière) — jamais vidés
+            // par `setTotalLevel`, voir le commentaire de groupe.
+            primaryClassLevel: 2,
+            totalLevel: 2,
+            abilityScores: {
+              'str': 8,
+              'dex': 10,
+              'con': 12,
+              'int': 10,
+              'wis': 10,
+              'cha': 15,
+            },
+            classCantripChoices: ['Prestidigitation'],
+            classLevelOneSpellChoices: ['Bouclier'],
+            multiclassSpellSelections: {
+              6: ClassSpellSelection(
+                cantrips: ['Lumières dansantes'],
+                spells: ['Déguisement astral'],
+              ),
+            },
+          ),
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: ensorceleur,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: historicalCatalog,
+          itemCatalog: const ItemCatalog(items: []),
+        );
+
+        final insertedSpellIds = spellInserts
+            .map((row) => row['spell_id'])
+            .toSet();
+        expect(
+          insertedSpellIds,
+          {10, 11},
+          reason:
+              'seule la boucle généralisée (multiclassSpellSelections) '
+              'doit écrire pour la classe de départ dès que totalLevel > '
+              '1 ; le chemin historique (classCantripChoices/'
+              'classLevelOneSpellChoices, sorts 20/21) ne doit JAMAIS '
+              "s'exécuter en même temps",
+        );
+        expect(
+          spellInserts.every((row) => row['source_class_id'] == 6),
+          isTrue,
+        );
+        expect(
+          spellInserts.every((row) => row['status'] == 'connu'),
+          isTrue,
+          reason:
+              "l'Ensorceleur est un lanceur \"connu\", jamais "
+              '"préparé"',
+        );
+      });
+    },
+  );
+
+  // Faveur de pacte de l'Occultiste (niveau 3, `class_features.choice_type =
+  // 'pacte'`) — ticket Project #7 PR 4/6, `docs/regles-creation-niveau-n.md`
+  // section 5.1. Relu avec un œil neuf par `regles-dnd` (aucune erreur RAW
+  // trouvée) mais signalé SANS AUCUN TEST avant cette tâche — le point le
+  // plus à risque de la PR. Build à 2 classes (Guerrier classe de départ +
+  // Occultiste additionnelle) pour vérifier explicitement que `level` stocké
+  // est bien le niveau PROPRE de l'Occultiste (3), jamais le niveau total du
+  // personnage (5) — point RAW explicitement cité par `regles-dnd`.
+  group('SupabaseCharacterCreationRepository.createCharacter — faveur de pacte '
+      "de l'Occultiste (ticket Project #7 PR 4/6, docs/regles-creation-"
+      'niveau-n.md section 5.1)', () {
+    // Même principe que le harnais JWT/transport HTTP des groupes
+    // précédents (`signedInClient`), dupliqué ici plutôt que factorisé —
+    // voir la doc de classe de ce fichier.
+    String jwt() {
+      String part(Map<String, Object> json) =>
+          base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
+      return '${part({'alg': 'HS256', 'typ': 'JWT'})}.'
+          '${part({'sub': 'user-1', 'exp': 4102444800})}.sig';
+    }
+
+    Future<SupabaseClient> signedInClient({
+      required Map<String, List<Map<String, dynamic>>> tableRows,
+      void Function(http.Request request)? onRequest,
+    }) async {
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          onRequest?.call(request);
+          final table = request.url.pathSegments.last;
+          final Object body = table == 'characters'
+              ? const {'id': 'char-1'}
+              : (tableRows[table] ?? const <Map<String, dynamic>>[]);
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+      await client.auth.recoverSession(
+        jsonEncode({
+          'access_token': jwt(),
+          'refresh_token': 'r',
+          'token_type': 'bearer',
+          'expires_in': 3600,
+          'expires_at': 4102444800,
+          'user': {
+            'id': 'user-1',
+            'aud': 'authenticated',
+            'app_metadata': <String, dynamic>{},
+            'user_metadata': <String, dynamic>{},
+            'created_at': '2026-01-01T00:00:00Z',
+          },
+        }),
+      );
+      return client;
+    }
+
+    const guerrier = ClassOption(
+      id: 5,
+      name: 'Guerrier',
+      description: '',
+      hitDie: 10,
+    );
+    const occultiste = ClassOption(
+      id: 30,
+      name: 'Occultiste',
+      description: '',
+      hitDie: 8,
+    );
+    const classCatalog = ClassCatalog(classes: [guerrier, occultiste]);
+    const backgroundOption = BackgroundOption(
+      id: 1,
+      name: 'Sage',
+      skillProficiencies: [],
+      featureName: '',
+      featureDescription: '',
+    );
+    // Guerrier (str OU dex >= 13) + Occultiste (cha >= 13) : garde-fou
+    // §8.1 satisfait par les deux classes du build.
+    const abilityScores = {
+      'str': 15,
+      'dex': 10,
+      'con': 12,
+      'int': 10,
+      'wis': 10,
+      'cha': 15,
+    };
+    // Build à 2 classes, totalLevel (5) DIFFÉRENT du niveau propre de
+    // l'Occultiste (3) — voir le commentaire de groupe.
+    const draft = CharacterCreationDraft(
+      classId: 5,
+      primaryClassLevel: 2,
+      totalLevel: 5,
+      abilityScores: abilityScores,
+      additionalClasses: [ClassLevelEntry(classId: 30, level: 3)],
+    );
+
+    Future<
+      ({
+        List<Map<String, dynamic>> classOptionInserts,
+        List<Map<String, dynamic>> spellInserts,
+      })
+    >
+    createAndCapture({
+      required CharacterCreationDraft draft,
+      required WarlockPactSpellRepository warlockPactSpellRepository,
+      Map<String, List<Map<String, dynamic>>> extraTableRows = const {},
+    }) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final classOptionInserts = <Map<String, dynamic>>[];
+      final spellInserts = <Map<String, dynamic>>[];
+      final client = await signedInClient(
+        tableRows: {
+          'class_features': [
+            {'id': 99},
+          ],
+          ...extraTableRows,
+        },
+        onRequest: (request) {
+          if (request.method != 'POST') return;
+          final table = request.url.pathSegments.last;
+          final body = jsonDecode(request.body);
+          final rows = body is List
+              ? body.map((row) => Map<String, dynamic>.from(row as Map))
+              : [Map<String, dynamic>.from(body as Map)];
+          if (table == 'character_class_options') {
+            classOptionInserts.addAll(rows);
+          } else if (table == 'character_spells') {
+            spellInserts.addAll(rows);
+          }
+        },
+      );
+
+      await SupabaseCharacterCreationRepository(
+        client,
+        ReferenceDataCache(db),
+        null,
+        warlockPactSpellRepository,
+      ).createCharacter(
+        draft: draft,
+        characterName: 'Test',
+        raceCatalog: const RaceCatalog(races: [], subraces: []),
+        classOption: guerrier,
+        backgroundOption: backgroundOption,
+        skillCatalog: const SkillCatalog(skills: []),
+        toolCatalog: const ToolCatalog(tools: []),
+        languageCatalog: const LanguageCatalog(languages: []),
+        spellCatalog: const SpellCatalog(spells: []),
+        itemCatalog: const ItemCatalog(items: []),
+        classCatalog: classCatalog,
+      );
+
+      return (
+        classOptionInserts: classOptionInserts,
+        spellInserts: spellInserts,
+      );
+    }
+
+    test('pacte de la lame : écrit le choix de pacte (level = niveau propre '
+        "de l'Occultiste, PAS le niveau total) mais n'ajoute AUCUN sort — "
+        "la lame n'accorde RAW aucun sort", () async {
+      final result = await createAndCapture(
+        draft: draft.copyWith(warlockPactKey: WarlockPact.blade.key),
+        warlockPactSpellRepository: const _FakeWarlockPactSpellRepository(),
+      );
+
+      expect(result.classOptionInserts, hasLength(1));
+      expect(result.classOptionInserts.single['class_feature_id'], 99);
+      expect(
+        result.classOptionInserts.single['level'],
+        3,
+        reason:
+            "niveau PROPRE de l'Occultiste (3), jamais le niveau total "
+            'du personnage (5)',
+      );
+      expect(
+        result.classOptionInserts.single['chosen_value'],
+        WarlockPact.blade.key,
+      );
+      expect(result.spellInserts, isEmpty);
+    });
+
+    test('pacte de la chaîne : ajoute le sort Appel de familier (connu, '
+        "source_class_id = l'Occultiste), en plus du choix de pacte", () async {
+      const familiarSpell = SpellOption(
+        id: 777,
+        name: 'Appel de familier',
+        level: 1,
+        school: 'Conjuration',
+        castingTime: '1 heure',
+      );
+      final result = await createAndCapture(
+        draft: draft.copyWith(warlockPactKey: WarlockPact.chain.key),
+        warlockPactSpellRepository: const _FakeWarlockPactSpellRepository(
+          familiarSpell: familiarSpell,
+        ),
+      );
+
+      expect(
+        result.classOptionInserts.single['chosen_value'],
+        WarlockPact.chain.key,
+      );
+      expect(result.spellInserts, hasLength(1));
+      expect(result.spellInserts.single['spell_id'], 777);
+      expect(result.spellInserts.single['status'], 'connu');
+      expect(result.spellInserts.single['source_class_id'], 30);
+    });
+
+    test('pacte du grimoire (Tome) : ajoute les cantrips choisis du Livre '
+        'des ombres (jusqu\'à 3, toutes classes confondues, connus, '
+        "source_class_id = l'Occultiste)", () async {
+      const cantripA = SpellOption(
+        id: 501,
+        name: 'Lumières dansantes',
+        level: 0,
+        school: 'Illusion',
+        castingTime: '1 action',
+      );
+      const cantripB = SpellOption(
+        id: 502,
+        name: 'Prestidigitation',
+        level: 0,
+        school: 'Transmutation',
+        castingTime: '1 action',
+      );
+      final result = await createAndCapture(
+        draft: draft.copyWith(
+          warlockPactKey: WarlockPact.tome.key,
+          warlockPactCantrips: const ['Lumières dansantes', 'Prestidigitation'],
+        ),
+        warlockPactSpellRepository: const _FakeWarlockPactSpellRepository(
+          allCantrips: [cantripA, cantripB],
+        ),
+      );
+
+      expect(
+        result.classOptionInserts.single['chosen_value'],
+        WarlockPact.tome.key,
+      );
+      expect(result.spellInserts, hasLength(2));
+      expect(
+        result.spellInserts.map((row) => row['spell_id']),
+        containsAll([501, 502]),
+      );
+      expect(
+        result.spellInserts.every((row) => row['status'] == 'connu'),
+        isTrue,
+      );
+      expect(
+        result.spellInserts.every((row) => row['source_class_id'] == 30),
+        isTrue,
+      );
+    });
+
+    test('pacte du grimoire (Tome) : un cantrip du Livre des ombres déjà '
+        "connu (via les sorts ordinaires de l'Occultiste, "
+        'multiclassSpellSelections) n\'est JAMAIS inséré deux fois dans '
+        'character_spells', () async {
+      const sharedCantrip = SpellOption(
+        id: 600,
+        name: 'Jet de boue',
+        level: 0,
+        school: 'Transmutation',
+        castingTime: '1 action',
+      );
+      final result = await createAndCapture(
+        draft: draft.copyWith(
+          warlockPactKey: WarlockPact.tome.key,
+          warlockPactCantrips: const ['Jet de boue'],
+          multiclassSpellSelections: const {
+            30: ClassSpellSelection(cantrips: ['Jet de boue']),
+          },
+        ),
+        warlockPactSpellRepository: const _FakeWarlockPactSpellRepository(
+          allCantrips: [sharedCantrip],
+        ),
+        extraTableRows: {
+          // Catalogue de la boucle généralisée
+          // (`fetchSpellCatalog(classId: 30)`) : le même sort,
+          // DÉJÀ écrit par le chemin ordinaire AVANT le bloc "pacte".
+          'spell_classes': [
+            {'spell_id': 600},
+          ],
+          'spells': [
+            {
+              'id': 600,
+              'level': 0,
+              'school': 'Transmutation',
+              'casting_time': '1 action',
+            },
+          ],
+          'translations': [
+            {'entity_id': '600', 'value': 'Jet de boue'},
+          ],
+        },
+      );
+
+      final rowsForSharedSpell = result.spellInserts.where(
+        (row) => row['spell_id'] == 600,
+      );
+      expect(
+        rowsForSharedSpell,
+        hasLength(1),
+        reason:
+            'le dédoublonnage (writtenSpellIdsByClassId) doit empêcher '
+            'toute seconde ligne pour un sort déjà écrit par la boucle '
+            'ordinaire',
+      );
+      expect(rowsForSharedSpell.single['source_class_id'], 30);
+    });
+  });
+
   group(
     'SupabaseCharacterCreationRepository.createCharacter — choix nommés de '
     'niveau 1 faits à la création (correctif D99, docs/dette-technique.md)',
@@ -3310,4 +4189,40 @@ SupabaseClient _buildFakeSupabaseClient({
     // silencieusement (constaté en écrivant ce double).
     authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
   );
+}
+
+/// Double de [WarlockPactSpellRepository] — groupe "faveur de pacte de
+/// l'Occultiste" ci-dessus. Contrairement au reste de ce fichier (qui fake
+/// uniquement le transport HTTP d'un vrai `SupabaseClient`, voir la doc de
+/// classe en tête de ce fichier), [SupabaseCharacterCreationRepository]
+/// accepte cette dépendance en paramètre optionnel explicite
+/// (`racialInnateSpellRepository`/`warlockPactSpellRepository`) : plus
+/// simple et plus direct de l'implémenter ici plutôt que de fabriquer les
+/// lignes `spells`/`translations` que
+/// `SupabaseWarlockPactSpellRepository.fetchAllCantrips`/`findFamiliarSpellId`
+/// liraient réellement.
+class _FakeWarlockPactSpellRepository implements WarlockPactSpellRepository {
+  const _FakeWarlockPactSpellRepository({
+    this.allCantrips = const [],
+    this.familiarSpell,
+  });
+
+  /// Résultat de [fetchAllCantrips] — Livre des ombres (pacte du grimoire) :
+  /// "n'importe quelle classe", jamais filtré par classe.
+  final List<SpellOption> allCantrips;
+
+  /// Résultat de [findFamiliarSpellId], `null` si absent du catalogue de cet
+  /// environnement de test (voir la doc de l'interface).
+  final SpellOption? familiarSpell;
+
+  @override
+  Future<List<SpellOption>> fetchAllCantrips() async => allCantrips;
+
+  @override
+  Future<int?> findFamiliarSpellId() async => familiarSpell?.id;
+
+  @override
+  Future<Map<int, List<PatronExtendedSpell>>> fetchPatronExtendedSpells({
+    required List<int> subclassIds,
+  }) async => const {};
 }

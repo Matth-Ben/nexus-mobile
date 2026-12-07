@@ -12,14 +12,24 @@ import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../characters/domain/proficiency_bonus.dart';
 import '../../characters/presentation/providers/character_detail_provider.dart';
 import '../../characters/presentation/providers/character_providers.dart';
 import '../domain/ability_score_definitions.dart';
+import '../domain/ability_score_rules.dart';
+import '../domain/asi_card_selection.dart';
 import '../domain/character_creation_draft.dart';
+import '../domain/class_catalog.dart';
 import '../domain/class_starting_equipment.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/character_edit_planner.dart';
 import '../domain/creation_step_help.dart';
+import '../domain/direct_creation_ability_score_planner.dart';
+import '../domain/direct_creation_asi_step_planner.dart';
+import '../domain/direct_creation_class_build.dart';
+import '../domain/direct_creation_hit_dice_formatter.dart';
+import '../domain/direct_creation_hit_points_calculator.dart';
+import '../domain/direct_creation_multiclass_validator.dart';
 import '../domain/equipment_choice_tab.dart';
 import '../domain/final_ability_scores_resolver.dart';
 import '../domain/race_option.dart';
@@ -248,6 +258,7 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
         languageCatalog: data.languageCatalog,
         spellCatalog: data.spellCatalog,
         itemCatalog: data.itemCatalog,
+        classCatalog: data.classCatalog,
       );
 
       // Portrait choisi à l'étape 8 : envoyé seulement maintenant, l'upload
@@ -427,6 +438,7 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
                     ref.invalidate(toolCatalogProvider);
                     ref.invalidate(languageCatalogProvider);
                     ref.invalidate(itemCatalogProvider);
+                    ref.invalidate(featCatalogProvider);
                     ref.invalidate(subclassChoiceCatalogProvider);
                     final classId = ref
                         .read(characterCreationDraftControllerProvider)
@@ -470,13 +482,167 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
 
     final className = data.classOption.name;
     final spellsEditable = editSession?.canEditSpells ?? true;
-    final showCantripRow =
-        spellsEditable && SpellcastingRules.cantripQuotaFor(className) > 0;
-    final showLevelOneRow =
-        spellsEditable &&
-        SpellcastingRules.levelOneSpellQuotaFor(className) > 0;
 
     final subclassName = data.subclassName;
+
+    // Ticket Project #7 PR 4/6 (volet A, `docs/spec-creation-niveau-n.md`
+    // section 9) : classes du build (classe de départ EN PREMIER, puis les
+    // classes additionnelles), uniquement en mode création (jamais en mode
+    // modification — `editSession`, qui ne porte pas ces champs et a sa
+    // propre fiche "Classe(s)" sur la vraie fiche personnage, hors de cet
+    // assistant). Simplification assumée (signalée au chef de projet, voir
+    // le rapport de la tâche) : le nom de sous-classe d'une classe
+    // ADDITIONNELLE n'est pas résolu ici (contrairement à la classe de
+    // départ, [subclassName] déjà résolu par `summaryStepData`) — seul
+    // effet concret : la Résilience draconique (Ensorceleur, Lignage
+    // draconique) ne majore pas l'aperçu des PV ci-dessous si l'Ensorceleur
+    // est une classe ADDITIONNELLE du build (cas très marginal), alors que
+    // la persistance réelle (`createCharacter`) la résout correctement pour
+    // CHAQUE classe du build.
+    final classBuilds = editSession != null
+        ? const <DirectCreationClassBuild>[]
+        : <DirectCreationClassBuild>[
+            (
+              className: data.classOption.name,
+              hitDie: data.classOption.hitDie,
+              subclassName: subclassName,
+              level: draft.primaryClassLevel,
+              isPrimary: true,
+            ),
+            for (final entry in draft.additionalClasses)
+              (
+                className:
+                    _classNameFromCatalog(data.classCatalog, entry.classId) ??
+                    'Classe #${entry.classId}',
+                hitDie:
+                    _classHitDieFromCatalog(data.classCatalog, entry.classId) ??
+                    8,
+                subclassName: null,
+                level: entry.level,
+                isPrimary: false,
+              ),
+          ];
+
+    // Augmentations/dons (`draft.asiCardSelections`), bonus de maîtrise et PV
+    // : appliqués uniquement en mode création (voir le commentaire
+    // ci-dessus), avec la MÊME logique que `createCharacter` (voir
+    // `domain/direct_creation_ability_score_planner.dart`), pour que
+    // l'aperçu ne diverge jamais du personnage réellement créé.
+    final asiCardItems = editSession != null
+        ? const <AsiCardItem>[]
+        : DirectCreationAsiStepPlanner.plan(
+            draft: draft,
+            classCatalog: data.classCatalog,
+          );
+    final chosenFeatIds = <String>{
+      for (final item in asiCardItems)
+        if (draft.asiCardSelections[item.cardKey]?.method ==
+                AsiCardMethod.feat &&
+            draft.asiCardSelections[item.cardKey]?.featId != null)
+          '${draft.asiCardSelections[item.cardKey]!.featId}',
+    };
+    final featNamesById = <String, String>{
+      for (final feat in data.feats)
+        if (chosenFeatIds.contains('${feat.id}')) '${feat.id}': feat.name,
+    };
+    final abilityScorePlan = DirectCreationAbilityScorePlanner.apply(
+      baseAbilityScores: finalAbilityScores,
+      asiCardItems: asiCardItems,
+      asiCardSelections: draft.asiCardSelections,
+      featNamesById: featNamesById,
+    );
+
+    // Garde-fou RAW de multiclassage (`docs/regles-creation-niveau-n.md`
+    // section 8.1, ticket Project #7 : correction du garde-fou central levé
+    // par la PR 4/6 sans jamais être revérifié ailleurs dans l'assistant) —
+    // calculé avec les scores FINAUX (bonus racial + dons/augmentations de
+    // l'écran "Dons & augmentations" inclus, `abilityScorePlan.abilityScores`),
+    // seul point du parcours où ils sont garantis connus (contrairement à
+    // l'étape "Niveau", voir `ClassLevelRow.errorMessage`/`LevelStepScreen`).
+    // `classBuilds` est toujours vide en mode modification (voir plus haut) :
+    // `classesFailingMulticlassPrerequisite` retourne alors toujours une
+    // liste vide (moins de 2 classes), sans effet sur ce mode. Même logique
+    // revérifiée en défense en profondeur par
+    // `CharacterCreationRepository.createCharacter`.
+    final failingMulticlassClasses =
+        DirectCreationMulticlassValidator.classesFailingMulticlassPrerequisite(
+          classes: classBuilds,
+          finalAbilityScores: abilityScorePlan.abilityScores,
+        );
+    final multiclassPrerequisiteMessage =
+        DirectCreationMulticlassValidator.multiclassPrerequisiteFailureMessage(
+          failingMulticlassClasses,
+        );
+
+    final totalAsiCount = asiCardItems.length;
+    final proficiencyBonus = editSession != null
+        ? null
+        : ProficiencyBonusRules.forTotalLevel(draft.totalLevel);
+    String? subraceNameForHpPreview;
+    if (draft.subraceId != null) {
+      for (final subrace in data.raceCatalog.subraces) {
+        if (subrace.id == draft.subraceId) {
+          subraceNameForHpPreview = subrace.name;
+        }
+      }
+    }
+    final maxHpPreview = editSession != null || classBuilds.isEmpty
+        ? null
+        : DirectCreationHitPointsCalculator.maxHp(
+            classes: classBuilds,
+            constitutionModifier: AbilityScoreRules.abilityModifier(
+              abilityScorePlan.abilityScores['con'] ?? 10,
+            ),
+            subraceName: subraceNameForHpPreview,
+            hasToughFeat: abilityScorePlan.hasToughFeat,
+          );
+    final hitDiceText = classBuilds.isEmpty
+        ? null
+        : DirectCreationHitDiceFormatter.format(classBuilds);
+
+    // Résolution des noms de classe par `classes.id`, pour la ligne
+    // "Classes" (même format, classe de départ en premier) et la boucle
+    // "Sorts" généralisée ci-dessous.
+    final classNameByIdMap = <int, String>{
+      data.classOption.id: data.classOption.name,
+      for (final entry in draft.additionalClasses)
+        entry.classId:
+            _classNameFromCatalog(data.classCatalog, entry.classId) ??
+            'Classe #${entry.classId}',
+    };
+
+    // Ticket Project #7 PR 4/6 (section 5-6 de la spec visuelle) : boucle
+    // "Sorts" généralisée (une ligne "Sorts — {Classe}" par classe lanceuse
+    // du build, l'Occultiste inclus — `draft.multiclassSpellSelections`
+    // couvre aussi ses sorts/cantrips "Arcanes mystiques" ordinaires, voir
+    // `presentation/multiclass_spells_step_view.dart`), UNIQUEMENT si le
+    // personnage a plus d'une classe ou un niveau > 1 — simplification
+    // assumée (signalée au chef de projet) : même pour une seule classe
+    // lanceuse à un niveau > 1, ces lignes utilisent le format généralisé
+    // "Sorts — {Classe}" plutôt que l'ancien "Sorts mineurs"/"Sorts niveau
+    // 1" (dont le quota ne serait de toute façon plus exact au-delà du
+    // niveau 1, voir `domain/spellcasting_rules.dart`). Pour N == 1
+    // mono-classe (cas majoritaire), comportement STRICTEMENT inchangé.
+    final useGeneralizedSpellRows = editSession == null && draft.totalLevel > 1;
+    final showCantripRow =
+        !useGeneralizedSpellRows &&
+        spellsEditable &&
+        SpellcastingRules.cantripQuotaFor(className) > 0;
+    final showLevelOneRow =
+        !useGeneralizedSpellRows &&
+        spellsEditable &&
+        SpellcastingRules.levelOneSpellQuotaFor(className) > 0;
+    final generalizedSpellRows = <({String title, String value})>[
+      if (useGeneralizedSpellRows && spellsEditable)
+        for (final entry in draft.multiclassSpellSelections.entries)
+          (
+            title:
+                'Sorts — ${classNameByIdMap[entry.key] ?? 'Classe #${entry.key}'}',
+            value:
+                '${entry.value.cantrips.length + entry.value.spells.length} '
+                'sélectionné(s)',
+          ),
+    ];
 
     // Octroi automatique de compétences par la race (ex. Satyre : Persuasion/
     // Représentation, jamais un choix) — fusionné ici avec `raceSkillChoices`
@@ -502,6 +668,51 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           value: subclassName ?? SubclassChoiceRules.fallbackTitle,
           stepNumber: 3,
         ),
+      // Ticket Project #7 PR 4/6, `docs/spec-creation-niveau-n.md` section 9
+      // : nouvelles lignes, gardées même pour N == 1 par cohérence (voir la
+      // note de la spec) — absentes en mode modification (`editSession`,
+      // voir plus haut).
+      if (editSession == null) ...[
+        (
+          title: 'Classes',
+          value: [
+            (className: data.classOption.name, level: draft.primaryClassLevel),
+            for (final entry in draft.additionalClasses)
+              (
+                className: classNameByIdMap[entry.classId] ?? '',
+                level: entry.level,
+              ),
+          ].map((entry) => '${entry.className} ${entry.level}').join(' / '),
+          stepNumber: 4,
+        ),
+        (
+          title: 'Niveau total',
+          value: 'Niveau ${draft.totalLevel}',
+          stepNumber: 4,
+        ),
+        // Lecture seule (pas d'icône crayon) : `stepNumber: -1` n'est jamais
+        // atteignable par `_editStep`, voir [_SummaryRow]/`onTap`
+        // ci-dessous, qui désactive le tap pour ces lignes calculées.
+        (
+          title: 'Bonus de maîtrise',
+          value: '+${proficiencyBonus ?? 0}',
+          stepNumber: -1,
+        ),
+        if (maxHpPreview != null)
+          (
+            title: 'Points de vie max',
+            value: '$maxHpPreview PV',
+            stepNumber: -1,
+          ),
+        if (hitDiceText != null)
+          (title: 'Dés de vie', value: hitDiceText, stepNumber: -1),
+        if (totalAsiCount > 0)
+          (
+            title: 'Dons & augmentations',
+            value: '$totalAsiCount augmentation(s)',
+            stepNumber: 6,
+          ),
+      ],
       (
         title: 'Caractéristiques',
         value: _formatAbilityScores(finalAbilityScores),
@@ -546,6 +757,8 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           value: '${draft.classLevelOneSpellChoices.length} sélectionné(s)',
           stepNumber: 8,
         ),
+      for (final spellRow in generalizedSpellRows)
+        (title: spellRow.title, value: spellRow.value, stepNumber: 8),
       // Mode modification : l'inventaire se gère depuis l'onglet Sac.
       if (editSession == null)
         (
@@ -561,7 +774,13 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
     ];
 
     final trimmedName = _nameController.text.trim();
-    final canSubmit = trimmedName.isNotEmpty && !_isSubmitting;
+    // Bouton désactivé tant que le bandeau de prérequis de multiclassage
+    // est affiché (`failingMulticlassClasses`, voir plus haut) — toujours
+    // vide en mode modification/mono-classe, sans effet sur ces cas.
+    final canSubmit =
+        trimmedName.isNotEmpty &&
+        !_isSubmitting &&
+        failingMulticlassClasses.isEmpty;
 
     return SafeArea(
       top: false,
@@ -595,7 +814,14 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
             _SummaryRow(
               title: rows[i].title,
               value: rows[i].value,
-              onTap: _isSubmitting ? null : () => _editStep(rows[i].stepNumber),
+              // Lignes calculées (`stepNumber: -1` — bonus de maîtrise/PV
+              // max/dés de vie, ticket Project #7 PR 4/6) : jamais
+              // d'icône crayon, voir `docs/spec-creation-niveau-n.md`
+              // section 9 ("lecture seule, pas d'icône crayon — calculé").
+              onTap: _isSubmitting || rows[i].stepNumber < 0
+                  ? null
+                  : () => _editStep(rows[i].stepNumber),
+              showEditIcon: rows[i].stepNumber >= 0,
             ),
           ],
         ],
@@ -608,6 +834,15 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           ),
           child: Column(
             children: [
+              // Bandeau de prérequis de multiclassage (voir
+              // [failingMulticlassClasses] plus haut) : affiché dès que le
+              // récapitulatif se construit, pas seulement après un essai de
+              // validation — contrairement à [_errorMessage], jamais vidé
+              // par un simple appui sur "Créer le personnage".
+              if (multiclassPrerequisiteMessage.isNotEmpty) ...[
+                AlertBanner(message: multiclassPrerequisiteMessage),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               if (_errorMessage != null) ...[
                 AlertBanner(message: _errorMessage!),
                 const SizedBox(height: AppSpacing.sm),
@@ -673,12 +908,21 @@ String _formatAbilityScores(Map<String, int> finalScores) {
   return parts.join(' · ');
 }
 
-/// "{Race}{ (Sous-race)} · {Classe} · Niveau 1", segments omis proprement si
-/// non résolus (voir la spec visuelle). Une race personnalisée (texte libre
-/// de l'étape 1, `raceCustomText`) compte comme "résolue" et s'affiche telle
-/// quelle : décision prise faute de précision explicite du brief sur ce cas,
-/// pour ne jamais laisser le segment race disparaître silencieusement alors
-/// que le joueur a bien renseigné quelque chose à l'étape 1.
+/// "{Race}{ (Sous-race)} · {Classe principale} · Niveau {N}", segments omis
+/// proprement si non résolus (voir la spec visuelle). Une race personnalisée
+/// (texte libre de l'étape 1, `raceCustomText`) compte comme "résolue" et
+/// s'affiche telle quelle : décision prise faute de précision explicite du
+/// brief sur ce cas, pour ne jamais laisser le segment race disparaître
+/// silencieusement alors que le joueur a bien renseigné quelque chose à
+/// l'étape 1.
+///
+/// Ticket Project #7 PR 4/6 : le segment classe ne liste QUE la classe de
+/// départ ("classe principale"), jamais sa sous-classe ni les classes
+/// additionnelles — déjà détaillées par la ligne "Classes" du récapitulatif
+/// (`docs/spec-creation-niveau-n.md` section 9) — et "Niveau {N}" reflète
+/// désormais `draft.totalLevel` plutôt que la constante "Niveau 1" d'avant
+/// ce ticket (`draft.totalLevel` vaut toujours `1` en mode modification,
+/// voir `editSession` : comportement strictement inchangé dans ce cas).
 String _formatHeaderSubtitle(
   CharacterCreationDraft draft,
   SummaryStepData data,
@@ -706,12 +950,32 @@ String _formatHeaderSubtitle(
     raceSegment = draft.raceCustomText!.trim();
   }
 
-  final subclassName = data.subclassName;
-  final classSegment = subclassName != null
-      ? '${data.classOption.name} ($subclassName)'
-      : data.classOption.name;
-  final segments = [?raceSegment, classSegment, 'Niveau 1'];
+  final segments = [
+    ?raceSegment,
+    data.classOption.name,
+    'Niveau ${draft.totalLevel}',
+  ];
   return segments.join(' · ');
+}
+
+/// Nom de [classId] dans [classCatalog], `null` si absent — ticket Project
+/// #7 PR 4/6, résolution des classes ADDITIONNELLES d'un build multiclasse
+/// (mêmes nom/rationale que `data/character_creation_repository.dart
+/// ::SupabaseCharacterCreationRepository._classNameFromCatalog`, dupliqué
+/// ici plutôt que partagé — même convention que le reste de ce module).
+String? _classNameFromCatalog(ClassCatalog classCatalog, int classId) {
+  for (final option in classCatalog.classes) {
+    if (option.id == classId) return option.name;
+  }
+  return null;
+}
+
+/// Même rationale que [_classNameFromCatalog], pour le dé de vie.
+int? _classHitDieFromCatalog(ClassCatalog classCatalog, int classId) {
+  for (final option in classCatalog.classes) {
+    if (option.id == classId) return option.hitDie;
+  }
+  return null;
 }
 
 /// "Historique : {nom}" ou "Achat ({N} objets)" selon
@@ -888,11 +1152,20 @@ class _SummaryRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onTap,
+    this.showEditIcon = true,
   });
 
   final String title;
   final String value;
   final VoidCallback? onTap;
+
+  /// `false` pour une ligne calculée/lecture seule (ticket Project #7 PR
+  /// 4/6, `docs/spec-creation-niveau-n.md` section 9 : bonus de maîtrise/PV
+  /// max/dés de vie) — masque l'icône crayon tout en gardant la même
+  /// largeur de ligne (zone vide à la place, plutôt que de retirer
+  /// l'espace, pour garder l'alignement des valeurs entre toutes les
+  /// lignes du récapitulatif).
+  final bool showEditIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -961,14 +1234,16 @@ class _SummaryRow extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(
+              SizedBox(
                 width: 44,
                 height: 44,
-                child: Icon(
-                  Icons.edit_outlined,
-                  size: 18,
-                  color: AppColors.textMuted,
-                ),
+                child: showEditIcon
+                    ? const Icon(
+                        Icons.edit_outlined,
+                        size: 18,
+                        color: AppColors.textMuted,
+                      )
+                    : null,
               ),
             ],
           ),

@@ -113,6 +113,7 @@ class _FakeCharacterCreationRepository implements CharacterCreationRepository {
     required LanguageCatalog languageCatalog,
     required SpellCatalog spellCatalog,
     required ItemCatalog itemCatalog,
+    ClassCatalog classCatalog = const ClassCatalog(classes: []),
   }) async => throw UnimplementedError();
 }
 
@@ -319,11 +320,13 @@ void main() {
       );
       expect(
         nextEnabled(tester),
-        isFalse,
+        isTrue,
         reason:
-            'Le garde-fou central (canProceed = totalLevel == 1) reste '
-            'actif : impossible de continuer avec ce brouillon multiclasse '
-            'de niveau 2.',
+            'Garde-fou central levé (ticket Project #7 PR 4/6, une fois la '
+            'persistance multiclasse implémentée) : "Suivant" est '
+            'maintenant actif dès que le build est entièrement alloué '
+            '(allocated == totalLevel), quel que soit N — plus de blocage '
+            'systématique à totalLevel == 1.',
       );
     },
   );
