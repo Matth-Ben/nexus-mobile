@@ -194,7 +194,10 @@ class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/');
+      // `/characters`, pas `/` : depuis l'inversion accueil Groupes/
+      // Personnages (ticket Project #7 du 08/12/2026), `/` est désormais
+      // `GroupListScreen` — voir `core/router/app_router.dart`.
+      context.go('/characters');
     }
   }
 

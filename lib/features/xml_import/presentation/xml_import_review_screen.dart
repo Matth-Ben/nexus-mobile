@@ -432,7 +432,10 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
 
       ref.invalidate(charactersProvider);
       if (!mounted) return;
-      context.go('/');
+      // `/characters` (liste des personnages), pas `/` : depuis l'inversion
+      // accueil Groupes/Personnages (ticket Project #7 du 08/12/2026), `/`
+      // est désormais `GroupListScreen` — voir `core/router/app_router.dart`.
+      context.go('/characters');
     } on CharacterCreationFailure catch (failure) {
       if (!mounted) return;
       setState(() {

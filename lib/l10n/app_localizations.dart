@@ -8937,6 +8937,12 @@ abstract class AppLocalizations {
   /// **'Réessayer'**
   String get groupErrorStateRetryButton;
 
+  /// Libellé d'accessibilité (`Semantics.label`) du bouton rond `_ViewCharactersButton` de `group_list_screen.dart` (inversion accueil Groupes/Personnages, ticket Project #7 du 08/12/2026), qui navigue vers `/characters`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir mes personnages'**
+  String get groupListViewCharactersButtonLabel;
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:

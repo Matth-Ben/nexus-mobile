@@ -10,8 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/route_observer_provider.dart';
-import '../../../core/sync/sync_banner_engine.dart';
-import '../../../core/sync/sync_status_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -20,9 +18,7 @@ import '../../../core/widgets/display_text.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/scene_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/sync_status_banner.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../app_update/presentation/widgets/update_suggested_banner.dart';
 import '../../character_creation/presentation/providers/character_creation_draft_provider.dart';
 import '../../character_creation/presentation/providers/character_creation_return_route_provider.dart';
 import '../../character_creation/presentation/providers/character_edit_session_provider.dart';
@@ -41,7 +37,6 @@ import 'widgets/character_delete_confirmation.dart';
 import 'widgets/character_list_filter_sheet.dart';
 import 'widgets/character_selection_action_bar.dart';
 import 'widgets/connection_error_state.dart';
-import 'widgets/sync_exit_dialog.dart';
 
 /// Facteur d'échelle de police au-delà duquel la recherche cesse d'être
 /// épinglée (elle défile avec le reste) et le pied passe en colonne ; même
@@ -62,25 +57,20 @@ const double _readingWidth = 600;
 /// au défilement unique : au-delà, le pied défile en interne.
 const double _footerMaxHeightFraction = 0.35;
 
-/// Part de la hauteur disponible que le bandeau de synchro épinglé ne dépasse
-/// jamais à police agrandie (défilement interne au-delà). 0,2 depuis le
-/// panneau des alertes : le bandeau ne porte plus qu'un libellé court et un
-/// lien (plus le texte de la première alerte), il tient dans ce plafond.
-///
-/// D211 résolu : pendant une alerte de synchro, la bannière de mise à jour
-/// passe en forme compacte d'une ligne (`UpdateSuggestedBanner.compact`) et ce
-/// plafond reste à 0,2 (valeur conservée). Le critère « liste >= 40 % au repos
-/// à x2,0 sur 320x568 » n'est pas atteignable avec une alerte (en-tête 136 px
-/// + alerte 113,6 px sur 440 px) : les tests mesurent le critère reformulé.
-const double _syncBandMaxHeightFraction = 0.2;
-
 /// `true` quand la police système est agrandie au-delà de [_largeTextScale].
 bool _isLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 > _largeTextScale;
 
-/// Écran d'accueil listant les personnages du joueur connecté
+/// Écran listant les personnages du joueur connecté
 /// (`docs/cahier-des-charges/04-fonctionnalites-app-mobile.md` section 2,
-/// maquette `01_liste_personnages.png`).
+/// maquette `01_liste_personnages.png`), route `/characters` — poussé
+/// depuis `GroupListScreen` (bouton "Voir mes personnages",
+/// `_ViewCharactersButton`), qui est désormais l'écran d'accueil (inversion
+/// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026, feu vert
+/// Matthias le 08/12/2026) : cet écran n'est plus la racine, d'où son
+/// en-tête au patron « retour » ([_Header]) plutôt que « titre + actions »,
+/// et l'absence de `PopScope`/bandeaux de synchro ou de mise à jour
+/// suggérée (désormais portés par `GroupListScreen`, voir sa doc de classe).
 ///
 /// `ConsumerStatefulWidget` + `RouteAware` (plutôt que `ConsumerWidget`) :
 /// `character_detail_screen.dart` (fiche personnage) et `level_up_screen.dart`
@@ -366,25 +356,28 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
     return '$succeededLabel, $failedLabel.';
   }
 
+  /// Bouton retour de [_Header] : dépile vers `GroupListScreen` (toujours
+  /// présente dessous en usage normal, cet écran n'étant jamais la racine).
+  /// Repli défensif `context.go('/')` si jamais cet écran était atteint
+  /// sans rien en dessous (`canPop()` faux) — même convention que le reste
+  /// du dépôt (ex. `character_detail_screen.dart::_goBack`) — qui ramène
+  /// bien vers Groupes, la racine de l'app.
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Retour Android depuis la liste racine : si des écritures hors-ligne
-    // attendent encore d'être envoyées, confirmation avant de quitter
-    // (T2 du chantier hors-ligne). Sans écriture en attente, le retour
-    // quitte l'app normalement. Aucun équivalent iOS.
-    final pendingCount = ref.watch(pendingWriteCountProvider()).value ?? 0;
-    return PopScope(
-      canPop: pendingCount == 0,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        final leave = await showSyncExitDialog(
-          context,
-          pendingCount: pendingCount,
-        );
-        if (leave == true) await SystemNavigator.pop();
-      },
-      child: _buildList(context),
-    );
+    // Plus de `PopScope`/dialogue de confirmation de sortie hors-ligne ici
+    // (T2 du chantier hors-ligne) : cet écran n'est plus la racine de l'app
+    // depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+    // 08/12/2026) — c'est désormais `GroupListScreen` qui intercepte la
+    // sortie, voir sa doc de classe.
+    return _buildList(context);
   }
 
   Widget _buildList(BuildContext context) {
@@ -461,11 +454,14 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
 
     return SceneScaffold(
       body: SafeArea(
-        // Un seul défilement (refonte du 12/11/2026) : titre, bandeaux,
-        // recherche et cartes défilent ensemble dans un unique
-        // `CustomScrollView` ; seuls restent fixes le bandeau de synchro
-        // (épinglé tant qu'il a quelque chose à dire), la recherche (épinglée
-        // sauf police agrandie ou hauteur réduite) et le pied Créer/Importer.
+        // Un seul défilement (refonte du 12/11/2026) : titre, recherche et
+        // cartes défilent ensemble dans un unique `CustomScrollView` ; seuls
+        // restent fixes la recherche (épinglée sauf police agrandie ou
+        // hauteur réduite) et le pied Créer/Importer. Le bandeau de synchro
+        // hors-ligne et la bannière "Mise à jour suggérée", auparavant
+        // épinglés/défilants ici, vivent désormais sur `GroupListScreen`
+        // (inversion accueil Groupes/Personnages, ticket Project #7 du
+        // 08/12/2026 — voir sa doc de classe).
         child: LayoutBuilder(
           builder: (context, constraints) {
             final side = math.max(
@@ -487,44 +483,7 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
                             side,
                             AppSpacing.sm,
                           ),
-                          child: const _Header(),
-                        ),
-                      ),
-                      // Bandeau de synchro hors-ligne (T2 du chantier
-                      // hors-ligne) : épinglé, hauteur nulle tant qu'il n'y a
-                      // rien à dire. Total du compte.
-                      PinnedHeaderSliver(
-                        child: ColoredBox(
-                          color: AppColors.woodDeepBgStart,
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: side),
-                            child: _SyncBand(
-                              capHeight: largeText
-                                  ? constraints.maxHeight *
-                                        _syncBandMaxHeightFraction
-                                  : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Bandeau "Mise à jour suggérée" : défile ; se réduit
-                      // lui-même à `SizedBox.shrink()` tant qu'aucune mise à
-                      // jour n'est suggérée (voir sa documentation).
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: side),
-                          // Compact tant qu'une alerte de synchro est
-                          // affichée (D211) ; la bannière ne lit pas l'état de
-                          // synchro elle-même.
-                          child: Consumer(
-                            builder: (context, ref, _) => UpdateSuggestedBanner(
-                              compact: ref.watch(
-                                syncBannerProvider(
-                                  characterId: null,
-                                ).select((s) => s.kind == SyncBannerKind.alert),
-                              ),
-                            ),
-                          ),
+                          child: _Header(onBack: _goBack),
                         ),
                       ),
                       if (pinSearch)
@@ -792,107 +751,48 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
   }
 }
 
-/// Bandeau de synchro épinglé. Hauteur nulle tant qu'il n'y a rien à dire
-/// ([SyncStatusBanner] se réduit alors à une boîte vide). À police agrandie
-/// ([capHeight] non nul) et bandeau actif, sa hauteur est plafonnée avec
-/// défilement interne pour ne jamais manger la zone de défilement principale.
+/// En-tête « TES AVENTURIERS », patron « retour » (flèche + titre), posé
+/// directement sur le fond scène — sans `WoodBackHeader` (ce composant
+/// n'est pas utilisé pour ce couple d'écrans). Remplace l'ancien en-tête
+/// « titre + actions » (D174, boutons groupes/profil) depuis l'inversion
+/// accueil Groupes/Personnages (ticket Project #7 du 08/12/2026) : cet écran
+/// est désormais poussé par-dessus `GroupListScreen` (nouvel écran racine),
+/// qui porte elle-même les boutons "Voir mes personnages"/profil — voir sa
+/// doc de classe.
 ///
-/// `ConsumerWidget` : seul ce sliver observe l'état du bandeau, un changement
-/// de synchro ne reconstruit donc pas tout l'écran.
-class _SyncBand extends ConsumerWidget {
-  const _SyncBand({required this.capHeight});
-
-  final double? capHeight;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final active =
-        ref.watch(syncBannerProvider(characterId: null)).kind !=
-        SyncBannerKind.none;
-    const banner = SyncStatusBanner(
-      visiblePadding: EdgeInsets.only(bottom: AppSpacing.sm),
-    );
-    if (capHeight == null || !active) return banner;
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: capHeight!),
-      child: ListView(
-        key: const Key('characterListSyncBandScroll'),
-        shrinkWrap: true,
-        padding: EdgeInsets.zero,
-        children: const [banner],
-      ),
-    );
-  }
-}
-
-/// En-tête « TES AVENTURIERS » + boutons groupes/profil (44×44).
-///
-/// D174 : sur une ligne tant que le plus long mot du titre tient à côté des
-/// deux boutons ; sinon le titre passe sur sa propre ligne (pleine largeur) et
-/// les boutons descendent dessous, alignés à droite — rien n'est jamais
-/// poussé hors de l'écran ni coupé. Le titre est plafonné à x1,3
-/// ([DisplayText], palier `title`), la mesure en tient compte.
+/// Le titre est enveloppé dans un `Expanded` (contrairement au patron
+/// identique de `group_list_screen.dart::_Header`, dont le titre "GROUPES"
+/// est un mot unique court) : "TES AVENTURIERS"/"YOUR ADVENTURERS" doit
+/// rester lisible sans déborder à police système très agrandie sur un écran
+/// étroit (voir le groupe de tests "police système agrandie (F21)").
 class _Header extends StatelessWidget {
-  const _Header();
+  const _Header({required this.onBack});
 
-  static const double _buttonsWidth = 44 * 2 + AppSpacing.sm;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final title = l10n.characterListHeaderTitle;
-    // Le style est passé directement à `DisplayText` (garde de plafonnement
-    // de la police pixel) puis relu pour la mesure ci-dessous.
-    final titleWidget = DisplayText(
-      title,
-      style: AppTypography.display(fontSize: 15, color: AppColors.textOnWood),
-    );
-    final style = titleWidget.style;
-    const buttons = Row(
-      mainAxisSize: MainAxisSize.min,
+    return Row(
       children: [
-        _GroupsButton(),
-        SizedBox(width: AppSpacing.sm),
-        _ProfileButton(),
+        IconButton(
+          onPressed: onBack,
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: AppColors.textOnWood,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: DisplayText(
+            l10n.characterListHeaderTitle,
+            style: AppTypography.display(
+              fontSize: 15,
+              color: AppColors.textOnWood,
+            ),
+          ),
+        ),
       ],
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scaler = MediaQuery.textScalerOf(context)
-            .clamp(maxScaleFactor: DisplayTier.title.maxScaleFactor);
-        var longestWord = 0.0;
-        for (final word in title.split(RegExp(r'\s+'))) {
-          if (word.isEmpty) continue;
-          final painter = TextPainter(
-            text: TextSpan(text: word, style: style),
-            textDirection: Directionality.of(context),
-            textScaler: scaler,
-          )..layout();
-          longestWord = math.max(longestWord, painter.width);
-          painter.dispose();
-        }
-        final fitsBesideButtons =
-            longestWord + AppSpacing.sm + _buttonsWidth <= constraints.maxWidth;
-        if (fitsBesideButtons) {
-          return Row(
-            children: [
-              // `Expanded` : le titre passe à la ligne au lieu de pousser
-              // les boutons hors de l'écran.
-              Expanded(child: titleWidget),
-              const SizedBox(width: AppSpacing.sm),
-              buttons,
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            titleWidget,
-            const SizedBox(height: AppSpacing.sm),
-            const Align(alignment: Alignment.centerRight, child: buttons),
-          ],
-        );
-      },
     );
   }
 }
@@ -1091,85 +991,6 @@ class _SelectionModeButton extends StatelessWidget {
               size: 24,
               color: AppColors.textSecondary,
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Icône groupes ronde en haut à droite (`Icons.groups_outlined`), à côté du
-/// bouton profil — voir `docs/cahier-des-charges/12-partage-et-groupes.md`
-/// section 2 : point d'entrée du système de groupe. Navigue TOUJOURS vers
-/// l'écran "Groupes" (`/groups`, `GroupListScreen`), quel que soit le nombre
-/// de groupes dont le joueur est déjà membre — cet écran liste les groupes
-/// rejoints et propose toujours "Créer"/"Rejoindre", pour qu'un joueur déjà
-/// membre d'un groupe puisse en rejoindre/créer un second sans y être
-/// bloqué (l'ancien comportement naviguait directement dans l'unique groupe
-/// existant dès que le joueur en avait exactement 1, sans jamais lui laisser
-/// cette possibilité).
-class _GroupsButton extends StatelessWidget {
-  const _GroupsButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => context.push('/groups'),
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.woodLight,
-              width: AppBorders.card,
-            ),
-          ),
-          child: const Icon(
-            Icons.groups_outlined,
-            color: AppColors.textOnWoodMuted,
-            size: 22,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Icône profil ronde en haut à droite : navigue vers l'écran "Profil"
-/// (`features/profile/presentation/profile_screen.dart`, route `/profile`)
-/// — remplace l'ancien menu minimal réduit à "Se déconnecter" (pas d'écran
-/// de profil complet à l'époque, voir l'historique git de ce fichier). Le
-/// bouton "Se déconnecter" vit désormais sur cet écran, toujours via
-/// `authRepositoryProvider.signOut()`.
-class _ProfileButton extends StatelessWidget {
-  const _ProfileButton();
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => context.push('/profile'),
-        child: Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.woodLight,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.person_outline,
-            color: AppColors.textOnWood,
-            size: 22,
           ),
         ),
       ),

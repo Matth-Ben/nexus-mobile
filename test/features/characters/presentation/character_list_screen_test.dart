@@ -10,7 +10,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -19,7 +18,6 @@ import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:personnages/features/app_update/data/app_version_repository.dart';
 import 'package:personnages/features/app_update/presentation/providers/app_version_providers.dart';
-import 'package:personnages/features/app_update/presentation/widgets/update_suggested_banner.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
@@ -49,19 +47,10 @@ import 'package:personnages/features/characters/domain/rest_type.dart';
 import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
-import 'package:personnages/core/cache/app_database.dart';
-import 'package:personnages/core/cache/cache_providers.dart';
-import 'package:personnages/core/cache/pending_character_write_queue.dart';
-import 'package:personnages/core/cache/sync_alert_store.dart';
-import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/router/route_observer_provider.dart';
-import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/destructive_button.dart';
-import 'package:personnages/core/widgets/info_banner.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
-import 'package:personnages/core/widgets/sync_status_banner.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_selection_action_bar.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
@@ -75,8 +64,6 @@ import 'package:personnages/features/characters/presentation/providers/character
 import 'package:personnages/features/characters/presentation/widgets/character_card.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
-
-import '../../../support/fake_connectivity_checker.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   int fetchCallCount = 0;
@@ -656,13 +643,37 @@ void main() {
     );
   });
 
-  GoRouter buildTestRouter({List<NavigatorObserver> observers = const []}) {
+  GoRouter buildTestRouter({
+    List<NavigatorObserver> observers = const [],
+    // `/characters`, pas `/` : depuis l'inversion accueil Groupes/
+    // Personnages (ticket Project #7 du 08/12/2026), `CharacterListScreen`
+    // n'est plus l'écran racine — elle est poussée depuis `GroupListScreen`
+    // (route `/`, stub ci-dessous). `initialLocation` pointe directement
+    // sur `/characters` par défaut (plutôt que de pousser depuis `/`) pour
+    // que la grande majorité des tests de ce fichier (qui ne portent pas
+    // sur la navigation retour) continuent d'atteindre `CharacterListScreen`
+    // directement au premier `pumpWidget` — surchargeable à `/` par le test
+    // qui vérifie le dépilement réel (`context.pop()`) de la flèche retour.
+    String initialLocation = '/characters',
+  }) {
     return GoRouter(
-      initialLocation: '/',
+      initialLocation: initialLocation,
       observers: observers,
       routes: [
         GoRoute(
+          // Stub de `GroupListScreen` (nouvel écran racine) — simule
+          // l'écran sous-jacent vers lequel la flèche retour de
+          // `CharacterListScreen` (`_Header`) dépile, ou le repli défensif
+          // `context.go('/')` quand `canPop()` est faux (voir les tests
+          // "flèche retour" plus bas). Écran "Groupes" réel non utilisé ici
+          // (voir les tests dédiés
+          // `test/features/groups/presentation/group_list_screen_test.dart`).
           path: '/',
+          builder: (context, state) =>
+              const Scaffold(body: Center(child: Text('Écran Groupes'))),
+        ),
+        GoRoute(
+          path: '/characters',
           builder: (context, state) => const CharacterListScreen(),
         ),
         GoRoute(
@@ -702,14 +713,15 @@ void main() {
         ),
         GoRoute(
           // Simule la fin de la création d'un personnage
-          // (`edition_step_screen.dart` : `context.go('/')`) : le routeur
-          // reconstruit la pile de pages, et le `RouteObserver` notifie
-          // `didPopNext` pendant le `didUpdateWidget` du `Navigator`.
+          // (`summary_step_screen.dart` : `context.go('/characters')`) : le
+          // routeur reconstruit la pile de pages, et le `RouteObserver`
+          // notifie `didPopNext` pendant le `didUpdateWidget` du
+          // `Navigator`.
           path: '/retour-par-go',
           builder: (context, state) => Scaffold(
             body: Center(
               child: TextButton(
-                onPressed: () => context.go('/'),
+                onPressed: () => context.go('/characters'),
                 child: const Text('Terminer par go'),
               ),
             ),
@@ -720,30 +732,6 @@ void main() {
           builder: (context, state) => const Scaffold(
             body: Center(child: Text('Rejoindre une histoire — étape 1')),
           ),
-        ),
-        GoRoute(
-          // Cible du bouton profil rond de l'en-tête
-          // (`character_list_screen.dart::_ProfileButton`) — voir le test
-          // "le bouton profil navigue vers l'écran Profil" plus bas.
-          // `ProfileScreen` réel non utilisé ici : ce fichier ne teste que
-          // la navigation déclenchée par `CharacterListScreen`, pas le
-          // contenu de l'écran de destination (voir
-          // `test/features/profile/presentation/profile_screen_test.dart`).
-          path: '/profile',
-          builder: (context, state) =>
-              const Scaffold(body: Center(child: Text('Écran Profil'))),
-        ),
-        GoRoute(
-          // Cible du bouton "groupes" de l'en-tête
-          // (`character_list_screen.dart::_GroupsButton`) — navigue
-          // TOUJOURS ici, quel que soit le nombre de groupes du joueur.
-          // Écran "Groupes" réel non utilisé ici (voir les tests dédiés
-          // `test/features/groups/presentation/group_list_screen_test.dart`) :
-          // ce fichier ne teste que la navigation déclenchée par
-          // `CharacterListScreen`, pas le contenu de l'écran de destination.
-          path: '/groups',
-          builder: (context, state) =>
-              const Scaffold(body: Center(child: Text('Écran Groupes'))),
         ),
       ],
     );
@@ -756,6 +744,7 @@ void main() {
     double textScale = 1.0,
     List<Override> extraOverrides = const [],
     User? currentUser,
+    String initialLocation = '/characters',
   }) {
     final observer = routeObserver ?? RouteObserver<PageRoute<dynamic>>();
     return ProviderScope(
@@ -785,7 +774,10 @@ void main() {
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
-        routerConfig: buildTestRouter(observers: [observer]),
+        routerConfig: buildTestRouter(
+          observers: [observer],
+          initialLocation: initialLocation,
+        ),
       ),
     );
   }
@@ -1500,66 +1492,64 @@ void main() {
     );
   });
 
-  testWidgets(
-    'le bouton profil rond navigue vers l\'écran "Profil" (route /profile) '
-    '— remplace l\'ancien menu minimal "Se déconnecter" (déplacé sur cet '
-    'écran, voir `test/features/profile/presentation/profile_screen_test.dart`)',
-    (WidgetTester tester) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-
-      await tester.pumpWidget(buildTestWidget());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byIcon(Icons.person_outline));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Écran Profil'), findsOneWidget);
-    },
-  );
-
-  group('bouton "groupes" (_GroupsButton)', () {
+  group('en-tête : patron "retour" (flèche + titre, inversion accueil Groupes/'
+      'Personnages, ticket Project #7 du 08/12/2026) — remplace l\'ancien '
+      'patron "titre + actions" (D174, boutons groupes/profil, désormais '
+      'migrés sur `GroupListScreen`, voir ses tests dédiés)', () {
     testWidgets(
-      'navigue toujours vers l\'écran "Groupes" (/groups), quel que soit '
-      'le nombre de groupes du joueur (voir les tests dédiés de '
-      'group_list_screen_test.dart pour le contenu de cet écran)',
+      'aucune icône groupes/profil dans l\'en-tête, une flèche retour à '
+      'la place',
       (WidgetTester tester) async {
         fakeCharacterRepository.charactersToReturn = const [];
 
         await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(Icons.groups_outlined));
+        expect(find.byIcon(Icons.groups_outlined), findsNothing);
+        expect(find.byIcon(Icons.person_outline), findsNothing);
+        expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'poussée par-dessus Groupes (cas réel) : la flèche retour dépile '
+      '(`context.pop()`) vers l\'écran précédent',
+      (WidgetTester tester) async {
+        fakeCharacterRepository.charactersToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget(initialLocation: '/'));
+        await tester.pumpAndSettle();
+        expect(find.text('Écran Groupes'), findsOneWidget);
+
+        final router = GoRouter.of(tester.element(find.text('Écran Groupes')));
+        router.push('/characters');
+        await tester.pumpAndSettle();
+        expect(find.text('Écran Groupes'), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
         await tester.pumpAndSettle();
 
         expect(find.text('Écran Groupes'), findsOneWidget);
       },
     );
-  });
 
-  testWidgets(
-    'en-tête : le bouton "groupes" est affiché à gauche du bouton "profil" '
-    '(conforme à la maquette "Liste des personnages" de '
-    '`09-maquettes-captures.md`, recettage direction artistique du 13/09)',
-    (WidgetTester tester) async {
+    testWidgets('repli défensif (`canPop()` faux, ex. deep link direct sur '
+        '`/characters`) : la flèche retour va vers `/` (Groupes)', (
+      WidgetTester tester,
+    ) async {
       fakeCharacterRepository.charactersToReturn = const [];
 
+      // `initialLocation` par défaut de `buildTestWidget` (`/characters`
+      // seule dans la pile) : `canPop()` est faux.
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      final groupsX = tester.getTopLeft(find.byIcon(Icons.groups_outlined)).dx;
-      final profileX = tester
-          .getTopLeft(find.byIcon(Icons.person_outline).last)
-          .dx;
+      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.pumpAndSettle();
 
-      expect(
-        groupsX,
-        lessThan(profileX),
-        reason:
-            'le bouton "groupes" doit précéder le bouton "profil" '
-            'horizontalement dans l\'en-tête',
-      );
-    },
-  );
+      expect(find.text('Écran Groupes'), findsOneWidget);
+    });
+  });
 
   group('recherche/filtre (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 2)', () {
@@ -1918,85 +1908,10 @@ void main() {
     });
   });
 
-  group('bannière "Mise à jour suggérée" (`UpdateSuggestedBanner`, recettage '
-      'direction-artistique du 13/09/2026) — insérée entre l\'en-tête et la '
-      'barre de recherche, contenu détaillé testé séparément dans '
-      'update_suggested_banner_test.dart', () {
-    testWidgets('invisible par défaut (statut "à jour", voir le double '
-        '`_FakeAppVersionRepository` par défaut de `setUp`)', (tester) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-
-      await tester.pumpWidget(buildTestWidget());
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nouvelle version disponible'), findsNothing);
-    });
-
-    testWidgets('visible entre l\'en-tête ("TES AVENTURIERS") et la barre de '
-        'recherche quand une mise à jour est suggérée', (tester) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-
-      await tester.pumpWidget(
-        buildTestWidget(
-          appVersionRepository: _FakeAppVersionRepository(
-            const AppVersionRow(
-              minimumSupportedVersion: '0.1.0',
-              latestVersion: '0.5.0',
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nouvelle version disponible'), findsOneWidget);
-
-      final headerY = tester.getBottomLeft(find.text('TES AVENTURIERS')).dy;
-      final bannerY = tester
-          .getTopLeft(find.text('Nouvelle version disponible'))
-          .dy;
-      final searchY = tester
-          .getTopLeft(
-            find.widgetWithText(TextField, 'Rechercher un personnage'),
-          )
-          .dy;
-
-      expect(
-        headerY,
-        lessThan(bannerY),
-        reason: 'la bannière doit être sous l\'en-tête',
-      );
-      expect(
-        bannerY,
-        lessThan(searchY),
-        reason:
-            'la bannière doit être au-dessus de la barre de '
-            'recherche',
-      );
-    });
-
-    testWidgets(
-      'invisible quand une mise à jour est obligatoire (c\'est l\'écran '
-      'bloquant `ForceUpdateScreen` qui prend le relais avant même '
-      'd\'atteindre cet écran, jamais la bannière)',
-      (tester) async {
-        fakeCharacterRepository.charactersToReturn = const [];
-
-        await tester.pumpWidget(
-          buildTestWidget(
-            appVersionRepository: _FakeAppVersionRepository(
-              const AppVersionRow(
-                minimumSupportedVersion: '0.5.0',
-                latestVersion: '0.6.0',
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Nouvelle version disponible'), findsNothing);
-      },
-    );
-  });
+  // La bannière "Mise à jour suggérée" (`UpdateSuggestedBanner`) ne vit plus
+  // sur cet écran : déplacée sur `GroupListScreen` (nouvel écran racine,
+  // inversion accueil Groupes/Personnages, ticket Project #7 du 08/12/2026)
+  // — voir `test/features/groups/presentation/group_list_screen_test.dart`.
 
   group('mode sélection multiple + suppression groupée', () {
     const twoCharacters = [
@@ -2488,268 +2403,11 @@ void main() {
     );
   });
 
-  group('bandeau de synchro et retour Android (T2 du chantier hors-ligne)', () {
-    late AppDatabase db;
-    late FakeConnectivityChecker connectivity;
-    late PendingCharacterWriteQueue queue;
-    late List<MethodCall> platformCalls;
-
-    setUp(() {
-      db = AppDatabase(NativeDatabase.memory());
-      connectivity = FakeConnectivityChecker();
-      queue = PendingCharacterWriteQueue(db);
-      platformCalls = [];
-    });
-
-    tearDown(() async {
-      await connectivity.close();
-      await db.close();
-    });
-
-    List<Override> syncOverrides() => [
-      appDatabaseProvider.overrideWithValue(db),
-      syncOwnerIdProvider.overrideWithValue('owner-1'),
-      connectivityCheckerProvider.overrideWithValue(connectivity),
-    ];
-
-    Future<void> flushDb(WidgetTester tester) async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
-
-    Future<void> enqueue(WidgetTester tester, String characterId) async {
-      await tester.runAsync(
-        () => queue.enqueue(
-          characterId: characterId,
-          ownerId: 'owner-1',
-          kind: PendingCharacterWriteKind.hp,
-          targetId: '',
-          payload: {'currentHp': 1, 'temporaryHp': 0},
-        ),
-      );
-      await flushDb(tester);
-    }
-
-    Future<void> finish(WidgetTester tester) async {
-      await tester.pumpWidget(const SizedBox());
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump(const Duration(seconds: 10));
-    }
-
-    void mockPlatform(WidgetTester tester) {
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          platformCalls.add(call);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-    }
-
-    int popCalls() => platformCalls
-        .where((call) => call.method == 'SystemNavigator.pop')
-        .length;
-
-    Future<void> addAlert(
-      WidgetTester tester, {
-      SyncAlertKind kind = SyncAlertKind.abandon,
-      String name = 'Aria',
-    }) => tester.runAsync(
-      () => SyncAlertStore(db).add(
-        ownerId: 'owner-1',
-        kind: kind,
-        characterId: 'c1',
-        characterName: name,
-        dataKind: 'hp',
-        serverValue: {'currentHp': 7, 'maxHp': 12},
-      ),
-    );
-
-    final updateSuggested = _FakeAppVersionRepository(
-      const AppVersionRow(
-        minimumSupportedVersion: '0.1.0',
-        latestVersion: '0.5.0',
-      ),
-    );
-
-    testWidgets('règle 8 : le bandeau de synchro est au-dessus de la mise à '
-        'jour suggérée et de la recherche', (tester) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-      await addAlert(tester);
-
-      await tester.pumpWidget(
-        buildTestWidget(
-          extraOverrides: syncOverrides(),
-          appVersionRepository: updateSuggested,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await flushDb(tester);
-      await tester.pump(const Duration(milliseconds: 300));
-
-      final headerBottom = tester
-          .getBottomLeft(find.text('TES AVENTURIERS'))
-          .dy;
-      final alertTop = tester.getTopLeft(find.byType(AlertBanner)).dy;
-      final updateTop = tester.getTopLeft(find.text('Mettre à jour')).dy;
-      final searchTop = tester
-          .getTopLeft(
-            find.widgetWithText(TextField, 'Rechercher un personnage'),
-          )
-          .dy;
-      expect(headerBottom, lessThan(alertTop));
-      expect(alertTop, lessThan(updateTop));
-      expect(updateTop, lessThan(searchTop));
-      await finish(tester);
-    });
-
-    testWidgets('règle 8 : 360 dp x police 2,0, alerte + mise à jour '
-        'suggérée : aucun débordement', (tester) async {
-      tester.view.physicalSize = const Size(360, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      fakeCharacterRepository.charactersToReturn = const [];
-      await addAlert(
-        tester,
-        kind: SyncAlertKind.conflict,
-        name: 'Halltesse Ambrelune',
-      );
-
-      await tester.pumpWidget(
-        buildTestWidget(
-          textScale: 2,
-          extraOverrides: syncOverrides(),
-          appVersionRepository: updateSuggested,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await flushDb(tester);
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.byType(AlertBanner), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await finish(tester);
-    });
-
-    testWidgets('décision (a) : la liste n\'affiche pas « Hors ligne » sans '
-        'modification en attente, mais l\'affiche avec le TOTAL du compte '
-        'dès N > 0', (tester) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
-      await tester.pumpAndSettle();
-      await flushDb(tester);
-
-      connectivity.goOffline();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
-      expect(find.byType(InfoBanner), findsNothing);
-
-      await enqueue(tester, 'c1');
-      await enqueue(tester, 'c2');
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(
-        find.text('Hors ligne · 2 modifications en attente'),
-        findsOneWidget,
-      );
-      await finish(tester);
-    });
-
-    testWidgets('D211 : hors ligne avec modifications en attente (pas une '
-        'alerte) : la mise à jour garde sa forme complète, avec ✕', (
-      tester,
-    ) async {
-      fakeCharacterRepository.charactersToReturn = const [];
-      await tester.pumpWidget(
-        buildTestWidget(
-          extraOverrides: syncOverrides(),
-          appVersionRepository: updateSuggested,
-        ),
-      );
-      await tester.pumpAndSettle();
-      await flushDb(tester);
-
-      connectivity.goOffline();
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
-      await enqueue(tester, 'c1');
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Hors ligne · 1 modification en attente'),
-        findsOneWidget,
-      );
-      expect(find.byType(AlertBanner), findsNothing);
-      expect(find.text('Nouvelle version disponible'), findsOneWidget);
-      expect(find.byIcon(Icons.close), findsOneWidget);
-      await finish(tester);
-    });
-
-    testWidgets('règle 9 : retour Android sans modification en attente -> '
-        'pas de dialogue, l\'app quitte', (tester) async {
-      mockPlatform(tester);
-      fakeCharacterRepository.charactersToReturn = const [];
-      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
-      await tester.pumpAndSettle();
-      await flushDb(tester);
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-
-      expect(find.text("Quitter l'app ?"), findsNothing);
-      expect(popCalls(), 1);
-      await finish(tester);
-    });
-
-    testWidgets('règle 9 : retour Android avec N > 0 -> dialogue ; « Rester » '
-        'ferme sans quitter, « Quitter quand même » quitte', (tester) async {
-      mockPlatform(tester);
-      fakeCharacterRepository.charactersToReturn = const [];
-      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
-      await tester.pumpAndSettle();
-      await enqueue(tester, 'c1');
-      await tester.pump(const Duration(milliseconds: 300));
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text("Quitter l'app ?"), findsOneWidget);
-      expect(
-        find.textContaining("1 modification en attente d'envoi."),
-        findsOneWidget,
-      );
-      expect(popCalls(), 0);
-
-      await tester.tap(find.text('RESTER'));
-      await tester.pumpAndSettle();
-      expect(find.text("Quitter l'app ?"), findsNothing);
-      expect(popCalls(), 0);
-
-      // Un tap hors du dialogue vaut « Rester ».
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-      expect(find.text("Quitter l'app ?"), findsNothing);
-      expect(popCalls(), 0);
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('QUITTER QUAND MÊME'));
-      await tester.pumpAndSettle();
-      expect(popCalls(), 1);
-      await finish(tester);
-    });
-  });
+  // Le bandeau de synchro hors-ligne et le `PopScope`/dialogue de sortie (T2
+  // du chantier hors-ligne) ne vivent plus sur cet écran : déplacés sur
+  // `GroupListScreen` (nouvel écran racine, inversion accueil Groupes/
+  // Personnages, ticket Project #7 du 08/12/2026) — voir
+  // `test/features/groups/presentation/group_list_screen_test.dart`.
 
   group('locale anglaise', () {
     // Même rationale que `login_screen_test.dart`/`profile_screen_test.dart`
@@ -2849,8 +2507,7 @@ void main() {
             '${surface.width.toInt()}x${surface.height.toInt()} '
             'police x$scale';
 
-        testWidgets('liste + bandeau de mise à jour, $label : aucun '
-            'débordement', (tester) async {
+        testWidgets('liste, $label : aucun débordement', (tester) async {
           fakeCharacterRepository.charactersToReturn = const [
             CharacterSummary(
               id: '1',
@@ -2873,42 +2530,19 @@ void main() {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
 
-          await tester.pumpWidget(
-            buildTestWidget(
-              textScale: scale,
-              appVersionRepository: _FakeAppVersionRepository(
-                const AppVersionRow(
-                  minimumSupportedVersion: '0.1.0',
-                  latestVersion: '0.5.0',
-                ),
-              ),
-            ),
-          );
+          await tester.pumpWidget(buildTestWidget(textScale: scale));
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
-          expect(find.text('Mettre à jour'), findsOneWidget);
         });
 
-        testWidgets('état vide + bandeau, $label : aucun débordement', (
-          tester,
-        ) async {
+        testWidgets('état vide, $label : aucun débordement', (tester) async {
           fakeCharacterRepository.charactersToReturn = const [];
           tester.view.physicalSize = surface;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
 
-          await tester.pumpWidget(
-            buildTestWidget(
-              textScale: scale,
-              appVersionRepository: _FakeAppVersionRepository(
-                const AppVersionRow(
-                  minimumSupportedVersion: '0.1.0',
-                  latestVersion: '0.5.0',
-                ),
-              ),
-            ),
-          );
+          await tester.pumpWidget(buildTestWidget(textScale: scale));
           await tester.pumpAndSettle();
 
           expect(tester.takeException(), isNull);
@@ -3037,10 +2671,6 @@ void main() {
           expect(scrollableCount(), 1);
           expect(
             find.byKey(const Key('characterListFooterScroll')),
-            findsNothing,
-          );
-          expect(
-            find.byKey(const Key('characterListSyncBandScroll')),
             findsNothing,
           );
         });
@@ -3208,264 +2838,10 @@ void main() {
       });
     });
 
-    group('bandeaux', () {
-      late AppDatabase db;
-      late FakeConnectivityChecker connectivity;
-
-      setUp(() {
-        db = AppDatabase(NativeDatabase.memory());
-        connectivity = FakeConnectivityChecker();
-      });
-
-      tearDown(() async {
-        await connectivity.close();
-        await db.close();
-      });
-
-      List<Override> syncOverrides() => [
-        appDatabaseProvider.overrideWithValue(db),
-        syncOwnerIdProvider.overrideWithValue('owner-1'),
-        connectivityCheckerProvider.overrideWithValue(connectivity),
-      ];
-
-      Future<void> flushDb(WidgetTester tester) async {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump();
-      }
-
-      Future<void> addAlert(WidgetTester tester) => tester.runAsync(
-        () => SyncAlertStore(db).add(
-          ownerId: 'owner-1',
-          kind: SyncAlertKind.abandon,
-          characterId: 'c1',
-          characterName: 'Aria',
-          dataKind: 'hp',
-          serverValue: {'currentHp': 7, 'maxHp': 12},
-        ),
-      );
-
-      Future<void> finish(WidgetTester tester) async {
-        await tester.pumpWidget(const SizedBox());
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await tester.pump(const Duration(seconds: 10));
-      }
-
-      Future<void> pumpWithSync(
-        WidgetTester tester, {
-        double scale = 1.0,
-        bool withUpdate = false,
-      }) async {
-        await tester.pumpWidget(
-          buildTestWidget(
-            textScale: scale,
-            extraOverrides: syncOverrides(),
-            appVersionRepository: withUpdate ? updateSuggested : null,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await flushDb(tester);
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-
-      testWidgets('synchro épinglé : toujours en haut après défilement, alors '
-          'que le bandeau de mise à jour part avec le reste', (tester) async {
-        surface(tester, const Size(360, 640));
-        fakeCharacterRepository.charactersToReturn = many(30);
-        await addAlert(tester);
-        await pumpWithSync(tester, withUpdate: true);
-
-        expect(find.byType(AlertBanner), findsOneWidget);
-        await scrollBy(tester, 1200);
-
-        expect(offset(tester), greaterThan(800));
-        final alertTop = tester.getTopLeft(find.byType(AlertBanner)).dy;
-        expect(alertTop, greaterThanOrEqualTo(0));
-        expect(alertTop, lessThan(60));
-        expect(
-          tester
-              .getBottomLeft(find.text('Mettre à jour', skipOffstage: false))
-              .dy,
-          lessThan(1),
-        );
-        // La recherche est épinglée juste dessous.
-        expect(
-          tester.getTopLeft(searchField()).dy,
-          greaterThanOrEqualTo(
-            tester.getBottomLeft(find.byType(AlertBanner)).dy,
-          ),
-        );
-        await finish(tester);
-      });
-
-      testWidgets('rien à dire : aucun bandeau et aucune hauteur réservée en '
-          'haut après défilement', (tester) async {
-        surface(tester, const Size(360, 640));
-        fakeCharacterRepository.charactersToReturn = many(30);
-        await pumpWithSync(tester);
-
-        expect(find.byType(AlertBanner), findsNothing);
-        expect(find.byType(InfoBanner), findsNothing);
-        expect(
-          tester
-              .getSize(find.byType(SyncStatusBanner, skipOffstage: false))
-              .height,
-          0,
-        );
-        await scrollBy(tester, 1200);
-        // La recherche est collée en haut, rien d'épinglé au-dessus.
-        expect(tester.getTopLeft(searchField()).dy, lessThan(30));
-        await finish(tester);
-      });
-
-      Future<void> addMoreAlerts(WidgetTester tester) =>
-          tester.runAsync(() async {
-            final store = SyncAlertStore(db);
-            await store.add(
-              ownerId: 'owner-1',
-              kind: SyncAlertKind.abandon,
-              characterId: 'c2',
-              characterName: 'Borgan Pierrefort',
-              dataKind: 'hp',
-              serverValue: {'currentHp': 3, 'maxHp': 20},
-            );
-            await store.add(
-              ownerId: 'owner-1',
-              kind: SyncAlertKind.conflict,
-              characterId: 'c3',
-              characterName: 'Halltesse Ambrelune',
-              dataKind: 'hp',
-              serverValue: {'currentHp': 3, 'maxHp': 20},
-            );
-          });
-      // Critère D211 reformulé (validé) : le « >= 40 % au repos à x2,0 » n'est
-      // pas atteignable avec une alerte (en-tête 136 + alerte 113,6 sur 440 px).
-      // Pendant une alerte, la mise à jour passe en forme compacte (une ligne,
-      // sans ✕) : compact <= 52 px sur 1 ligne, cumul alerte + compact <= 30 %
-      // de la hauteur, et au repos >= 120 px de contenu sous la mise à jour.
-      for (final size in const [Size(360, 640), Size(320, 568)]) {
-        testWidgets('x2,0 sur ${size.width.toInt()}x${size.height.toInt()} : '
-            '3 alertes + mise à jour compacte, sans chevauchement, cumul '
-            '<= 30 %, >= 120 px de contenu sous la mise à jour', (
-          tester,
-        ) async {
-          surface(tester, size);
-          fakeCharacterRepository.charactersToReturn = many(8);
-          await addAlert(tester);
-          await addMoreAlerts(tester);
-          await pumpWithSync(tester, scale: 2, withUpdate: true);
-
-          expect(tester.takeException(), isNull);
-          expect(find.text('3 alertes de synchronisation'), findsOneWidget);
-          final band = find.byKey(const Key('characterListSyncBandScroll'));
-          final compact = find.byType(UpdateSuggestedBanner);
-          final footer = find.byKey(const Key('characterListFooterScroll'));
-          final scroll = tester.getRect(find.byType(CustomScrollView));
-          final bandRect = tester.getRect(band);
-          final compactRect = tester.getRect(compact);
-
-          // Forme compacte : une ligne, sans ✕, texte complet sans ellipse.
-          expect(find.byIcon(Icons.close), findsNothing);
-          expect(find.text('Nouvelle version disponible'), findsNothing);
-          expect(find.text('Mettre à jour'), findsOneWidget);
-          expect(compactRect.height, lessThanOrEqualTo(52));
-          // Pas de chevauchement au repos : la mise à jour est sous le bandeau.
-          expect(compactRect.top, greaterThanOrEqualTo(bandRect.bottom - 0.5));
-          // Cumul alerte + compact <= 30 % de la hauteur de l'écran.
-          expect(
-            bandRect.height + compactRect.height,
-            lessThanOrEqualTo(size.height * 0.3 + 0.5),
-          );
-          // Au repos : au moins 120 px de contenu visible sous la mise à jour.
-          expect(scroll.bottom - compactRect.bottom, greaterThanOrEqualTo(120));
-
-          // Défilé jusqu'à ce que l'en-tête soit sorti, le bandeau reste
-          // épinglé : la zone de la liste garde au moins 40 % de la hauteur.
-          await scrollBy(tester, 400);
-          final pinned = tester.getRect(band);
-          expect(pinned.top, lessThan(1));
-          final listArea = tester.getRect(footer).top - pinned.bottom;
-          expect(listArea, greaterThanOrEqualTo(size.height * 0.4 - 0.5));
-          expect(tester.takeException(), isNull);
-          await finish(tester);
-        });
-      }
-
-      testWidgets('x3,0 sur 320x568 : 3 alertes + mise à jour compacte '
-          '(<= 142 px, 2 lignes max), aucune cible coupée, liste '
-          'atteignable', (tester) async {
-        surface(tester, const Size(320, 568));
-        fakeCharacterRepository.charactersToReturn = many(8);
-        await addAlert(tester);
-        await addMoreAlerts(tester);
-        await pumpWithSync(tester, scale: 3, withUpdate: true);
-
-        expect(tester.takeException(), isNull);
-        final band = find.byKey(const Key('characterListSyncBandScroll'));
-        expect(band, findsOneWidget);
-        expect(tester.getSize(band).height, lessThanOrEqualTo(568 * 0.2 + 0.5));
-        // Mise à jour compacte : <= 142 px, une seule cible, texte complet.
-        final compactFinder = find.byType(UpdateSuggestedBanner);
-        expect(tester.getSize(compactFinder).height, lessThanOrEqualTo(142));
-        expect(find.byIcon(Icons.close), findsNothing);
-        final target = find.descendant(
-          of: compactFinder,
-          matching: find.byType(InkWell),
-        );
-        expect(target, findsOneWidget);
-        final targetRect = tester.getRect(target);
-        expect(targetRect.height, greaterThanOrEqualTo(44));
-        expect(targetRect.left, greaterThanOrEqualTo(0));
-        expect(targetRect.right, lessThanOrEqualTo(320.5));
-        // Le bandeau (défilement interne) laisse atteindre sa ligne d'action
-        // et sa cible reste entière (>= 44) dans l'écran.
-        await tester.ensureVisible(find.text('Voir les alertes'));
-        await tester.pump();
-        final banner = tester.getRect(find.byType(AlertBanner));
-        expect(banner.height, greaterThanOrEqualTo(44));
-        expect(banner.left, greaterThanOrEqualTo(0));
-        expect(banner.right, lessThanOrEqualTo(320.5));
-        // Le dernier personnage reste atteignable en défilant.
-        await scrollUntilText(tester, 'Perso 07');
-        expect(tester.takeException(), isNull);
-        await finish(tester);
-      });
-
-      testWidgets('x1,0 : alerte + mise à jour compacte <= 52 px, une ligne, '
-          'libellé court visible', (tester) async {
-        surface(tester, const Size(360, 640));
-        fakeCharacterRepository.charactersToReturn = many(3);
-        await addAlert(tester);
-        await pumpWithSync(tester, withUpdate: true);
-
-        expect(
-          tester.getSize(find.byType(UpdateSuggestedBanner)).height,
-          lessThanOrEqualTo(52),
-        );
-        expect(find.text('Nouvelle version'), findsOneWidget);
-        expect(find.byIcon(Icons.close), findsNothing);
-        await finish(tester);
-      });
-
-      testWidgets('toucher le bandeau de la liste ouvre le panneau des '
-          'alertes', (tester) async {
-        surface(tester, const Size(360, 640));
-        fakeCharacterRepository.charactersToReturn = many(3);
-        await addAlert(tester);
-        await pumpWithSync(tester);
-
-        await tester.tap(find.byType(AlertBanner));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 400));
-        await flushDb(tester);
-        expect(find.text('ALERTES DE SYNCHRO'), findsOneWidget);
-        expect(find.textContaining('PV de Aria'), findsOneWidget);
-        await finish(tester);
-      });
-    });
+    // Sous-groupe "bandeaux" retiré : le bandeau de synchro hors-ligne et la
+    // bannière "Mise à jour suggérée" ne vivent plus sur cet écran (inversion
+    // accueil Groupes/Personnages, ticket Project #7 du 08/12/2026) — voir
+    // `test/features/groups/presentation/group_list_screen_test.dart`.
 
     group('états centrés dans l\'espace restant', () {
       /// Écart vertical entre le centre de [content] et le centre de la zone
@@ -3745,13 +3121,15 @@ void main() {
       }
     });
 
-    group('en-tête (D174)', () {
+    group('en-tête (patron "retour", inversion accueil Groupes/Personnages, '
+        'ticket Project #7 du 08/12/2026 — remplace l\'ancien patron "titre + '
+        'actions", D174)', () {
       for (final locale in const [Locale('fr'), Locale('en')]) {
         for (final scale in <double>[1.0, 2.0, 3.0]) {
           final width = scale == 1.0 ? 360.0 : 320.0;
           testWidgets(
             '${locale.languageCode} x$scale sur ${width.toInt()} dp : '
-            'aucun débordement horizontal, boutons 44x44 dans l\'écran',
+            'aucun débordement horizontal, flèche retour + titre lisibles',
             (tester) async {
               surface(tester, Size(width, 568));
               fakeCharacterRepository.charactersToReturn = many(2);
@@ -3763,35 +3141,19 @@ void main() {
                     ? 'TES AVENTURIERS'
                     : 'YOUR ADVENTURERS',
               );
-              final tapBox = find.byWidgetPredicate(
-                (w) =>
-                    w is Container &&
-                    w.constraints ==
-                        const BoxConstraints.tightFor(width: 44, height: 44),
-              );
-              final groups = find.byIcon(Icons.groups_outlined);
-              final profile = find.byIcon(Icons.person_outline);
+              final backArrow = find.byIcon(Icons.arrow_back_ios_new);
               final titleRect = tester.getRect(title);
-              final groupsRect = tester.getRect(
-                find.ancestor(of: groups, matching: tapBox),
-              );
-              final profileRect = tester.getRect(
-                find.ancestor(of: profile, matching: tapBox),
-              );
-              expect(groupsRect.size, const Size(44, 44));
-              expect(profileRect.size, const Size(44, 44));
-              for (final r in [titleRect, groupsRect, profileRect]) {
+              final backRect = tester.getRect(backArrow);
+              for (final r in [titleRect, backRect]) {
                 expect(r.left, greaterThanOrEqualTo(0));
                 expect(r.right, lessThanOrEqualTo(width + 0.5));
               }
-              // Ni chevauchement, ni mot coupé : soit le titre est à gauche des
-              // boutons, soit il est entièrement au-dessus.
-              final buttonsLeft = groupsRect.left;
-              final sideBySide = titleRect.right <= buttonsLeft + 0.5;
-              final stacked = titleRect.bottom <= groupsRect.top + 0.5;
-              expect(sideBySide || stacked, isTrue);
-              // Le paragraphe est assez large pour son plus long mot (aucun mot
-              // coupé en pleine largeur).
+              // La flèche précède le titre, jamais l'inverse.
+              expect(backRect.right, lessThanOrEqualTo(titleRect.left + 0.5));
+              // Le paragraphe est assez large pour son plus long mot (aucun
+              // mot coupé en pleine largeur) — le titre peut s'enrouler sur
+              // plusieurs lignes (`Expanded`) à police très agrandie, mais
+              // jamais couper un mot en plein mot.
               final paragraph = tester.renderObject<RenderParagraph>(title);
               var longest = 0.0;
               for (final word
@@ -3805,7 +3167,6 @@ void main() {
                 painter.dispose();
               }
               expect(paragraph.size.width, greaterThanOrEqualTo(longest - 0.5));
-              if (scale == 1.0) expect(sideBySide, isTrue);
             },
           );
         }
@@ -3821,7 +3182,6 @@ void main() {
           await pumpList(tester, scale: scale, versions: updateSuggested);
 
           expect(tester.takeException(), isNull);
-          expect(find.text('Mettre à jour'), findsOneWidget);
           expect(
             tester.getRect(footerCreate()).right,
             lessThanOrEqualTo(320.5),
@@ -4079,9 +3439,12 @@ void main() {
       await runAction(tester, 'Archiver ce personnage');
       expect(find.text('ANNULER'), findsOneWidget);
 
-      // La liste est démontée (navigation par remplacement).
-      GoRouter.of(tester.element(find.byType(CharacterListScreen)))
-          .go('/profile');
+      // La liste est démontée (navigation par remplacement) — `/` (stub
+      // "Écran Groupes" de ce fichier), pas `/profile` (route retirée du
+      // routeur de test avec `_ProfileButton`, migré sur `GroupListScreen`,
+      // inversion accueil Groupes/Personnages, ticket Project #7 du
+      // 08/12/2026) : seul importe ici qu'on navigue vers UN autre écran.
+      GoRouter.of(tester.element(find.byType(CharacterListScreen))).go('/');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(CharacterListScreen), findsNothing);

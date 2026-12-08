@@ -7,7 +7,9 @@ part 'character_creation_return_route_provider.g.dart';
 /// (`_submit`, dernière étape) une fois le personnage créé avec succès.
 ///
 /// `null` (valeur par défaut) : comportement historique inchangé, retour à
-/// la liste des personnages (`context.go('/')`).
+/// la liste des personnages (`context.go('/characters')` — `/characters`,
+/// pas `/`, depuis l'inversion accueil Groupes/Personnages, ticket Project
+/// #7 du 08/12/2026 : `/` est désormais `GroupListScreen`).
 ///
 /// Non `null` : un sous-flux a lancé l'assistant de création depuis un point
 /// qui veut reprendre la main après coup plutôt que d'atterrir sur la liste
@@ -28,9 +30,9 @@ part 'character_creation_return_route_provider.g.dart';
 /// [consume] retire immédiatement la valeur lue (remise à `null`) : une
 /// route de retour ne doit servir qu'une seule fois — une création de
 /// personnage lancée normalement depuis `CharacterListScreen` juste après
-/// doit atterrir sur `/`, pas rejouer un retour vers "Rejoindre une
-/// histoire" laissé par une session précédente abandonnée avant l'étape 9
-/// (`CharacterListScreen._startCreation` appelle aussi [set] avec `null`
+/// doit atterrir sur `/characters`, pas rejouer un retour vers "Rejoindre
+/// une histoire" laissé par une session précédente abandonnée avant l'étape
+/// 9 (`CharacterListScreen._startCreation` appelle aussi [set] avec `null`
 /// pour ce même filet de sécurité, voir sa documentation).
 @Riverpod(keepAlive: true)
 class CharacterCreationReturnRouteController

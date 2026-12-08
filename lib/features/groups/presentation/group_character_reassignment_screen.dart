@@ -65,7 +65,10 @@ class _GroupCharacterReassignmentScreenState
 
   void _goBack() {
     if (_isSaving) return;
-    context.go('/groups');
+    // `/groups` (nouvel écran "Groupes" racine, route `/`) : chemin retiré
+    // par l'inversion accueil Groupes/Personnages (ticket Project #7 du
+    // 08/12/2026) — voir `core/router/app_router.dart`.
+    context.go('/');
   }
 
   void _selectCharacter(String characterId) {
@@ -143,7 +146,7 @@ class _GroupCharacterReassignmentScreenState
       await ref.read(groupRepositoryProvider).leaveGroup(widget.groupId);
       ref.invalidate(characterGroupIdsProvider);
       if (!mounted) return;
-      context.go('/groups');
+      context.go('/');
     } on GroupFailure catch (failure) {
       if (!mounted) return;
       if (failure.code == GroupErrorCode.combatActive) {

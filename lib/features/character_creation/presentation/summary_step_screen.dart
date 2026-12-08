@@ -293,7 +293,11 @@ class _SummaryStepScreenState extends ConsumerState<SummaryStepScreen> {
           .read(characterCreationReturnRouteControllerProvider.notifier)
           .consume();
       final messenger = ScaffoldMessenger.of(context);
-      context.go(returnRoute ?? '/');
+      // `/characters` (liste des personnages), pas `/` : depuis l'inversion
+      // accueil Groupes/Personnages (ticket Project #7 du 08/12/2026), `/`
+      // est désormais `GroupListScreen` — voir la documentation de classe de
+      // `CharacterCreationReturnRouteController`.
+      context.go(returnRoute ?? '/characters');
       if (portraitFailed) {
         messenger.showSnackBar(
           const SnackBar(

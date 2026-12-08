@@ -5525,6 +5525,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupErrorStateRetryButton => 'Try again';
 
   @override
+  String get groupListViewCharactersButtonLabel => 'View my characters';
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat in progress · round $round';
   }

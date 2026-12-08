@@ -1,22 +1,34 @@
-// Tests de widget de l'écran "Groupes" (route /groups) — voir
-// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2. Point
-// d'entrée UNIQUE du bouton "groupes" de `character_list_screen.dart`
-// (voir `test/features/characters/presentation/character_list_screen_test.dart`
-// pour la navigation déclenchée par ce bouton, non retestée ici).
+// Tests de widget de l'écran "Groupes" — **écran racine de l'app** (route
+// `/`) depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+// 08/12/2026) — voir
+// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.
 
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:personnages/core/cache/app_database.dart';
+import 'package:personnages/core/cache/cache_providers.dart';
+import 'package:personnages/core/cache/pending_character_write_queue.dart';
+import 'package:personnages/core/cache/sync_alert_store.dart';
+import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/router/route_observer_provider.dart';
+import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
+import 'package:personnages/core/widgets/info_banner.dart';
+import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/features/app_update/data/app_version_repository.dart';
+import 'package:personnages/features/app_update/presentation/providers/app_version_providers.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
-import 'package:personnages/features/characters/domain/character_inventory_item.dart';
-import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/groups/data/group_error_mapper.dart';
 import 'package:personnages/features/groups/data/group_repository.dart';
 import 'package:personnages/features/groups/domain/created_group.dart';
@@ -30,10 +42,13 @@ import 'package:personnages/features/groups/domain/group_treasure_item.dart';
 import 'package:personnages/features/groups/domain/joined_group.dart';
 import 'package:personnages/features/groups/presentation/group_list_screen.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
+import 'package:personnages/features/characters/domain/character_inventory_item.dart';
+import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/fake_connectivity_checker.dart';
 
 class _FakeGroupRepository implements GroupRepository {
   @override
@@ -181,19 +196,48 @@ class _FakeGroupRepository implements GroupRepository {
       throw UnimplementedError();
 }
 
+/// Double d'`AppVersionRepository` — même rationale que
+/// `character_list_screen_test.dart` : ce fichier ne teste que la
+/// présence/absence de la bannière "Mise à jour suggérée" selon le statut
+/// résolu, jamais son contenu détaillé (voir
+/// `test/features/app_update/presentation/widgets/update_suggested_banner_test.dart`).
+class _FakeAppVersionRepository implements AppVersionRepository {
+  _FakeAppVersionRepository(this._row);
+
+  final AppVersionRow _row;
+
+  @override
+  Future<AppVersionRow> fetchCurrentPlatformVersion() async => _row;
+}
+
 GoRouter _buildTestRouter({List<NavigatorObserver> observers = const []}) {
   return GoRouter(
-    initialLocation: '/groups',
+    initialLocation: '/',
     observers: observers,
     routes: [
       GoRoute(
+        name: 'group-list',
         path: '/',
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: Text('Liste des personnages'))),
+        builder: (context, state) => const GroupListScreen(),
       ),
       GoRoute(
-        path: '/groups',
-        builder: (context, state) => const GroupListScreen(),
+        // Cible du nouveau bouton "Voir mes personnages"
+        // (`group_list_screen.dart::_ViewCharactersButton`) — écran
+        // `CharacterListScreen` réel non utilisé ici (voir les tests dédiés
+        // `test/features/characters/presentation/character_list_screen_test.dart`) :
+        // ce fichier ne teste que la navigation déclenchée par
+        // `GroupListScreen`, pas le contenu de l'écran de destination.
+        path: '/characters',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('Écran Personnages'))),
+      ),
+      GoRoute(
+        // Cible du bouton profil rond de l'en-tête (migré depuis
+        // `character_list_screen.dart::_ProfileButton`) — `ProfileScreen`
+        // réel non utilisé ici, même rationale que ci-dessus.
+        path: '/profile',
+        builder: (context, state) =>
+            const Scaffold(body: Center(child: Text('Écran Profil'))),
       ),
       GoRoute(
         path: '/groups/new',
@@ -201,13 +245,17 @@ GoRouter _buildTestRouter({List<NavigatorObserver> observers = const []}) {
             const Scaffold(body: Center(child: Text('Créer un groupe'))),
       ),
       GoRoute(
-        // Retour par `context.go('/groups')` : le `RouteObserver` notifie
-        // pendant le build du `Navigator` (voir le test `didPopNext` plus bas).
-        path: '/groups/retour-par-go',
+        // Retour par `context.go('/')` : le `RouteObserver` notifie pendant
+        // le build du `Navigator` (voir le test `didPopNext` plus bas) —
+        // simule `group_character_reassignment_screen.dart::_goBack`, seul
+        // appelant réel de ce patron depuis l'inversion accueil Groupes/
+        // Personnages (ticket Project #7 du 08/12/2026, l'ancien chemin
+        // `/groups` étant retiré).
+        path: '/retour-par-go',
         builder: (context, state) => Scaffold(
           body: Center(
             child: TextButton(
-              onPressed: () => context.go('/groups'),
+              onPressed: () => context.go('/'),
               child: const Text('Terminer par go'),
             ),
           ),
@@ -255,35 +303,72 @@ User _fakeUser() {
   );
 }
 
-Widget _buildTestWidget(
-  _FakeGroupRepository groupRepository, {
-  RouteObserver<PageRoute<dynamic>>? routeObserver,
-  Locale? locale,
-}) {
-  final observer = routeObserver ?? RouteObserver<PageRoute<dynamic>>();
-  return ProviderScope(
-    overrides: [
-      groupRepositoryProvider.overrideWithValue(groupRepository),
-      currentUserProvider.overrideWithValue(_fakeUser()),
-      routeObserverProvider.overrideWithValue(observer),
-    ],
-    child: MaterialApp.router(
-      routerConfig: _buildTestRouter(observers: [observer]),
-      localizationsDelegates: locale == null
-          ? null
-          : AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: locale,
-    ),
-  );
-}
-
 void main() {
+  // `packageInfoProvider` (lu par `appVersionCheckProvider`, dépendance de
+  // `UpdateSuggestedBanner`) : mockée une fois pour tout le fichier, même
+  // convention que `character_list_screen_test.dart`.
+  setUpAll(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'Nexus JDR — Personnages',
+      packageName: 'com.nexusjdr.personnages',
+      version: '0.1.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+  });
+
   late _FakeGroupRepository fakeGroupRepository;
+  // Statut "à jour" par défaut : la bannière "Mise à jour suggérée" reste
+  // invisible pour tous les tests de ce fichier qui ne la concernent pas
+  // explicitement.
+  late _FakeAppVersionRepository fakeAppVersionRepository;
 
   setUp(() {
     fakeGroupRepository = _FakeGroupRepository();
+    fakeAppVersionRepository = _FakeAppVersionRepository(
+      const AppVersionRow(
+        minimumSupportedVersion: '0.1.0',
+        latestVersion: '0.1.0',
+      ),
+    );
   });
+
+  Widget buildTestWidget({
+    RouteObserver<PageRoute<dynamic>>? routeObserver,
+    AppVersionRepository? appVersionRepository,
+    // Défaut explicite `fr` (plutôt que `null`, comportement historique de
+    // ce fichier avant l'ajout des bandeaux de synchro/mise à jour) : ces
+    // deux widgets lisent réellement `AppLocalizations.of(context)!`, et un
+    // `locale` non précisé résoudrait sinon vers la locale par défaut de
+    // l'environnement de test (anglais), cassant les assertions sur les
+    // messages en français de ce fichier — même défaut que
+    // `character_list_screen_test.dart`.
+    Locale locale = const Locale('fr'),
+    List<Override> extraOverrides = const [],
+  }) {
+    final observer = routeObserver ?? RouteObserver<PageRoute<dynamic>>();
+    return ProviderScope(
+      overrides: [
+        groupRepositoryProvider.overrideWithValue(fakeGroupRepository),
+        currentUserProvider.overrideWithValue(_fakeUser()),
+        routeObserverProvider.overrideWithValue(observer),
+        appVersionRepositoryProvider.overrideWithValue(
+          appVersionRepository ?? fakeAppVersionRepository,
+        ),
+        ...extraOverrides,
+      ],
+      child: MaterialApp.router(
+        routerConfig: _buildTestRouter(observers: [observer]),
+        // Toujours fournis (contrairement à l'ancienne version de ce
+        // fichier) : le nouveau bouton "Voir mes personnages" lit
+        // `AppLocalizations.of(context)!` dès le premier rendu, y compris
+        // dans les tests qui ne passent pas de `locale` explicite.
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
+      ),
+    );
+  }
 
   testWidgets(
     'aucun groupe : état vide + les 2 boutons Créer/Rejoindre restent '
@@ -291,7 +376,7 @@ void main() {
     (tester) async {
       fakeGroupRepository.groupsToReturn = const [];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text("AUCUN GROUPE POUR L'INSTANT"), findsOneWidget);
@@ -307,7 +392,7 @@ void main() {
     (tester) async {
       fakeGroupRepository.groupsToReturn = const [];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(
@@ -360,7 +445,7 @@ void main() {
       ),
     ];
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
     expect(find.text('Les Lames'), findsOneWidget);
@@ -383,7 +468,7 @@ void main() {
       ),
     ];
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Les Lames'));
@@ -405,7 +490,7 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('CRÉER UN GROUPE'));
@@ -426,7 +511,7 @@ void main() {
       ),
     ];
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('REJOINDRE UN GROUPE'));
@@ -454,7 +539,7 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('TOI'), findsOneWidget);
@@ -480,7 +565,7 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       final squares = tester
@@ -501,7 +586,7 @@ void main() {
       '"Réessayer" qui relance fetchMyGroups', (tester) async {
     fakeGroupRepository.errorToThrow = const GroupFailure('Erreur serveur.');
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
     expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -521,9 +606,7 @@ void main() {
   ) async {
     fakeGroupRepository.errorToThrow = mapUnknownGroupError();
 
-    await tester.pumpWidget(
-      _buildTestWidget(fakeGroupRepository, locale: const Locale('en')),
-    );
+    await tester.pumpWidget(buildTestWidget(locale: const Locale('en')));
     await tester.pumpAndSettle();
     expect(
       find.text(
@@ -534,9 +617,7 @@ void main() {
     );
     expect(find.textContaining('Impossible de contacter'), findsNothing);
 
-    await tester.pumpWidget(
-      _buildTestWidget(fakeGroupRepository, locale: const Locale('fr')),
-    );
+    await tester.pumpWidget(buildTestWidget(locale: const Locale('fr')));
     await tester.pumpAndSettle();
     expect(
       find.text(
@@ -554,7 +635,7 @@ void main() {
   ) async {
     fakeGroupRepository.errorToThrow = const GroupFailure('Erreur serveur.');
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
     final message = tester.widget<Text>(find.text('Erreur serveur.'));
@@ -575,18 +656,407 @@ void main() {
     expect(icon.color, AppColors.accentBrick);
   });
 
-  testWidgets('le bouton retour navigue vers / (aucune pile à dépiler ici)', (
+  group('en-tête "GROUPES" (écran racine, patron "titre + actions" migré '
+      'depuis l\'ancien en-tête de `character_list_screen.dart`, D174, '
+      'inversion accueil Groupes/Personnages, ticket Project #7 du '
+      '08/12/2026)', () {
+    testWidgets('affiche le titre "GROUPES" et les deux boutons 44×44', (
+      tester,
+    ) async {
+      fakeGroupRepository.groupsToReturn = const [];
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      expect(find.text('GROUPES'), findsOneWidget);
+      expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+    });
+
+    testWidgets('le bouton "Voir mes personnages" précède le bouton profil '
+        'horizontalement (même ordre que l\'ancien en-tête de '
+        '`CharacterListScreen`)', (tester) async {
+      fakeGroupRepository.groupsToReturn = const [];
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      final viewCharactersX = tester
+          .getTopLeft(find.byIcon(Icons.badge_outlined))
+          .dx;
+      final profileX = tester.getTopLeft(find.byIcon(Icons.person_outline)).dx;
+
+      expect(
+        viewCharactersX,
+        lessThan(profileX),
+        reason:
+            'le bouton "Voir mes personnages" doit précéder le bouton '
+            '"profil" horizontalement dans l\'en-tête',
+      );
+    });
+
+    testWidgets(
+      'le bouton "Voir mes personnages" porte un `Semantics(button: true)` '
+      'explicite avec le libellé localisé (FR)',
+      (tester) async {
+        fakeGroupRepository.groupsToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        final semantics = tester.getSemantics(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.badge_outlined),
+                matching: find.byWidgetPredicate((w) => w is Semantics),
+              )
+              .first,
+        );
+        expect(semantics.flagsCollection.isButton, isTrue);
+        expect(semantics.label, 'Voir mes personnages');
+      },
+    );
+
+    testWidgets(
+      'le libellé du bouton "Voir mes personnages" suit la langue (EN)',
+      (tester) async {
+        fakeGroupRepository.groupsToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget(locale: const Locale('en')));
+        await tester.pumpAndSettle();
+
+        final semantics = tester.getSemantics(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.badge_outlined),
+                matching: find.byWidgetPredicate((w) => w is Semantics),
+              )
+              .first,
+        );
+        expect(semantics.label, 'View my characters');
+      },
+    );
+
+    testWidgets(
+      'taper le bouton "Voir mes personnages" navigue vers /characters',
+      (tester) async {
+        fakeGroupRepository.groupsToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.badge_outlined));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Écran Personnages'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'le bouton profil rond navigue vers l\'écran "Profil" (route '
+      '/profile) — migré depuis `character_list_screen.dart::_ProfileButton`',
+      (tester) async {
+        fakeGroupRepository.groupsToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(Icons.person_outline));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Écran Profil'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'x2,0 sur 320 dp : aucun débordement horizontal, titre et boutons '
+      'restent dans l\'écran (titre passe sur sa propre ligne si besoin)',
+      (tester) async {
+        await useScaledView(tester, scale: 2, width: 320, height: 568);
+        fakeGroupRepository.groupsToReturn = const [];
+
+        await tester.pumpWidget(buildTestWidget());
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final titleRect = tester.getRect(find.text('GROUPES'));
+        final viewCharactersRect = tester.getRect(
+          find.ancestor(
+            of: find.byIcon(Icons.badge_outlined),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.constraints ==
+                      const BoxConstraints.tightFor(width: 44, height: 44),
+            ),
+          ),
+        );
+        for (final r in [titleRect, viewCharactersRect]) {
+          expect(r.left, greaterThanOrEqualTo(0));
+          expect(r.right, lessThanOrEqualTo(320.5));
+        }
+      },
+    );
+  });
+
+  // Centrage de lecture tablette (`side`/`_readingWidth`), porté depuis
+  // `character_list_screen.dart` pour la cohérence iPad.
+  testWidgets('tablette 768x1024 : contenu centré, limité à 600 dp', (
     tester,
   ) async {
-    fakeGroupRepository.groupsToReturn = const [];
+    fakeGroupRepository.groupsToReturn = const [
+      GroupSummary(
+        id: 'group-1',
+        name: 'Les Lames',
+        memberCount: 2,
+        founderId: 'founder-id',
+      ),
+    ];
+    tester.view.physicalSize = const Size(768, 1024);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+    await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
-    await tester.pumpAndSettle();
+    // Mesure sur les boutons eux-mêmes (`PrimaryButton`/`SecondaryButton`),
+    // pas sur leur texte : le texte est décalé vers l'intérieur par le
+    // padding propre au bouton, ce qui fausserait la mesure du `side`
+    // attendu (`(768 - 600) / 2 = 84`).
+    final create = tester.getRect(find.byType(PrimaryButton));
+    final join = tester.getRect(find.byType(SecondaryButton));
+    expect(create.left, closeTo(84, 1));
+    expect(join.right, closeTo(684, 1));
+  });
 
-    expect(find.text('Liste des personnages'), findsOneWidget);
+  group('bandeau de synchro, mise à jour suggérée et retour Android (T2 du '
+      'chantier hors-ligne, déplacés depuis `character_list_screen.dart` — '
+      'inversion accueil Groupes/Personnages, ticket Project #7 du '
+      '08/12/2026)', () {
+    late AppDatabase db;
+    late FakeConnectivityChecker connectivity;
+    late PendingCharacterWriteQueue queue;
+    late List<MethodCall> platformCalls;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      connectivity = FakeConnectivityChecker();
+      queue = PendingCharacterWriteQueue(db);
+      platformCalls = [];
+    });
+
+    tearDown(() async {
+      await connectivity.close();
+      await db.close();
+    });
+
+    List<Override> syncOverrides() => [
+      appDatabaseProvider.overrideWithValue(db),
+      syncOwnerIdProvider.overrideWithValue('owner-1'),
+      connectivityCheckerProvider.overrideWithValue(connectivity),
+    ];
+
+    Future<void> flushDb(WidgetTester tester) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+
+    Future<void> enqueue(WidgetTester tester, String characterId) async {
+      await tester.runAsync(
+        () => queue.enqueue(
+          characterId: characterId,
+          ownerId: 'owner-1',
+          kind: PendingCharacterWriteKind.hp,
+          targetId: '',
+          payload: {'currentHp': 1, 'temporaryHp': 0},
+        ),
+      );
+      await flushDb(tester);
+    }
+
+    Future<void> finish(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(seconds: 10));
+    }
+
+    void mockPlatform(WidgetTester tester) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          platformCalls.add(call);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+    }
+
+    int popCalls() => platformCalls
+        .where((call) => call.method == 'SystemNavigator.pop')
+        .length;
+
+    Future<void> addAlert(WidgetTester tester) => tester.runAsync(
+      () => SyncAlertStore(db).add(
+        ownerId: 'owner-1',
+        kind: SyncAlertKind.abandon,
+        characterId: 'c1',
+        characterName: 'Aria',
+        dataKind: 'hp',
+        serverValue: {'currentHp': 7, 'maxHp': 12},
+      ),
+    );
+
+    final updateSuggested = _FakeAppVersionRepository(
+      const AppVersionRow(
+        minimumSupportedVersion: '0.1.0',
+        latestVersion: '0.5.0',
+      ),
+    );
+
+    testWidgets('décision (a) : la liste n\'affiche pas « Hors ligne » sans '
+        'modification en attente, mais l\'affiche avec le TOTAL du compte '
+        'dès N > 0', (tester) async {
+      fakeGroupRepository.groupsToReturn = const [];
+      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
+      await tester.pumpAndSettle();
+      await flushDb(tester);
+
+      connectivity.goOffline();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(InfoBanner), findsNothing);
+
+      await enqueue(tester, 'c1');
+      await enqueue(tester, 'c2');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('Hors ligne · 2 modifications en attente'),
+        findsOneWidget,
+      );
+      await finish(tester);
+    });
+
+    testWidgets('bandeau de synchro au-dessus de la bannière de mise à jour, '
+        'elle-même au-dessus de la liste des groupes', (tester) async {
+      fakeGroupRepository.groupsToReturn = const [];
+      await addAlert(tester);
+
+      await tester.pumpWidget(
+        buildTestWidget(
+          extraOverrides: syncOverrides(),
+          appVersionRepository: updateSuggested,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await flushDb(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final headerBottom = tester.getBottomLeft(find.text('GROUPES')).dy;
+      final alertTop = tester.getTopLeft(find.byType(AlertBanner)).dy;
+      final updateTop = tester.getTopLeft(find.text('Mettre à jour')).dy;
+      expect(headerBottom, lessThan(alertTop));
+      expect(alertTop, lessThan(updateTop));
+      await finish(tester);
+    });
+
+    testWidgets('toucher le bandeau de synchro ouvre le panneau des alertes', (
+      tester,
+    ) async {
+      fakeGroupRepository.groupsToReturn = const [];
+      await addAlert(tester);
+      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
+      await tester.pumpAndSettle();
+      await flushDb(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.byType(AlertBanner));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await flushDb(tester);
+      expect(find.text('ALERTES DE SYNCHRO'), findsOneWidget);
+      expect(find.textContaining('PV de Aria'), findsOneWidget);
+      await finish(tester);
+    });
+
+    testWidgets('rien à dire : aucune bannière de synchro ni de mise à jour '
+        'affichée', (tester) async {
+      fakeGroupRepository.groupsToReturn = const [];
+      await tester.pumpWidget(buildTestWidget(extraOverrides: syncOverrides()));
+      await tester.pumpAndSettle();
+      await flushDb(tester);
+
+      expect(find.byType(AlertBanner), findsNothing);
+      expect(find.byType(InfoBanner), findsNothing);
+      expect(find.text('Nouvelle version disponible'), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets(
+      'règle 9 : retour Android sans modification en attente -> pas de '
+      'dialogue, l\'app quitte',
+      (tester) async {
+        mockPlatform(tester);
+        fakeGroupRepository.groupsToReturn = const [];
+        await tester.pumpWidget(
+          buildTestWidget(extraOverrides: syncOverrides()),
+        );
+        await tester.pumpAndSettle();
+        await flushDb(tester);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text("Quitter l'app ?"), findsNothing);
+        expect(popCalls(), 1);
+        await finish(tester);
+      },
+    );
+
+    testWidgets(
+      'règle 9 : retour Android avec N > 0 -> dialogue ; « Rester » ferme '
+      'sans quitter, « Quitter quand même » quitte',
+      (tester) async {
+        mockPlatform(tester);
+        fakeGroupRepository.groupsToReturn = const [];
+        await tester.pumpWidget(
+          buildTestWidget(extraOverrides: syncOverrides()),
+        );
+        await tester.pumpAndSettle();
+        await enqueue(tester, 'c1');
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text("Quitter l'app ?"), findsOneWidget);
+        expect(
+          find.textContaining("1 modification en attente d'envoi."),
+          findsOneWidget,
+        );
+        expect(popCalls(), 0);
+
+        await tester.tap(find.text('RESTER'));
+        await tester.pumpAndSettle();
+        expect(find.text("Quitter l'app ?"), findsNothing);
+        expect(popCalls(), 0);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('QUITTER QUAND MÊME'));
+        await tester.pumpAndSettle();
+        expect(popCalls(), 1);
+        await finish(tester);
+      },
+    );
   });
 
   group('badge de statut priorisé sur _GroupRow (F03, '
@@ -605,7 +1075,7 @@ void main() {
           ),
         ];
 
-        await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+        await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
 
         expect(find.text('1 MORT'), findsOneWidget);
@@ -626,7 +1096,7 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.text('3 PV BAS'), findsOneWidget);
@@ -644,7 +1114,7 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+      await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
       expect(find.textContaining('MORT'), findsNothing);
@@ -669,9 +1139,7 @@ void main() {
         ];
         final observer = RouteObserver<PageRoute<dynamic>>();
 
-        await tester.pumpWidget(
-          _buildTestWidget(fakeGroupRepository, routeObserver: observer),
-        );
+        await tester.pumpWidget(buildTestWidget(routeObserver: observer));
         await tester.pumpAndSettle();
         expect(fakeGroupRepository.fetchCallCount, 1);
         expect(find.textContaining('MORT'), findsNothing);
@@ -720,12 +1188,12 @@ void main() {
             founderId: 'founder-id',
           ),
         ];
-        await tester.pumpWidget(_buildTestWidget(fakeGroupRepository));
+        await tester.pumpWidget(buildTestWidget());
         await tester.pumpAndSettle();
         expect(fakeGroupRepository.fetchCallCount, 1);
 
         final router = GoRouter.of(tester.element(find.text('Les Lames')));
-        unawaited(router.push('/groups/retour-par-go'));
+        unawaited(router.push('/retour-par-go'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Terminer par go'));
         await tester.pumpAndSettle();
@@ -745,16 +1213,15 @@ void main() {
       for (final width in displayScaleWidths) {
         testWidgets('x$scale sur ${width.toInt()} dp', (tester) async {
           await useScaledView(tester, scale: scale, width: width, height: 800);
-          final repository = _FakeGroupRepository()
-            ..groupsToReturn = const [
-              GroupSummary(
-                id: 'group-1',
-                name: 'Les Lames',
-                memberCount: 2,
-                founderId: 'founder-id',
-              ),
-            ];
-          await tester.pumpWidget(_buildTestWidget(repository));
+          fakeGroupRepository.groupsToReturn = const [
+            GroupSummary(
+              id: 'group-1',
+              name: 'Les Lames',
+              memberCount: 2,
+              founderId: 'founder-id',
+            ),
+          ];
+          await tester.pumpWidget(buildTestWidget());
           await tester.pumpAndSettle();
           expect(expectDisplayTextSane(tester), greaterThan(0));
         });
@@ -770,8 +1237,8 @@ void main() {
       for (final width in displayScaleWidths) {
         testWidgets('x$scale sur ${width.toInt()} dp', (tester) async {
           await useScaledView(tester, scale: scale, width: width, height: 800);
-          final repository = _FakeGroupRepository()..groupsToReturn = const [];
-          await tester.pumpWidget(_buildTestWidget(repository));
+          fakeGroupRepository.groupsToReturn = const [];
+          await tester.pumpWidget(buildTestWidget());
           await tester.pumpAndSettle();
           expect(expectDisplayTextSane(tester), greaterThan(0));
         });
