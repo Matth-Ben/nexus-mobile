@@ -5,8 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../domain/dice3d/die_geometries.dart';
+import '../../../domain/dice3d/die_geometry.dart';
 import '../../../domain/dice3d/die_math.dart';
-import '../../../domain/dice3d/icosahedron.dart';
 import 'die_flight.dart';
 import 'die_flight_runner.dart';
 import 'die_skin.dart';
@@ -28,14 +29,27 @@ enum DieRenderLevel {
 }
 
 /// Dessine le dé : un seul `CustomPainter`, `drawVertices` pour les faces
-/// (ombrage plat par paliers calculé ici, texture par [ui.FragmentShader]
-/// quand il est disponible), arêtes, chiffres décoratifs à 40 %, ombre, halo.
+/// (ombrage Lambertien par paliers + reflet spéculaire approché calculés ici,
+/// texture par [ui.FragmentShader] quand il est disponible), arêtes, chiffres
+/// décoratifs à 40 %, ombre, halo.
+///
+/// [geometry] (par défaut l'icosaèdre, seul câblé sur un écran pour
+/// l'instant) : les 5 autres formes (voir `die_geometries.dart`) sont
+/// dessinées par ce même painter mais ne sont exercées que par des tests
+/// dédiés (PR "Dé 3D : moteur de rendu", 1/2) jusqu'à leur câblage (PR 2/2).
+/// Faces à plus de 3 sommets (carré, cerf-volant, pentagone) : remplies en
+/// éventail de triangles **à couleur uniforme** (jamais de dégradé sur une
+/// diagonale de triangulation) ; les arêtes tracées se limitent au contour
+/// réel de la face (jamais les diagonales), sous peine d'un effet "rayons de
+/// roue" qui casserait l'aspect facetté voulu.
 ///
 /// Tous les tampons (positions, couleurs, matrices, pastilles de chiffres)
-/// sont alloués à la construction ; `paint` ne crée ni `Path`, ni `Paint`, ni
-/// liste, ni `saveLayer`. Seuls subsistent de minuscules objets valeur
-/// (`Color`, `Rect`, `Offset`) et la poignée `ui.Vertices` d'une image
-/// (immuable par conception du moteur, détruite aussitôt dessinée).
+/// sont alloués à la construction (leur taille dépend de [geometry] : nombre
+/// de triangles et d'arêtes de contour, calculés une fois) ; `paint` ne crée
+/// ni `Path`, ni `Paint`, ni liste, ni `saveLayer`. Seuls subsistent de
+/// minuscules objets valeur (`Color`, `Rect`, `Offset`) et la poignée
+/// `ui.Vertices` d'une image (immuable par conception du moteur, détruite
+/// aussitôt dessinée).
 ///
 /// Si `paint` lève, l'erreur est interceptée : le dessin s'arrête, [onFailure]
 /// est appelé une fois et le widget parent bascule sur le rendu statique
@@ -46,14 +60,30 @@ class DieSurfacePainter extends CustomPainter {
     required this.runner,
     required this.value,
     required this.skin,
+    this.geometry = const IcosahedronGeometry(),
     this.shader,
     this.natural = DieNatural.none,
     this.struck = false,
     this.opacity = 1,
     this.onFailure,
     this.debugProbe,
-  }) : _targetFace = Icosahedron.faceIndexOf(value),
+  }) : _targetFace = geometry.faceIndexOf(value),
        super(repaint: progress) {
+    // Tampons dimensionnés sur la géométrie : `k - 2` triangles par face de
+    // `k` sommets (éventail), `k` segments de contour (jamais les
+    // diagonales).
+    var triangleCount = 0;
+    var edgeSegmentCount = 0;
+    for (final face in geometry.faces) {
+      triangleCount += face.length - 2;
+      edgeSegmentCount += face.length;
+    }
+    _rotated = Float64List(geometry.vertexCount * 3);
+    _positions = Float32List(triangleCount * 6);
+    _colors = Int32List(triangleCount * 3);
+    _edges = Float32List(edgeSegmentCount * 4);
+    _digits = List<TextPainter?>.filled(geometry.faceCount, null);
+
     for (var step = 0; step < skin.shadeSteps; step++) {
       _stepColors[step] = skin.faceColorArgb(step, opacity: opacity);
     }
@@ -63,7 +93,7 @@ class DieSurfacePainter extends CustomPainter {
       fontWeight: FontWeight.w800,
       color: skin.numberColor.withValues(alpha: 0.4 * opacity),
     );
-    for (var v = 1; v <= Icosahedron.faceCount; v++) {
+    for (var v = 1; v <= geometry.faceCount; v++) {
       _digits[v - 1] = TextPainter(
         text: TextSpan(text: '$v', style: digitStyle),
         textDirection: TextDirection.ltr,
@@ -83,6 +113,17 @@ class DieSurfacePainter extends CustomPainter {
 
   static const double _digitFontSize = 14;
 
+  /// Nombre maximal de sommets d'une face gérée (pentagone) : dimensionne
+  /// les tampons de travail (projection d'une face avant triangulation).
+  static const int _maxFaceVertices = 5;
+
+  /// Exposant de Blinn-Phong du reflet spéculaire (tache resserrée).
+  static const double _specularShininess = 24;
+
+  /// Force maximale (0..1) du reflet spéculaire, atteinte quand la face est
+  /// quasi alignée avec le demi-vecteur lumière/caméra.
+  static const double _specularStrength = 0.5;
+
   /// Valeur (0..1) du contrôleur linéaire : seule source de repeinte.
   final Animation<double> progress;
 
@@ -90,6 +131,9 @@ class DieSurfacePainter extends CustomPainter {
   final DieFlightRunner runner;
   final int value;
   final DieSkin skin;
+
+  /// Géométrie dessinée (par défaut l'icosaèdre, d20).
+  final DieGeometry geometry;
 
   /// Shader de texture déjà instancié (uniformes réglés) ou `null`.
   final ui.FragmentShader? shader;
@@ -114,19 +158,28 @@ class DieSurfacePainter extends CustomPainter {
 
   final int _targetFace;
 
-  // Tampons réutilisés.
-  final Float64List _rotated = Float64List(Icosahedron.vertexCount * 3);
-  final Float32List _positions = Float32List(Icosahedron.faceCount * 6);
-  final Int32List _colors = Int32List(Icosahedron.faceCount * 3);
-  final Float32List _edges = Float32List(Icosahedron.faceCount * 12);
+  // Tampons réutilisés, dimensionnés dans le corps du constructeur (leur
+  // taille dépend de [geometry]).
+  late final Float64List _rotated;
+  late final Float32List _positions;
+  late final Int32List _colors;
+  late final Float32List _edges;
   final Float64List _matrix = Float64List(16)
     ..[10] = 1
     ..[15] = 1;
   final Int32List _stepColors = Int32List(5);
-  final List<TextPainter?> _digits = List<TextPainter?>.filled(
-    Icosahedron.faceCount,
-    null,
-  );
+  late final List<TextPainter?> _digits;
+
+  /// Sommets projetés (écran) d'une face, avant triangulation en éventail —
+  /// taille fixe (pentagone = plus grand cas géré), réutilisé pour chaque
+  /// face visible.
+  final Float64List _faceScratchX = Float64List(_maxFaceVertices);
+  final Float64List _faceScratchY = Float64List(_maxFaceVertices);
+
+  /// Nombre de segments d'arête écrits par le dernier [_fillFaces] (contour
+  /// réel des faces visibles uniquement).
+  int _visibleEdgeSegments = 0;
+
   final Paint _facePaint = Paint();
   final Paint _edgePaint = Paint();
   final Paint _haloPaint = Paint();
@@ -173,6 +226,7 @@ class DieSurfacePainter extends CustomPainter {
 
     _paintHalo(canvas, size, baseRadius, fade);
     _rotateVertices();
+    _updateShaderUniforms(cx, cy);
     final squashed = runner.squashX != 1 || runner.squashY != 1;
     if (squashed) {
       // Squash d'impact autour du centre du dé (pas de saveLayer).
@@ -197,10 +251,10 @@ class DieSurfacePainter extends CustomPainter {
       vertices.dispose();
     }
     _paintDigits(canvas, cx, cy, radius, hideTarget: fade > 0);
-    if (visible > 0) {
+    if (_visibleEdgeSegments > 0) {
       canvas.drawRawPoints(
         ui.PointMode.lines,
-        Float32List.sublistView(_edges, 0, visible * 12),
+        Float32List.sublistView(_edges, 0, _visibleEdgeSegments * 4),
         _edgePaint,
       );
     }
@@ -256,7 +310,7 @@ class DieSurfacePainter extends CustomPainter {
       ..[6] = r20
       ..[7] = r21
       ..[8] = r22;
-    final vs = Icosahedron.vertices;
+    final vs = geometry.vertices;
     for (var i = 0; i < vs.length; i++) {
       final v = vs[i];
       _rotated[i * 3] = r00 * v.x + r01 * v.y + r02 * v.z;
@@ -267,38 +321,94 @@ class DieSurfacePainter extends CustomPainter {
 
   final Float64List _rot = Float64List(9);
 
-  /// Remplit positions/couleurs/arêtes des faces tournées vers l'observateur ;
-  /// renvoie leur nombre.
+  /// Met à jour, chaque image, les uniformes du shader qui dépendent de la
+  /// rotation courante — voir `shaders/die_texture.frag` : `drawVertices` ne
+  /// transmet pas de coordonnées de texture par face à un
+  /// [ui.FragmentShader], donc la texture ne peut pas suivre une rotation 3D
+  /// complète ; elle suit le spin apparent du dé à l'écran (rotation autour
+  /// de l'axe caméra, déduite de l'axe X local projeté), ce qui couvre
+  /// l'essentiel du mouvement perceptible en fin de lancer.
+  void _updateShaderUniforms(double cx, double cy) {
+    final tex = shader;
+    if (tex == null) return;
+    final angle = math.atan2(-_rot[3], _rot[0]);
+    tex
+      ..setFloat(2, angle)
+      ..setFloat(3, cx)
+      ..setFloat(4, cy);
+  }
+
+  /// Remplit positions/couleurs/arêtes des faces tournées vers l'observateur
+  /// (éventail de triangles à couleur uniforme par face, contour réel pour
+  /// les arêtes) ; renvoie le nombre de triangles écrits (arêtes : voir
+  /// [_visibleEdgeSegments]).
   int _fillFaces(double cx, double cy, double radius) {
-    var count = 0;
+    var triCount = 0;
+    var edgeCount = 0;
     final steps = skin.shadeSteps;
-    for (var f = 0; f < Icosahedron.faceCount; f++) {
-      final n = Icosahedron.normals[f];
+    final faces = geometry.faces;
+    final normals = geometry.normals;
+    for (var f = 0; f < faces.length; f++) {
+      final n = normals[f];
       final nx = _rot[0] * n.x + _rot[1] * n.y + _rot[2] * n.z;
       final ny = _rot[3] * n.x + _rot[4] * n.y + _rot[5] * n.z;
       final nz = _rot[6] * n.x + _rot[7] * n.y + _rot[8] * n.z;
       if (nz <= 0.001) continue;
       final lambert = nx * _light.x + ny * _light.y + nz * _light.z;
       final tone = ((lambert + 0.25) / 1.25).clamp(0.0, 0.9999);
-      final color = _stepColors[(tone * steps).floor()];
-      final face = Icosahedron.faces[f];
-      for (var k = 0; k < 3; k++) {
-        final vi = face[k] * 3;
-        final px = cx + _rotated[vi] * radius;
-        final py = cy - _rotated[vi + 1] * radius;
-        _positions[count * 6 + k * 2] = px;
-        _positions[count * 6 + k * 2 + 1] = py;
-        _colors[count * 3 + k] = color;
-        // Arête k -> k+1.
-        final nk = face[(k + 1) % 3] * 3;
-        _edges[count * 12 + k * 4] = px;
-        _edges[count * 12 + k * 4 + 1] = py;
-        _edges[count * 12 + k * 4 + 2] = cx + _rotated[nk] * radius;
-        _edges[count * 12 + k * 4 + 3] = cy - _rotated[nk + 1] * radius;
+      // Reflet spéculaire approché (Blinn-Phong) : demi-vecteur entre la
+      // lumière et la caméra (+Z, repère de l'observateur), tache resserrée
+      // par [_specularShininess] — calculé ici (par face, couleur plate)
+      // plutôt que dans le shader : `drawVertices` ne transmet qu'une
+      // couleur par sommet au `FragmentProgram`, jamais la normale, donc un
+      // reflet qui varie par face ne peut se calculer que côté Dart.
+      final hx = _light.x, hy = _light.y, hz = _light.z + 1;
+      final hLen = math.sqrt(hx * hx + hy * hy + hz * hz);
+      final nDotH = ((nx * hx + ny * hy + nz * hz) / hLen).clamp(0.0, 1.0);
+      final specular = math.pow(nDotH, _specularShininess) * _specularStrength;
+      var color = _stepColors[(tone * steps).floor()];
+      if (specular > 0.003) {
+        color = Color.lerp(
+          Color(color),
+          skin.lightTint,
+          specular.toDouble().clamp(0.0, 1.0),
+        )!.toARGB32();
       }
-      count++;
+      final face = faces[f];
+      final k = face.length;
+      for (var i = 0; i < k; i++) {
+        final vi = face[i] * 3;
+        _faceScratchX[i] = cx + _rotated[vi] * radius;
+        _faceScratchY[i] = cy - _rotated[vi + 1] * radius;
+      }
+      // Éventail de triangles (k - 2), couleur uniforme (jamais de dégradé
+      // sur la diagonale de triangulation).
+      for (var t = 0; t < k - 2; t++) {
+        final i1 = t + 1, i2 = t + 2;
+        _positions[triCount * 6] = _faceScratchX[0];
+        _positions[triCount * 6 + 1] = _faceScratchY[0];
+        _positions[triCount * 6 + 2] = _faceScratchX[i1];
+        _positions[triCount * 6 + 3] = _faceScratchY[i1];
+        _positions[triCount * 6 + 4] = _faceScratchX[i2];
+        _positions[triCount * 6 + 5] = _faceScratchY[i2];
+        _colors[triCount * 3] = color;
+        _colors[triCount * 3 + 1] = color;
+        _colors[triCount * 3 + 2] = color;
+        triCount++;
+      }
+      // Contour réel de la face (k côtés) : jamais les diagonales de
+      // triangulation, sous peine d'un effet "rayons de roue".
+      for (var i = 0; i < k; i++) {
+        final j = (i + 1) % k;
+        _edges[edgeCount * 4] = _faceScratchX[i];
+        _edges[edgeCount * 4 + 1] = _faceScratchY[i];
+        _edges[edgeCount * 4 + 2] = _faceScratchX[j];
+        _edges[edgeCount * 4 + 3] = _faceScratchY[j];
+        edgeCount++;
+      }
     }
-    return count;
+    _visibleEdgeSegments = edgeCount;
+    return triCount;
   }
 
   void _paintDigits(
@@ -308,15 +418,16 @@ class DieSurfacePainter extends CustomPainter {
     double radius, {
     required bool hideTarget,
   }) {
-    for (var f = 0; f < Icosahedron.faceCount; f++) {
+    final faceCount = geometry.faceCount;
+    for (var f = 0; f < faceCount; f++) {
       if (hideTarget && f == _targetFace) continue;
-      final n = Icosahedron.normals[f];
+      final n = geometry.normals[f];
       final nz = _rot[6] * n.x + _rot[7] * n.y + _rot[8] * n.z;
       // Faces trop obliques : chiffres illisibles, on les omet.
       if (nz < 0.3) continue;
-      final c = Icosahedron.centers[f];
-      final u = Icosahedron.ups[f];
-      final r = Icosahedron.rights[f];
+      final c = geometry.centers[f];
+      final u = geometry.ups[f];
+      final r = geometry.rights[f];
       final rx = _rot[0] * r.x + _rot[1] * r.y + _rot[2] * r.z;
       final ry = _rot[3] * r.x + _rot[4] * r.y + _rot[5] * r.z;
       final ux = _rot[0] * u.x + _rot[1] * u.y + _rot[2] * u.z;
@@ -331,7 +442,7 @@ class DieSurfacePainter extends CustomPainter {
       _matrix[5] = uy;
       _matrix[12] = cx + cxm * radius;
       _matrix[13] = cy - cym * radius;
-      final digit = _digits[Icosahedron.faceValues[f] - 1]!;
+      final digit = _digits[geometry.faceValues[f] - 1]!;
       canvas
         ..save()
         ..transform(_matrix);
@@ -345,6 +456,7 @@ class DieSurfacePainter extends CustomPainter {
       oldDelegate.progress != progress ||
       oldDelegate.value != value ||
       oldDelegate.skin != skin ||
+      oldDelegate.geometry != geometry ||
       oldDelegate.shader != shader ||
       oldDelegate.natural != natural ||
       oldDelegate.struck != struck ||
