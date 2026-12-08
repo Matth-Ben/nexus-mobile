@@ -8,8 +8,10 @@ import 'package:personnages/features/character_creation/presentation/widgets/sub
 import 'tap_helpers.dart';
 
 /// Pilote l'assistant de creation de personnage (9 etapes) de bout en bout,
-/// depuis CharacterListScreen ("+ CREER" deja visible) jusqu'au retour sur
-/// la liste des personnages apres "CREER LE PERSONNAGE".
+/// depuis GroupListScreen OU CharacterListScreen deja affichee (navigue
+/// d'abord vers cette derniere si besoin, voir [ensureOnCharacterList] --
+/// "+ CREER" n'y vit que sur CharacterListScreen) jusqu'au retour sur la
+/// liste des personnages apres "CREER LE PERSONNAGE".
 ///
 /// Generique par construction (aucun nom de sort/competence/outil en dur) :
 /// les etapes 5/9 "Competences et outils" et 6/9 "Sorts" utilisent
@@ -50,6 +52,11 @@ Future<void> createCharacter(
   Map<String, int> abilityIncrements = const {},
   List<String> preferredSkillNames = const [],
 }) async {
+  // Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+  // 08/12/2026) : atterrit désormais sur `GroupListScreen` après connexion,
+  // pas directement sur `CharacterListScreen` (où vit "+ CRÉER") — voir la
+  // doc de [ensureOnCharacterList].
+  await ensureOnCharacterList(tester);
   await tapText(tester, '+ CRÉER');
   await pumpUntilSettled(tester, attempts: 6);
 

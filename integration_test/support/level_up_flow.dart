@@ -385,11 +385,13 @@ bool hasElementalDisciplinesStepVisible() => find
 bool hasManeuversStepVisible() =>
     find.text('MAN\u0152UVRES CONNUES').evaluate().isNotEmpty;
 
-/// Ouvre un personnage par son nom depuis CharacterListScreen (deja
-/// affichee) -- tape la carte portant ce nom (voir
-/// presentation/widgets/character_card.dart, qui affiche `character.name`
-/// et pousse /characters/{id} au tap).
+/// Ouvre un personnage par son nom depuis GroupListScreen OU
+/// CharacterListScreen deja affichee (navigue d'abord vers cette derniere si
+/// besoin, voir [ensureOnCharacterList]) -- tape la carte portant ce nom
+/// (voir presentation/widgets/character_card.dart, qui affiche
+/// `character.name` et pousse /characters/{id} au tap).
 Future<void> openCharacterByName(WidgetTester tester, String name) async {
+  await ensureOnCharacterList(tester);
   await tapText(tester, name);
   await pumpUntilSettled(tester, attempts: 6);
 }

@@ -146,8 +146,10 @@ void main() {
       await _switchAccount(tester, login: loginWithQaTestAccount);
 
       final groupName = qaUniqueCharacterName('QA-Realtime-Groupe');
-      await tester.tap(find.byIcon(Icons.groups_outlined));
-      await pumpUntilSettled(tester, attempts: 4);
+      // Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+      // 08/12/2026) : `_switchAccount` revient désormais sur `GroupListScreen`
+      // (nouvel écran racine), "CRÉER UN GROUPE" y est déjà visible -- plus
+      // besoin de taper une icône "groupes" depuis `CharacterListScreen`.
       await tapText(tester, 'CRÉER UN GROUPE');
       await pumpUntilSettled(tester, attempts: 4);
       await tester.enterText(find.byType(TextFormField).first, groupName);
@@ -476,10 +478,12 @@ void main() {
   );
 }
 
-/// Icône ronde du bouton "Profil" de `CharacterListScreen`
-/// (`character_list_screen.dart::_ProfileButton`) -- calque exact du
-/// finder de même nom dans `adventure_session_cleric_groups_test.dart` (voir
-/// sa doc pour le piège évité : ne JAMAIS confondre avec le repli
+/// Icône ronde du bouton "Profil" de `GroupListScreen` (nouvel écran
+/// racine, `group_list_screen.dart::_ProfileButton` -- migré depuis
+/// `character_list_screen.dart::_ProfileButton`, inversion accueil Groupes/
+/// Personnages, ticket Project #7 du 08/12/2026) -- calque exact du finder
+/// de même nom dans `adventure_session_cleric_groups_test.dart` (voir sa
+/// doc pour le piège évité : ne JAMAIS confondre avec le repli
 /// `PortraitFrame.fallbackIcon`, qui matche aussi `Icons.person_outline`
 /// mais sans `size: 22`).
 Finder get _profileButtonFinder => find.byWidgetPredicate(
@@ -489,10 +493,12 @@ Finder get _profileButtonFinder => find.byWidgetPredicate(
       widget.size == 22,
 );
 
-/// Revient à `CharacterListScreen` depuis n'importe quel écran de ce
-/// scénario -- calque de `adventure_session_cleric_groups_test.dart`, voir
-/// sa doc de classe.
-Future<void> _goToCharacterList(WidgetTester tester) async {
+/// Revient à `GroupListScreen` (nouvel écran racine, voir
+/// [_profileButtonFinder]) depuis n'importe quel écran de ce scénario --
+/// calque de `adventure_session_cleric_groups_test.dart::_goToRootScreen`,
+/// voir sa doc de classe (y compris pour le rationale du renommage depuis
+/// "_goToCharacterList").
+Future<void> _goToRootScreen(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     if (_profileButtonFinder.evaluate().isNotEmpty) return;
     final back = find.byIcon(Icons.arrow_back_ios_new);
@@ -512,7 +518,7 @@ Future<void> _switchAccount(
   WidgetTester tester, {
   required Future<void> Function(WidgetTester) login,
 }) async {
-  await _goToCharacterList(tester);
+  await _goToRootScreen(tester);
   await tester.tap(_profileButtonFinder);
   await pumpUntilSettled(tester, attempts: 4);
   if (!await tapTextIfPresent(tester, 'SE DÉCONNECTER')) {

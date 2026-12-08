@@ -453,8 +453,6 @@ void main() {
     // ---------------------------------------------------------------
     await _switchAccount(tester, login: loginWithQaTestAccount);
 
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, 'CRÉER UN GROUPE');
     await pumpUntilSettled(tester, attempts: 4);
     await tester.enterText(find.byType(TextFormField).first, groupName);
@@ -485,8 +483,6 @@ void main() {
     // ---------------------------------------------------------------
     await _switchAccount(tester, login: loginWithQaTestAccountJoueur);
 
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, 'REJOINDRE UN GROUPE');
     await pumpUntilSettled(tester, attempts: 4);
     await tester.enterText(find.byType(TextField), inviteCode);
@@ -527,8 +523,6 @@ void main() {
     // Étape 8 : butin -- le MJ ajoute un objet, le joueur le réclame.
     // ---------------------------------------------------------------
     await _switchAccount(tester, login: loginWithQaTestAccount);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, groupName);
     await pumpUntilSettled(tester, attempts: 6);
     await tapText(tester, 'BUTIN');
@@ -562,8 +556,6 @@ void main() {
     }
 
     await _switchAccount(tester, login: loginWithQaTestAccountJoueur);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, groupName);
     await pumpUntilSettled(tester, attempts: 6);
     await tapText(tester, 'BUTIN');
@@ -579,7 +571,10 @@ void main() {
     observe('Etape8 - onglet BUTIN (joueur) apres reclamation', visibleTexts());
 
     // Vérifie la réception réelle dans l'inventaire personnel du Clerc.
-    await _goToCharacterList(tester);
+    // [_goToRootScreen] s'arrête sur `GroupListScreen` (nouvel écran
+    // racine) ; [openCharacterByName] enchaîne lui-même la navigation vers
+    // `CharacterListScreen` si nécessaire (voir sa doc).
+    await _goToRootScreen(tester);
     await openCharacterByName(tester, characterName);
     await pumpUntilSettled(tester, attempts: 6);
     await tapText(tester, 'SAC');
@@ -602,8 +597,6 @@ void main() {
     // note de session.
     // ---------------------------------------------------------------
     await _switchAccount(tester, login: loginWithQaTestAccount);
-    await tester.tap(find.byIcon(Icons.groups_outlined));
-    await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, groupName);
     await pumpUntilSettled(tester, attempts: 6);
     await tapText(tester, 'NOTES');
@@ -763,17 +756,19 @@ void _registerQaCleanup({
   });
 }
 
-/// Icône ronde du bouton "Profil" de `CharacterListScreen`
-/// (`character_list_screen.dart::_ProfileButton`) -- PAS un simple
+/// Icône ronde du bouton "Profil" de `GroupListScreen` (nouvel écran
+/// racine, `group_list_screen.dart::_ProfileButton` -- migré depuis
+/// `character_list_screen.dart::_ProfileButton`, inversion accueil Groupes/
+/// Personnages, ticket Project #7 du 08/12/2026) -- PAS un simple
 /// `find.byIcon(Icons.person_outline)` : cette icône est aussi le repli par
 /// défaut de `PortraitFrame` (voir `core/widgets/portrait_frame.dart
 /// ::fallbackIcon`), affiché par toute carte de personnage/membre de groupe
 /// sans portrait -- trouvé en conditions réelles sur CETTE campagne, deux
 /// fois : "Found 5 widgets" sur la liste des personnages (compte QA porteur
 /// de plusieurs personnages d'anciennes campagnes), puis un faux positif de
-/// [_goToCharacterList] sur l'écran "Groupe" (le repli de portrait du membre
+/// [_goToRootScreen] sur l'écran "Groupe" (le repli de portrait du membre
 /// MJ matche aussi un simple `find.byIcon`, laissant croire à tort que
-/// `CharacterListScreen` était déjà atteint). Seul le bouton profil fixe
+/// `GroupListScreen` était déjà atteinte). Seul le bouton profil fixe
 /// explicitement `size: 22` ; les replis de `PortraitFrame` n'en précisent
 /// aucun (`null`, taille héritée de l'`IconTheme` ambiant) -- distingue les
 /// deux sans dépendre du nombre de personnages/membres déjà présents.
@@ -784,15 +779,22 @@ Finder get _profileButtonFinder => find.byWidgetPredicate(
       widget.size == 22,
 );
 
-/// Revient à `CharacterListScreen` depuis n'importe quel écran de ce
-/// scénario (fiche personnage, écran Groupe, liste des groupes) en tapant le
-/// bouton retour autant de fois que nécessaire -- toutes les routes
-/// traversées par ce scénario partagent la même icône de retour
-/// (`WoodBackHeader`/`Icons.arrow_back_ios_new`), voir
-/// `core/widgets/wood_back_header.dart`. S'arrête dès que le bouton profil de
-/// `CharacterListScreen` ([_profileButtonFinder]) est visible, ou après 4
-/// tentatives (garde-fou anti-boucle infinie).
-Future<void> _goToCharacterList(WidgetTester tester) async {
+/// Revient à `GroupListScreen` (nouvel écran racine depuis l'inversion
+/// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026) depuis
+/// n'importe quel écran de ce scénario (fiche personnage, liste des
+/// personnages, écran Groupe, liste des groupes) en tapant le bouton retour
+/// autant de fois que nécessaire -- toutes les routes traversées par ce
+/// scénario partagent la même icône de retour (`WoodBackHeader`/
+/// `CharacterListScreen._Header`/`Icons.arrow_back_ios_new`). S'arrête dès
+/// que le bouton profil de `GroupListScreen` ([_profileButtonFinder]) est
+/// visible, ou après 4 tentatives (garde-fou anti-boucle infinie).
+///
+/// Ancien nom "_goToCharacterList" (avant l'inversion ci-dessus) :
+/// renommée car cette fonction atteint désormais l'écran racine
+/// `GroupListScreen`, pas `CharacterListScreen` -- voir
+/// [openCharacterByName]/[ensureOnCharacterList] pour l'étape de navigation
+/// supplémentaire nécessaire pour atteindre cette dernière.
+Future<void> _goToRootScreen(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     if (_profileButtonFinder.evaluate().isNotEmpty) return;
     final back = find.byIcon(Icons.arrow_back_ios_new);
@@ -803,9 +805,9 @@ Future<void> _goToCharacterList(WidgetTester tester) async {
 }
 
 /// Change de compte de test en conditions réelles : revient à
-/// `CharacterListScreen`, ouvre l'écran "Profil" (icône ronde en haut à
+/// `GroupListScreen`, ouvre l'écran "Profil" (icône ronde en haut à
 /// droite, `Icons.person_outline` -- voir
-/// `character_list_screen.dart::_ProfileButton`), se déconnecte
+/// `group_list_screen.dart::_ProfileButton`), se déconnecte
 /// (`DestructiveButton` "Se déconnecter", rendu en majuscules -- voir
 /// `core/widgets/destructive_button.dart`), attend le retour sur l'écran de
 /// connexion (piloté par le routeur via `onAuthStateChange`, voir
@@ -818,7 +820,7 @@ Future<void> _switchAccount(
   WidgetTester tester, {
   required Future<void> Function(WidgetTester) login,
 }) async {
-  await _goToCharacterList(tester);
+  await _goToRootScreen(tester);
   await tester.tap(_profileButtonFinder);
   await pumpUntilSettled(tester, attempts: 4);
   if (!await tapTextIfPresent(tester, 'SE DÉCONNECTER')) {

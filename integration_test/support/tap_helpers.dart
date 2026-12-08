@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Timeout court (au lieu des 10 minutes par defaut de
@@ -105,6 +106,35 @@ Future<bool> tapTextIfPresent(WidgetTester tester, String text) async {
   if (find.text(text).evaluate().isEmpty) return false;
   await tapText(tester, text);
   return true;
+}
+
+/// Navigue vers `CharacterListScreen` (route `/characters`) si l'écran
+/// actuellement affiché est `GroupListScreen` — sans effet sinon (déjà sur
+/// `CharacterListScreen`, ou tout autre écran qui n'a rien à voir avec ce
+/// couple d'écrans).
+///
+/// Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+/// 08/12/2026, voir `core/router/app_router.dart`), l'app atterrit sur
+/// `GroupListScreen` juste après connexion — plus directement sur
+/// `CharacterListScreen` comme avant ce correctif. Détecte `GroupListScreen`
+/// par la présence de son bouton rond "Voir mes personnages"
+/// (`group_list_screen.dart::_ViewCharactersButton`, icône
+/// `Icons.badge_outlined`, utilisée nulle part ailleurs dans l'app — voir
+/// sa doc de classe) et le tape pour atteindre `CharacterListScreen`.
+///
+/// À appeler avant toute action qui suppose `CharacterListScreen` déjà
+/// affichée (ex. le bouton "+ CRÉER" de l'assistant de création, ouvrir une
+/// carte personnage par son nom) — voir
+/// `character_creation_flow.dart::createCharacter`/
+/// `level_up_flow.dart::openCharacterByName`, seuls deux points d'entrée
+/// partagés par la quasi-totalité des scénarios authentifiés de ce dossier :
+/// un seul endroit à corriger ici plutôt que de dupliquer ce tap dans chaque
+/// fichier appelant.
+Future<void> ensureOnCharacterList(WidgetTester tester) async {
+  final viewCharactersButton = find.byIcon(Icons.badge_outlined);
+  if (viewCharactersButton.evaluate().isEmpty) return;
+  await tester.tap(viewCharactersButton.first);
+  await pumpUntilSettled(tester, attempts: 4);
 }
 
 /// `true` si [text] est présent à l'écran, sans tenter de défiler ni taper —

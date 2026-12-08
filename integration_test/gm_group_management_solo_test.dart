@@ -65,15 +65,13 @@ void main() {
       final groupNameOriginal =
           'QA-Sim-Groupe-${DateTime.now().millisecondsSinceEpoch}';
 
-      // --- Étape 1 : point d'entrée "Groupes" depuis la liste des
-      // personnages (icône ronde, voir character_list_screen.dart::
-      // _GroupsButton -- pas de libellé texte ni de Key dédiée). ---
-      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.groups_outlined));
-      await pumpUntilSettled(tester, attempts: 6);
-
-      // --- Étape 2 : créer un groupe ---
-      // 1 tap pour arriver ici (bouton "CRÉER UN GROUPE" de GroupListScreen).
+      // --- Étape 1 : créer un groupe ---
+      // Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+      // 08/12/2026) : GroupListScreen est désormais l'écran racine, déjà
+      // affichée juste après connexion -- plus besoin de taper une icône
+      // "groupes" depuis CharacterListScreen pour l'atteindre (ancien point
+      // d'entrée _GroupsButton, retiré). 0 tap pour arriver ici, "CRÉER UN
+      // GROUPE" est déjà visible.
       await tapText(tester, 'CRÉER UN GROUPE');
       await pumpUntilSettled(tester, attempts: 4);
 
@@ -254,16 +252,16 @@ void main() {
       await tapText(tester, 'Dissoudre définitivement');
       await pumpUntilSettled(tester, attempts: 10);
 
-      // De retour à l'accueil (character_list_screen.dart) -- l'icône
-      // "groupes" redevient le point d'entrée visible.
-      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
-
+      // De retour à l'accueil (group_list_screen.dart, nouvel écran racine
+      // depuis l'inversion accueil Groupes/Personnages, ticket Project #7 du
+      // 08/12/2026) -- aucune navigation supplémentaire n'est nécessaire,
+      // GroupListScreen affiche déjà la liste (ou son état vide) à jour.
+      //
       // Vérification finale : le groupe dissous n'apparaît plus dans la
       // liste (aucune donnée orpheline laissée en base par ce test). Si
       // cette assertion échoue (groupe toujours listé), le nettoyage n'a
       // pas abouti -- voir integration_test/README.md pour la procédure
       // manuelle (table `groups` du projet Supabase distant partagé).
-      await tester.tap(find.byIcon(Icons.groups_outlined));
       await pumpUntilSettled(tester, attempts: 6);
       expect(
         find.text(groupNameRenamed),
