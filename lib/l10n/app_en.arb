@@ -1690,6 +1690,7 @@
   "groupTreasureClaimCurrencyCancelButton": "Cancel",
   "groupTreasureClaimCurrencyMaxHint": "/ {max}",
   "groupErrorStateRetryButton": "Try again",
+  "groupListViewCharactersButtonLabel": "View my characters",
   "combatBannerTitle": "Combat in progress · round {round}",
   "combatBannerTurn": "{name}'s turn · Open combat",
   "combatBannerNoTurn": "No active turn · Open combat",

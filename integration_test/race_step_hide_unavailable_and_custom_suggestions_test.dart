@@ -35,6 +35,12 @@ void main() {
     }
     await tapTextIfPresent(tester, 'Passer');
     await pumpUntilSettled(tester, attempts: 6);
+    // Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+    // 08/12/2026) : atterrit desormais sur GroupListScreen apres connexion,
+    // pas directement sur CharacterListScreen -- voir la doc de
+    // `ensureOnCharacterList`. Chaque appelant de cette fonction tape
+    // ensuite "+ CRÉER", qui ne vit que sur CharacterListScreen.
+    await ensureOnCharacterList(tester);
   }
 
   // Meme patron que level1_choices_at_creation_test.dart : defile par petits

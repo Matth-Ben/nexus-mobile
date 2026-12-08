@@ -56,7 +56,11 @@ class _CharacterShareScreenState extends ConsumerState<CharacterShareScreen> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go('/');
+      // `/characters` (liste des personnages, parent logique de cet écran),
+      // pas `/` : depuis l'inversion accueil Groupes/Personnages (ticket
+      // Project #7 du 08/12/2026), `/` est désormais `GroupListScreen` —
+      // voir `core/router/app_router.dart`.
+      context.go('/characters');
     }
   }
 

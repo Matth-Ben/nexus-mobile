@@ -24,8 +24,10 @@ import 'character_edit_flow.dart';
 /// sécurité avant une nouvelle création) et navigue vers la route de retour
 /// posée par un éventuel sous-flux appelant ("Rejoindre une histoire"/
 /// "Rejoindre un groupe", voir `CharacterCreationReturnRouteController`) —
-/// exactement le même `context.go(returnRoute ?? '/')` que
-/// `summary_step_screen.dart::_submit` à la création réussie, pour qu'un
+/// exactement le même `context.go(returnRoute ?? '/characters')` que
+/// `summary_step_screen.dart::_submit` à la création réussie (`/characters`,
+/// pas `/` : depuis l'inversion accueil Groupes/Personnages, ticket Project
+/// #7 du 08/12/2026, `/` est désormais `GroupListScreen`), pour qu'un
 /// abandon depuis ce sous-flux ramène l'utilisateur à son étape "Choix du
 /// personnage" plutôt qu'à la liste des personnages.
 Future<void> abandonCharacterCreation(
@@ -50,7 +52,7 @@ Future<void> abandonCharacterCreation(
   final returnRoute = ref
       .read(characterCreationReturnRouteControllerProvider.notifier)
       .consume();
-  context.go(returnRoute ?? '/');
+  context.go(returnRoute ?? '/characters');
 }
 
 /// Dialogue de confirmation "Abandonner la création ?" — calque de

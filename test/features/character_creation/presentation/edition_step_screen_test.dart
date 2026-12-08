@@ -33,7 +33,11 @@ void main() {
       initialLocation: '/characters/new/edition',
       routes: [
         GoRoute(
-          path: '/',
+          // `/characters`, pas `/` : depuis l'inversion accueil Groupes/
+          // Personnages (ticket Project #7 du 08/12/2026),
+          // `EditionStepScreen._goToCharacterList` navigue vers
+          // `context.go('/characters')` — voir `core/router/app_router.dart`.
+          path: '/characters',
           builder: (context, state) => const Scaffold(
             body: Center(child: Text('Liste des personnages')),
           ),

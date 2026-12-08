@@ -87,9 +87,9 @@ class _ClassStepScreenState extends ConsumerState<ClassStepScreen> {
   }
 
   /// Toujours poussée depuis `/characters/new` (étape 1 "Race") via
-  /// `context.push` : `pop()` suffit, pas besoin du repli `context.go('/')`
-  /// de `RaceStepScreen._goToCharacterList` (qui, lui, peut être la première
-  /// route de la pile).
+  /// `context.push` : `pop()` suffit, pas besoin du repli
+  /// `context.go('/characters')` de `RaceStepScreen._goToCharacterList`
+  /// (qui, lui, peut être la première route de la pile).
   void _goBack() => context.pop();
 
   /// Met à jour le brouillon en mémoire et décide de la navigation — aucun

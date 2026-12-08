@@ -5,8 +5,8 @@
 // d'une création en cours (suppression du brouillon)".
 //
 // `ProviderContainer` (pas de dépôt réseau à doubler ici) + un routeur
-// minimal reproduisant `/` (liste des personnages) et une route de retour de
-// sous-flux fictive — même patron que `race_step_screen_test.dart`.
+// minimal reproduisant `/characters` (liste des personnages) et une route de
+// retour de sous-flux fictive — même patron que `race_step_screen_test.dart`.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,12 @@ Future<ProviderContainer> _pumpAbandonButton(WidgetTester tester) async {
     initialLocation: '/characters/new',
     routes: [
       GoRoute(
-        path: '/',
+        // `/characters`, pas `/` : depuis l'inversion accueil Groupes/
+        // Personnages (ticket Project #7 du 08/12/2026),
+        // `abandonCharacterCreation` navigue vers
+        // `context.go(returnRoute ?? '/characters')` — voir
+        // `core/router/app_router.dart`.
+        path: '/characters',
         builder: (context, state) =>
             const Scaffold(body: Center(child: Text('Liste des personnages'))),
       ),
@@ -91,32 +96,31 @@ void main() {
     expect(find.text('Liste des personnages'), findsNothing);
   });
 
-  testWidgets(
-    '"Abandonner" confirmé réinitialise le brouillon et navigue vers "/" '
-    "quand aucun sous-flux n'a posé de route de retour",
-    (tester) async {
-      final container = await _pumpAbandonButton(tester);
-      container
-          .read(characterCreationDraftControllerProvider.notifier)
-          .setRace(raceId: 1, subraceId: null, raceCustomText: null);
+  testWidgets('"Abandonner" confirmé réinitialise le brouillon et navigue vers '
+      '"/characters" quand aucun sous-flux n\'a posé de route de retour', (
+    tester,
+  ) async {
+    final container = await _pumpAbandonButton(tester);
+    container
+        .read(characterCreationDraftControllerProvider.notifier)
+        .setRace(raceId: 1, subraceId: null, raceCustomText: null);
 
-      await tester.tap(find.text('Abandonner'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Abandonner').last);
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Abandonner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abandonner').last);
+    await tester.pumpAndSettle();
 
-      expect(
-        container.read(characterCreationDraftControllerProvider),
-        const CharacterCreationDraft(),
-      );
-      expect(find.text('Liste des personnages'), findsOneWidget);
-    },
-  );
+    expect(
+      container.read(characterCreationDraftControllerProvider),
+      const CharacterCreationDraft(),
+    );
+    expect(find.text('Liste des personnages'), findsOneWidget);
+  });
 
   testWidgets(
     '"Abandonner" confirmé, avec une route de retour posée par un sous-flux '
-    '("Rejoindre une histoire") : navigue vers cette route plutôt que "/", '
-    'et la consomme (remise à null)',
+    '("Rejoindre une histoire") : navigue vers cette route plutôt que '
+    '"/characters", et la consomme (remise à null)',
     (tester) async {
       final container = await _pumpAbandonButton(tester);
       container

@@ -367,7 +367,11 @@ void main() {
           builder: (context, state) => const SummaryStepScreen(),
         ),
         GoRoute(
-          path: '/',
+          // `/characters`, pas `/` : depuis l'inversion accueil Groupes/
+          // Personnages (ticket Project #7 du 08/12/2026), le retour par
+          // défaut après création navigue vers `context.go('/characters')`
+          // — voir `core/router/app_router.dart`.
+          path: '/characters',
           builder: (context, state) => const Scaffold(
             body: Center(child: Text('Liste des personnages')),
           ),
@@ -772,7 +776,8 @@ void main() {
 
   testWidgets(
     '"Créer le personnage" appelle createCharacter avec le nom saisi, '
-    'affiche le chargement, invalide la liste et navigue vers "/"',
+    'affiche le chargement, invalide la liste et navigue vers '
+    '"/characters"',
     (WidgetTester tester) async {
       final completer = Completer<String>();
       fakeRepository.createCharacterCompleter = completer;

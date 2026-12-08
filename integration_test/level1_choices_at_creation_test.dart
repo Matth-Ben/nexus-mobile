@@ -94,6 +94,11 @@ void main() {
     WidgetTester tester,
     String className,
   ) async {
+    // Depuis l'inversion accueil Groupes/Personnages (ticket Project #7 du
+    // 08/12/2026) : atterrit desormais sur GroupListScreen apres connexion,
+    // pas directement sur CharacterListScreen (ou vit "+ CRÉER") -- voir la
+    // doc de `ensureOnCharacterList`.
+    await ensureOnCharacterList(tester);
     await tapText(tester, "+ CRÉER");
     await pumpUntilSettled(tester, attempts: 6);
 

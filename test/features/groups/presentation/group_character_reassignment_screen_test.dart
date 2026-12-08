@@ -584,7 +584,11 @@ GoRouter _buildTestRouter() {
     initialLocation: '/groups/group-1/reassign-character',
     routes: [
       GoRoute(
-        path: '/groups',
+        // `/` (nouvel écran racine "Groupes"), pas `/groups` : depuis
+        // l'inversion accueil Groupes/Personnages (ticket Project #7 du
+        // 08/12/2026), `GroupCharacterReassignmentScreen._goBack` navigue
+        // vers `context.go('/')` — voir `core/router/app_router.dart`.
+        path: '/',
         builder: (context, state) =>
             const Scaffold(body: Center(child: Text('Écran Groupes'))),
       ),

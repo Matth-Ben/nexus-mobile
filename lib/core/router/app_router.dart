@@ -83,7 +83,11 @@ const Set<String> kSceneRouteNames = {
 /// Routeur applicatif : redirige automatiquement `/login` ↔ `/` selon
 /// l'état d'authentification Supabase, conformément à l'arborescence
 /// générale de `docs/cahier-des-charges/05-ux-navigation.md`
-/// (non connecté → connexion, connecté → liste des personnages).
+/// (non connecté → connexion, connecté → liste des groupes — inversion
+/// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026, feu vert
+/// Matthias le 08/12/2026 : `GroupListScreen` est désormais l'écran racine,
+/// `CharacterListScreen` un écran poussé par-dessus elle, voir les routes
+/// `group-list`/`character-list` ci-dessous).
 ///
 /// `go_router` est un choix technique assumé pour la suite de la Phase 2 :
 /// l'assistant de création (étapes) et la fiche personnage (onglets) auront
@@ -151,8 +155,17 @@ GoRouter appRouter(Ref ref) {
     ),
     routes: [
       GoRoute(
+        // Écran "Personnages" (`features/characters/`) — chemin
+        // `/characters` depuis l'inversion accueil Groupes/Personnages
+        // (ticket Project #7 du 08/12/2026) : ce n'est plus l'écran racine,
+        // `GroupListScreen` (route `/` ci-dessous) l'est désormais. Poussée
+        // depuis `GroupListScreen` (`_ViewCharactersButton`, bouton "Voir
+        // mes personnages") et reste le point d'entrée de tout le
+        // sous-arbre `/characters/*` (détail, partage, création, montée de
+        // niveau...). Nom de route inchangé (`character-list`) pour ne pas
+        // casser un éventuel suivi analytics déjà branché dessus.
         name: 'character-list',
-        path: '/',
+        path: '/characters',
         builder: (context, state) => const CharacterListScreen(),
       ),
       GoRoute(
@@ -598,14 +611,18 @@ GoRouter appRouter(Ref ref) {
             JoinConfirmationStepScreen(code: state.pathParameters['code']!),
       ),
       GoRoute(
-        // Écran "Groupes" (`features/groups/`) — point d'entrée unique du
-        // bouton "groupes" de `character_list_screen.dart`, liste les
-        // groupes déjà rejoints et propose toujours "Créer"/"Rejoindre".
-        // Déclarée AVANT `/groups/new`/`/groups/join`/`/groups/:id` par
-        // simple cohérence de lecture (littéral le plus court en premier),
-        // `go_router` ne les confondrait de toute façon pas entre eux.
+        // Écran "Groupes" (`features/groups/`) — nouvel écran racine
+        // (chemin `/`) depuis l'inversion accueil Groupes/Personnages
+        // (ticket Project #7 du 08/12/2026, feu vert Matthias le
+        // 08/12/2026) : liste les groupes déjà rejoints et propose
+        // toujours "Créer"/"Rejoindre". Nom de route inchangé
+        // (`group-list`) pour ne pas casser un éventuel suivi analytics
+        // déjà branché dessus, même si l'ancien chemin `/groups` est
+        // retiré — tout appel résiduel à `context.go('/groups')` doit être
+        // mis à jour vers `context.go('/')` (voir
+        // `group_character_reassignment_screen.dart`).
         name: 'group-list',
-        path: '/groups',
+        path: '/',
         builder: (context, state) => const GroupListScreen(),
       ),
       GoRoute(
