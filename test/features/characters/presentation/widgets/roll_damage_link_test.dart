@@ -176,4 +176,55 @@ void main() {
       expect(find.byKey(const Key('damageRollNextButton')), findsNothing);
     });
   });
+
+  group('accessibilité : texte agrandi sur petit écran', () {
+    // Régression du débordement corrigé en cours de cette PR (ticket "Dé
+    // 3D façon Baldur's Gate 3", PR 2/2, voir la doc de `RollDamageLink`) :
+    // `Flexible` sans `mainAxisSize: MainAxisSize.min` doit passer à la
+    // ligne plutôt que déborder (`RenderFlex overflowed`) à x2,0/x3,0 sur
+    // 320 dp, même gabarit que `_ToggleAttunedLink`
+    // (`item_info_panel.dart`).
+    Future<void> pumpNarrow(WidgetTester tester, double scale) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: const RollDamageLink(
+                label: 'Dégâts',
+                count: 1,
+                sides: 8,
+                modifier: 2,
+                damageType: 'tranchant',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('x2,0 sur 320 dp : aucun débordement', (tester) async {
+      await pumpNarrow(tester, 2.0);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Lancer les dégâts'), findsOneWidget);
+    });
+
+    testWidgets('x3,0 sur 320 dp : aucun débordement', (tester) async {
+      await pumpNarrow(tester, 3.0);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Lancer les dégâts'), findsOneWidget);
+    });
+  });
 }

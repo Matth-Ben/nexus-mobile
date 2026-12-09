@@ -421,11 +421,31 @@ class _FlyingDieState extends State<_FlyingDie> {
     debugProbe: widget.config.paintProbe,
   );
 
-  /// Dé "dizaines" d'un d100 (voir [DiceFlightConfig.labelKind]) : seul cas
-  /// où le tirage brut (1..10 du d10) ne vaut pas le libellé numérique
-  /// affiché ("70" plutôt que "7") — voir `d100_tens_labels.dart`.
+  /// Dé "dizaines" d'un d100 (voir [DiceFlightConfig.labelKind]) : le tirage
+  /// brut (1..10 du d10) ne vaut pas le libellé numérique affiché ("70"
+  /// plutôt que "7") — voir `d100_tens_labels.dart`.
   bool get _isTensDie =>
       widget.config.labelKind == DieFlightLabelKind.tensUnits && widget.primary;
+
+  /// Dé "unités" d'un d100 : même écart, plus simple (pas de table dédiée,
+  /// juste `value % 10` — "10" vaut 0, les autres valeurs sont inchangées).
+  /// Bug trouvé par `qa-testeur` en écrivant le test du cas limite 00 + 0 =
+  /// 100 (PR #330) : avant ce correctif, seule la pastille "dizaines"
+  /// recevait un libellé, celle des "unités" affichait le tirage brut
+  /// ("10") plutôt que sa valeur percentile ("0"), lisible à tort comme
+  /// "110" au lieu de "100" sur ~10 % des lancers de d100.
+  bool get _isUnitsDie =>
+      widget.config.labelKind == DieFlightLabelKind.tensUnits &&
+      !widget.primary;
+
+  /// Libellé numérique affiché par la pastille de résultat — `null` pour
+  /// tout dé hors paire d'un d100 (comportement par défaut de
+  /// [DieNumberBadge], qui affiche alors [value] tel quel).
+  String? get _numberLabel {
+    if (_isTensDie) return D100TensLabels.labelFor(widget.value);
+    if (_isUnitsDie) return '${widget.value % 10}';
+    return null;
+  }
 
   @override
   void dispose() {
@@ -476,9 +496,7 @@ class _FlyingDieState extends State<_FlyingDie> {
                 opacity: _fade,
                 child: DieNumberBadge(
                   value: widget.value,
-                  label: _isTensDie
-                      ? D100TensLabels.labelFor(widget.value)
-                      : null,
+                  label: _numberLabel,
                   skin: _skin,
                   opacity: opacity,
                 ),

@@ -240,6 +240,15 @@ void main() {
       expect(find.text('Dizaines'), findsOneWidget);
       expect(find.text('Unités'), findsOneWidget);
       expect(find.text('d100 (80 + 4) +0 = 84'), findsOneWidget);
+      // La pastille "dizaines" affiche le libellé relabellisé ("80"),
+      // jamais le tirage brut du d10 sous-jacent ("8") -- voir
+      // `DieNumberBadge.label`/`D100TensLabels.labelFor`. La pastille
+      // "unités" affiche `value % 10` ("4" ici, coïncide avec le tirage brut
+      // puisque ce n'est pas 10) -- voir le cas limite ci-dessous pour le
+      // cas où ça diverge.
+      expect(find.text('80'), findsOneWidget);
+      expect(find.text('8'), findsNothing);
+      expect(find.text('4'), findsOneWidget);
     });
 
     testWidgets('cas limite 00 + 0 = 100', (tester) async {
@@ -249,6 +258,15 @@ void main() {
         random: _Seq([10, 10]),
       );
       expect(find.text('d100 (0 + 0) +0 = 100'), findsOneWidget);
+      // Les deux pastilles sont relabellisées : "dizaines" en "00" (jamais
+      // "0" seul, ambigu avec la face unités) via `D100TensLabels.labelFor`,
+      // "unités" en "0" (`value % 10`, jamais le tirage brut "10" qui se
+      // lirait à tort "00" + "10" = "110" à côté du total "100" -- bug
+      // trouvé par qa-testeur en écrivant ce test, PR #330, corrigé dans
+      // `DieFlightLabelKind.tensUnits`/`_isUnitsDie`).
+      expect(find.text('00'), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
+      expect(find.text('10'), findsNothing);
     });
 
     testWidgets('anglais : Tens / Units', (tester) async {
