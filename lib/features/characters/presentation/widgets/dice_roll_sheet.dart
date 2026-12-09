@@ -16,8 +16,8 @@ import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/dice3d/d20_orientation.dart';
 import '../../domain/dice3d/dice_flight_simulator.dart';
+import '../../domain/dice3d/die_geometries.dart';
 import '../../domain/dice3d/die_math.dart';
 import '../../domain/dice_roller.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -26,6 +26,7 @@ import 'dice/die_flight.dart';
 import 'dice/die_flight_layer.dart';
 import 'dice/die_flight_runner.dart';
 import 'dice/die_motion.dart';
+import 'dice/die_painter.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
 import 'dice/die_static_face.dart';
@@ -236,7 +237,7 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
     );
     final duration = DiceFlightLayout.durationFor(result.dice.length);
     final targets = [
-      for (final value in result.dice) D20Orientation.forValue(value),
+      for (final value in result.dice) DieKind.d20.orientationForValue(value),
     ];
     final random = widget.flightRandom ?? Random();
     DiceFlightTrack? track;
@@ -257,8 +258,14 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
     _durationSeconds =
         track?.duration ??
         DieTimeline.totalDuration(result.dice.length).inMilliseconds / 1000;
+    final natural = result.isNaturalTwenty
+        ? DieNatural.twenty
+        : result.isNaturalOne
+        ? DieNatural.one
+        : DieNatural.none;
     return DiceFlightConfig(
-      result: result,
+      values: result.dice,
+      kind: DieKind.d20,
       skin: widget.skin,
       layout: layout,
       track: track,
@@ -267,6 +274,14 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
       shaderCache: widget.shaderCache,
       paintProbe: widget.paintProbe,
       onFailure: _onOverlayFailure,
+      discardedIndex: result.discardedIndex,
+      natural: natural,
+      labelKind: result.dice.length == 2
+          ? DieFlightLabelKind.keptDiscarded
+          : DieFlightLabelKind.none,
+      primaryFlags: result.dice.length == 2
+          ? [result.discardedIndex != 0, result.discardedIndex != 1]
+          : null,
     );
   }
 

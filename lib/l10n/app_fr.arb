@@ -5892,6 +5892,124 @@
   "@diceRollDiscardedLabel": {
     "description": "Étiquette sous le d20 écarté (55 %, barré) d'un jet avec avantage/désavantage (dé animé, P2b)."
   },
+  "diceRollTensLabel": "Dizaines",
+  "@diceRollTensLabel": {
+    "description": "Étiquette sous le d10 « dizaines » d'un lancer de d100 (paire de d10, dé animé) — voir `d100_tens_labels.dart`."
+  },
+  "diceRollUnitsLabel": "Unités",
+  "@diceRollUnitsLabel": {
+    "description": "Étiquette sous le d10 « unités » d'un lancer de d100 (paire de d10, dé animé)."
+  },
+  "rollDamageLinkLabel": "Lancer les dégâts",
+  "@rollDamageLinkLabel": {
+    "description": "Texte visible du lien « Lancer les dégâts » (`roll_damage_link.dart`), jamais la formule répétée (déjà visible une ligne au-dessus)."
+  },
+  "rollDamageActionLabel": "Lancer {dice}",
+  "@rollDamageActionLabel": {
+    "description": "Fragment « Lancer {dice} » (ex. « Lancer 1d8 ») : tête du libellé d'accessibilité du lien « Lancer les dégâts », et texte du bouton « suivant » d'un lancer de dégâts mixte (`damage_roll_sheet.dart`).",
+    "placeholders": {
+      "dice": {
+        "type": "String"
+      }
+    }
+  },
+  "damageRollSemanticsType": "dégâts {type}",
+  "@damageRollSemanticsType": {
+    "description": "Fragment « dégâts {type} » (ex. « dégâts tranchant ») du libellé d'accessibilité du lien « Lancer les dégâts » et de l'annonce du résultat d'un lancer de dégâts ; omis quand le type de dégâts est inconnu.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "damageRollSheetResultLead": "Dégâts :",
+  "@damageRollSheetResultLead": {
+    "description": "Début de l'annonce d'accessibilité du résultat d'un lancer de dégâts (`damage_roll_sheet.dart`), ex. « Dégâts : d6 4, d6 2, d6 6, plus 3, total 15 »."
+  },
+  "damageRollSheetSemanticsDie": "d{sides} {value}",
+  "@damageRollSheetSemanticsDie": {
+    "description": "Fragment décrivant un dé de dégâts dans l'annonce d'accessibilité (ex. « d6 4 »), un par dé, joints par une virgule.",
+    "placeholders": {
+      "sides": {
+        "type": "int"
+      },
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "damageRollSheetSemanticsD100": "d100, dizaines {tens}, unités {units}",
+  "@damageRollSheetSemanticsD100": {
+    "description": "Fragment décrivant la paire de d10 d'un lancer de d100 dans l'annonce d'accessibilité.",
+    "placeholders": {
+      "tens": {
+        "type": "int"
+      },
+      "units": {
+        "type": "int"
+      }
+    }
+  },
+  "damageRollSheetSemanticsTotal": "total {total}",
+  "@damageRollSheetSemanticsTotal": {
+    "description": "Fragment final de l'annonce d'accessibilité du résultat d'un lancer de dégâts.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "damageRollSheetFormula": "{notation} ({values}) {modifier} = {total}",
+  "@damageRollSheetFormula": {
+    "description": "Ligne de formule (1 ou 2 dés animés) d'un lancer de dégâts, ex. « 2d6 (4, 5) +1 = 10 » ; `values` est la liste des dés déjà jointe par «, » (pas de pluriel ICU, nombre variable de dés).",
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      },
+      "values": {
+        "type": "String"
+      },
+      "modifier": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "damageRollSheetFormulaD100": "d100 ({tens} + {units}) {modifier} = {total}",
+  "@damageRollSheetFormulaD100": {
+    "description": "Ligne de formule d'un lancer de d100 (paire de d10 animée), ex. « d100 (70 + 4) +0 = 74 ».",
+    "placeholders": {
+      "tens": {
+        "type": "int"
+      },
+      "units": {
+        "type": "int"
+      },
+      "modifier": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "damageRollSheetGroupedFormula": "{notation} {modifier} = {total}",
+  "@damageRollSheetGroupedFormula": {
+    "description": "Ligne de total agrégé d'un lancer de dégâts à 3 dés ou plus (repli groupé, pastilles statiques) : les valeurs individuelles sont déjà visibles sur les pastilles, pas répétées ici.",
+    "placeholders": {
+      "notation": {
+        "type": "String"
+      },
+      "modifier": {
+        "type": "String"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "characterDetailRestLongDoneMessage": "Repos long effectué. PV restaurés au maximum.",
   "@characterDetailRestLongDoneMessage": {
     "description": "Confirmation (SnackBar) d'un repos long synchronisé, quand aucun dé de vie n'a été récupéré (`character_detail_screen.dart::_applyRest`)."

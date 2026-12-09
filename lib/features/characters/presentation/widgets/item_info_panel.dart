@@ -25,6 +25,7 @@ import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
 import '../custom_item_labels.dart';
 import 'item_action_sheet.dart';
+import 'roll_damage_link.dart';
 
 /// Ouvre le panneau "Infos" d'un objet de l'onglet "Inventaire" — gabarit B
 /// ([SheetHeaderBar], contenu scrollable, pied fixe) : détail technique
@@ -389,12 +390,18 @@ class ItemInfoBody extends StatelessWidget {
                 : SignedModifierFormatter.format(weaponAttackBonus),
           ),
         if (weapon.damageDice != null && weapon.damageType != null)
-          _ItemInfoRow(
+          _DamageInfoRow(
             label: l10n.itemInfoPanelDamageLabel,
             value:
                 '${weapon.damageDice}'
                 '${weaponDamageModifier == null || weaponDamageModifier == 0 ? '' : SignedModifierFormatter.format(weaponDamageModifier)} '
                 '${weapon.damageType}',
+            link: RollDamageLink.maybe(
+              label: l10n.itemInfoPanelDamageLabel,
+              dice: weapon.damageDice!,
+              modifier: weaponDamageModifier ?? 0,
+              damageType: weapon.damageType,
+            ),
           ),
         if (item.customWeaponCategory case final category?)
           _ItemInfoRow(
@@ -727,6 +734,31 @@ class _SetPriceLink extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Ligne "Dégâts" + lien "Lancer les dégâts" (ticket "Dé 3D façon Baldur's
+/// Gate 3", PR 2/2) — [link] est `null` quand [CharacterInventoryWeaponProperties
+/// .damageDice] n'est pas une notation "NdM" reconnaissable
+/// ([RollDamageLink.maybe]) ; la ligne d'info reste alors affichée seule,
+/// sans ce lien (jamais l'inverse).
+class _DamageInfoRow extends StatelessWidget {
+  const _DamageInfoRow({required this.label, required this.value, this.link});
+
+  final String label;
+  final String value;
+  final RollDamageLink? link;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ItemInfoRow(label: label, value: value),
+        ?link,
+      ],
     );
   }
 }
