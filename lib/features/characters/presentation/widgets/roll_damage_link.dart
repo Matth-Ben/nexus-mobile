@@ -42,9 +42,21 @@ class RollDamageLink extends StatelessWidget {
   /// `null` : omis de l'affichage et du libellé d'accessibilité.
   final String? damageType;
 
+  /// Types de dé réels que [showDamageRollSheet] sait lancer (d4/d6/d8/
+  /// d10/d12, plus d100 comme paire de d10 — voir `dice_roller.dart`).
+  /// [DiceNotationParser.parse] est partagé avec des usages purement
+  /// décoratifs (`DiceTypeBadge`, tolérant n'importe quel `sides` via son
+  /// repli cercle) : cette liste n'y est donc PAS validée, seulement ici,
+  /// au point d'entrée qui déclenche une action réelle
+  /// ([DieKind.fromSides], qui lève sans ce garde-fou en amont — voir le
+  /// commentaire de code-reviewer sur la PR #330).
+  static const _standardSides = {4, 6, 8, 10, 12, 100};
+
   /// `null` si [dice] n'est pas une notation "NdM" reconnaissable
-  /// ([DiceNotationParser]) — jamais affiché dans ce cas (voir les
-  /// appelants, ex. `item_info_panel.dart`).
+  /// ([DiceNotationParser]), ou si le nombre de faces reconnu ne
+  /// correspond à aucun dé réel (ex. donnée legacy/mal saisie en base,
+  /// "1d3") — jamais affiché dans ce cas plutôt que de risquer un crash au
+  /// tap (voir les appelants, ex. `item_info_panel.dart`).
   static RollDamageLink? maybe({
     required String label,
     required String dice,
@@ -53,6 +65,7 @@ class RollDamageLink extends StatelessWidget {
   }) {
     final parsed = DiceNotationParser.parse(dice);
     if (parsed == null) return null;
+    if (!_standardSides.contains(parsed.sides)) return null;
     return RollDamageLink(
       label: label,
       count: parsed.count,

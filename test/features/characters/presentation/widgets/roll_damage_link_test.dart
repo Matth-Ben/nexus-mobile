@@ -47,6 +47,31 @@ void main() {
     test('chaîne vide : null', () {
       expect(RollDamageLink.maybe(label: 'Dégâts', dice: ''), isNull);
     });
+
+    test('notation à faces non standard ("1d3", donnée legacy/mal saisie '
+        'en base) : null, pas de crash — régression PR #330 '
+        '(code-reviewer : DieKind.fromSides lève un StateError sans ce '
+        'garde-fou en amont)', () {
+      expect(RollDamageLink.maybe(label: 'Dégâts', dice: '1d3'), isNull);
+    });
+
+    test('toutes les faces standard (4/6/8/10/12/100) sont acceptées', () {
+      for (final sides in [4, 6, 8, 10, 12, 100]) {
+        final link = RollDamageLink.maybe(label: 'Dégâts', dice: '1d$sides');
+        expect(link, isNotNull, reason: 'd$sides');
+        expect(link!.sides, sides);
+      }
+    });
+
+    test('faces non standard hors "1d3" (ex. d2, d3, d7, d1000) : null', () {
+      for (final sides in [2, 3, 7, 1000]) {
+        expect(
+          RollDamageLink.maybe(label: 'Dégâts', dice: '1d$sides'),
+          isNull,
+          reason: 'd$sides',
+        );
+      }
+    });
   });
 
   group('rendu', () {
