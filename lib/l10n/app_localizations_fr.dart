@@ -4433,6 +4433,72 @@ class AppLocalizationsFr extends AppLocalizations {
   String get diceRollDiscardedLabel => 'Écarté';
 
   @override
+  String get diceRollTensLabel => 'Dizaines';
+
+  @override
+  String get diceRollUnitsLabel => 'Unités';
+
+  @override
+  String get rollDamageLinkLabel => 'Lancer les dégâts';
+
+  @override
+  String rollDamageActionLabel(String dice) {
+    return 'Lancer $dice';
+  }
+
+  @override
+  String damageRollSemanticsType(String type) {
+    return 'dégâts $type';
+  }
+
+  @override
+  String get damageRollSheetResultLead => 'Dégâts :';
+
+  @override
+  String damageRollSheetSemanticsDie(int sides, int value) {
+    return 'd$sides $value';
+  }
+
+  @override
+  String damageRollSheetSemanticsD100(int tens, int units) {
+    return 'd100, dizaines $tens, unités $units';
+  }
+
+  @override
+  String damageRollSheetSemanticsTotal(int total) {
+    return 'total $total';
+  }
+
+  @override
+  String damageRollSheetFormula(
+    String notation,
+    String values,
+    String modifier,
+    int total,
+  ) {
+    return '$notation ($values) $modifier = $total';
+  }
+
+  @override
+  String damageRollSheetFormulaD100(
+    int tens,
+    int units,
+    String modifier,
+    int total,
+  ) {
+    return 'd100 ($tens + $units) $modifier = $total';
+  }
+
+  @override
+  String damageRollSheetGroupedFormula(
+    String notation,
+    String modifier,
+    int total,
+  ) {
+    return '$notation $modifier = $total';
+  }
+
+  @override
   String get characterDetailRestLongDoneMessage =>
       'Repos long effectué. PV restaurés au maximum.';
 

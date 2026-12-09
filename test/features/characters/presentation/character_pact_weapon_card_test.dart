@@ -152,14 +152,18 @@ void main() {
       expect(inkWell.onTap, isNull);
     });
 
-    testWidgets('readOnly : aucun bouton, reste affiché normalement', (
-      tester,
-    ) async {
+    testWidgets('readOnly : aucun bouton "Changer de forme", reste affiché '
+        'normalement', (tester) async {
       await _pumpCard(tester, weapon: _rapier, cursed: true, readOnly: true);
 
       expect(find.text('Choisir une forme'), findsNothing);
       expect(find.text('Changer de forme'), findsNothing);
-      expect(find.byType(InkWell), findsNothing);
+      // Le lien "Lancer les dégâts" n'est JAMAIS gaté par `readOnly` (ticket
+      // "Dé 3D façon Baldur's Gate 3", PR 2/2 — même principe que les jets
+      // de d20 existants, déjà disponibles sans restriction en vue
+      // partagée) : c'est le seul `InkWell` restant.
+      expect(find.byType(InkWell), findsOneWidget);
+      expect(find.text('Lancer les dégâts'), findsOneWidget);
       // Le reste (nom, dégâts, propriétés, ligne Lame maudite, rappel) reste
       // affiché normalement.
       expect(find.text('Rapière'), findsOneWidget);

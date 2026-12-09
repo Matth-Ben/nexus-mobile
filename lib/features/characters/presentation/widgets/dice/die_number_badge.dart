@@ -14,6 +14,7 @@ class DieNumberBadge extends StatelessWidget {
     required this.value,
     required this.skin,
     this.opacity = 1,
+    this.label,
     super.key,
   });
 
@@ -21,13 +22,22 @@ class DieNumberBadge extends StatelessWidget {
   final DieSkin skin;
   final double opacity;
 
-  /// Chiffres ambigus à l'envers.
+  /// Texte affiché à la place de `'$value'` — seul cas d'usage : la face
+  /// "dizaines" d'un d100 (ex. "70"), dont le libellé numérique diffère du
+  /// tirage brut du d10 sous-jacent (voir `d100_tens_labels.dart`). `null`
+  /// (par défaut) : affiche [value] tel quel, comportement inchangé.
+  final String? label;
+
+  /// Chiffres ambigus à l'envers (ignoré quand [label] est fourni : seule la
+  /// face "unités" d'un d100, jamais relabellisée, peut être ambiguë).
   static const Set<int> underlined = {6, 9, 16, 19};
 
   @override
   Widget build(BuildContext context) {
     final safe = skin.ensureReadable();
-    final fontSize = value >= 10 ? 24.0 : 28.0;
+    final text = label ?? '$value';
+    final fontSize = text.length >= 2 ? 24.0 : 28.0;
+    final underline = label == null && underlined.contains(value);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: safe.numberBackdropColor.withValues(
@@ -38,7 +48,7 @@ class DieNumberBadge extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         child: Text(
-          '$value',
+          text,
           textScaler: MediaQuery.textScalerOf(context)
               .clamp(maxScaleFactor: 1.3),
           style:
@@ -48,7 +58,7 @@ class DieNumberBadge extends StatelessWidget {
                 color: safe.numberColor.withValues(alpha: opacity),
                 height: 1.1,
               ).copyWith(
-                decoration: underlined.contains(value)
+                decoration: underline
                     ? TextDecoration.underline
                     : TextDecoration.none,
                 decorationColor: safe.numberColor.withValues(alpha: opacity),

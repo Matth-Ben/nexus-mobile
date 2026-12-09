@@ -142,6 +142,125 @@ void main() {
       expect(adv.isNaturalOne, isFalse);
     });
   });
+
+  group('DiceRoller.rollDamage', () {
+    test('1 dé : total = dé + modificateur', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 8,
+        modifier: 2,
+        random: _Seq([6]),
+      );
+      expect(r.dice, [6]);
+      expect(r.sides, 8);
+      expect(r.diceTotal, 6);
+      expect(r.total, 8);
+    });
+
+    test('2 dés : tous comptent, aucun écarté', () {
+      final r = DiceRoller.rollDamage(
+        count: 2,
+        sides: 6,
+        modifier: 1,
+        random: _Seq([4, 5]),
+      );
+      expect(r.dice, [4, 5]);
+      expect(r.diceTotal, 9);
+      expect(r.total, 10);
+    });
+
+    test('3 dés ou plus : tous comptent', () {
+      final r = DiceRoller.rollDamage(
+        count: 8,
+        sides: 6,
+        modifier: 3,
+        random: _Seq([4, 2, 6, 1, 3, 5, 2, 6]),
+      );
+      expect(r.dice, [4, 2, 6, 1, 3, 5, 2, 6]);
+      expect(r.diceTotal, 29);
+      expect(r.total, 32);
+    });
+
+    test('modificateur négatif possible, total peut être négatif', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 4,
+        modifier: -10,
+        random: _Seq([1]),
+      );
+      expect(r.total, -9);
+    });
+
+    test('sans Random injecté, résultat toujours dans la plage', () {
+      for (var i = 0; i < 200; i++) {
+        final r = DiceRoller.rollDamage(count: 3, sides: 10);
+        expect(r.dice, hasLength(3));
+        expect(r.dice.every((v) => v >= 1 && v <= 10), isTrue);
+      }
+    });
+  });
+
+  group('DiceRoller.rollD100', () {
+    test('cas général : dizaines x10 + unités', () {
+      // tensDie = 8 -> 80, unitsDie = 4 -> 4, total = 84.
+      final r = DiceRoller.rollD100(random: _Seq([8, 4]));
+      expect(r.tensDie, 8);
+      expect(r.unitsDie, 4);
+      expect(r.tensValue, 80);
+      expect(r.unitsValue, 4);
+      expect(r.diceTotal, 84);
+      expect(r.total, 84);
+    });
+
+    test('cas limite 00 + 0 = 100 (jamais 0)', () {
+      // tensDie = 10 -> tensValue 0, unitsDie = 10 -> unitsValue 0.
+      final r = DiceRoller.rollD100(random: _Seq([10, 10]));
+      expect(r.tensValue, 0);
+      expect(r.unitsValue, 0);
+      expect(r.diceTotal, 100);
+      expect(r.total, 100);
+    });
+
+    test('dizaines à 0, unités non nulles : pas le cas spécial 100', () {
+      final r = DiceRoller.rollD100(random: _Seq([10, 3]));
+      expect(r.tensValue, 0);
+      expect(r.unitsValue, 3);
+      expect(r.diceTotal, 3);
+    });
+
+    test('unités à 0, dizaines non nulles : pas le cas spécial 100', () {
+      final r = DiceRoller.rollD100(random: _Seq([5, 10]));
+      expect(r.tensValue, 50);
+      expect(r.unitsValue, 0);
+      expect(r.diceTotal, 50);
+    });
+
+    test('modificateur appliqué après le cas spécial 100', () {
+      final r = DiceRoller.rollD100(modifier: 5, random: _Seq([10, 10]));
+      expect(r.diceTotal, 100);
+      expect(r.total, 105);
+    });
+
+    test('valeurs toujours dans 1..10 pour les deux dés', () {
+      for (var seed = 0; seed < 200; seed++) {
+        final r = DiceRoller.rollD100(random: Random(seed));
+        expect(r.tensDie, inInclusiveRange(1, 10));
+        expect(r.unitsDie, inInclusiveRange(1, 10));
+        expect(r.diceTotal, inInclusiveRange(1, 100));
+      }
+    });
+  });
+
+  group('DamageRollSpec.notation', () {
+    test('NdM classique', () {
+      expect(const DamageRollSpec(count: 2, sides: 6).notation, '2d6');
+      expect(const DamageRollSpec(count: 1, sides: 8).notation, '1d8');
+    });
+
+    test('d100 : toujours "1d100", le count est ignoré', () {
+      expect(const DamageRollSpec(count: 7, sides: 100).notation, '1d100');
+    });
+  });
 }
 
 /// Random figé : `nextInt(20)` renvoie successivement `valeur - 1` (le

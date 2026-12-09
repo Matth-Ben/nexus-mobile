@@ -36,7 +36,7 @@ class DiceTypeBadge extends StatelessWidget {
         children: [
           CustomPaint(
             size: const Size(14, 14),
-            painter: _DiceShapePainter(sides: sides),
+            painter: DiceShapePainter(sides: sides),
           ),
           const SizedBox(width: AppSpacing.xs / 2),
           Text(
@@ -58,10 +58,14 @@ class DiceTypeBadge extends StatelessWidget {
 /// repli générique (cercle) pour toute valeur hors `{4, 6, 8, 10, 12, 20}`
 /// (dont d100, imprécis à représenter fidèlement sur 14px).
 ///
+/// Public (plutôt que privé à [DiceTypeBadge]) : réutilisé tel quel par
+/// `roll_damage_link.dart` (icône du lien "Lancer les dégâts", ticket "Dé 3D
+/// façon Baldur's Gate 3", PR 2/2), sans `Text` ni sémantique associés.
+///
 /// Canvas 14×14, marge interne 1.5px (zone utile ≈11×11px centrée en (7,7)).
 /// Palette `wood.*` exclusivement — voir `10-design-system.md`.
-class _DiceShapePainter extends CustomPainter {
-  const _DiceShapePainter({required this.sides});
+class DiceShapePainter extends CustomPainter {
+  const DiceShapePainter({required this.sides});
 
   final int sides;
 
@@ -252,6 +256,6 @@ class _DiceShapePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DiceShapePainter oldDelegate) =>
+  bool shouldRepaint(covariant DiceShapePainter oldDelegate) =>
       oldDelegate.sides != sides;
 }

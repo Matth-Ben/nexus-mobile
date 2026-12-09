@@ -7145,6 +7145,92 @@ abstract class AppLocalizations {
   /// **'Écarté'**
   String get diceRollDiscardedLabel;
 
+  /// Étiquette sous le d10 « dizaines » d'un lancer de d100 (paire de d10, dé animé) — voir `d100_tens_labels.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dizaines'**
+  String get diceRollTensLabel;
+
+  /// Étiquette sous le d10 « unités » d'un lancer de d100 (paire de d10, dé animé).
+  ///
+  /// In fr, this message translates to:
+  /// **'Unités'**
+  String get diceRollUnitsLabel;
+
+  /// Texte visible du lien « Lancer les dégâts » (`roll_damage_link.dart`), jamais la formule répétée (déjà visible une ligne au-dessus).
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer les dégâts'**
+  String get rollDamageLinkLabel;
+
+  /// Fragment « Lancer {dice} » (ex. « Lancer 1d8 ») : tête du libellé d'accessibilité du lien « Lancer les dégâts », et texte du bouton « suivant » d'un lancer de dégâts mixte (`damage_roll_sheet.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer {dice}'**
+  String rollDamageActionLabel(String dice);
+
+  /// Fragment « dégâts {type} » (ex. « dégâts tranchant ») du libellé d'accessibilité du lien « Lancer les dégâts » et de l'annonce du résultat d'un lancer de dégâts ; omis quand le type de dégâts est inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'dégâts {type}'**
+  String damageRollSemanticsType(String type);
+
+  /// Début de l'annonce d'accessibilité du résultat d'un lancer de dégâts (`damage_roll_sheet.dart`), ex. « Dégâts : d6 4, d6 2, d6 6, plus 3, total 15 ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts :'**
+  String get damageRollSheetResultLead;
+
+  /// Fragment décrivant un dé de dégâts dans l'annonce d'accessibilité (ex. « d6 4 »), un par dé, joints par une virgule.
+  ///
+  /// In fr, this message translates to:
+  /// **'d{sides} {value}'**
+  String damageRollSheetSemanticsDie(int sides, int value);
+
+  /// Fragment décrivant la paire de d10 d'un lancer de d100 dans l'annonce d'accessibilité.
+  ///
+  /// In fr, this message translates to:
+  /// **'d100, dizaines {tens}, unités {units}'**
+  String damageRollSheetSemanticsD100(int tens, int units);
+
+  /// Fragment final de l'annonce d'accessibilité du résultat d'un lancer de dégâts.
+  ///
+  /// In fr, this message translates to:
+  /// **'total {total}'**
+  String damageRollSheetSemanticsTotal(int total);
+
+  /// Ligne de formule (1 ou 2 dés animés) d'un lancer de dégâts, ex. « 2d6 (4, 5) +1 = 10 » ; `values` est la liste des dés déjà jointe par «, » (pas de pluriel ICU, nombre variable de dés).
+  ///
+  /// In fr, this message translates to:
+  /// **'{notation} ({values}) {modifier} = {total}'**
+  String damageRollSheetFormula(
+    String notation,
+    String values,
+    String modifier,
+    int total,
+  );
+
+  /// Ligne de formule d'un lancer de d100 (paire de d10 animée), ex. « d100 (70 + 4) +0 = 74 ».
+  ///
+  /// In fr, this message translates to:
+  /// **'d100 ({tens} + {units}) {modifier} = {total}'**
+  String damageRollSheetFormulaD100(
+    int tens,
+    int units,
+    String modifier,
+    int total,
+  );
+
+  /// Ligne de total agrégé d'un lancer de dégâts à 3 dés ou plus (repli groupé, pastilles statiques) : les valeurs individuelles sont déjà visibles sur les pastilles, pas répétées ici.
+  ///
+  /// In fr, this message translates to:
+  /// **'{notation} {modifier} = {total}'**
+  String damageRollSheetGroupedFormula(
+    String notation,
+    String modifier,
+    int total,
+  );
+
   /// Confirmation (SnackBar) d'un repos long synchronisé, quand aucun dé de vie n'a été récupéré (`character_detail_screen.dart::_applyRest`).
   ///
   /// In fr, this message translates to:

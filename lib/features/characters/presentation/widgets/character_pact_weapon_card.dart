@@ -10,6 +10,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/inventory_category_rules.dart';
 import '../../domain/pact_weapon_option.dart';
 import 'character_name_tag_chip.dart';
+import 'roll_damage_link.dart';
 
 /// Carte « ARME DE PACTE » de l'onglet « Personnage » (Occultiste, Pacte de
 /// la lame) — même gabarit que `CharacterInvocationsCard`.
@@ -147,6 +148,18 @@ class _Weapon extends StatelessWidget {
                           fontSize: 13,
                           color: AppColors.textPrimary,
                         ),
+                      ),
+                    // Lien "Lancer les dégâts" (ticket "Dé 3D façon
+                    // Baldur's Gate 3", PR 2/2) : jamais gaté par `readOnly`
+                    // (voir `CharacterPactWeaponCard.readOnly`, qui ne
+                    // retire que le bouton "Changer de forme") — aucun
+                    // modificateur connu pour l'arme de pacte
+                    // (`PactWeaponOption` n'en expose pas).
+                    if (weapon.damageDice case final dice?)
+                      ?RollDamageLink.maybe(
+                        label: l10n.itemInfoPanelDamageLabel,
+                        dice: dice,
+                        damageType: weapon.damageType,
                       ),
                     if (properties != null)
                       Text(

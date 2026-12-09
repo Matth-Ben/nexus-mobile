@@ -179,6 +179,13 @@ enum DieKind {
   /// Nombre de faces (1 par valeur possible).
   final int sides;
 
+  /// Type de dé physique à [sides] faces (ex. 8 -> [d8]) — point d'entrée
+  /// du câblage d'un lancer de dégâts (ticket "Dé 3D façon Baldur's Gate
+  /// 3", PR 2/2) : un d100 n'est jamais passé ici (paire de [d10], voir
+  /// `d100_tens_labels.dart`), ni aucune valeur hors `{4, 6, 8, 10, 12, 20}`.
+  static DieKind fromSides(int sides) =>
+      values.firstWhere((kind) => kind.sides == sides);
+
   DieGeometry get geometry => switch (this) {
     DieKind.d4 => const TetrahedronGeometry(),
     DieKind.d6 => const CubeGeometry(),

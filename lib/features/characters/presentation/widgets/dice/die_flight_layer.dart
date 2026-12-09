@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../l10n/app_localizations.dart';
-import '../../../domain/dice3d/d20_orientation.dart';
+import '../../../domain/dice3d/d100_tens_labels.dart';
 import '../../../domain/dice3d/dice_flight_simulator.dart';
-import '../../../domain/dice_roller.dart';
+import '../../../domain/dice3d/die_geometries.dart';
 import 'die_flight.dart';
 import 'die_flight_runner.dart';
 import 'die_number_badge.dart';
@@ -17,23 +17,48 @@ import 'die_roll_label.dart';
 import 'die_shader_cache.dart';
 import 'die_skin.dart';
 
-/// Ce que la couche plein écran doit montrer pour un jet : résultat (déjà
-/// tiré), skin, mise en page, piste simulée (ou `null` = repli niveau 0) et
-/// les points d'injection de test.
+/// Rôle affiché sous chaque dé d'une paire (voir [DiceFlightConfig.labelKind])
+/// — [none] : aucune étiquette (dé seul, ou paire de dégâts sans rôle
+/// distinct, ex. 2d6). [keptDiscarded] : "Retenu"/"Écarté" (avantage/
+/// désavantage d'un d20). [tensUnits] : "Dizaines"/"Unités" (paire de d10
+/// d'un d100, voir `d100_tens_labels.dart`).
+enum DieFlightLabelKind { none, keptDiscarded, tensUnits }
+
+/// Ce que la couche plein écran doit montrer pour un jet : valeurs déjà
+/// tirées, type de dé, skin, mise en page, piste simulée (ou `null` = repli
+/// niveau 0) et les points d'injection de test.
+///
+/// Généralisé au-delà du d20 (ticket "Dé 3D façon Baldur's Gate 3", PR 2/2) :
+/// [discardedIndex]/[natural] restent propres à l'avantage/désavantage d'un
+/// d20 (`null`/[DieNatural.none] pour tout autre lancer) ; [labelKind]/
+/// [primaryFlags] pilotent l'étiquette éventuelle sous chaque dé d'une paire
+/// (Retenu/Écarté ou Dizaines/Unités), sans lien avec [discardedIndex].
 class DiceFlightConfig {
   DiceFlightConfig({
-    required this.result,
+    required this.values,
+    required this.kind,
     required this.skin,
     required this.layout,
     required this.track,
     required this.skip,
     required this.flightRandom,
     required this.onFailure,
+    this.discardedIndex,
+    this.natural = DieNatural.none,
+    this.labelKind = DieFlightLabelKind.none,
+    this.primaryFlags,
     this.shaderCache,
     this.paintProbe,
   });
 
-  final RollResult result;
+  /// Valeurs tirées, une par dé en vol (1 ou 2).
+  final List<int> values;
+
+  /// Type de dé physique (géométrie + orientations) de tous les dés de ce
+  /// lancer — un lancer ne mélange jamais deux types (voir `dice_roller.dart`
+  /// pour le d100, toujours une paire de [DieKind.d10]).
+  final DieKind kind;
+
   final DieSkin skin;
   final DiceFlightLayout layout;
 
@@ -53,6 +78,24 @@ class DiceFlightConfig {
   /// Un dé n'a pas pu être dessiné : la feuille retire la couche et
   /// réaffiche le dé statique.
   final VoidCallback onFailure;
+
+  /// Index du dé écarté (avantage/désavantage d'un d20 à deux dés) ; `null`
+  /// pour un dé seul ou tout lancer sans cette notion (dégâts, d100).
+  final int? discardedIndex;
+
+  /// Halo 20/1 naturel, appliqué au dé retenu (jamais à l'écarté) ; [none]
+  /// pour tout lancer hors d20.
+  final DieNatural natural;
+
+  /// Étiquette affichée sous chaque dé d'une paire — voir
+  /// [DieFlightLabelKind].
+  final DieFlightLabelKind labelKind;
+
+  /// Rôle "primaire" de chaque dé (longueur = [values.length]), lu par
+  /// l'étiquette quand [labelKind] n'est pas [DieFlightLabelKind.none] :
+  /// Retenu (vs Écarté) ou Dizaines (vs Unités). `null` si [labelKind] est
+  /// [DieFlightLabelKind.none].
+  final List<bool>? primaryFlags;
 }
 
 /// Couche plein écran (insérée dans l'`Overlay` racine par la feuille de
@@ -129,17 +172,17 @@ class _FlightSceneState extends State<_FlightScene> {
 
   List<DieFlightRunner> _buildRunners() {
     final cfg = widget.config;
-    final dice = cfg.result.dice;
+    final values = cfg.values;
     final layout = cfg.layout;
     final track = cfg.track;
     return [
-      for (var i = 0; i < dice.length; i++)
+      for (var i = 0; i < values.length; i++)
         if (track != null)
           DieFlightRunner.track(
             track: track,
             die: i,
             rest: layout.rests[i],
-            target: D20Orientation.forValue(dice[i]),
+            target: cfg.kind.orientationForValue(values[i]),
             diameter: layout.diameter,
             skip: cfg.skip,
           )
@@ -152,9 +195,9 @@ class _FlightSceneState extends State<_FlightScene> {
               random: cfg.flightRandom,
             ),
             die: i,
-            count: dice.length,
+            count: values.length,
             rest: layout.rests[i],
-            target: D20Orientation.forValue(dice[i]),
+            target: cfg.kind.orientationForValue(values[i]),
             diameter: layout.diameter,
             skip: cfg.skip,
           ),
@@ -164,35 +207,33 @@ class _FlightSceneState extends State<_FlightScene> {
   @override
   Widget build(BuildContext context) {
     final cfg = widget.config;
-    final result = cfg.result;
-    final pair = result.dice.length == 2;
-    final natural = result.isNaturalTwenty
-        ? DieNatural.twenty
-        : result.isNaturalOne
-        ? DieNatural.one
-        : DieNatural.none;
+    final values = cfg.values;
+    final pair = values.length == 2;
+    final labelled = pair && cfg.labelKind != DieFlightLabelKind.none;
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        for (var i = 0; i < result.dice.length; i++)
+        for (var i = 0; i < values.length; i++)
           _Shadow(
             progress: widget.progress,
             runner: _runners[i],
             layout: cfg.layout,
-            opacity: result.discardedIndex == i ? 0.55 : 1,
+            opacity: cfg.discardedIndex == i ? 0.55 : 1,
           ),
-        for (var i = 0; i < result.dice.length; i++)
+        for (var i = 0; i < values.length; i++)
           _FlyingDie(
             key: ValueKey('flying-die-$i'),
             config: cfg,
-            value: result.dice[i],
+            value: values[i],
             progress: widget.progress,
             runner: _runners[i],
-            natural: result.discardedIndex == i ? DieNatural.none : natural,
-            discarded: result.discardedIndex == i,
-            kept: pair && result.discardedIndex != i,
-            labelled: pair,
+            natural: cfg.discardedIndex == i ? DieNatural.none : cfg.natural,
+            discarded: cfg.discardedIndex == i,
+            primary: cfg.primaryFlags != null && i < cfg.primaryFlags!.length
+                ? cfg.primaryFlags![i]
+                : true,
+            labelled: labelled,
           ),
         // Au-dessus de tout : absorbe les taps pendant le vol (saut).
         Positioned.fill(
@@ -306,7 +347,7 @@ class _FlyingDie extends StatefulWidget {
     required this.runner,
     required this.natural,
     required this.discarded,
-    required this.kept,
+    required this.primary,
     required this.labelled,
     super.key,
   });
@@ -317,7 +358,10 @@ class _FlyingDie extends StatefulWidget {
   final DieFlightRunner runner;
   final DieNatural natural;
   final bool discarded;
-  final bool kept;
+
+  /// Rôle "primaire" de ce dé (Retenu/Dizaines selon
+  /// [DiceFlightConfig.labelKind]) — voir [DiceFlightConfig.primaryFlags].
+  final bool primary;
   final bool labelled;
 
   @override
@@ -368,6 +412,7 @@ class _FlyingDieState extends State<_FlyingDie> {
     runner: widget.runner,
     value: widget.value,
     skin: _skin,
+    geometry: widget.config.kind.geometry,
     shader: _shader,
     natural: widget.natural,
     struck: widget.discarded,
@@ -375,6 +420,32 @@ class _FlyingDieState extends State<_FlyingDie> {
     onFailure: (_) => widget.config.onFailure(),
     debugProbe: widget.config.paintProbe,
   );
+
+  /// Dé "dizaines" d'un d100 (voir [DiceFlightConfig.labelKind]) : le tirage
+  /// brut (1..10 du d10) ne vaut pas le libellé numérique affiché ("70"
+  /// plutôt que "7") — voir `d100_tens_labels.dart`.
+  bool get _isTensDie =>
+      widget.config.labelKind == DieFlightLabelKind.tensUnits && widget.primary;
+
+  /// Dé "unités" d'un d100 : même écart, plus simple (pas de table dédiée,
+  /// juste `value % 10` — "10" vaut 0, les autres valeurs sont inchangées).
+  /// Bug trouvé par `qa-testeur` en écrivant le test du cas limite 00 + 0 =
+  /// 100 (PR #330) : avant ce correctif, seule la pastille "dizaines"
+  /// recevait un libellé, celle des "unités" affichait le tirage brut
+  /// ("10") plutôt que sa valeur percentile ("0"), lisible à tort comme
+  /// "110" au lieu de "100" sur ~10 % des lancers de d100.
+  bool get _isUnitsDie =>
+      widget.config.labelKind == DieFlightLabelKind.tensUnits &&
+      !widget.primary;
+
+  /// Libellé numérique affiché par la pastille de résultat — `null` pour
+  /// tout dé hors paire d'un d100 (comportement par défaut de
+  /// [DieNumberBadge], qui affiche alors [value] tel quel).
+  String? get _numberLabel {
+    if (_isTensDie) return D100TensLabels.labelFor(widget.value);
+    if (_isUnitsDie) return '${widget.value % 10}';
+    return null;
+  }
 
   @override
   void dispose() {
@@ -388,7 +459,7 @@ class _FlyingDieState extends State<_FlyingDie> {
     final layout = widget.config.layout;
     final box = layout.box;
     final fraction = kDieRadiusFraction / DiceFlightLayout.boxFactor;
-    final center = D20Orientation.restCenter(widget.value);
+    final center = widget.config.kind.restCenterForValue(widget.value);
     final opacity = widget.discarded ? 0.55 : 1.0;
     final runner = widget.runner;
 
@@ -425,6 +496,7 @@ class _FlyingDieState extends State<_FlyingDie> {
                 opacity: _fade,
                 child: DieNumberBadge(
                   value: widget.value,
+                  label: _numberLabel,
                   skin: _skin,
                   opacity: opacity,
                 ),
@@ -440,7 +512,10 @@ class _FlyingDieState extends State<_FlyingDie> {
                 child: Center(
                   child: FadeTransition(
                     opacity: _fade,
-                    child: _DieLabel(kept: widget.kept),
+                    child: _DieLabel(
+                      kind: widget.config.labelKind,
+                      primary: widget.primary,
+                    ),
                   ),
                 ),
               ),
@@ -451,21 +526,38 @@ class _FlyingDieState extends State<_FlyingDie> {
   }
 }
 
-/// Étiquette « Retenu » / « Écarté » sous un dé : délègue à [DieRollLabel]
-/// (générique, partagée avec la future étiquette « Dizaines »/« Unités »
-/// d'un d100 — voir `d100_tens_labels.dart`).
+/// Étiquette « Retenu »/« Écarté » (avantage/désavantage d'un d20) ou
+/// « Dizaines »/« Unités » (paire de d10 d'un d100) sous un dé : délègue à
+/// [DieRollLabel] (générique). Jamais construit avec
+/// [DieFlightLabelKind.none] (voir `_FlightSceneState.build`, [labelled]).
 class _DieLabel extends StatelessWidget {
-  const _DieLabel({required this.kept});
+  const _DieLabel({required this.kind, required this.primary});
 
-  final bool kept;
+  final DieFlightLabelKind kind;
+
+  /// Rôle "primaire" de ce dé — voir [DiceFlightConfig.primaryFlags].
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final (text, key) = switch (kind) {
+      DieFlightLabelKind.keptDiscarded => (
+        primary ? l10n.diceRollKeptLabel : l10n.diceRollDiscardedLabel,
+        primary ? 'die-label-kept' : 'die-label-discarded',
+      ),
+      DieFlightLabelKind.tensUnits => (
+        primary ? l10n.diceRollTensLabel : l10n.diceRollUnitsLabel,
+        primary ? 'die-label-tens' : 'die-label-units',
+      ),
+      DieFlightLabelKind.none => ('', 'die-label-none'),
+    };
     return DieRollLabel(
-      text: kept ? l10n.diceRollKeptLabel : l10n.diceRollDiscardedLabel,
-      emphasized: kept,
-      textKey: ValueKey(kept ? 'die-label-kept' : 'die-label-discarded'),
+      text: text,
+      // Dizaines/Unités comptent autant l'une que l'autre (aucune n'est
+      // "écartée") : les deux restent en `textPrimary`.
+      emphasized: kind == DieFlightLabelKind.tensUnits || primary,
+      textKey: ValueKey(key),
     );
   }
 }

@@ -11,7 +11,11 @@ part of 'app_router.dart';
 /// Routeur applicatif : redirige automatiquement `/login` ↔ `/` selon
 /// l'état d'authentification Supabase, conformément à l'arborescence
 /// générale de `docs/cahier-des-charges/05-ux-navigation.md`
-/// (non connecté → connexion, connecté → liste des personnages).
+/// (non connecté → connexion, connecté → liste des groupes — inversion
+/// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026, feu vert
+/// Matthias le 08/12/2026 : `GroupListScreen` est désormais l'écran racine,
+/// `CharacterListScreen` un écran poussé par-dessus elle, voir les routes
+/// `group-list`/`character-list` ci-dessous).
 ///
 /// `go_router` est un choix technique assumé pour la suite de la Phase 2 :
 /// l'assistant de création (étapes) et la fiche personnage (onglets) auront
@@ -26,7 +30,11 @@ final appRouterProvider = AppRouterProvider._();
 /// Routeur applicatif : redirige automatiquement `/login` ↔ `/` selon
 /// l'état d'authentification Supabase, conformément à l'arborescence
 /// générale de `docs/cahier-des-charges/05-ux-navigation.md`
-/// (non connecté → connexion, connecté → liste des personnages).
+/// (non connecté → connexion, connecté → liste des groupes — inversion
+/// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026, feu vert
+/// Matthias le 08/12/2026 : `GroupListScreen` est désormais l'écran racine,
+/// `CharacterListScreen` un écran poussé par-dessus elle, voir les routes
+/// `group-list`/`character-list` ci-dessous).
 ///
 /// `go_router` est un choix technique assumé pour la suite de la Phase 2 :
 /// l'assistant de création (étapes) et la fiche personnage (onglets) auront
@@ -41,7 +49,11 @@ final class AppRouterProvider
   /// Routeur applicatif : redirige automatiquement `/login` ↔ `/` selon
   /// l'état d'authentification Supabase, conformément à l'arborescence
   /// générale de `docs/cahier-des-charges/05-ux-navigation.md`
-  /// (non connecté → connexion, connecté → liste des personnages).
+  /// (non connecté → connexion, connecté → liste des groupes — inversion
+  /// accueil Groupes/Personnages, ticket Project #7 du 08/12/2026, feu vert
+  /// Matthias le 08/12/2026 : `GroupListScreen` est désormais l'écran racine,
+  /// `CharacterListScreen` un écran poussé par-dessus elle, voir les routes
+  /// `group-list`/`character-list` ci-dessous).
   ///
   /// `go_router` est un choix technique assumé pour la suite de la Phase 2 :
   /// l'assistant de création (étapes) et la fiche personnage (onglets) auront
@@ -82,4 +94,4 @@ final class AppRouterProvider
   }
 }
 
-String _$appRouterHash() => r'b29a316eddd57eebafdc47dd48d52526c48362ac';
+String _$appRouterHash() => r'5cd429b6dce34e62eba6da040a47a8192ee9d622';

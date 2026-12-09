@@ -21,6 +21,7 @@ class DieStaticFace extends StatelessWidget {
   const DieStaticFace({
     required this.value,
     this.emphasis = DieStaticFaceEmphasis.none,
+    this.compact = false,
     super.key,
   });
 
@@ -29,6 +30,13 @@ class DieStaticFace extends StatelessWidget {
   final int value;
   final DieStaticFaceEmphasis emphasis;
 
+  /// Variante compacte (~56 dp, chiffre ~20 px) : repli groupé d'un lancer
+  /// de dégâts à 3 dés ou plus (ticket "Dé 3D façon Baldur's Gate 3", PR
+  /// 2/2) — même fond/bordure que la taille par défaut (88 dp/36 px, dé
+  /// animé en échec), seulement plus petite ; non interactive dans ce cas
+  /// (voir l'appelant, `damage_roll_sheet.dart`).
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final borderColor = switch (emphasis) {
@@ -36,23 +44,28 @@ class DieStaticFace extends StatelessWidget {
       DieStaticFaceEmphasis.naturalOne => AppColors.accentBrick,
       DieStaticFaceEmphasis.none => AppColors.woodLight,
     };
+    final minSize = compact ? 56.0 : 88.0;
+    final fontSize = compact ? 20.0 : 36.0;
 
     return Container(
-      constraints: const BoxConstraints(minWidth: 88, minHeight: 88),
-      padding: const EdgeInsets.all(AppSpacing.sm),
+      constraints: BoxConstraints(minWidth: minSize, minHeight: minSize),
+      padding: EdgeInsets.all(compact ? AppSpacing.xs : AppSpacing.sm),
       decoration: BoxDecoration(
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: borderColor, width: AppBorders.cardEmphasis),
       ),
       // `Center` à facteurs 1 : la pastille épouse le chiffre mais ne descend
-      // jamais sous 88 (et ne s'étire pas dans son parent).
+      // jamais sous [minSize] (et ne s'étire pas dans son parent).
       child: Center(
         widthFactor: 1,
         heightFactor: 1,
         child: Text(
           '$value',
-          style: AppTypography.body(fontSize: 36, fontWeight: FontWeight.w800),
+          style: AppTypography.body(
+            fontSize: fontSize,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
     );
