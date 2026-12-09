@@ -28,6 +28,7 @@ import 'dice/die_flight_runner.dart';
 import 'dice/die_motion.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
+import 'dice/die_static_face.dart';
 
 /// Construit la piste d'un lancer (remplace la simulation dans les tests) ;
 /// `null` = la simulation a échoué (repli niveau 0).
@@ -506,10 +507,13 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
                                 padding: const EdgeInsets.only(
                                   bottom: AppSpacing.md,
                                 ),
-                                child: _DieFace(
+                                child: DieStaticFace(
                                   value: result.kept,
-                                  isNatural20: isNatural20,
-                                  isNatural1: isNatural1,
+                                  emphasis: isNatural20
+                                      ? DieStaticFaceEmphasis.naturalTwenty
+                                      : isNatural1
+                                      ? DieStaticFaceEmphasis.naturalOne
+                                      : DieStaticFaceEmphasis.none,
                                 ),
                               ),
                             const SizedBox(height: AppSpacing.md),
@@ -784,52 +788,6 @@ class _NaturalBanner extends StatelessWidget {
           style: AppTypography.display(fontSize: 11, color: color),
         ),
       ],
-    );
-  }
-}
-
-/// Pastille statique du d20 — repli « niveau 2 » du dé animé si le rendu 3D
-/// échoue. Bordure dorée en cas de 20 naturel, brique en cas
-/// de 1 naturel (mêmes tokens que le reste de la fiche pour signaler une
-/// réussite/un échec marquant), `wood.light` sinon. Taille minimale (et non
-/// fixe) : le chiffre de 36 px grandit avec la police système.
-class _DieFace extends StatelessWidget {
-  const _DieFace({
-    required this.value,
-    required this.isNatural20,
-    required this.isNatural1,
-  });
-
-  final int value;
-  final bool isNatural20;
-  final bool isNatural1;
-
-  @override
-  Widget build(BuildContext context) {
-    final borderColor = isNatural20
-        ? AppColors.goldEnd
-        : isNatural1
-        ? AppColors.accentBrick
-        : AppColors.woodLight;
-
-    return Container(
-      constraints: const BoxConstraints(minWidth: 88, minHeight: 88),
-      padding: const EdgeInsets.all(AppSpacing.sm),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: borderColor, width: AppBorders.cardEmphasis),
-      ),
-      // `Center` à facteurs 1 : la pastille épouse le chiffre mais ne descend
-      // jamais sous 88 (et ne s'étire pas dans son parent).
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: Text(
-          '$value',
-          style: AppTypography.body(fontSize: 36, fontWeight: FontWeight.w800),
-        ),
-      ),
     );
   }
 }

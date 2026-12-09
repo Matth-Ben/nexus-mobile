@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
-import '../../../../../core/theme/app_spacing.dart';
-import '../../../../../core/theme/app_typography.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../domain/dice3d/d20_orientation.dart';
 import '../../../domain/dice3d/dice_flight_simulator.dart';
@@ -15,6 +13,7 @@ import 'die_flight.dart';
 import 'die_flight_runner.dart';
 import 'die_number_badge.dart';
 import 'die_painter.dart';
+import 'die_roll_label.dart';
 import 'die_shader_cache.dart';
 import 'die_skin.dart';
 
@@ -452,8 +451,9 @@ class _FlyingDieState extends State<_FlyingDie> {
   }
 }
 
-/// Étiquette « Retenu » / « Écarté » sous un dé : pastille `parchmentCard`
-/// 90 %, `font.body` 12 w700, plafonnée à ×1,3.
+/// Étiquette « Retenu » / « Écarté » sous un dé : délègue à [DieRollLabel]
+/// (générique, partagée avec la future étiquette « Dizaines »/« Unités »
+/// d'un d100 — voir `d100_tens_labels.dart`).
 class _DieLabel extends StatelessWidget {
   const _DieLabel({required this.kept});
 
@@ -462,25 +462,10 @@ class _DieLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-        child: Text(
-          kept ? l10n.diceRollKeptLabel : l10n.diceRollDiscardedLabel,
-          key: ValueKey(kept ? 'die-label-kept' : 'die-label-discarded'),
-          textScaler: MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: 1.3),
-          style: AppTypography.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: kept ? AppColors.textPrimary : AppColors.textSecondary,
-          ),
-        ),
-      ),
+    return DieRollLabel(
+      text: kept ? l10n.diceRollKeptLabel : l10n.diceRollDiscardedLabel,
+      emphasized: kept,
+      textKey: ValueKey(kept ? 'die-label-kept' : 'die-label-discarded'),
     );
   }
 }
