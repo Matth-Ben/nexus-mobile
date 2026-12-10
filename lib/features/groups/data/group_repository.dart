@@ -65,21 +65,37 @@ abstract class GroupRealtimeSubscription {
 /// simplement une [GroupFailure].
 abstract class GroupRepository {
   /// Groupes dont le joueur connecté est membre — bouton "groupes" de
-  /// `character_list_screen.dart` (0/1/2+ groupes). Joint aussi la vue
-  /// `group_character_status_overview` (`dead_count`/`low_hp_count`, voir
-  /// la migration `20261106100000_create_group_character_status_overview.sql`
-  /// du dépôt web) en une seule requête groupée (`inFilter` sur tous les
-  /// `group_id` déjà résolus) — jamais une requête par groupe (voir
-  /// `GroupListScreen::GroupStatusBadge` côté UI, qui affiche un badge
-  /// priorisé "X mort(s)"/"X PV bas" sur chaque `_GroupRow`).
+  /// `character_list_screen.dart` (0/1/2+ groupes). Agrégats (`memberCount`/
+  /// `deadCount`/`lowHpCount`/`playersCount`) et aperçu des membres
+  /// (`members`) résolus en un seul appel à la RPC
+  /// `api_v1.my_groups_overview` — jamais une requête par groupe (voir
+  /// `GroupListScreen::GroupStatusBadge`/`MemberPortraitsRow` côté UI).
   ///
-  /// Cette requête de statut est isolée dans son propre `try/catch` côté
-  /// implémentation : si la vue est temporairement inaccessible, cette
-  /// méthode retourne quand même la liste complète des groupes, avec
-  /// `deadCount`/`lowHpCount` à 0 pour les groupes concernés — un badge
-  /// accessoire en panne ne doit jamais faire échouer tout l'écran
-  /// "Groupes".
+  /// Cet appel est isolé dans son propre `try/catch` côté implémentation :
+  /// si la RPC est temporairement inaccessible, cette méthode retourne quand
+  /// même la liste complète des groupes (nom/fondateur, résolus
+  /// séparément), avec les agrégats/`members` à leur valeur par défaut (0 /
+  /// liste vide) pour les groupes concernés — un badge accessoire en panne
+  /// ne doit jamais faire échouer tout l'écran "Groupes".
+  ///
+  /// **`memberCount` n'est donc fiable qu'à l'écran** (best-effort, jamais
+  /// garanti) : un flux qui a besoin d'une valeur sûre (ex. export RGPD, un
+  /// document figé) doit passer par [fetchGroupMemberCounts], qui propage
+  /// l'échec au lieu de l'absorber.
   Future<List<GroupSummary>> fetchMyGroups();
+
+  /// Nombre de membres (`member_count`, toutes lignes `group_members`
+  /// comprises) de chaque groupe du joueur connecté, par id — même RPC que
+  /// [fetchMyGroups] (`api_v1.my_groups_overview`), mais **sans** isoler son
+  /// échec : toute erreur réseau/serveur est levée telle quelle (une
+  /// [GroupFailure]), contrairement au `memberCount` best-effort de
+  /// [fetchMyGroups]/[GroupSummary].
+  ///
+  /// Réservé aux flux où un agrégat silencieusement faux serait plus grave
+  /// qu'un échec visible (ex. `DataExportRepository`, export RGPD : un
+  /// document figé téléchargé par le joueur, pas un badge d'écran qui se
+  /// corrige au prochain rafraîchissement) — jamais utilisé par un écran.
+  Future<Map<String, int>> fetchGroupMemberCounts();
 
   /// Identifiants des groupes dont le joueur connecté fait partie avec le
   /// personnage [characterId] (`group_members.character_id`) — une seule
@@ -435,16 +451,10 @@ class SupabaseGroupRepository implements GroupRepository {
       // normalement.
       final overviewById = <String, Map<String, dynamic>>{};
       try {
-        final overviewRows = await _client
-            .schema('api_v1')
-            .rpc<dynamic>('my_groups_overview');
-        if (overviewRows is List) {
-          for (final row in overviewRows) {
-            if (row is! Map) continue;
-            final map = Map<String, dynamic>.from(row);
-            final id = map['id'] as String?;
-            if (id != null) overviewById[id] = map;
-          }
+        final overviewRows = await _fetchGroupsOverviewRows();
+        for (final map in overviewRows) {
+          final id = map['id'] as String?;
+          if (id != null) overviewById[id] = map;
         }
       } catch (error) {
         debugPrint(
@@ -462,6 +472,41 @@ class SupabaseGroupRepository implements GroupRepository {
             overview: overviewById[entry.key],
           ),
       ];
+    } on PostgrestException catch (error) {
+      throw mapGroupError(error);
+    } catch (_) {
+      throw mapUnknownGroupError();
+    }
+  }
+
+  /// Lit les lignes brutes de la RPC `api_v1.my_groups_overview` pour TOUS
+  /// les groupes du joueur connecté (filtrée côté serveur par `auth.uid()`,
+  /// aucun paramètre à passer) — lève telle quelle toute erreur réseau/
+  /// serveur (`PostgrestException` ou autre), **sans** l'isoler : c'est à
+  /// l'appelant de décider s'il absorbe cet échec ([fetchMyGroups], badges/
+  /// portraits accessoires jamais bloquants pour l'écran "Groupes") ou s'il
+  /// le propage ([fetchGroupMemberCounts], export RGPD — voir sa doc, un
+  /// document figé ne doit jamais contenir un agrégat silencieusement faux).
+  Future<List<Map<String, dynamic>>> _fetchGroupsOverviewRows() async {
+    final rows = await _client
+        .schema('api_v1')
+        .rpc<dynamic>('my_groups_overview');
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
+  }
+
+  @override
+  Future<Map<String, int>> fetchGroupMemberCounts() async {
+    try {
+      final rows = await _fetchGroupsOverviewRows();
+      return {
+        for (final row in rows)
+          if (row['id'] is String)
+            row['id'] as String: (row['member_count'] as num?)?.toInt() ?? 0,
+      };
     } on PostgrestException catch (error) {
       throw mapGroupError(error);
     } catch (_) {

@@ -652,6 +652,73 @@ void main() {
     );
   });
 
+  // `fetchGroupMemberCounts` : même RPC que `fetchMyGroups`, mais SANS
+  // isoler son échec — réservé à `DataExportRepository` (export RGPD, voir
+  // sa doc), régression trouvée par qa-testeur sur la PR #331.
+  group('SupabaseGroupRepository.fetchGroupMemberCounts', () {
+    test(
+      'un seul appel a la RPC my_groups_overview, mappe member_count par id',
+      () async {
+        const ownerId = 'user-1';
+        final requests = <http.Request>[];
+        final client = await _buildSignedInFakeClient(
+          ownerId: ownerId,
+          onRequest: requests.add,
+          rpcResults: {
+            'my_groups_overview': [
+              {'id': 'group-1', 'member_count': 3},
+              {'id': 'group-2', 'member_count': 5},
+            ],
+          },
+        );
+        final repository = SupabaseGroupRepository(client);
+
+        final counts = await repository.fetchGroupMemberCounts();
+
+        final overviewRequests = requests.where(
+          (request) => request.url.path.endsWith('/rpc/my_groups_overview'),
+        );
+        expect(overviewRequests, hasLength(1));
+        expect(counts, {'group-1': 3, 'group-2': 5});
+      },
+    );
+
+    test('la RPC échoue -- contrairement a fetchMyGroups, l\'echec est leve '
+        'telle quelle (GroupFailure), jamais absorbe', () async {
+      const ownerId = 'user-1';
+      final client = await _buildSignedInFakeClient(
+        ownerId: ownerId,
+        failingTables: {'my_groups_overview'},
+      );
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.fetchGroupMemberCounts(),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('pas de reseau -> GroupFailure (network), jamais absorbe', () async {
+      final client = _buildFakeClient(throwOnRequest: true);
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.fetchGroupMemberCounts(),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('aucune ligne renvoyee -> map vide, sans erreur', () async {
+      const ownerId = 'user-1';
+      final client = await _buildSignedInFakeClient(ownerId: ownerId);
+      final repository = SupabaseGroupRepository(client);
+
+      final counts = await repository.fetchGroupMemberCounts();
+
+      expect(counts, isEmpty);
+    });
+  });
+
   group('SupabaseGroupRepository.fetchGroupDetail', () {
     const groupId = 'group-1';
     const ownerId = 'owner-1';
