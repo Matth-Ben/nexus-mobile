@@ -7861,6 +7861,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{{count} membre} other{{count} membres}}'**
   String groupInvitePreviewMemberCount(int count);
 
+  /// Nombre de JOUEURS réels (RPC api_v1.my_groups_overview, champ players_count -- exclut le MJ et la ligne orpheline du propriétaire sans personnage) sous le nom d'un groupe, écran « Groupes — Liste » (`group_list_screen.dart::_GroupRow`, ticket Project #7 "Liste de groupe : portraits des membres au lieu des pastilles de couleur, MJ exclu"). `{count}` dans la branche `=1` (et non « 1 »), même convention que `groupInvitePreviewMemberCount` : en français, 0 relève aussi de cette branche et doit afficher « 0 joueur ».
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{{count} joueur} other{{count} joueurs}}'**
+  String groupListPlayersCount(int count);
+
   /// Titre de l'en-tête de l'écran « Rejoindre un groupe » (D233).
   ///
   /// In fr, this message translates to:

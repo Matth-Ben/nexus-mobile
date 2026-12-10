@@ -4901,6 +4901,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String groupListPlayersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count joueurs',
+      one: '$count joueur',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get groupJoinTitle => 'REJOINDRE UN GROUPE';
 
   @override
