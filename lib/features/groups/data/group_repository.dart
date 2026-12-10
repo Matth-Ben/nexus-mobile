@@ -12,6 +12,7 @@ import '../domain/group_detail.dart';
 import '../domain/group_failure.dart';
 import '../domain/group_invite_code_generator.dart';
 import '../domain/group_invite_failure.dart';
+import '../domain/group_member_preview.dart';
 import '../domain/group_note_entry.dart';
 import '../domain/group_preview.dart';
 import '../domain/group_summary.dart';
@@ -64,21 +65,37 @@ abstract class GroupRealtimeSubscription {
 /// simplement une [GroupFailure].
 abstract class GroupRepository {
   /// Groupes dont le joueur connecté est membre — bouton "groupes" de
-  /// `character_list_screen.dart` (0/1/2+ groupes). Joint aussi la vue
-  /// `group_character_status_overview` (`dead_count`/`low_hp_count`, voir
-  /// la migration `20261106100000_create_group_character_status_overview.sql`
-  /// du dépôt web) en une seule requête groupée (`inFilter` sur tous les
-  /// `group_id` déjà résolus) — jamais une requête par groupe (voir
-  /// `GroupListScreen::GroupStatusBadge` côté UI, qui affiche un badge
-  /// priorisé "X mort(s)"/"X PV bas" sur chaque `_GroupRow`).
+  /// `character_list_screen.dart` (0/1/2+ groupes). Agrégats (`memberCount`/
+  /// `deadCount`/`lowHpCount`/`playersCount`) et aperçu des membres
+  /// (`members`) résolus en un seul appel à la RPC
+  /// `api_v1.my_groups_overview` — jamais une requête par groupe (voir
+  /// `GroupListScreen::GroupStatusBadge`/`MemberPortraitsRow` côté UI).
   ///
-  /// Cette requête de statut est isolée dans son propre `try/catch` côté
-  /// implémentation : si la vue est temporairement inaccessible, cette
-  /// méthode retourne quand même la liste complète des groupes, avec
-  /// `deadCount`/`lowHpCount` à 0 pour les groupes concernés — un badge
-  /// accessoire en panne ne doit jamais faire échouer tout l'écran
-  /// "Groupes".
+  /// Cet appel est isolé dans son propre `try/catch` côté implémentation :
+  /// si la RPC est temporairement inaccessible, cette méthode retourne quand
+  /// même la liste complète des groupes (nom/fondateur, résolus
+  /// séparément), avec les agrégats/`members` à leur valeur par défaut (0 /
+  /// liste vide) pour les groupes concernés — un badge accessoire en panne
+  /// ne doit jamais faire échouer tout l'écran "Groupes".
+  ///
+  /// **`memberCount` n'est donc fiable qu'à l'écran** (best-effort, jamais
+  /// garanti) : un flux qui a besoin d'une valeur sûre (ex. export RGPD, un
+  /// document figé) doit passer par [fetchGroupMemberCounts], qui propage
+  /// l'échec au lieu de l'absorber.
   Future<List<GroupSummary>> fetchMyGroups();
+
+  /// Nombre de membres (`member_count`, toutes lignes `group_members`
+  /// comprises) de chaque groupe du joueur connecté, par id — même RPC que
+  /// [fetchMyGroups] (`api_v1.my_groups_overview`), mais **sans** isoler son
+  /// échec : toute erreur réseau/serveur est levée telle quelle (une
+  /// [GroupFailure]), contrairement au `memberCount` best-effort de
+  /// [fetchMyGroups]/[GroupSummary].
+  ///
+  /// Réservé aux flux où un agrégat silencieusement faux serait plus grave
+  /// qu'un échec visible (ex. `DataExportRepository`, export RGPD : un
+  /// document figé téléchargé par le joueur, pas un badge d'écran qui se
+  /// corrige au prochain rafraîchissement) — jamais utilisé par un écran.
+  Future<Map<String, int>> fetchGroupMemberCounts();
 
   /// Identifiants des groupes dont le joueur connecté fait partie avec le
   /// personnage [characterId] (`group_members.character_id`) — une seule
@@ -391,6 +408,12 @@ class SupabaseGroupRepository implements GroupRepository {
     final ownerId = _requireOwnerId();
 
     try {
+      // `groups.owner_id` (fondateur, badge "TOI" de `_GroupRow`) n'est pas
+      // exposé par `api_v1.my_groups_overview` (minimisation côté serveur,
+      // voir sa doc) : cette requête reste donc nécessaire, uniquement pour
+      // résoudre id/name/founderId de chaque groupe dont ce joueur est
+      // membre — jamais par `character_id` (un membre orphelin, personnage
+      // supprimé, doit continuer de voir son groupe).
       final memberRows = await _client
           .from('group_members')
           .select('group_id, groups(id, name, owner_id)')
@@ -407,51 +430,46 @@ class SupabaseGroupRepository implements GroupRepository {
       }
       if (namesById.isEmpty) return const [];
 
-      final groupIds = namesById.keys.toList();
-
-      final allMemberRows = await _client
-          .from('group_members')
-          .select('group_id')
-          .inFilter('group_id', groupIds);
-      final counts = <String, int>{};
-      for (final row in allMemberRows) {
-        final id = row['group_id'] as String;
-        counts[id] = (counts[id] ?? 0) + 1;
-      }
-
-      // Repli silencieux dédié (badge accessoire) : un échec de CETTE
-      // requête (ex. vue temporairement inaccessible) ne doit jamais faire
-      // basculer tout l'écran "Groupes" en erreur — seuls les badges
-      // dead/lowHp restent à 0/0 pour les groupes concernés, le reste de la
-      // liste (déjà résolu ci-dessus) continue de s'afficher normalement.
-      final deadCounts = <String, int>{};
-      final lowHpCounts = <String, int>{};
+      // Agrégats + aperçu des membres de TOUS les groupes de ce joueur, en
+      // un seul appel (RPC `api_v1.my_groups_overview`, voir
+      // `docs/api-v1/contrat-lecture-nexus.md` du dépôt DeepCore) :
+      // `member_count` (sémantique inchangée, toutes lignes `group_members`
+      // comprises, MJ et orphelins compris), `dead_count`/`low_hp_count`
+      // (remplace l'ancienne lecture directe de la vue
+      // `group_character_status_overview`), `players_count` (nouveau :
+      // joueurs réels, exclut le MJ et la ligne orpheline du propriétaire
+      // sans personnage) et `members` (portraits, déjà minimisés côté
+      // serveur, voir `GroupMemberPreview`). Filtrée côté serveur par
+      // `auth.uid()` (SECURITY DEFINER) : aucun paramètre à passer.
+      //
+      // Repli silencieux dédié (mêmes badges "accessoires" qu'avant) : un
+      // échec de CETTE requête (ex. fonction temporairement inaccessible)
+      // ne doit jamais faire basculer tout l'écran "Groupes" en erreur —
+      // seuls les agrégats/portraits retombent à leur valeur par défaut
+      // (0 / liste vide) pour tous les groupes, le reste de la liste (nom/
+      // fondateur, déjà résolus ci-dessus) continue de s'afficher
+      // normalement.
+      final overviewById = <String, Map<String, dynamic>>{};
       try {
-        final statusRows = await _client
-            .from('group_character_status_overview')
-            .select('group_id, dead_count, low_hp_count')
-            .inFilter('group_id', groupIds);
-        for (final row in statusRows) {
-          final id = row['group_id'] as String;
-          deadCounts[id] = (row['dead_count'] as num?)?.toInt() ?? 0;
-          lowHpCounts[id] = (row['low_hp_count'] as num?)?.toInt() ?? 0;
+        final overviewRows = await _fetchGroupsOverviewRows();
+        for (final map in overviewRows) {
+          final id = map['id'] as String?;
+          if (id != null) overviewById[id] = map;
         }
       } catch (error) {
         debugPrint(
-          'SupabaseGroupRepository.fetchMyGroups: statut multi-groupes '
-          'ignoré (badges à 0/0) : $error',
+          'SupabaseGroupRepository.fetchMyGroups: aperçu multi-groupes '
+          'ignoré (agrégats/portraits par défaut) : $error',
         );
       }
 
       return [
         for (final entry in namesById.entries)
-          GroupSummary(
+          _groupSummaryFromOverview(
             id: entry.key,
             name: entry.value,
-            memberCount: counts[entry.key] ?? 0,
             founderId: founderIdsById[entry.key] ?? '',
-            deadCount: deadCounts[entry.key] ?? 0,
-            lowHpCount: lowHpCounts[entry.key] ?? 0,
+            overview: overviewById[entry.key],
           ),
       ];
     } on PostgrestException catch (error) {
@@ -459,6 +477,80 @@ class SupabaseGroupRepository implements GroupRepository {
     } catch (_) {
       throw mapUnknownGroupError();
     }
+  }
+
+  /// Lit les lignes brutes de la RPC `api_v1.my_groups_overview` pour TOUS
+  /// les groupes du joueur connecté (filtrée côté serveur par `auth.uid()`,
+  /// aucun paramètre à passer) — lève telle quelle toute erreur réseau/
+  /// serveur (`PostgrestException` ou autre), **sans** l'isoler : c'est à
+  /// l'appelant de décider s'il absorbe cet échec ([fetchMyGroups], badges/
+  /// portraits accessoires jamais bloquants pour l'écran "Groupes") ou s'il
+  /// le propage ([fetchGroupMemberCounts], export RGPD — voir sa doc, un
+  /// document figé ne doit jamais contenir un agrégat silencieusement faux).
+  Future<List<Map<String, dynamic>>> _fetchGroupsOverviewRows() async {
+    final rows = await _client
+        .schema('api_v1')
+        .rpc<dynamic>('my_groups_overview');
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
+  }
+
+  @override
+  Future<Map<String, int>> fetchGroupMemberCounts() async {
+    try {
+      final rows = await _fetchGroupsOverviewRows();
+      return {
+        for (final row in rows)
+          if (row['id'] is String)
+            row['id'] as String: (row['member_count'] as num?)?.toInt() ?? 0,
+      };
+    } on PostgrestException catch (error) {
+      throw mapGroupError(error);
+    } catch (_) {
+      throw mapUnknownGroupError();
+    }
+  }
+
+  /// Assemble un [GroupSummary] à partir d'une ligne de la RPC
+  /// `api_v1.my_groups_overview` (voir [fetchMyGroups]) — `overview` est
+  /// `null` quand l'appel a échoué (repli) ou que ce groupe n'y figure pas
+  /// (ne devrait pas arriver pour un groupe résolu par la première requête,
+  /// mais traité comme un simple défaut plutôt qu'une erreur).
+  GroupSummary _groupSummaryFromOverview({
+    required String id,
+    required String name,
+    required String founderId,
+    Map<String, dynamic>? overview,
+  }) {
+    final membersRaw = overview?['members'];
+    final members = <GroupMemberPreview>[
+      if (membersRaw is List)
+        for (final memberRaw in membersRaw)
+          if (memberRaw is Map)
+            _memberPreviewFromOverviewRow(Map<String, dynamic>.from(memberRaw)),
+    ];
+    return GroupSummary(
+      id: id,
+      name: name,
+      memberCount: (overview?['member_count'] as num?)?.toInt() ?? 0,
+      founderId: founderId,
+      deadCount: (overview?['dead_count'] as num?)?.toInt() ?? 0,
+      lowHpCount: (overview?['low_hp_count'] as num?)?.toInt() ?? 0,
+      playersCount: (overview?['players_count'] as num?)?.toInt() ?? 0,
+      members: members,
+    );
+  }
+
+  GroupMemberPreview _memberPreviewFromOverviewRow(Map<String, dynamic> row) {
+    return GroupMemberPreview(
+      membershipId: (row['membership_id'] as String?) ?? '',
+      characterId: row['character_id'] as String?,
+      portraitUrl: row['portrait_url'] as String?,
+      isGameMaster: row['is_game_master'] as bool? ?? false,
+    );
   }
 
   @override

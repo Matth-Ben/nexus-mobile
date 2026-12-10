@@ -6502,6 +6502,15 @@
       }
     }
   },
+  "groupListPlayersCount": "{count, plural, =1{{count} joueur} other{{count} joueurs}}",
+  "@groupListPlayersCount": {
+    "description": "Nombre de JOUEURS réels (RPC api_v1.my_groups_overview, champ players_count -- exclut le MJ et la ligne orpheline du propriétaire sans personnage) sous le nom d'un groupe, écran « Groupes — Liste » (`group_list_screen.dart::_GroupRow`, ticket Project #7 \"Liste de groupe : portraits des membres au lieu des pastilles de couleur, MJ exclu\"). `{count}` dans la branche `=1` (et non « 1 »), même convention que `groupInvitePreviewMemberCount` : en français, 0 relève aussi de cette branche et doit afficher « 0 joueur ».",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "groupJoinTitle": "REJOINDRE UN GROUPE",
   "@groupJoinTitle": {
     "description": "Titre de l'en-tête de l'écran « Rejoindre un groupe » (D233)."

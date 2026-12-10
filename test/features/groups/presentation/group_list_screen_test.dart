@@ -24,6 +24,7 @@ import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/info_banner.dart';
+import 'package:personnages/core/widgets/portrait_frame.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/app_update/data/app_version_repository.dart';
@@ -34,6 +35,7 @@ import 'package:personnages/features/groups/data/group_repository.dart';
 import 'package:personnages/features/groups/domain/created_group.dart';
 import 'package:personnages/features/groups/domain/group_detail.dart';
 import 'package:personnages/features/groups/domain/group_failure.dart';
+import 'package:personnages/features/groups/domain/group_member_preview.dart';
 import 'package:personnages/features/groups/domain/group_note_entry.dart';
 import 'package:personnages/features/groups/domain/group_preview.dart';
 import 'package:personnages/features/groups/domain/group_summary.dart';
@@ -65,6 +67,10 @@ class _FakeGroupRepository implements GroupRepository {
     if (errorToThrow != null) throw errorToThrow!;
     return groupsToReturn ?? const [];
   }
+
+  @override
+  Future<Map<String, int>> fetchGroupMemberCounts() =>
+      throw UnimplementedError();
 
   @override
   Future<CreatedGroup> createGroup({
@@ -426,21 +432,22 @@ void main() {
     },
   );
 
-  testWidgets('liste les groupes du joueur (nom + nombre de membres), boutons '
-      'Créer/Rejoindre toujours affichés même avec des groupes existants', (
-    tester,
-  ) async {
+  testWidgets('liste les groupes du joueur (nom + nombre de JOUEURS, pas le '
+      'nombre de membres — exclut le MJ/orphelin), boutons Créer/Rejoindre '
+      'toujours affichés même avec des groupes existants', (tester) async {
     fakeGroupRepository.groupsToReturn = const [
       GroupSummary(
         id: 'group-1',
         name: 'Les Lames',
-        memberCount: 2,
+        memberCount: 3,
+        playersCount: 2,
         founderId: 'founder-id',
       ),
       GroupSummary(
         id: 'group-2',
         name: 'Les Ombres',
         memberCount: 4,
+        playersCount: 4,
         founderId: 'founder-id',
       ),
     ];
@@ -449,11 +456,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Les Lames'), findsOneWidget);
-    expect(find.text('2 membres'), findsOneWidget);
+    expect(find.text('2 joueurs'), findsOneWidget);
     expect(find.text('Les Ombres'), findsOneWidget);
-    expect(find.text('4 membres'), findsOneWidget);
+    expect(find.text('4 joueurs'), findsOneWidget);
     expect(find.text('CRÉER UN GROUPE'), findsOneWidget);
     expect(find.text('REJOINDRE UN GROUPE'), findsOneWidget);
+  });
+
+  testWidgets('1 seul joueur : singulier "1 joueur"', (tester) async {
+    fakeGroupRepository.groupsToReturn = const [
+      GroupSummary(
+        id: 'group-1',
+        name: 'Les Lames',
+        memberCount: 1,
+        playersCount: 1,
+        founderId: 'founder-id',
+      ),
+    ];
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 joueur'), findsOneWidget);
+    expect(find.text('1 joueurs'), findsNothing);
   });
 
   testWidgets('taper un groupe de la liste navigue vers /groups/:id', (
@@ -547,37 +572,48 @@ void main() {
   );
 
   testWidgets(
-    'puces de couleur : une par membre (borné à 6), badge pointillé "+N" '
-    'au-delà',
+    'rangée de portraits des membres (ticket Project #7) : un portrait par '
+    'joueur (borné à 6, MJ exclu), badge pointillé "+N" au-delà',
     (tester) async {
       fakeGroupRepository.groupsToReturn = const [
         GroupSummary(
           id: 'group-1',
           name: 'Petit groupe',
           memberCount: 3,
+          playersCount: 3,
           founderId: 'founder-id',
+          members: [
+            GroupMemberPreview(membershipId: 'm-1'),
+            GroupMemberPreview(membershipId: 'm-2'),
+            GroupMemberPreview(membershipId: 'm-3'),
+          ],
         ),
         GroupSummary(
           id: 'group-2',
           name: 'Grand groupe',
-          memberCount: 8,
+          memberCount: 9,
+          playersCount: 8,
           founderId: 'founder-id',
+          members: [
+            GroupMemberPreview(membershipId: 'mj', isGameMaster: true),
+            GroupMemberPreview(membershipId: 'm-1'),
+            GroupMemberPreview(membershipId: 'm-2'),
+            GroupMemberPreview(membershipId: 'm-3'),
+            GroupMemberPreview(membershipId: 'm-4'),
+            GroupMemberPreview(membershipId: 'm-5'),
+            GroupMemberPreview(membershipId: 'm-6'),
+            GroupMemberPreview(membershipId: 'm-7'),
+            GroupMemberPreview(membershipId: 'm-8'),
+          ],
         ),
       ];
 
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      final squares = tester
-          .widgetList<Container>(find.byType(Container))
-          .where(
-            (container) =>
-                container.constraints?.maxWidth == 16 &&
-                container.constraints?.maxHeight == 16,
-          )
-          .toList();
-      // 3 puces (groupe 1) + 6 puces visibles (groupe 2, borné) = 9.
-      expect(squares.length, 9);
+      // 3 portraits (groupe 1) + 6 portraits visibles (groupe 2, borné,
+      // MJ exclu) = 9.
+      expect(find.byType(PortraitFrame), findsNWidgets(9));
       expect(find.text('+2'), findsOneWidget);
     },
   );

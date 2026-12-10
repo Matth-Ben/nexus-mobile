@@ -145,6 +145,10 @@ class _FakeGroupRepository implements GroupRepository {
   }
 
   @override
+  Future<Map<String, int>> fetchGroupMemberCounts() =>
+      throw UnimplementedError();
+
+  @override
   Future<CreatedGroup> createGroup({
     required String name,
     String? characterId,

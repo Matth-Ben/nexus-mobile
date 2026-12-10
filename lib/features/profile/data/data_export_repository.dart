@@ -94,9 +94,17 @@ class LocalFileDataExportRepository implements DataExportRepository {
     }
 
     final groupSummaries = await _groupRepository.fetchMyGroups();
+    // `GroupSummary.memberCount` est best-effort (voir sa doc) : retombe
+    // silencieusement à 0 si la RPC `api_v1.my_groups_overview` échoue, ce
+    // qui est acceptable pour un badge d'écran mais pas pour ce document
+    // figé téléchargé par le joueur. `fetchGroupMemberCounts` relit donc le
+    // même agrégat via un chemin qui propage l'échec (comme documenté par
+    // `exportMyData`, toute exception fait échouer l'export entier plutôt
+    // que de produire un JSON silencieusement faux).
+    final memberCounts = await _groupRepository.fetchGroupMemberCounts();
     final groups = <Map<String, dynamic>>[];
     for (final group in groupSummaries) {
-      groups.add(await _groupSummaryToJson(group));
+      groups.add(await _groupSummaryToJson(group, memberCounts[group.id] ?? 0));
     }
 
     final payload = <String, dynamic>{
@@ -152,11 +160,14 @@ class LocalFileDataExportRepository implements DataExportRepository {
   /// la première — point RGPD sensible sur ce module, voir le correctif
   /// F02(a) qui avait déjà dû corriger un trou similaire sur l'ancienne
   /// note unique.
-  Future<Map<String, dynamic>> _groupSummaryToJson(GroupSummary group) async {
+  Future<Map<String, dynamic>> _groupSummaryToJson(
+    GroupSummary group,
+    int memberCount,
+  ) async {
     final json = <String, dynamic>{
       'id': group.id,
       'name': group.name,
-      'memberCount': group.memberCount,
+      'memberCount': memberCount,
       'founderId': group.founderId,
     };
 

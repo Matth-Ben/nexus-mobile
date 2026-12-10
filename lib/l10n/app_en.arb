@@ -1492,6 +1492,7 @@
   "groupCampaignPrefix": "Campaign: ",
   "groupCampaignSummaryToggle": "Campaign summary",
   "groupInvitePreviewMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "groupListPlayersCount": "{count, plural, =1{1 player} other{{count} players}}",
   "groupInvitePreviewLoading": "Looking for the group…",
   "groupJoinSeeGroupAction": "See the group",
   "groupJoinAction": "Join",

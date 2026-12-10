@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'group_member_preview.dart';
+
 part 'group_summary.freezed.dart';
 
 /// Résumé léger d'un groupe dont le joueur connecté est membre — utilisé par
@@ -32,5 +34,22 @@ abstract class GroupSummary with _$GroupSummary {
     // côté serveur — ce champ n'est qu'un agrégat déjà calculé, jamais
     // recalculé côté client).
     @Default(0) int lowHpCount,
+    // Nombre de JOUEURS réels (RPC `api_v1.my_groups_overview`, champ
+    // `players_count`) : exclut le MJ et la ligne orpheline du propriétaire
+    // sans personnage — contrairement à [memberCount], qui garde sa
+    // sémantique historique (toutes les lignes `group_members`, MJ et
+    // orphelins compris) pour ne pas casser un appelant qui en dépendrait
+    // encore (voir `GroupRepository.fetchMyGroups`). C'est CE champ qu'il
+    // faut utiliser pour tout affichage "X joueurs"/"X membres" sur l'écran
+    // "Groupes — Liste" (`group_list_screen.dart::_GroupRow`), ticket
+    // Project #7 "Liste de groupe : portraits des membres...".
+    @Default(0) int playersCount,
+    // Aperçu des membres (RPC `api_v1.my_groups_overview`, champ `members`)
+    // — consommé par `MemberPortraitsRow`
+    // (`presentation/widgets/member_portraits_row.dart`) pour la rangée de
+    // portraits sous le nom du groupe. Déjà minimisé côté serveur (voir
+    // [GroupMemberPreview]) : ne contient jamais de nom, d'identifiant de
+    // compte ni de rôle.
+    @Default(<GroupMemberPreview>[]) List<GroupMemberPreview> members,
   }) = _GroupSummary;
 }

@@ -399,12 +399,13 @@ void main() {
     });
   });
 
-  group('SupabaseGroupRepository.fetchMyGroups (statut vital agrege -- F03, '
-      "vue group_character_status_overview)", () {
-    test('interroge group_character_status_overview en une seule requete '
-        'groupee (inFilter sur tous les group_id), jamais une boucle par '
-        'groupe, et mappe dead_count/low_hp_count sur le GroupSummary '
-        'correspondant', () async {
+  group('SupabaseGroupRepository.fetchMyGroups (agregats + apercu des '
+      'membres -- ticket Project #7 "Liste de groupe : portraits des '
+      'membres au lieu des pastilles de couleur, MJ exclu", RPC '
+      'api_v1.my_groups_overview)', () {
+    test('un seul appel a la RPC my_groups_overview, jamais une requete par '
+        'groupe, et mappe member_count/dead_count/low_hp_count/'
+        'players_count/members sur le GroupSummary correspondant', () async {
       const ownerId = 'user-1';
       final requests = <http.Request>[];
       final client = await _buildSignedInFakeClient(
@@ -429,9 +430,42 @@ void main() {
               },
             },
           ],
-          'group_character_status_overview': [
-            {'group_id': 'group-1', 'dead_count': 1, 'low_hp_count': 0},
-            {'group_id': 'group-2', 'dead_count': 0, 'low_hp_count': 2},
+        },
+        rpcResults: {
+          'my_groups_overview': [
+            {
+              'id': 'group-1',
+              'name': 'Les Lames',
+              'member_count': 3,
+              'dead_count': 1,
+              'low_hp_count': 0,
+              'has_game_master': true,
+              'players_count': 2,
+              'members': [
+                {
+                  'membership_id': 'm-1',
+                  'character_id': 'char-1',
+                  'portrait_url': 'https://exemple.test/p1.png',
+                  'is_game_master': false,
+                },
+                {
+                  'membership_id': 'm-mj',
+                  'character_id': null,
+                  'portrait_url': null,
+                  'is_game_master': true,
+                },
+              ],
+            },
+            {
+              'id': 'group-2',
+              'name': 'Les Ombres',
+              'member_count': 5,
+              'dead_count': 0,
+              'low_hp_count': 2,
+              'has_game_master': false,
+              'players_count': 5,
+              'members': <Map<String, dynamic>>[],
+            },
           ],
         },
       );
@@ -439,32 +473,43 @@ void main() {
 
       final groups = await repository.fetchMyGroups();
 
-      final statusRequests = requests.where(
-        (request) =>
-            request.url.path.endsWith('/group_character_status_overview'),
+      final overviewRequests = requests.where(
+        (request) => request.url.path.endsWith('/rpc/my_groups_overview'),
       );
       expect(
-        statusRequests,
+        overviewRequests,
         hasLength(1),
         reason:
-            'une seule requete groupee vers la vue, jamais une requete par '
-            'groupe (cout reseau explicitement proscrit par qa-testeur)',
-      );
-      final statusRequest = statusRequests.single;
-      expect(
-        statusRequest.url.queryParameters['group_id'],
-        'in.("group-1","group-2")',
+            'un seul appel RPC pour tous les groupes du joueur, jamais '
+            'une requete par groupe (cout reseau explicitement proscrit '
+            'par qa-testeur)',
       );
 
       final byId = {for (final group in groups) group.id: group};
+      expect(byId['group-1']!.memberCount, 3);
       expect(byId['group-1']!.deadCount, 1);
       expect(byId['group-1']!.lowHpCount, 0);
-      expect(byId['group-2']!.deadCount, 0);
+      expect(byId['group-1']!.playersCount, 2);
+      expect(byId['group-1']!.members, hasLength(2));
+      expect(byId['group-1']!.members.first.membershipId, 'm-1');
+      expect(byId['group-1']!.members.first.characterId, 'char-1');
+      expect(
+        byId['group-1']!.members.first.portraitUrl,
+        'https://exemple.test/p1.png',
+      );
+      expect(byId['group-1']!.members.first.isGameMaster, isFalse);
+      expect(byId['group-1']!.members.last.isGameMaster, isTrue);
+      expect(byId['group-1']!.members.last.portraitUrl, isNull);
+      expect(byId['group-1']!.members.last.characterId, isNull);
+
+      expect(byId['group-2']!.memberCount, 5);
       expect(byId['group-2']!.lowHpCount, 2);
+      expect(byId['group-2']!.playersCount, 5);
+      expect(byId['group-2']!.members, isEmpty);
     });
 
-    test('aucune ligne de statut renvoyee pour un groupe (vue vide) -> '
-        'deadCount/lowHpCount par defaut a 0, jamais une erreur', () async {
+    test('aucune ligne renvoyee pour un groupe -> agregats a 0, members vide, '
+        'jamais une erreur', () async {
       const ownerId = 'user-1';
       final client = await _buildSignedInFakeClient(
         ownerId: ownerId,
@@ -479,23 +524,25 @@ void main() {
               },
             },
           ],
-          // Pas d'entree 'group_character_status_overview' : la vue
-          // retourne [] (via le repli par defaut de
-          // `_buildSignedInFakeClient`, voir sa doc de classe).
+          // Pas d'entree 'my_groups_overview' dans rpcResults : repli
+          // par defaut de `_buildSignedInFakeClient` ([] via tableRows).
         },
       );
       final repository = SupabaseGroupRepository(client);
 
       final groups = await repository.fetchMyGroups();
 
+      expect(groups.single.memberCount, 0);
       expect(groups.single.deadCount, 0);
       expect(groups.single.lowHpCount, 0);
+      expect(groups.single.playersCount, 0);
+      expect(groups.single.members, isEmpty);
     });
 
-    test('la requete group_character_status_overview echoue (ex. vue '
-        'temporairement inaccessible) -> fetchMyGroups retourne quand meme '
-        'la liste des groupes, deadCount/lowHpCount a 0, sans lever '
-        "d'exception (point 1, repli isole)", () async {
+    test('la RPC my_groups_overview echoue (ex. fonction temporairement '
+        'inaccessible) -> fetchMyGroups retourne quand meme la liste des '
+        'groupes (nom/fondateur deja resolus), agregats/members par defaut, '
+        "sans lever d'exception (repli isole)", () async {
       const ownerId = 'user-1';
       final client = await _buildSignedInFakeClient(
         ownerId: ownerId,
@@ -519,47 +566,157 @@ void main() {
             },
           ],
         },
-        failingTables: {'group_character_status_overview'},
+        failingTables: {'my_groups_overview'},
       );
       final repository = SupabaseGroupRepository(client);
 
       final groups = await repository.fetchMyGroups();
 
       expect(groups, hasLength(2));
+      expect(
+        groups.map((group) => group.name),
+        containsAll(['Les Lames', 'Les Ombres']),
+      );
       for (final group in groups) {
+        expect(group.memberCount, 0);
         expect(group.deadCount, 0);
         expect(group.lowHpCount, 0);
+        expect(group.playersCount, 0);
+        expect(group.members, isEmpty);
       }
     });
 
+    test('aucun groupe (groupIds vide) -> retourne une liste vide sans jamais '
+        'appeler la RPC my_groups_overview', () async {
+      const ownerId = 'user-1';
+      final requests = <http.Request>[];
+      final client = await _buildSignedInFakeClient(
+        ownerId: ownerId,
+        onRequest: requests.add,
+        tableRows: const {'group_members': []},
+      );
+      final repository = SupabaseGroupRepository(client);
+
+      final groups = await repository.fetchMyGroups();
+
+      expect(groups, isEmpty);
+      expect(
+        requests.any(
+          (request) => request.url.path.endsWith('/rpc/my_groups_overview'),
+        ),
+        isFalse,
+        reason: 'namesById.isEmpty -> retour anticipe avant tout appel RPC',
+      );
+    });
+
     test(
-      'aucun groupe (groupIds vide) -> retourne une liste vide sans '
-      "jamais interroger group_character_status_overview (point 2)",
+      'membership_id absent sur une entree de `members` -> membershipId '
+      'vide plutot que de faire echouer le parsing de tout le groupe',
+      () async {
+        const ownerId = 'user-1';
+        final client = await _buildSignedInFakeClient(
+          ownerId: ownerId,
+          tableRows: {
+            'group_members': [
+              {
+                'group_id': 'group-1',
+                'groups': {
+                  'id': 'group-1',
+                  'name': 'Les Lames',
+                  'owner_id': ownerId,
+                },
+              },
+            ],
+          },
+          rpcResults: {
+            'my_groups_overview': [
+              {
+                'id': 'group-1',
+                'members': [
+                  {
+                    'character_id': null,
+                    'portrait_url': null,
+                    'is_game_master': false,
+                  },
+                ],
+              },
+            ],
+          },
+        );
+        final repository = SupabaseGroupRepository(client);
+
+        final groups = await repository.fetchMyGroups();
+
+        expect(groups.single.members.single.membershipId, '');
+      },
+    );
+  });
+
+  // `fetchGroupMemberCounts` : même RPC que `fetchMyGroups`, mais SANS
+  // isoler son échec — réservé à `DataExportRepository` (export RGPD, voir
+  // sa doc), régression trouvée par qa-testeur sur la PR #331.
+  group('SupabaseGroupRepository.fetchGroupMemberCounts', () {
+    test(
+      'un seul appel a la RPC my_groups_overview, mappe member_count par id',
       () async {
         const ownerId = 'user-1';
         final requests = <http.Request>[];
         final client = await _buildSignedInFakeClient(
           ownerId: ownerId,
           onRequest: requests.add,
-          tableRows: const {'group_members': []},
+          rpcResults: {
+            'my_groups_overview': [
+              {'id': 'group-1', 'member_count': 3},
+              {'id': 'group-2', 'member_count': 5},
+            ],
+          },
         );
         final repository = SupabaseGroupRepository(client);
 
-        final groups = await repository.fetchMyGroups();
+        final counts = await repository.fetchGroupMemberCounts();
 
-        expect(groups, isEmpty);
-        expect(
-          requests.any(
-            (request) =>
-                request.url.path.endsWith('/group_character_status_overview'),
-          ),
-          isFalse,
-          reason:
-              'namesById.isEmpty -> retour anticipe avant toute requete '
-              'groupee (comptage des membres ou statut vital)',
+        final overviewRequests = requests.where(
+          (request) => request.url.path.endsWith('/rpc/my_groups_overview'),
         );
+        expect(overviewRequests, hasLength(1));
+        expect(counts, {'group-1': 3, 'group-2': 5});
       },
     );
+
+    test('la RPC échoue -- contrairement a fetchMyGroups, l\'echec est leve '
+        'telle quelle (GroupFailure), jamais absorbe', () async {
+      const ownerId = 'user-1';
+      final client = await _buildSignedInFakeClient(
+        ownerId: ownerId,
+        failingTables: {'my_groups_overview'},
+      );
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.fetchGroupMemberCounts(),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('pas de reseau -> GroupFailure (network), jamais absorbe', () async {
+      final client = _buildFakeClient(throwOnRequest: true);
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.fetchGroupMemberCounts(),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('aucune ligne renvoyee -> map vide, sans erreur', () async {
+      const ownerId = 'user-1';
+      final client = await _buildSignedInFakeClient(ownerId: ownerId);
+      final repository = SupabaseGroupRepository(client);
+
+      final counts = await repository.fetchGroupMemberCounts();
+
+      expect(counts, isEmpty);
+    });
   });
 
   group('SupabaseGroupRepository.fetchGroupDetail', () {

@@ -462,6 +462,10 @@ class _FakeGroupRepository implements GroupRepository {
   Future<List<GroupSummary>> fetchMyGroups() => throw UnimplementedError();
 
   @override
+  Future<Map<String, int>> fetchGroupMemberCounts() =>
+      throw UnimplementedError();
+
+  @override
   Future<CreatedGroup> createGroup({
     required String name,
     String? characterId,

@@ -31,7 +31,11 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ## [Non publié]
 
-_Rien pour l'instant._
+### Modifié
+- Liste de groupe : les pastilles de couleur sous chaque groupe sont
+  remplacées par les vrais portraits des joueurs (MJ exclu, borné à 6 avec
+  un badge « +N » au-delà) et le texte « X membres » devient « X joueurs »
+  (exclut désormais le MJ et la ligne en attente d'un personnage) (#331).
 
 ---
 

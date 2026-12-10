@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$GroupSummary {
 
- String get id; String get name; int get memberCount; String get founderId; int get deadCount; int get lowHpCount;
+ String get id; String get name; int get memberCount; String get founderId; int get deadCount; int get lowHpCount; int get playersCount; List<GroupMemberPreview> get members;
 /// Create a copy of GroupSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +26,16 @@ $GroupSummaryCopyWith<GroupSummary> get copyWith => _$GroupSummaryCopyWithImpl<G
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.founderId, founderId) || other.founderId == founderId)&&(identical(other.deadCount, deadCount) || other.deadCount == deadCount)&&(identical(other.lowHpCount, lowHpCount) || other.lowHpCount == lowHpCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.founderId, founderId) || other.founderId == founderId)&&(identical(other.deadCount, deadCount) || other.deadCount == deadCount)&&(identical(other.lowHpCount, lowHpCount) || other.lowHpCount == lowHpCount)&&(identical(other.playersCount, playersCount) || other.playersCount == playersCount)&&const DeepCollectionEquality().equals(other.members, members));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,memberCount,founderId,deadCount,lowHpCount);
+int get hashCode => Object.hash(runtimeType,id,name,memberCount,founderId,deadCount,lowHpCount,playersCount,const DeepCollectionEquality().hash(members));
 
 @override
 String toString() {
-  return 'GroupSummary(id: $id, name: $name, memberCount: $memberCount, founderId: $founderId, deadCount: $deadCount, lowHpCount: $lowHpCount)';
+  return 'GroupSummary(id: $id, name: $name, memberCount: $memberCount, founderId: $founderId, deadCount: $deadCount, lowHpCount: $lowHpCount, playersCount: $playersCount, members: $members)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $GroupSummaryCopyWith<$Res>  {
   factory $GroupSummaryCopyWith(GroupSummary value, $Res Function(GroupSummary) _then) = _$GroupSummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int memberCount, String founderId, int deadCount, int lowHpCount
+ String id, String name, int memberCount, String founderId, int deadCount, int lowHpCount, int playersCount, List<GroupMemberPreview> members
 });
 
 
@@ -63,7 +63,7 @@ class _$GroupSummaryCopyWithImpl<$Res>
 
 /// Create a copy of GroupSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? memberCount = null,Object? founderId = null,Object? deadCount = null,Object? lowHpCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? memberCount = null,Object? founderId = null,Object? deadCount = null,Object? lowHpCount = null,Object? playersCount = null,Object? members = null,}) {
   return _then(GroupSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -71,7 +71,9 @@ as String,memberCount: null == memberCount ? _self.memberCount : memberCount // 
 as int,founderId: null == founderId ? _self.founderId : founderId // ignore: cast_nullable_to_non_nullable
 as String,deadCount: null == deadCount ? _self.deadCount : deadCount // ignore: cast_nullable_to_non_nullable
 as int,lowHpCount: null == lowHpCount ? _self.lowHpCount : lowHpCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,playersCount: null == playersCount ? _self.playersCount : playersCount // ignore: cast_nullable_to_non_nullable
+as int,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
+as List<GroupMemberPreview>,
   ));
 }
 
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount,  int playersCount,  List<GroupMemberPreview> members)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupSummary() when $default != null:
-return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount);case _:
+return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount,_that.playersCount,_that.members);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.dead
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount,  int playersCount,  List<GroupMemberPreview> members)  $default,) {final _that = this;
 switch (_that) {
 case _GroupSummary():
-return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount);case _:
+return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount,_that.playersCount,_that.members);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.dead
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int memberCount,  String founderId,  int deadCount,  int lowHpCount,  int playersCount,  List<GroupMemberPreview> members)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupSummary() when $default != null:
-return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount);case _:
+return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.deadCount,_that.lowHpCount,_that.playersCount,_that.members);case _:
   return null;
 
 }
@@ -212,7 +214,7 @@ return $default(_that.id,_that.name,_that.memberCount,_that.founderId,_that.dead
 
 
 class _GroupSummary implements GroupSummary {
-  const _GroupSummary({required this.id, required this.name, required this.memberCount, required this.founderId, this.deadCount = 0, this.lowHpCount = 0});
+  const _GroupSummary({required this.id, required this.name, required this.memberCount, required this.founderId, this.deadCount = 0, this.lowHpCount = 0, this.playersCount = 0,  List<GroupMemberPreview> members = const <GroupMemberPreview>[]}): _members = members;
   
 
 @override final  String id;
@@ -221,6 +223,14 @@ class _GroupSummary implements GroupSummary {
 @override final  String founderId;
 @override@JsonKey() final  int deadCount;
 @override@JsonKey() final  int lowHpCount;
+@override@JsonKey() final  int playersCount;
+ final  List<GroupMemberPreview> _members;
+@override@JsonKey() List<GroupMemberPreview> get members {
+  if (_members is EqualUnmodifiableListView) return _members;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_members);
+}
+
 
 /// Create a copy of GroupSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -232,16 +242,16 @@ _$GroupSummaryCopyWith<_GroupSummary> get copyWith => __$GroupSummaryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.founderId, founderId) || other.founderId == founderId)&&(identical(other.deadCount, deadCount) || other.deadCount == deadCount)&&(identical(other.lowHpCount, lowHpCount) || other.lowHpCount == lowHpCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.memberCount, memberCount) || other.memberCount == memberCount)&&(identical(other.founderId, founderId) || other.founderId == founderId)&&(identical(other.deadCount, deadCount) || other.deadCount == deadCount)&&(identical(other.lowHpCount, lowHpCount) || other.lowHpCount == lowHpCount)&&(identical(other.playersCount, playersCount) || other.playersCount == playersCount)&&const DeepCollectionEquality().equals(other._members, _members));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,memberCount,founderId,deadCount,lowHpCount);
+int get hashCode => Object.hash(runtimeType,id,name,memberCount,founderId,deadCount,lowHpCount,playersCount,const DeepCollectionEquality().hash(_members));
 
 @override
 String toString() {
-  return 'GroupSummary(id: $id, name: $name, memberCount: $memberCount, founderId: $founderId, deadCount: $deadCount, lowHpCount: $lowHpCount)';
+  return 'GroupSummary(id: $id, name: $name, memberCount: $memberCount, founderId: $founderId, deadCount: $deadCount, lowHpCount: $lowHpCount, playersCount: $playersCount, members: $members)';
 }
 
 
@@ -252,7 +262,7 @@ abstract mixin class _$GroupSummaryCopyWith<$Res> implements $GroupSummaryCopyWi
   factory _$GroupSummaryCopyWith(_GroupSummary value, $Res Function(_GroupSummary) _then) = __$GroupSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int memberCount, String founderId, int deadCount, int lowHpCount
+ String id, String name, int memberCount, String founderId, int deadCount, int lowHpCount, int playersCount, List<GroupMemberPreview> members
 });
 
 
@@ -269,7 +279,7 @@ class __$GroupSummaryCopyWithImpl<$Res>
 
 /// Create a copy of GroupSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? memberCount = null,Object? founderId = null,Object? deadCount = null,Object? lowHpCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? memberCount = null,Object? founderId = null,Object? deadCount = null,Object? lowHpCount = null,Object? playersCount = null,Object? members = null,}) {
   return _then(_GroupSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -277,7 +287,9 @@ as String,memberCount: null == memberCount ? _self.memberCount : memberCount // 
 as int,founderId: null == founderId ? _self.founderId : founderId // ignore: cast_nullable_to_non_nullable
 as String,deadCount: null == deadCount ? _self.deadCount : deadCount // ignore: cast_nullable_to_non_nullable
 as int,lowHpCount: null == lowHpCount ? _self.lowHpCount : lowHpCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,playersCount: null == playersCount ? _self.playersCount : playersCount // ignore: cast_nullable_to_non_nullable
+as int,members: null == members ? _self._members : members // ignore: cast_nullable_to_non_nullable
+as List<GroupMemberPreview>,
   ));
 }
 

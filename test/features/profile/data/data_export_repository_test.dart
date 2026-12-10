@@ -72,9 +72,9 @@ class _FakeCharacterRepository implements CharacterRepository {
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
-/// Double minimal — seuls `fetchMyGroups`/`fetchGroupNoteEntries` sont
-/// exercés par `DataExportRepository`, le reste lève `UnimplementedError`
-/// (jamais atteint par ces tests).
+/// Double minimal — seuls `fetchMyGroups`/`fetchGroupMemberCounts`/
+/// `fetchGroupNoteEntries` sont exercés par `DataExportRepository`, le
+/// reste lève `UnimplementedError` (jamais atteint par ces tests).
 class _FakeGroupRepository implements GroupRepository {
   @override
   Future<List<String>> fetchGroupIdsForCharacter(String characterId) async =>
@@ -84,12 +84,30 @@ class _FakeGroupRepository implements GroupRepository {
   final Map<String, List<GroupNoteEntry>> entriesByGroupId = {};
   Object? fetchMyGroupsErrorToThrow;
   Object? fetchGroupNoteEntriesErrorToThrow;
+  Object? fetchGroupMemberCountsErrorToThrow;
+
+  /// `null` : dérive automatiquement de [groups] (`memberCount` de chaque
+  /// `GroupSummary`), pour que les tests qui ne construisent que [groups]
+  /// (toute la suite existante avant ce correctif) continuent de
+  /// fonctionner sans rien connaître de ce second appel. Renseigner
+  /// explicitement pour vérifier que l'export utilise bien CETTE source,
+  /// jamais `GroupSummary.memberCount` (c'est précisément la régression
+  /// corrigée par ce chantier, qa-testeur sur la PR #331).
+  Map<String, int>? memberCountsOverride;
 
   @override
   Future<List<GroupSummary>> fetchMyGroups() async {
     final error = fetchMyGroupsErrorToThrow;
     if (error != null) throw error;
     return groups;
+  }
+
+  @override
+  Future<Map<String, int>> fetchGroupMemberCounts() async {
+    final error = fetchGroupMemberCountsErrorToThrow;
+    if (error != null) throw error;
+    return memberCountsOverride ??
+        {for (final group in groups) group.id: group.memberCount};
   }
 
   @override
@@ -745,6 +763,71 @@ void main() {
         repository.exportMyData(),
         throwsA(isA<GroupFailure>()),
       );
+    });
+
+    // Régression trouvée par qa-testeur sur la PR #331 (ticket Project #7
+    // "Liste de groupe : portraits des membres...") : `GroupSummary.
+    // memberCount` est désormais best-effort (`fetchMyGroups` l'isole dans
+    // son propre `try/catch`, retombe silencieusement à 0 en cas d'échec de
+    // la RPC `api_v1.my_groups_overview`) — acceptable pour un badge
+    // d'écran, pas pour un document figé téléchargé par le joueur. L'export
+    // doit donc lire `memberCount` via `fetchGroupMemberCounts`, un chemin
+    // séparé qui propage l'échec au lieu de l'absorber.
+    test('propage telle quelle une exception levée par '
+        '`fetchGroupMemberCounts` (RPC en échec) -- l\'export entier échoue '
+        'plutôt que de produire un JSON avec un memberCount silencieusement '
+        'faux', () async {
+      final groupRepository = _FakeGroupRepository()
+        ..groups = [
+          const GroupSummary(
+            id: 'group-1',
+            name: 'La Compagnie',
+            memberCount: 3,
+            founderId: 'owner-1',
+          ),
+        ]
+        ..fetchGroupMemberCountsErrorToThrow = const GroupFailure(
+          'Erreur serveur.',
+        );
+      final repository = await buildRepository(
+        characterRepository: _FakeCharacterRepository(),
+        groupRepository: groupRepository,
+      );
+
+      await expectLater(
+        repository.exportMyData(),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('le `memberCount` exporté vient de `fetchGroupMemberCounts`, jamais '
+        'de `GroupSummary.memberCount` (best-effort, peut être obsolète/à 0 '
+        'si `fetchMyGroups` a absorbé un échec de la RPC)', () async {
+      final groupRepository = _FakeGroupRepository()
+        ..groups = [
+          // `memberCount: 0` ici simule exactement le repli silencieux de
+          // `fetchMyGroups` après un échec de la RPC (voir sa doc) :
+          // l'export ne doit jamais recopier cette valeur dégradée.
+          const GroupSummary(
+            id: 'group-1',
+            name: 'La Compagnie',
+            memberCount: 0,
+            founderId: 'owner-1',
+          ),
+        ]
+        ..memberCountsOverride = {'group-1': 5};
+      final repository = await buildRepository(
+        characterRepository: _FakeCharacterRepository(),
+        groupRepository: groupRepository,
+      );
+
+      final path = await repository.exportMyData();
+      final payload =
+          jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
+      final group =
+          (payload['groups'] as List<dynamic>).single as Map<String, dynamic>;
+
+      expect(group['memberCount'], 5);
     });
   });
 }
