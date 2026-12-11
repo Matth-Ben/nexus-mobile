@@ -8,9 +8,10 @@ import '../../../../l10n/app_localizations.dart';
 
 /// Barre d'action en pied de `CharacterListScreen` pendant le mode
 /// sélection multiple — remplace la `Row` "+ Créer"/"Importer XML" (mode
-/// normal) tant que ce mode est actif. Même fond que
-/// `character_detail_tab_bar.dart::CharacterDetailTabBar` (`wood.medium` +
-/// `SafeArea(top: false)`), gabarit visuel direction-artistique dédié.
+/// normal) tant que ce mode est actif. Même fond que la barre d'onglets en
+/// pied de fiche (`core/widgets/bottom_tab_bar.dart::BottomTabBar`,
+/// `wood.medium` + `SafeArea(top: false)`), gabarit visuel
+/// direction-artistique dédié.
 class CharacterSelectionActionBar extends StatelessWidget {
   const CharacterSelectionActionBar({
     required this.selectedCount,

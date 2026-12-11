@@ -1444,8 +1444,9 @@ class _CorrectableEntry {
 /// pas de barre de progression contrairement à `_Header` de l'assistant de
 /// création (cet écran n'est pas une étape numérotée). Le sous-titre reprend
 /// le token déjà défini pour les icônes inactives de la barre d'onglets
-/// (`AppColors.textOnWoodMuted`, voir `CharacterDetailTabBar`) plutôt qu'une
-/// nouvelle valeur d'opacité — voir la spec visuelle de la tâche.
+/// (`AppColors.textOnWoodMuted`, voir `core/widgets/bottom_tab_bar.dart
+/// ::BottomTabBar`) plutôt qu'une nouvelle valeur d'opacité — voir la spec
+/// visuelle de la tâche.
 ///
 /// [subtitle] `null` = titre seul (recettage `direction-artistique` du
 /// 13/09, état "Erreur — Import XML invalide" : la maquette ne montre que le

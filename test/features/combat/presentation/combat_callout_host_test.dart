@@ -17,6 +17,7 @@ import 'package:personnages/core/router/app_router.dart';
 import 'package:personnages/core/router/route_stack_observer.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
@@ -30,9 +31,15 @@ import 'package:personnages/features/combat/presentation/providers/combat_provid
 import 'package:personnages/features/combat/presentation/providers/grimoire_combat_providers.dart';
 import 'package:personnages/features/combat/presentation/providers/grimoire_groups_providers.dart';
 import 'package:personnages/features/combat/presentation/widgets/combat_callout.dart';
+import 'package:personnages/features/groups/data/group_repository.dart';
+import 'package:personnages/features/groups/domain/group_detail.dart';
+import 'package:personnages/features/groups/presentation/group_screen.dart';
+import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
+import 'package:personnages/features/groups/presentation/widgets/group_tab_bar.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../support/fake_combat_repository.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_current_user.dart';
 import '../../../support/fake_grimoire_combat_gateway.dart';
@@ -45,6 +52,32 @@ const _g2 = '22222222-bbbb-4bbb-8bbb-222222222222';
 
 const _start = (type: CombatNotificationType.combatStart, groupId: _g1);
 const _turn = (type: CombatNotificationType.yourTurn, groupId: _g1);
+
+/// Détail minimal servi par [_GroupScreenStubRepository] à la route
+/// `/groups/:id` de [_Host] : `members` vide (évite d'avoir à implémenter
+/// `subscribeToMemberUpdates`, jamais appelé dans ce cas — voir
+/// `groupMembersRealtimeWatcherProvider`), `currentUserId` alignée sur
+/// l'utilisateur par défaut de `currentUserFromTestOverride` ('user-1').
+GroupDetail _groupScreenDetail(String groupId) => GroupDetail(
+  id: groupId,
+  name: 'Les Braves de la Marche du Nord',
+  ownerId: 'user-1',
+  inviteCode: 'AAAAAAAA',
+  currentUserId: 'user-1',
+  members: const [],
+);
+
+/// Dépôt réduit à `fetchGroupDetail` (voir [_groupScreenDetail]) — même
+/// patron que `_LeaveGroupRepository` de `group_screen_combat_test.dart` :
+/// tout autre appel du vrai `GroupScreen` serait un défaut de test.
+class _GroupScreenStubRepository implements GroupRepository {
+  @override
+  Future<GroupDetail> fetchGroupDetail(String groupId) async =>
+      _groupScreenDetail(groupId);
+
+  @override
+  Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 class _Host {
   _Host() {
@@ -66,6 +99,13 @@ class _Host {
         characterSharingRepositoryProvider.overrideWithValue(
           _SharingRepository(),
         ),
+        // Vrai `GroupScreen` sur la route `/groups/:id` (voir plus bas) :
+        // `combatProvider` construit sinon un `SupabaseCombatRepository` dès
+        // son premier `build` (microtask `refresh()`), qui plante sans
+        // client Supabase réel en test — même fake que
+        // `group_screen_combat_test.dart`.
+        combatRepositoryProvider.overrideWithValue(FakeCombatRepository()),
+        groupRepositoryProvider.overrideWithValue(_GroupScreenStubRepository()),
       ],
     );
     router = GoRouter(
@@ -134,9 +174,14 @@ class _Host {
           ),
         ),
         GoRoute(
+          // Vrai `GroupScreen` (depuis le 11/12/2026, relecture qa-testeur
+          // de la PR #332) : seule façon de prouver bout-en-bout que le
+          // signal flottant se pose au-dessus de sa vraie
+          // `BottomTabBar<GroupTab>`, pas seulement au-dessus d'un stub —
+          // voir le test « écran Groupe » du groupe "revue visuelle".
           path: '/groups/:id',
           builder: (context, state) =>
-              Scaffold(body: Text('GROUPE ${state.pathParameters['id']}')),
+              GroupScreen(groupId: state.pathParameters['id']!),
         ),
         GoRoute(
           name: kGroupCombatRouteName,
@@ -589,7 +634,31 @@ void main() {
       expect(find.byType(BottomBarInsetReporter), findsOneWidget);
       h.controller.showFromPush(_start);
       await h.settle(tester);
-      final tabBar = tester.getRect(find.byType(CharacterDetailTabBar));
+      final tabBar = tester.getRect(
+        find.byType(BottomTabBar<CharacterDetailTab>),
+      );
+      expect(tester.getRect(_callout()).bottom, closeTo(tabBar.top - 22, 0.5));
+      await h.dispose(tester);
+    });
+
+    // Relecture qa-testeur de la PR #332 (11/12/2026) : seule la preuve
+    // structurelle (`BottomTabBar<GroupTab>` enveloppée dans
+    // `BottomBarInsetReporter`, voir `group_screen_test.dart`) existait côté
+    // écran Groupe — ce test-ci est le pendant pixel-perfect de celui de la
+    // fiche partagée ci-dessus, avec le vrai `GroupScreen` (plus le stub
+    // `Scaffold` d'origine) : prouve que le signal flottant se pose bien
+    // au-dessus de sa vraie `BottomTabBar<GroupTab>`, jamais en dessous/caché
+    // par elle.
+    testWidgets('écran Groupe : le bas du signal est au haut de la '
+        'BottomTabBar<GroupTab> + space.lg', (tester) async {
+      final h = _Host();
+      await h.pump(tester, size: const Size(400, 800));
+      unawaited(h.router.push('/groups/$_g1'));
+      await h.settle(tester);
+      expect(find.byType(BottomBarInsetReporter), findsOneWidget);
+      h.controller.showFromPush(_start);
+      await h.settle(tester);
+      final tabBar = tester.getRect(find.byType(BottomTabBar<GroupTab>));
       expect(tester.getRect(_callout()).bottom, closeTo(tabBar.top - 22, 0.5));
       await h.dispose(tester);
     });

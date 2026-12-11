@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
+import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/display_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -138,9 +139,17 @@ class _SharedCharacterViewScreenState
         data: (detail) => detail == null
             ? null
             : BottomBarInsetReporter(
-                child: CharacterDetailTabBar(
-                  current: _tab,
-                  onSelect: (tab) => setState(() => _tab = tab),
+                child: BottomTabBar<CharacterDetailTab>(
+                  options: [
+                    for (final tab in CharacterDetailTab.values)
+                      BottomTabBarOption(
+                        value: tab,
+                        icon: tab.icon,
+                        label: tab.label(l10n),
+                      ),
+                  ],
+                  value: _tab,
+                  onChanged: (tab) => setState(() => _tab = tab),
                 ),
               ),
         orElse: () => null,
