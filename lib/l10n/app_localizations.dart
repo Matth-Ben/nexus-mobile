@@ -8575,6 +8575,30 @@ abstract class AppLocalizations {
   /// **'Bonus de CA, bonus magique'**
   String get customItemTypeShieldSubtitle;
 
+  /// Tuile « Consommable » de l'étape 1 du formulaire d'objet personnalisé, et valeur de la ligne « Type » (ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes", 11/12/2026).
+  ///
+  /// In fr, this message translates to:
+  /// **'Consommable'**
+  String get customItemTypeConsumableTitle;
+
+  /// Sous-titre de la tuile « Consommable » (étape 1).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom, poids, quantité'**
+  String get customItemTypeConsumableSubtitle;
+
+  /// Tuile « Trésor » de l'étape 1 du formulaire d'objet personnalisé, et valeur de la ligne « Type » (même ticket que customItemTypeConsumableTitle).
+  ///
+  /// In fr, this message translates to:
+  /// **'Trésor'**
+  String get customItemTypeTreasureTitle;
+
+  /// Sous-titre de la tuile « Trésor » (étape 1).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom, poids, prix'**
+  String get customItemTypeTreasureSubtitle;
+
   /// Libellé de section de la catégorie d'une armure personnalisée.
   ///
   /// In fr, this message translates to:

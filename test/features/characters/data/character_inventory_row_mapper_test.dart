@@ -416,6 +416,80 @@ void main() {
       expect(result.single.armorProperties, isNull);
     });
 
+    // Ticket Project #7 "Icônes par catégorie d'objet + catégories
+    // manquantes" (11/12/2026) : sélectionner le type « Consommable » à la
+    // création force `consumable = true` — déclenche l'action « Utiliser »
+    // et le filtre « Consomm. » comme un objet du catalogue, entièrement
+    // côté client (aucune colonne `items.consumable` pour un objet
+    // personnalisé).
+    test('un objet personnalisé custom_kind = "consommable" résout '
+        'consumable = true', () {
+      final rows = [
+        {
+          'id': 'inv-potion',
+          'item_id': null,
+          'custom_name': 'Potion maison',
+          'quantity': 2,
+          'equipped': false,
+          'custom_kind': 'consommable',
+        },
+      ];
+
+      final result = CharacterInventoryRowMapper.toCharacterInventoryItems(
+        rows,
+        names: const {},
+        descriptions: const {},
+      );
+
+      expect(result.single.consumable, isTrue);
+      expect(result.single.isTreasure, isFalse);
+    });
+
+    test('un objet personnalisé custom_kind = "tresor" reste '
+        'consumable = false et résout isTreasure = true', () {
+      final rows = [
+        {
+          'id': 'inv-gem',
+          'item_id': null,
+          'custom_name': 'Gemme étrange',
+          'quantity': 1,
+          'equipped': false,
+          'custom_kind': 'tresor',
+        },
+      ];
+
+      final result = CharacterInventoryRowMapper.toCharacterInventoryItems(
+        rows,
+        names: const {},
+        descriptions: const {},
+      );
+
+      expect(result.single.consumable, isFalse);
+      expect(result.single.isTreasure, isTrue);
+    });
+
+    test('un objet du catalogue garde items.consumable comme seule source, '
+        'même si custom_kind est présent (n\'arrive jamais en pratique)', () {
+      final rows = [
+        {
+          'id': 'inv-cat',
+          'item_id': 9,
+          'quantity': 1,
+          'equipped': false,
+          'custom_kind': 'consommable',
+          'items': {'category': 'equipement_general', 'consumable': false},
+        },
+      ];
+
+      final result = CharacterInventoryRowMapper.toCharacterInventoryItems(
+        rows,
+        names: {'9': 'Objet du catalogue'},
+        descriptions: const {},
+      );
+
+      expect(result.single.consumable, isFalse);
+    });
+
     test('un objet personnalisé "Arme" résout description/weaponProperties '
         'depuis les colonnes custom_description/custom_damage_dice/'
         'custom_damage_type/custom_properties (pas `notes`, réservé à une '

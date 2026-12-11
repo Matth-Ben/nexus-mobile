@@ -48,5 +48,41 @@ void main() {
       expect(InventoryCategoryRules.iconFor('inconnue'), Icons.inventory_2);
       expect(InventoryCategoryRules.colorFor('inconnue'), AppColors.woodMedium);
     });
+
+    // Ticket Project #7 "Icônes par catégorie d'objet + catégories
+    // manquantes" (11/12/2026) : clés dédiées au badge d'un objet
+    // personnalisé typé (`character_inventory_item_card.dart::
+    // _CategoryBadge`), distinctes des catégories du catalogue — jamais
+    // ajoutées à `categoryOrder` (réservé aux vraies catégories catalogue).
+    test('autre -> auto_awesome / or (même rendu que objet_magique)', () {
+      expect(InventoryCategoryRules.iconFor('autre'), Icons.auto_awesome);
+      expect(InventoryCategoryRules.colorFor('autre'), AppColors.goldEnd);
+      expect(InventoryCategoryRules.labelFor('autre'), 'Autre');
+    });
+
+    test('consommable -> science / vert d\'accent', () {
+      expect(InventoryCategoryRules.iconFor('consommable'), Icons.science);
+      expect(
+        InventoryCategoryRules.colorFor('consommable'),
+        AppColors.accentGreen,
+      );
+      expect(InventoryCategoryRules.labelFor('consommable'), 'Consommable');
+    });
+
+    test('tresor -> diamond / rose d\'accent', () {
+      expect(InventoryCategoryRules.iconFor('tresor'), Icons.diamond);
+      expect(InventoryCategoryRules.colorFor('tresor'), AppColors.accentRose);
+      expect(InventoryCategoryRules.labelFor('tresor'), 'Trésor');
+    });
+
+    test('autre/consommable/tresor sont absentes de categoryOrder (réservé '
+        'aux catégories du catalogue)', () {
+      expect(InventoryCategoryRules.categoryOrder, isNot(contains('autre')));
+      expect(
+        InventoryCategoryRules.categoryOrder,
+        isNot(contains('consommable')),
+      );
+      expect(InventoryCategoryRules.categoryOrder, isNot(contains('tresor')));
+    });
   });
 }

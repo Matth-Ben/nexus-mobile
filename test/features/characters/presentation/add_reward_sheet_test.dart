@@ -487,7 +487,9 @@ void main() {
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
       // Formulaire en deux temps (décision 91) : le type d'objet d'abord.
-      await tester.tap(find.byKey(const Key('customItemKindOther')));
+      final other = find.byKey(const Key('customItemKindOther'));
+      await tester.ensureVisible(other);
+      await tester.tap(other);
       await tester.pumpAndSettle();
 
       await tester.enterText(
@@ -526,7 +528,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Objet personnalisé'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('customItemKindOther')));
+    final other = find.byKey(const Key('customItemKindOther'));
+    await tester.ensureVisible(other);
+    await tester.tap(other);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('customItemNameField')),

@@ -27,6 +27,18 @@ abstract final class AppColors {
   static const Color accentBlue = Color(0xFF5A7FA1);
   static const Color accentViolet = Color(0xFF7A6CA8);
 
+  /// Accent "consommable" (ticket Project #7 "Icônes par catégorie d'objet +
+  /// catégories manquantes", 11/12/2026) — badge de catégorie d'un objet
+  /// personnalisé de type `consommable`
+  /// (`domain/inventory_category_rules.dart`). Contraste vérifié par
+  /// `direction-artistique` : 4,53:1 sur [parchmentCard].
+  static const Color accentGreen = Color(0xFF4F7A3D);
+
+  /// Accent "trésor", même ticket que [accentGreen] — badge de catégorie
+  /// d'un objet personnalisé de type `tresor`. Contraste vérifié : 5,08:1 sur
+  /// [parchmentCard].
+  static const Color accentRose = Color(0xFFA14B6B);
+
   // Texte.
   static const Color textPrimary = Color(0xFF2B1A10);
   static const Color textSecondary = Color(0xFF6B4226);

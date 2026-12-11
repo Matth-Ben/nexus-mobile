@@ -108,18 +108,22 @@ void main() {
   });
 
   group('étape 1 : type d\'objet', () {
-    testWidgets('quatre types (Arme, Armure, Bouclier, Objet magique ou '
-        'autre), pied réduit à « Annuler »', (tester) async {
+    testWidgets('six types (Arme, Armure, Bouclier, Consommable, Trésor, '
+        'Objet magique ou autre), pied réduit à « Annuler »', (tester) async {
       await _open(tester);
 
       expect(find.text('TYPE D\'OBJET'), findsOneWidget);
       expect(find.byKey(const Key('customItemKindWeapon')), findsOneWidget);
       expect(find.byKey(const Key('customItemKindArmor')), findsOneWidget);
       expect(find.byKey(const Key('customItemKindShield')), findsOneWidget);
+      expect(find.byKey(const Key('customItemKindConsumable')), findsOneWidget);
+      expect(find.byKey(const Key('customItemKindTreasure')), findsOneWidget);
       expect(find.byKey(const Key('customItemKindOther')), findsOneWidget);
       expect(find.text('Arme'), findsOneWidget);
       expect(find.text('Armure'), findsOneWidget);
       expect(find.text('Bouclier'), findsOneWidget);
+      expect(find.text('Consommable'), findsOneWidget);
+      expect(find.text('Trésor'), findsOneWidget);
       expect(find.text('Objet magique ou autre'), findsOneWidget);
       expect(find.text('ANNULER'), findsOneWidget);
       expect(_addButton, findsNothing);
@@ -136,6 +140,8 @@ void main() {
         'customItemKindWeapon',
         'customItemKindArmor',
         'customItemKindShield',
+        'customItemKindConsumable',
+        'customItemKindTreasure',
         'customItemKindOther',
       ]) {
         expect(
@@ -412,6 +418,63 @@ void main() {
       expect(result.enrichment.kind, CustomItemKinds.other);
       expect(result.enrichment.magicBonus, 0);
       expect(result.enrichment.weight, isNull);
+    });
+  });
+
+  // Ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes"
+  // (11/12/2026).
+  group('étape 2 : Consommable et Trésor', () {
+    testWidgets('Consommable : nom + description, ni dé ni bonus magique', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _pickKind(tester, 'customItemKindConsumable');
+
+      expect(find.text('Type : Consommable'), findsOneWidget);
+      expect(
+        find.byKey(const Key('customItemDescriptionField')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('customItemDiceSidesField')), findsNothing);
+      await _openAdvanced(tester);
+      expect(find.text('BONUS MAGIQUE'), findsNothing);
+      expect(find.byKey(const Key('customItemWeightField')), findsOneWidget);
+
+      await _enterName(tester, 'Potion maison');
+      expect(find.textContaining('Il manque'), findsNothing);
+      await tester.ensureVisible(_addButton);
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+
+      final result = _result!;
+      expect(result.name, 'Potion maison');
+      expect(result.enrichment.kind, CustomItemKinds.consumable);
+      expect(result.enrichment.magicBonus, 0);
+      expect(result.enrichment.isValid, isTrue);
+    });
+
+    testWidgets('Trésor : nom + description, ni dé ni bonus magique', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _pickKind(tester, 'customItemKindTreasure');
+
+      expect(find.text('Type : Trésor'), findsOneWidget);
+      expect(find.byKey(const Key('customItemDiceSidesField')), findsNothing);
+      await _openAdvanced(tester);
+      expect(find.text('BONUS MAGIQUE'), findsNothing);
+      expect(find.byKey(const Key('customItemWeightField')), findsOneWidget);
+
+      await _enterName(tester, 'Gemme étrange');
+      await tester.ensureVisible(_addButton);
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+
+      final result = _result!;
+      expect(result.name, 'Gemme étrange');
+      expect(result.enrichment.kind, CustomItemKinds.treasure);
+      expect(result.enrichment.magicBonus, 0);
+      expect(result.enrichment.isValid, isTrue);
     });
   });
 
@@ -964,7 +1027,9 @@ void main() {
       tester,
     ) async {
       await _open(tester, size: const Size(320, 640));
-      await tester.tap(find.byKey(const Key('customItemKindOther')));
+      final other = find.byKey(const Key('customItemKindOther'));
+      await tester.ensureVisible(other);
+      await tester.tap(other);
       await tester.pumpAndSettle();
 
       final add = tester.getRect(_addButton);

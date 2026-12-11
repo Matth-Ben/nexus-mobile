@@ -501,6 +501,17 @@ void main() {
       expect(customKindLabel(fr, 'inconnu'), 'inconnu');
     });
 
+    // Ticket Project #7 "Icônes par catégorie d'objet + catégories
+    // manquantes" (11/12/2026).
+    test('customKindLabel : consommable et trésor, FR et EN', () {
+      final fr = AppLocalizationsFr();
+      final en = AppLocalizationsEn();
+      expect(customKindLabel(fr, CustomItemKinds.consumable), 'Consommable');
+      expect(customKindLabel(fr, CustomItemKinds.treasure), 'Trésor');
+      expect(customKindLabel(en, CustomItemKinds.consumable), 'Consumable');
+      expect(customKindLabel(en, CustomItemKinds.treasure), 'Treasure');
+    });
+
     test('catégories d\'armure et ligne de Dextérité', () {
       final fr = AppLocalizationsFr();
       final en = AppLocalizationsEn();

@@ -41,6 +41,8 @@ String customKindLabel(AppLocalizations l10n, String value) => switch (value) {
   CustomItemKinds.armor => l10n.customItemTypeArmorTitle,
   CustomItemKinds.shield => l10n.customItemTypeShieldTitle,
   CustomItemKinds.other => l10n.customItemTypeOtherTitle,
+  CustomItemKinds.consumable => l10n.customItemTypeConsumableTitle,
+  CustomItemKinds.treasure => l10n.customItemTypeTreasureTitle,
   _ => value,
 };
 

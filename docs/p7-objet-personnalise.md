@@ -33,7 +33,9 @@ n'est jamais « maîtrisée »), le bonus magique d'arme n'est pas calculé (mê
 `ArmorClassCalculator`, la liste (P18) et les groupes fonctionnent presque sans changement ; seul ajout : `magicBonus`.
 
 ## Données (dépôt web) — colonnes à ajouter à `public.character_inventory`
-`custom_kind` text null in ('arme','armure','bouclier','autre') ; `custom_magic_bonus` smallint null between 0 and 3 (null = 0) ;
+`custom_kind` text null in ('arme','armure','bouclier','autre','consommable','tresor') — les deux dernières valeurs ajoutées par
+le ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes" (11/12/2026, migration DeepCore appliquée en
+production) ; `custom_magic_bonus` smallint null between 0 and 3 (null = 0) ;
 `custom_ac_base` smallint null between 0 and 30 (bonus pour un bouclier) ; `custom_armor_category` text null in
 ('legere','intermediaire','lourde') ; `custom_weight` numeric(7,2) null >= 0 (kg par unité) ; `custom_requires_attunement`
 boolean not null default false ; **pour l'arme (armes équipables avec attaque calculée)** : `custom_weapon_category` text null
@@ -48,10 +50,12 @@ nouvelles colonnes. Lectures côté app à compléter : `character_repository.da
 (`data_export_repository.dart`). Butin de groupe et import XML/création : forme simple conservée (`enriched: false`).
 
 ## Flux (DA) — une feuille modale 0,85 à deux états internes
-**Étape 1 « TYPE D'OBJET »** (`DisplayText` title) : quatre tuiles verticales ≥ 64 (recette `_CatalogItemRow` : `AccentIconBadge`
-40×40 + nom + sous-titre, `parchmentCard`, bordure `woodLight`, chevron, pas de radio ni défaut) : Arme (dégâts, type,
-bonus magique), Armure (catégorie, CA, bonus), Bouclier (bonus de CA, bonus magique), Objet magique ou autre (nom, poids,
-harmonisation) ; icônes `InventoryCategoryRules.iconFor` ; pied : Annuler. **Étape 2** : ligne « Type : Arme » + bouton
+**Étape 1 « TYPE D'OBJET »** (`DisplayText` title) : six tuiles verticales ≥ 64 (recette `_CatalogItemRow` : `AccentIconBadge`
+40×40 + nom + sous-titre, `parchmentCard`, bordure `woodLight`, chevron, pas de radio ni défaut), dans cet ordre : Arme (dégâts,
+type, bonus magique), Armure (catégorie, CA, bonus), Bouclier (bonus de CA, bonus magique), Consommable (nom, poids, quantité),
+Trésor (nom, poids, prix), Objet magique ou autre (nom, poids, harmonisation) — les deux tuiles Consommable/Trésor ajoutées par
+le ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes" (11/12/2026) ; icônes `InventoryCategoryRules.iconFor` ;
+pied : Annuler. **Étape 2** : ligne « Type : Arme » + bouton
 « Changer » (≥ 44, conserve nom/quantité/poids/harmonisation/description) ; ordre : Nom* → champs du type → `AdvancedSection` →
 Quantité → pied (Annuler / Ajouter).
 - **Arme** (visible) : nom* (≤ 200), dés `StepperCounter` 1..10 + faces d4/d6/d8/d10/d12 (d20 retiré de l'ajout ; un 1d20 déjà

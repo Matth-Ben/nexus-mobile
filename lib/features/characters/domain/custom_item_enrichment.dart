@@ -19,7 +19,24 @@ abstract final class CustomItemKinds {
   static const shield = 'bouclier';
   static const other = 'autre';
 
-  static const Set<String> all = {weapon, armor, shield, other};
+  /// Ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes"
+  /// (11/12/2026) : déclenche l'action "Utiliser" et le filtre "Consomm." de
+  /// l'onglet Inventaire, comme un objet du catalogue avec `items.consumable
+  /// = true` (voir `CharacterInventoryRowMapper.toCharacterInventoryItems`).
+  static const consumable = 'consommable';
+
+  /// Même ticket que [consumable] — pas de comportement dédié au-delà de
+  /// l'icône/couleur et du filtre "Trésor".
+  static const treasure = 'tresor';
+
+  static const Set<String> all = {
+    weapon,
+    armor,
+    shield,
+    other,
+    consumable,
+    treasure,
+  };
 
   /// Types qui acceptent un bonus magique (`CHECK` : non nul seulement pour
   /// arme/armure/bouclier).

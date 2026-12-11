@@ -103,6 +103,13 @@ class CharacterInventoryItem {
   bool get isArmorOrShield =>
       category == 'armure' || category == 'bouclier' || isCustomArmorOrShield;
 
+  /// `true` pour un objet personnalisé de type `tresor` (ticket Project #7
+  /// "Icônes par catégorie d'objet + catégories manquantes", 11/12/2026) —
+  /// source du filtre [InventoryCategoryFilter.treasure]. Jamais un objet du
+  /// catalogue (hors périmètre de ce ticket, aucune colonne équivalente sur
+  /// `items`).
+  bool get isTreasure => isCustom && customKind == CustomItemKinds.treasure;
+
   /// Clé de catégorie d'inventaire ('arme'/'armure'/'bouclier') d'un objet
   /// personnalisé typé, pour son icône et son libellé ; `null` sinon
   /// (catalogue : voir [category]).
@@ -256,11 +263,16 @@ class CharacterInventoryItem {
   /// `CharacterDetail.attunedItemCount`.
   final bool isAttuned;
 
-  /// `items.consumable` — conditionne l'affichage de l'action "Utiliser"
-  /// (voir `presentation/widgets/item_action_sheet.dart`). Toujours `false`
-  /// pour un objet personnalisé (aucune ligne `items`), même pour un objet
-  /// visiblement consommable saisi en texte libre — pas d'information
-  /// structurée à exploiter dans ce cas.
+  /// `items.consumable` pour un objet du catalogue — conditionne
+  /// l'affichage de l'action "Utiliser" (voir `presentation/widgets
+  /// /item_action_sheet.dart`) et le filtre "Consomm." de l'onglet
+  /// Inventaire (`domain/inventory_category_filter.dart`). Pour un objet
+  /// personnalisé (aucune ligne `items`), dérivé côté client de
+  /// `customKind == CustomItemKinds.consumable` (ticket Project #7 "Icônes
+  /// par catégorie d'objet + catégories manquantes", 11/12/2026, voir
+  /// `data/character_inventory_row_mapper.dart`) — `false` pour tout autre
+  /// type personnalisé, même un objet visiblement consommable saisi en
+  /// texte libre sous un autre type.
   final bool consumable;
 
   /// `character_inventory.notes` (text, nullable) — existe pour tout objet,

@@ -109,7 +109,11 @@ class CharacterInventoryItemCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _CategoryBadge(category: item.category, isCustom: item.isCustom),
+              _CategoryBadge(
+                category: item.category,
+                isCustom: item.isCustom,
+                customKind: item.customKind,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -211,13 +215,37 @@ class CharacterInventoryItemCard extends StatelessWidget {
 /// Objet du catalogue sans catégorie connue (entrée ancienne du butin de
 /// groupe, décision 91) : badge générique `Icons.inventory_2_outlined` en
 /// `textMuted`, jamais le cadre « objet personnalisé ».
+///
+/// Ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes"
+/// (11/12/2026) : un objet personnalisé garde **toujours** son cadre en
+/// pointillés (signal "créé par le joueur"), mais son icône/couleur reflète
+/// désormais son [customKind] quand il est reconnu
+/// (`InventoryCategoryRules.iconFor`/`colorFor`) ; un `customKind` absent ou
+/// non reconnu (objet personnalisé créé avant cet enrichissement) garde le
+/// repli historique `Icons.add`/`textMuted`.
 class _CategoryBadge extends StatelessWidget {
-  const _CategoryBadge({required this.category, required this.isCustom});
+  const _CategoryBadge({
+    required this.category,
+    required this.isCustom,
+    this.customKind,
+  });
 
   final String? category;
   final bool isCustom;
 
+  /// `CharacterInventoryItem.customKind` — ignoré si [isCustom] est faux.
+  final String? customKind;
+
   static const double _size = 40;
+
+  static const Set<String> _recognizedCustomKinds = {
+    CustomItemKinds.weapon,
+    CustomItemKinds.armor,
+    CustomItemKinds.shield,
+    CustomItemKinds.other,
+    CustomItemKinds.consumable,
+    CustomItemKinds.treasure,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +257,8 @@ class _CategoryBadge extends StatelessWidget {
       );
     }
     if (category == null) {
+      final kind = customKind;
+      final recognized = kind != null && _recognizedCustomKinds.contains(kind);
       return Container(
         width: _size,
         height: _size,
@@ -238,8 +268,14 @@ class _CategoryBadge extends StatelessWidget {
         ),
         child: CustomPaint(
           painter: const DashedBorderPainter(color: AppColors.textMuted),
-          child: const Center(
-            child: Icon(Icons.add, size: 20, color: AppColors.textMuted),
+          child: Center(
+            child: recognized
+                ? Icon(
+                    InventoryCategoryRules.iconFor(kind),
+                    size: 20,
+                    color: InventoryCategoryRules.colorFor(kind),
+                  )
+                : const Icon(Icons.add, size: 20, color: AppColors.textMuted),
           ),
         ),
       );

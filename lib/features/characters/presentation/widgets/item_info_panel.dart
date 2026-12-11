@@ -155,7 +155,10 @@ class _ItemInfoPanelContent extends StatelessWidget {
     // contextuel, voir la documentation de classe) ne peut pas représenter —
     // le joueur passe par la sheet d'actions d'objet pour équiper une arme.
     final equippable = !readOnly && isEquippableItem(item) && !item.isWeapon;
-    final usable = !readOnly && !item.isCustom && item.consumable;
+    // Voir `item_action_sheet.dart::_ItemActionSheetContent.build` — même
+    // règle (`item.consumable` couvre déjà le catalogue ET l'objet
+    // personnalisé de type "Consommable").
+    final usable = !readOnly && item.consumable;
     final attunable = !readOnly && item.requiresAttunement;
     final atAttunementCap =
         !item.isAttuned && attunedCount >= CharacterDetail.attunementCap;

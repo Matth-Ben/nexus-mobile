@@ -114,7 +114,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining(offlineMessage), findsNothing);
     // Formulaire en deux temps : étape 1 (type d'objet) puis nom.
-    await tester.tap(find.byKey(const Key('customItemKindOther')));
+    final other = find.byKey(const Key('customItemKindOther'));
+    await tester.ensureVisible(other);
+    await tester.tap(other);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('customItemNameField')),

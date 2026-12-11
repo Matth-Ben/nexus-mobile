@@ -9,14 +9,24 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/core/widgets/magic_bonus_badge.dart';
 import 'package:personnages/core/widgets/not_proficient_badge.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
+import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_action_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+/// `find` sur un `CustomPaint` peint par [DashedBorderPainter] — même
+/// rationale que `character_inventory_tab_body_test.dart::
+/// _dashedBorderFinder`.
+Finder _dashedBorderFinder() => find.byWidgetPredicate(
+  (widget) => widget is CustomPaint && widget.painter is DashedBorderPainter,
+);
 
 const _blade = CharacterInventoryItem(
   id: 'inv-blade',
@@ -82,6 +92,29 @@ const _legacy = CharacterInventoryItem(
   name: 'Petit sac de sable',
   quantity: 2,
   equipped: false,
+);
+
+/// Objet personnalisé « Consommable » (ticket Project #7 "Icônes par
+/// catégorie d'objet + catégories manquantes", 11/12/2026) — `consumable`
+/// est déjà résolu par le mapper (voir `character_inventory_row_mapper_test
+/// .dart`), reproduit ici tel quel : la carte ne refait pas cette
+/// résolution.
+const _potion = CharacterInventoryItem(
+  id: 'inv-potion',
+  name: 'Potion maison',
+  quantity: 1,
+  equipped: false,
+  customKind: CustomItemKinds.consumable,
+  consumable: true,
+);
+
+/// Objet personnalisé « Trésor », même ticket que [_potion].
+const _gem = CharacterInventoryItem(
+  id: 'inv-gem',
+  name: 'Gemme étrange',
+  quantity: 1,
+  equipped: false,
+  customKind: CustomItemKinds.treasure,
 );
 
 /// Ancienne arme personnalisée (dé de dégâts, aucun type enregistré).
@@ -287,6 +320,48 @@ void main() {
       expect(find.text('Objet personnalisé · x1'), findsOneWidget);
       expect(find.byType(MagicBonusBadge), findsNothing);
       expect(find.byIcon(Icons.link_off), findsNothing);
+    });
+
+    // Ticket Project #7 "Icônes par catégorie d'objet + catégories
+    // manquantes" (11/12/2026) : badge de catégorie d'un objet personnalisé
+    // — toujours le cadre en pointillés, icône/couleur selon `customKind`
+    // quand reconnu, repli historique `Icons.add`/`textMuted` sinon.
+    group('badge de catégorie (_CategoryBadge)', () {
+      testWidgets('objet « consommable » : cadre pointillés + icône science '
+          '/ vert d\'accent', (tester) async {
+        await _pumpCard(tester, _potion);
+
+        expect(_dashedBorderFinder(), findsOneWidget);
+        final icon = tester.widget<Icon>(find.byIcon(Icons.science));
+        expect(icon.color, AppColors.accentGreen);
+        expect(find.byIcon(Icons.add), findsNothing);
+      });
+
+      testWidgets('objet « trésor » : cadre pointillés + icône diamond / '
+          'rose d\'accent', (tester) async {
+        await _pumpCard(tester, _gem);
+
+        expect(_dashedBorderFinder(), findsOneWidget);
+        final icon = tester.widget<Icon>(find.byIcon(Icons.diamond));
+        expect(icon.color, AppColors.accentRose);
+      });
+
+      testWidgets('objet personnalisé sans type reconnu (ancien objet) : '
+          'repli Icons.add / textMuted', (tester) async {
+        await _pumpCard(tester, _legacy);
+
+        expect(_dashedBorderFinder(), findsOneWidget);
+        final icon = tester.widget<Icon>(find.byIcon(Icons.add));
+        expect(icon.color, AppColors.textMuted);
+      });
+
+      testWidgets('objet du catalogue : jamais de cadre en pointillés', (
+        tester,
+      ) async {
+        await _pumpCard(tester, _catalogSword);
+
+        expect(_dashedBorderFinder(), findsNothing);
+      });
     });
 
     testWidgets('ancien objet personnalisé et ancienne arme : rendu '
@@ -514,6 +589,17 @@ void main() {
       expect(find.text('Bonus magique'), findsNothing);
       expect(find.text('1d8 tranchant'), findsOneWidget);
     });
+
+    // Même décision que `feuille d'actions` ci-dessous : un objet
+    // personnalisé « Consommable » propose « Utiliser ».
+    testWidgets('objet personnalisé « consommable » : bouton « Utiliser »', (
+      tester,
+    ) async {
+      await _pumpInfo(tester, _potion);
+
+      // `PrimaryButton` affiche son libellé en majuscules (design système).
+      expect(find.text('UTILISER'), findsOneWidget);
+    });
   });
 
   group('feuille d\'actions', () {
@@ -548,6 +634,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_toggleAttunedCalls, isEmpty);
+    });
+
+    // Décision du chef de projet (ticket Project #7 "Icônes par catégorie
+    // d'objet + catégories manquantes", 11/12/2026) : un objet personnalisé
+    // « Consommable » propose « Utiliser » comme un objet du catalogue
+    // consommable — avant cette décision, `item_action_sheet.dart`
+    // n'affichait jamais « Utiliser » pour un objet personnalisé.
+    testWidgets('objet personnalisé « consommable » : « Utiliser » proposé', (
+      tester,
+    ) async {
+      await _pumpActions(tester, _potion);
+
+      expect(find.text('Utiliser'), findsOneWidget);
+    });
+
+    testWidgets('objet personnalisé « trésor » : pas d\'action « Utiliser »', (
+      tester,
+    ) async {
+      await _pumpActions(tester, _gem);
+
+      expect(find.text('Utiliser'), findsNothing);
     });
   });
 }
