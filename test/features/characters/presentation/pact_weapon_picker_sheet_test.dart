@@ -370,4 +370,40 @@ void main() {
       expect(find.text('No weapon available.'), findsOneWidget);
     });
   });
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : `KeyboardSafeSheetHeight` protège
+  // aussi ce champ de recherche par cohérence avec le reste du gabarit B
+  // (même mécanisme partagé que les sheets à champ en bas de la liste),
+  // même si en pratique ce champ, juste sous `SheetHeaderBar`, n'a jamais
+  // été menacé par le clavier (il reste visible bien avant que la sheet ne
+  // se réduise) — ce test documente l'absence de régression plutôt qu'une
+  // vraie discrimination (contrairement à `add_reward_sheet_test.dart` par
+  // exemple).
+  testWidgets(
+    'clavier ouvert (champ de recherche) : reste entièrement visible, '
+    'aucune exception',
+    (tester) async {
+      final harness = await _open(tester, _FakePactWeaponRepository());
+      tester.view.physicalSize = const Size(400, 600);
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+
+      final searchField = find.byType(TextFormField);
+      await tester.tap(searchField);
+      await tester.pump();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      const keyboardTop = 600 - 400;
+      expect(
+        tester.getBottomRight(searchField).dy,
+        lessThanOrEqualTo(keyboardTop),
+      );
+      expect(harness.completed, isFalse);
+    },
+  );
 }

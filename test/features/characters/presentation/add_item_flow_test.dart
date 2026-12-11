@@ -1183,4 +1183,85 @@ void main() {
       expect(find.widgetWithText(PrimaryButton, 'ADD (1)'), findsOneWidget);
     });
   });
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
+  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
+  // contre l'écran entier à l'ouverture du clavier. `customItemPropertiesField`
+  // (type "Arme") est le dernier champ de texte du formulaire, le plus
+  // exposé. Rejoué contre l'ancien `FractionallySizedBox` : échoue bien
+  // (champ à 577, au-delà des 500 autorisés), confirmant que ce test
+  // détecte la régression corrigée ici.
+  testWidgets(
+    'sheet "Objet personnalisé", clavier ouvert (champ Propriétés, type '
+    'Arme) : reste entièrement visible au-dessus du clavier simulé',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pumpAndPick(tester, repository: FakeRepository());
+      await tester.tap(find.text('Objet personnalisé'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ARME'));
+      await tester.pumpAndSettle();
+
+      final propertiesField = find.byKey(
+        const Key('customItemPropertiesField'),
+      );
+      await tester.ensureVisible(propertiesField);
+      await tester.tap(propertiesField);
+      await tester.pump();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      const keyboardTop = 800 - 300;
+      expect(
+        tester.getBottomRight(propertiesField).dy,
+        lessThanOrEqualTo(keyboardTop),
+      );
+    },
+  );
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : `KeyboardSafeSheetHeight` protège
+  // aussi le champ de recherche de la sheet "Depuis le catalogue" par
+  // cohérence avec le reste du gabarit B, même si en pratique ce champ,
+  // juste sous `SheetHeaderBar`, n'a jamais été menacé par le clavier (il
+  // reste visible bien avant que la sheet ne se réduise) — ce test
+  // documente l'absence de régression plutôt qu'une vraie discrimination
+  // (contrairement au test ci-dessus, sur la sheet "Objet personnalisé").
+  testWidgets(
+    'sheet "Depuis le catalogue", clavier ouvert (champ de recherche) : '
+    'reste entièrement visible, aucune exception',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pumpAndPick(
+        tester,
+        repository: FakeRepository(catalog: const [_dagger]),
+      );
+      await tester.tap(find.text('Depuis le catalogue'));
+      await tester.pumpAndSettle();
+
+      final searchField = find.byType(TextFormField);
+      await tester.tap(searchField);
+      await tester.pump();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      const keyboardTop = 600 - 400;
+      expect(
+        tester.getBottomRight(searchField).dy,
+        lessThanOrEqualTo(keyboardTop),
+      );
+    },
+  );
 }

@@ -10,6 +10,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/compact_action_button.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
@@ -132,8 +133,8 @@ String _captureErrorMessageFor(
 }
 
 /// Gabarit B autoportant (`showModalBottomSheet`, `isScrollControlled: true`,
-/// `FractionallySizedBox(heightFactor: 0.92)`) : `SheetHeaderBar`, 2 champs
-/// texte + sélecteur de sévérité + capture d'écran facultative, pied fixe
+/// [KeyboardSafeSheetHeight] à 0,92) : `SheetHeaderBar`, 2 champs texte +
+/// sélecteur de sévérité + capture d'écran facultative, pied fixe
 /// "Annuler"/"Envoyer".
 ///
 /// Capture : choisie via `bugReportScreenshotPickerProvider` (sheet de
@@ -426,7 +427,7 @@ class _ReportBugSheetContentState
       canPop: !_isSaving,
       child: SafeArea(
         top: false,
-        child: FractionallySizedBox(
+        child: KeyboardSafeSheetHeight(
           heightFactor: 0.92,
           child: Container(
             color: AppColors.parchmentBg,

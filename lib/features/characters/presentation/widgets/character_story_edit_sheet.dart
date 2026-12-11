@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
@@ -130,8 +131,8 @@ List<_StoryFieldSpec> _fieldSpecsFor(AppLocalizations l10n) => [
 ];
 
 /// Gabarit B autoportant (`showModalBottomSheet`, `isScrollControlled: true`,
-/// `FractionallySizedBox(heightFactor: 0.92)`) : `SheetHeaderBar`, 9 champs
-/// mono-colonne dans l'ordre canonique, pied fixe "Annuler"/"Enregistrer".
+/// [KeyboardSafeSheetHeight] à 0,92) : `SheetHeaderBar`, 9 champs mono-colonne
+/// dans l'ordre canonique, pied fixe "Annuler"/"Enregistrer".
 ///
 /// `ConsumerStatefulWidget` — appelle elle-même
 /// `ref.read(characterRepositoryProvider).updateStoryFields(...)` au tap
@@ -277,7 +278,7 @@ class _CharacterStoryEditSheetContentState
       canPop: !_isSaving,
       child: SafeArea(
         top: false,
-        child: FractionallySizedBox(
+        child: KeyboardSafeSheetHeight(
           heightFactor: 0.92,
           child: Container(
             decoration: const BoxDecoration(color: AppColors.parchmentBg),

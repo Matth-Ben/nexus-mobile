@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
@@ -157,7 +158,7 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.85,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),

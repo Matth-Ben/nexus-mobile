@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/checkable_option_tile.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
@@ -22,9 +23,9 @@ import 'spell_preparation_card.dart';
 
 /// Ouvre la sheet "Préparer mes sorts" — gabarit B du design système (même
 /// patron que [showSpellInfoPanel]) : [SheetHeaderBar] + champ de recherche
-/// + compteur + contenu scrollable, `FractionallySizedBox(heightFactor:
-/// 0.9)`. Pas de pied fixe/bouton "Valider" : chaque case écrit
-/// immédiatement, voir [ToggleSpellFlagCallback].
+/// + compteur + contenu scrollable, [KeyboardSafeSheetHeight] à 0,9. Pas de
+/// pied fixe/bouton "Valider" : chaque case écrit immédiatement, voir
+/// [ToggleSpellFlagCallback].
 ///
 /// Proposée à la fin d'un repos long quand le joueur choisit de changer ses
 /// sorts préparés (`rest_sheet.dart`, `character_detail_screen.dart
@@ -285,7 +286,7 @@ class _PrepareSpellsSheetContentState
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.9,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),
