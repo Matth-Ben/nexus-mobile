@@ -13,17 +13,34 @@ typedef AdjustCurrencyTapCallback = void Function(CurrencyKind currency);
 
 /// Rangée de "stat boxes" en tête de l'onglet "Inventaire" — voir
 /// `domain/inventory_stat_boxes_resolver.dart` pour leur construction.
+/// Composant partagé avec le Butin de groupe (`group_treasure_tab_body.dart`)
+/// — tout correctif ici profite aux deux, jamais de variante propre à l'un.
 ///
 /// [boxes] peut compter jusqu'à 6 entrées (platine, électrum et "HARM."
 /// affichées en plus des 3 boxes toujours présentes de la maquette quand
-/// non nulles/applicables) : quand elles tiennent toutes à largeur fixe
-/// ([_boxWidth]) sur l'écran courant (cas courant, 3-4 boxes), chaque box
-/// est étirée à parts égales pour occuper toute la largeur disponible
-/// plutôt que de laisser un espace vide à droite (`Row`+`Expanded`, mesuré
-/// via [LayoutBuilder]) — sinon (6 boxes sur un écran étroit), retombe sur
-/// le défilement horizontal à largeur fixe d'origine
-/// (`SingleChildScrollView`), seul moyen de rester utilisable sans rogner
-/// aucune box.
+/// non nulles/applicables). Trois paliers, mesurés via [LayoutBuilder] à
+/// chaque rendu (jamais figés par le nombre de boxes seul : la largeur
+/// d'écran disponible décide) :
+/// 1. **Étirée (1 ligne)** : si toutes les boxes tiennent à largeur fixe
+///    ([_boxWidth]) sur une seule ligne (cas courant, 3-4 boxes), chaque box
+///    est étirée à parts égales pour occuper toute la largeur disponible
+///    plutôt que de laisser un espace vide à droite (`Row`+`Expanded`).
+/// 2. **Grille (2 lignes)** : sinon, si `boxes.length <= 6` et que la ligne
+///    la plus large de la grille (la première, `ceil(N/2)` boxes) tient à
+///    largeur fixe sur l'écran courant (ex. 5-6 boxes sur un écran de
+///    largeur moyenne) : deux lignes équilibrées dans l'ordre canonique
+///    (PP, PO, PE, PA, PC, [HARM.]) — ligne 1 = les `ceil(N/2)` premières
+///    boxes, ligne 2 = les `floor(N/2)` suivantes (N=5 -> 3+2, N=6 -> 3+3).
+///    Un simple découpage en deux lignes égales, jamais un `Wrap` à
+///    remplissage glouton (qui ne garantirait pas cet équilibre). Chaque box
+///    garde sa largeur fixe ([_boxWidth], jamais étirée indépendamment par
+///    ligne : les tailles de box resteraient sinon différentes entre les
+///    deux lignes).
+/// 3. **Défilante (filet de sécurité)** : sinon (plus de 6 boxes, ou même la
+///    grille ne tient pas sur un écran anormalement étroit), retombe sur le
+///    défilement horizontal à largeur fixe d'origine
+///    (`SingleChildScrollView`), seul moyen de rester utilisable sans rogner
+///    aucune box.
 ///
 /// Chaque box de monnaie ([InventoryStatBox.currency] non nul) est
 /// cliquable ([onTapCurrency]), pas la box "HARM." (compteur d'objets
@@ -43,13 +60,34 @@ class CharacterInventoryStatBoxesRow extends StatelessWidget {
 
   static const double _boxWidth = 76;
 
+  /// Largeur fixe d'une ligne de [count] boxes ([_boxWidth] chacune,
+  /// séparées de [AppSpacing.sm]).
+  static double _rowWidth(int count) =>
+      count * _boxWidth + (count - 1) * AppSpacing.sm;
+
+  Widget _fixedRow(List<InventoryStatBox> rowBoxes) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.start,
+      children: [
+        for (var i = 0; i < rowBoxes.length; i++) ...[
+          if (i > 0) const SizedBox(width: AppSpacing.sm),
+          _StatBox(
+            box: rowBoxes[i],
+            onTapCurrency: onTapCurrency,
+            width: _boxWidth,
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final totalFixedWidth =
-            boxes.length * _boxWidth + (boxes.length - 1) * AppSpacing.sm;
-        if (boxes.isNotEmpty && totalFixedWidth <= constraints.maxWidth) {
+        // Palier 1 : étirée (1 ligne).
+        if (boxes.isNotEmpty &&
+            _rowWidth(boxes.length) <= constraints.maxWidth) {
           return Row(
             children: [
               for (var i = 0; i < boxes.length; i++) ...[
@@ -61,20 +99,27 @@ class CharacterInventoryStatBoxesRow extends StatelessWidget {
             ],
           );
         }
+
+        // Palier 2 : grille (2 lignes équilibrées), jusqu'à 6 boxes.
+        if (boxes.length <= 6) {
+          final firstRowCount = (boxes.length / 2).ceil();
+          if (_rowWidth(firstRowCount) <= constraints.maxWidth) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _fixedRow(boxes.sublist(0, firstRowCount)),
+                const SizedBox(height: AppSpacing.sm),
+                _fixedRow(boxes.sublist(firstRowCount)),
+              ],
+            );
+          }
+        }
+
+        // Palier 3 : défilante (filet de sécurité).
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var i = 0; i < boxes.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.sm),
-                _StatBox(
-                  box: boxes[i],
-                  onTapCurrency: onTapCurrency,
-                  width: _boxWidth,
-                ),
-              ],
-            ],
-          ),
+          child: _fixedRow(boxes),
         );
       },
     );
