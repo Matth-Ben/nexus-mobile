@@ -5605,6 +5605,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupListViewCharactersButtonLabel => 'View my characters';
 
   @override
+  String get freeDiceRollButtonLabel => 'Roll a die';
+
+  @override
+  String get freeDiceRollSheetTitle => 'Roll a die';
+
+  @override
+  String get freeDiceRollSheetDiceTypeGroupLabel => 'Die type';
+
+  @override
+  String freeDiceRollSheetDieOptionLabel(int sides) {
+    return '$sides-sided die';
+  }
+
+  @override
+  String get freeDiceRollSheetCountGroupLabel => 'Number of dice';
+
+  @override
+  String get freeDiceRollSheetCountDecrementLabel => 'Decrease number of dice';
+
+  @override
+  String get freeDiceRollSheetCountIncrementLabel => 'Increase number of dice';
+
+  @override
+  String get freeDiceRollSheetD100CountNote => '1 roll (d100 = 2d10)';
+
+  @override
+  String get freeDiceRollSheetModifierGroupLabel => 'Modifier';
+
+  @override
+  String get freeDiceRollSheetModifierDecrementLabel => 'Decrease modifier';
+
+  @override
+  String get freeDiceRollSheetModifierIncrementLabel => 'Increase modifier';
+
+  @override
+  String get freeDiceRollSheetRollButton => 'Roll';
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat in progress · round $round';
   }

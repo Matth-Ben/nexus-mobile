@@ -83,6 +83,7 @@ import 'package:personnages/features/groups/presentation/providers/group_provide
 import 'package:personnages/features/characters/presentation/widgets/character_ability_score_grid.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
+import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
 
@@ -848,6 +849,38 @@ void main() {
     },
   );
 
+  // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert de
+  // Matthias, 11/12/2026) : bouton rond flottant, visible dès qu'une fiche
+  // est chargée, posé au-dessus de la `BottomTabBar` via
+  // `FloatingActionButtonLocation.endFloat`.
+  testWidgets('bouton dé libre fixe : visible une fois la fiche chargée, posé '
+      'au-dessus de la BottomTabBar (FloatingActionButtonLocation.endFloat), '
+      'sémantique "Lancer un dé"', (tester) async {
+    fakeRepository.detailToReturn = _baseDetail;
+
+    await pumpDetail(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FreeDiceRollButton), findsOneWidget);
+    final scaffold = tester.widget<Scaffold>(
+      find
+          .descendant(
+            of: find.byType(CharacterDetailScreen),
+            matching: find.byType(Scaffold),
+          )
+          .first,
+    );
+    expect(
+      scaffold.floatingActionButtonLocation,
+      FloatingActionButtonLocation.endFloat,
+    );
+
+    final handle = tester.ensureSemantics();
+    final node = tester.getSemantics(find.byType(FreeDiceRollButton));
+    expect(node.label, 'Lancer un dé');
+    handle.dispose();
+  });
+
   testWidgets('bandeau de synchro (T2) : hors ligne sans modification en '
       'attente -> « Hors ligne. » sur la fiche, entre l\'en-tête et le '
       'contenu, même pendant le chargement', (tester) async {
@@ -913,6 +946,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     // Pas de barre d'onglets pendant le chargement (spec des états).
     expect(find.text('PERSO'), findsNothing);
+    // Ni le bouton dé libre fixe (même garde que la BottomTabBar).
+    expect(find.byType(FreeDiceRollButton), findsNothing);
   });
 
   testWidgets(
@@ -928,6 +963,8 @@ void main() {
 
       expect(find.text('Personnage introuvable.'), findsOneWidget);
       expect(fakeRepository.fetchDetailCallCount, 1);
+      // Ni le bouton dé libre fixe pendant l'état d'erreur.
+      expect(find.byType(FreeDiceRollButton), findsNothing);
 
       await tester.tap(find.text('RÉESSAYER'));
       await tester.pumpAndSettle();

@@ -5656,6 +5656,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get groupListViewCharactersButtonLabel => 'Voir mes personnages';
 
   @override
+  String get freeDiceRollButtonLabel => 'Lancer un dé';
+
+  @override
+  String get freeDiceRollSheetTitle => 'Lancer un dé';
+
+  @override
+  String get freeDiceRollSheetDiceTypeGroupLabel => 'Type de dé';
+
+  @override
+  String freeDiceRollSheetDieOptionLabel(int sides) {
+    return 'dé à $sides faces';
+  }
+
+  @override
+  String get freeDiceRollSheetCountGroupLabel => 'Nombre de dés';
+
+  @override
+  String get freeDiceRollSheetCountDecrementLabel =>
+      'Diminuer le nombre de dés';
+
+  @override
+  String get freeDiceRollSheetCountIncrementLabel =>
+      'Augmenter le nombre de dés';
+
+  @override
+  String get freeDiceRollSheetD100CountNote => '1 jet (d100 = 2d10)';
+
+  @override
+  String get freeDiceRollSheetModifierGroupLabel => 'Modificateur';
+
+  @override
+  String get freeDiceRollSheetModifierDecrementLabel =>
+      'Diminuer le modificateur';
+
+  @override
+  String get freeDiceRollSheetModifierIncrementLabel =>
+      'Augmenter le modificateur';
+
+  @override
+  String get freeDiceRollSheetRollButton => 'Lancer';
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat en cours · round $round';
   }

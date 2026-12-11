@@ -35,6 +35,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_e
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
+import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -160,6 +161,8 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // Ni le bouton dé libre fixe (même garde que la BottomTabBar).
+    expect(find.byType(FreeDiceRollButton), findsNothing);
   });
 
   testWidgets(
@@ -173,6 +176,9 @@ void main() {
 
       expect(find.textContaining('n\'est plus valide'), findsOneWidget);
       expect(find.text('PERSO'), findsNothing);
+      // Ni le bouton dé libre fixe (lien invalide, même garde que la
+      // BottomTabBar).
+      expect(find.byType(FreeDiceRollButton), findsNothing);
     },
   );
 
@@ -194,6 +200,36 @@ void main() {
     expect(find.text('SAC'), findsOneWidget);
     expect(find.text('HIST.'), findsOneWidget);
   });
+
+  // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert de
+  // Matthias, 11/12/2026) : même principe que `RollDamageLink` (voir sa doc
+  // de classe) — jamais gaté par la lecture seule de cette vue, bouton rond
+  // flottant posé au-dessus de la `BottomTabBar`.
+  testWidgets(
+    'bouton dé libre fixe : visible sur la vue partagée en lecture seule, '
+    'posé au-dessus de la BottomTabBar (FloatingActionButtonLocation'
+    '.endFloat)',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FreeDiceRollButton), findsOneWidget);
+      final scaffold = tester.widget<Scaffold>(
+        find
+            .descendant(
+              of: find.byType(SharedCharacterViewScreen),
+              matching: find.byType(Scaffold),
+            )
+            .first,
+      );
+      expect(
+        scaffold.floatingActionButtonLocation,
+        FloatingActionButtonLocation.endFloat,
+      );
+    },
+  );
 
   testWidgets(
     'carte "Apparence physique" structuree (recettage direction-artistique '
@@ -792,6 +828,8 @@ void main() {
         find.text('Impossible de charger ce personnage. Réessayez.'),
         findsOneWidget,
       );
+      // Ni le bouton dé libre fixe pendant l'état d'erreur.
+      expect(find.byType(FreeDiceRollButton), findsNothing);
 
       fakeRepository.errorToThrow = null;
       fakeRepository.detailToReturn = _baseDetail;

@@ -19,6 +19,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/custom_item_edit_rules.dart';
 import '../../characters/presentation/widgets/add_item_flow.dart';
 import '../../characters/presentation/widgets/custom_item_form_sheet.dart';
+import '../../characters/presentation/widgets/free_dice_roll_button.dart';
 import '../../characters/presentation/widgets/item_action_sheet.dart';
 import '../../combat/domain/combat_announcement.dart';
 import '../../combat/domain/combat_permissions.dart';
@@ -721,6 +722,12 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         ),
         orElse: () => null,
       ),
+      // Bouton dé libre fixe (ticket "Bouton dé libre fixe", 11/12/2026) :
+      // même garde que `bottomNavigationBar` ci-dessus (masqué pendant le
+      // chargement/une erreur) — `FloatingActionButtonLocation.endFloat` se
+      // cale automatiquement au-dessus de la `BottomTabBar`.
+      floatingActionButton: detail == null ? null : const FreeDiceRollButton(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

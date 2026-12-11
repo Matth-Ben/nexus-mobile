@@ -9035,6 +9035,78 @@ abstract class AppLocalizations {
   /// **'Voir mes personnages'**
   String get groupListViewCharactersButtonLabel;
 
+  /// Libellé d'accessibilité du bouton rond flottant « dé libre » (`free_dice_roll_button.dart`), posé au-dessus de la barre d'onglets de la fiche personnage, de l'écran de groupe et de la vue partagée en lecture seule — ouvre `showFreeDiceRollSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer un dé'**
+  String get freeDiceRollButtonLabel;
+
+  /// Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `SheetHeaderBar`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer un dé'**
+  String get freeDiceRollSheetTitle;
+
+  /// Libellé visible et d'accessibilité (conteneur `Semantics`) du sélecteur de type de dé (grille de 7 tuiles d4 à d100).
+  ///
+  /// In fr, this message translates to:
+  /// **'Type de dé'**
+  String get freeDiceRollSheetDiceTypeGroupLabel;
+
+  /// Libellé d'accessibilité d'une tuile du sélecteur de type de dé.
+  ///
+  /// In fr, this message translates to:
+  /// **'dé à {sides} faces'**
+  String freeDiceRollSheetDieOptionLabel(int sides);
+
+  /// Libellé visible au-dessus du `StepperCounter` de nombre de dés.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nombre de dés'**
+  String get freeDiceRollSheetCountGroupLabel;
+
+  /// Libellé d'accessibilité du bouton « - » du `StepperCounter` de nombre de dés.
+  ///
+  /// In fr, this message translates to:
+  /// **'Diminuer le nombre de dés'**
+  String get freeDiceRollSheetCountDecrementLabel;
+
+  /// Libellé d'accessibilité du bouton « + » du `StepperCounter` de nombre de dés.
+  ///
+  /// In fr, this message translates to:
+  /// **'Augmenter le nombre de dés'**
+  String get freeDiceRollSheetCountIncrementLabel;
+
+  /// Mention statique non interactive qui remplace le `StepperCounter` de nombre de dés quand le d100 est sélectionné (toujours un seul jet, voir `DamageRollSpec`).
+  ///
+  /// In fr, this message translates to:
+  /// **'1 jet (d100 = 2d10)'**
+  String get freeDiceRollSheetD100CountNote;
+
+  /// Libellé visible au-dessus du composeur de modificateur (-20 à +20).
+  ///
+  /// In fr, this message translates to:
+  /// **'Modificateur'**
+  String get freeDiceRollSheetModifierGroupLabel;
+
+  /// Libellé d'accessibilité du bouton « - » du composeur de modificateur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Diminuer le modificateur'**
+  String get freeDiceRollSheetModifierDecrementLabel;
+
+  /// Libellé d'accessibilité du bouton « + » du composeur de modificateur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Augmenter le modificateur'**
+  String get freeDiceRollSheetModifierIncrementLabel;
+
+  /// Bouton d'action (pied fixe) de la feuille de configuration du dé libre : ferme la feuille et ouvre `showDamageRollSheet` avec le dé/nombre/modificateur choisis.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer'**
+  String get freeDiceRollSheetRollButton;
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:
