@@ -386,6 +386,7 @@ void main() {
     (tester) async {
       final harness = await _open(tester, _FakePactWeaponRepository());
       tester.view.physicalSize = const Size(400, 600);
+      addTearDown(tester.view.reset);
       await tester.pumpAndSettle();
 
       final searchField = find.byType(TextFormField);

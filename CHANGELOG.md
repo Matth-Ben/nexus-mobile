@@ -37,6 +37,10 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   un badge « +N » au-delà) et le texte « X membres » devient « X joueurs »
   (exclut désormais le MJ et la ligne en attente d'un personnage) (#331).
 
+### Corrigé
+- Les bottom sheets à champ de texte (notes, histoire, objets, signalement
+  de bug…) ne sont plus recouvertes par le clavier (#334).
+
 ---
 
 ## [1.0.11] — 2026-12-04 (build 12)
