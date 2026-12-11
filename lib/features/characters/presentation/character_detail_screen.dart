@@ -72,6 +72,7 @@ import 'widgets/character_story_tab_body.dart';
 import 'widgets/character_vitals_card.dart';
 import 'widgets/conditions_sheet.dart';
 import 'widgets/dice_roll_sheet.dart';
+import 'widgets/free_dice_roll_button.dart';
 import 'widgets/hp_adjustment_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
@@ -3161,6 +3162,15 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         ),
         orElse: () => null,
       ),
+      // Bouton dé libre fixe (ticket "Bouton dé libre fixe", 11/12/2026) :
+      // visible dès qu'une fiche est chargée, masqué pendant le chargement/
+      // une erreur (même garde que `bottomNavigationBar` ci-dessus) —
+      // `FloatingActionButtonLocation.endFloat` se cale automatiquement
+      // au-dessus de la `BottomTabBar`.
+      floatingActionButton: currentDetail == null
+          ? null
+          : const FreeDiceRollButton(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

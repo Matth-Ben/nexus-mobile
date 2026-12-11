@@ -26,6 +26,7 @@ import '../../characters/presentation/widgets/character_spells_tab_body.dart';
 import '../../characters/presentation/widgets/character_stat_pills_row.dart';
 import '../../characters/presentation/widgets/character_story_tab_body.dart';
 import '../../characters/presentation/widgets/condition_chips.dart';
+import '../../characters/presentation/widgets/free_dice_roll_button.dart';
 import 'providers/character_sharing_providers.dart';
 import '../../characters/presentation/character_failure_l10n.dart';
 
@@ -154,6 +155,16 @@ class _SharedCharacterViewScreenState
               ),
         orElse: () => null,
       ),
+      // Bouton dé libre fixe (ticket "Bouton dé libre fixe", 11/12/2026) :
+      // même garde que `bottomNavigationBar` ci-dessus (masqué pendant le
+      // chargement/une erreur/un lien invalide) — jamais gaté par la
+      // lecture seule (voir la doc de classe de `FreeDiceRollButton`).
+      // `FloatingActionButtonLocation.endFloat` se cale automatiquement
+      // au-dessus de la `BottomTabBar`.
+      floatingActionButton: sharedAsync.value == null
+          ? null
+          : const FreeDiceRollButton(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

@@ -15,6 +15,7 @@ import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/destructive_button.dart';
+import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
@@ -629,6 +630,35 @@ void main() {
         findsOneWidget,
       );
     });
+
+    // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert
+    // de Matthias, 11/12/2026) : bouton rond flottant, visible dès qu'un
+    // groupe est chargé, posé au-dessus de la `BottomTabBar` via
+    // `FloatingActionButtonLocation.endFloat`.
+    testWidgets(
+      'bouton dé libre fixe : visible une fois le groupe chargé, posé '
+      'au-dessus de la BottomTabBar (FloatingActionButtonLocation.endFloat)',
+      (tester) async {
+        fakeRepository.detailToReturn = ownerViewDetail();
+
+        await tester.pumpWidget(_buildTestWidget(fakeRepository));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FreeDiceRollButton), findsOneWidget);
+        final scaffold = tester.widget<Scaffold>(
+          find
+              .descendant(
+                of: find.byType(GroupScreen),
+                matching: find.byType(Scaffold),
+              )
+              .first,
+        );
+        expect(
+          scaffold.floatingActionButtonLocation,
+          FloatingActionButtonLocation.endFloat,
+        );
+      },
+    );
 
     testWidgets('taper une icône change l\'onglet actif (contenu affiché)', (
       tester,
