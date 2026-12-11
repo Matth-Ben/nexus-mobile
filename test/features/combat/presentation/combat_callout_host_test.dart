@@ -17,6 +17,7 @@ import 'package:personnages/core/router/app_router.dart';
 import 'package:personnages/core/router/route_stack_observer.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
@@ -589,7 +590,9 @@ void main() {
       expect(find.byType(BottomBarInsetReporter), findsOneWidget);
       h.controller.showFromPush(_start);
       await h.settle(tester);
-      final tabBar = tester.getRect(find.byType(CharacterDetailTabBar));
+      final tabBar = tester.getRect(
+        find.byType(BottomTabBar<CharacterDetailTab>),
+      );
       expect(tester.getRect(_callout()).bottom, closeTo(tabBar.top - 22, 0.5));
       await h.dispose(tester);
     });

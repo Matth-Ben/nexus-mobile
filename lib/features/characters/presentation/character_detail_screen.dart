@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
+import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/undo_snack_bar.dart';
 import '../../../core/widgets/wood_back_header.dart';
@@ -3145,9 +3146,17 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         // Hauteur signalée au signal global de combat, posé au-dessus de la
         // barre d'onglets comme une `SnackBar`.
         data: (_) => BottomBarInsetReporter(
-          child: CharacterDetailTabBar(
-            current: _tab,
-            onSelect: (tab) => setState(() => _tab = tab),
+          child: BottomTabBar<CharacterDetailTab>(
+            options: [
+              for (final tab in CharacterDetailTab.values)
+                BottomTabBarOption(
+                  value: tab,
+                  icon: tab.icon,
+                  label: tab.label(l10n),
+                ),
+            ],
+            value: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
           ),
         ),
         orElse: () => null,

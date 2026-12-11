@@ -10,8 +10,9 @@ import '../../../core/network/connectivity_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/bottom_bar_inset_reporter.dart';
+import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/segmented_tab_bar.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../characters/domain/currency_kind.dart';
 import '../../../l10n/app_localizations.dart';
@@ -44,12 +45,19 @@ import 'widgets/group_treasure_tab_body.dart';
 import 'group_failure_l10n.dart';
 
 /// Écran "Groupe", route `/groups/:id` —
-/// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.2, revu par
-/// le recettage direction-artistique du 13/09 : `WoodBackHeader` (titre =
-/// nom du groupe) suivi directement d'un [SegmentedTabBar]
-/// Membres/Butin/Notes (ce dernier ajouté le 16/09/2026, demande
-/// utilisateur hors cahier des charges — voir `group_notes_tab_body.dart`),
-/// puis le corps parchemin scrollable de l'onglet actif. Le bandeau
+/// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.2 ; navigation
+/// en bottom bar depuis le 11/12/2026 (spec visuelle validée par l'agent
+/// direction-artistique) : `WoodBackHeader` (titre = nom du groupe, toujours,
+/// contrairement à la fiche personnage qui affiche le titre de l'onglet
+/// actif — choix assumé) suivi du [CombatGroupBanner] (si présent), puis le
+/// corps parchemin scrollable de l'onglet actif, et enfin une
+/// `BottomTabBar<GroupTab>` Membres/Butin/Notes (ce dernier ajouté le
+/// 16/09/2026, demande utilisateur hors cahier des charges — voir
+/// `group_notes_tab_body.dart`) en pied d'écran — même composant et même
+/// patron que `CharacterDetailScreen` (`BottomBarInsetReporter`, pour que le
+/// signal flottant de combat se pose au-dessus). Remplace l'ancien
+/// `SegmentedTabBar<GroupTab>` (soulignement sous `WoodBackHeader`, recettage
+/// direction-artistique du 13/09, retiré à cette occasion). Le bandeau
 /// d'identité (nom éditable, code d'invitation, régénération) qui vivait ici
 /// auparavant est retiré : son contenu est repris par l'écran "Paramètres du
 /// groupe" (tâche séparée), accessible depuis l'icône réglages du header côté
@@ -656,19 +664,11 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                     ),
                   ),
           ),
-          detailAsync.maybeWhen(
-            data: (_) => SegmentedTabBar<GroupTab>(
-              options: [
-                for (final tab in GroupTab.values)
-                  SegmentedTabBarOption(value: tab, label: tab.label),
-              ],
-              value: _tab,
-              onChanged: (tab) => setState(() => _tab = tab),
-            ),
-            orElse: () => const SizedBox.shrink(),
-          ),
-          // Bandeau « Combat en cours » : sous les onglets, hors zone
-          // défilante, visible sur les trois onglets.
+          // Bandeau « Combat en cours » : sous le header, hors zone
+          // défilante, visible sur les trois onglets — à l'emplacement
+          // laissé libre par l'ancien `SegmentedTabBar<GroupTab>` (retiré au
+          // profit de la `BottomTabBar<GroupTab>` en pied d'écran, voir
+          // `bottomNavigationBar` ci-dessous).
           if (detail != null)
             CombatGroupBanner(
               groupId: widget.groupId,
@@ -695,6 +695,31 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: detailAsync.maybeWhen(
+        // Hauteur signalée au signal global de combat, posé au-dessus de la
+        // barre d'onglets comme une `SnackBar` — même patron que
+        // `CharacterDetailScreen`.
+        data: (_) => BottomBarInsetReporter(
+          child: BottomTabBar<GroupTab>(
+            options: [
+              for (final tab in GroupTab.values)
+                BottomTabBarOption(
+                  // `BottomTabBarOption.label` est affiché tel quel (voir sa
+                  // doc) : jamais de majuscule automatique, contrairement à
+                  // l'ancien `SegmentedTabBar` — `tab.label` (texte fixe,
+                  // non localisé) est donc mis en majuscules ici, comme les
+                  // libellés déjà en majuscules de `CharacterDetailTab`.
+                  value: tab,
+                  icon: tab.icon,
+                  label: tab.label.toUpperCase(),
+                ),
+            ],
+            value: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
+          ),
+        ),
+        orElse: () => null,
       ),
     );
   }

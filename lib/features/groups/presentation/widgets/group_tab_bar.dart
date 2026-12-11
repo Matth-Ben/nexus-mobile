@@ -1,22 +1,28 @@
+import 'package:flutter/material.dart';
+
 /// Les 3 onglets de l'écran "Groupe" — Membres/Butin voir
 /// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.2 ; Notes
 /// (carnet personnel pendant la partie) ajouté le 16/09/2026, demande
 /// utilisateur hors cahier des charges.
 ///
-/// Ne porte plus qu'un libellé (`label`) depuis le recettage
-/// direction-artistique du 13/09 : la navigation entre onglets est
-/// désormais assurée par `SegmentedTabBar<GroupTab>`
-/// (`core/widgets/segmented_tab_bar.dart`), un simple soulignement sous un
-/// libellé texte, sans icône ni titre de bandeau variable — `icon` et
-/// `headerTitle` (portés par l'ancien `GroupTabBar` à icônes, retiré) n'ont
-/// donc plus de raison d'être : le header de `group_screen.dart` affiche
-/// désormais le nom du groupe, jamais un titre dépendant de l'onglet actif.
+/// [icon] est réintroduite le 11/12/2026 : la navigation entre onglets
+/// repasse d'un `SegmentedTabBar<GroupTab>` (simple soulignement sous un
+/// libellé texte, sans icône, posé juste sous `WoodBackHeader`) à une
+/// `BottomTabBar<GroupTab>` (`core/widgets/bottom_tab_bar.dart`, barre à
+/// icônes en pied d'écran, même composant que la fiche personnage) — voir
+/// `group_screen.dart`. Les icônes reprennent celles déjà utilisées ailleurs
+/// dans l'app pour ces mêmes concepts (`group_list_screen.dart`,
+/// `group_treasure_tab_body.dart`, `group_notes_tab_body.dart`). `headerTitle`
+/// ne redevient pas utile pour autant : le header de `group_screen.dart`
+/// affiche toujours le nom du groupe, jamais un titre dépendant de l'onglet
+/// actif (décision confirmée par l'agent direction-artistique).
 enum GroupTab {
-  members(label: 'Membres'),
-  treasure(label: 'Butin'),
-  notes(label: 'Notes');
+  members(label: 'Membres', icon: Icons.groups_outlined),
+  treasure(label: 'Butin', icon: Icons.inventory_2_outlined),
+  notes(label: 'Notes', icon: Icons.edit_note_outlined);
 
-  const GroupTab({required this.label});
+  const GroupTab({required this.label, required this.icon});
 
   final String label;
+  final IconData icon;
 }

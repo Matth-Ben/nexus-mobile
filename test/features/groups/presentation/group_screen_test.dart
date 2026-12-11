@@ -12,12 +12,15 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
+import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
+import 'package:personnages/features/combat/presentation/widgets/combat_banner.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
@@ -41,6 +44,7 @@ import 'package:personnages/features/groups/presentation/group_screen.dart';
 import 'package:personnages/features/groups/presentation/group_settings_screen.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_campaign_card.dart';
+import 'package:personnages/features/groups/presentation/widgets/group_tab_bar.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/fake_combat_repository.dart';
@@ -592,6 +596,113 @@ void main() {
         );
       },
     );
+  });
+
+  // Navigation en bottom bar (ticket Project #7 du 11/12/2026) : remplace
+  // l'ancien `SegmentedTabBar<GroupTab>` posé sous `WoodBackHeader` par une
+  // `BottomTabBar<GroupTab>` en pied d'écran, même patron que
+  // `CharacterDetailScreen` — voir la doc de classe de `GroupScreen`.
+  group('bottom bar (navigation à icônes en pied d\'écran)', () {
+    testWidgets('BottomTabBar<GroupTab> visible avec les 3 icônes attendues', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = ownerViewDetail();
+
+      await tester.pumpWidget(_buildTestWidget(fakeRepository));
+      await tester.pumpAndSettle();
+
+      final tabBarFinder = find.byType(BottomTabBar<GroupTab>);
+      expect(tabBarFinder, findsOneWidget);
+      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.edit_note_outlined), findsOneWidget);
+
+      // Posée via `BottomBarInsetReporter`, même patron que la fiche
+      // personnage (`CharacterDetailScreen`) : hauteur signalée au signal
+      // flottant de combat, qui se pose au-dessus d'elle plutôt que d'être
+      // masqué par elle.
+      expect(
+        find.descendant(
+          of: find.byType(BottomBarInsetReporter),
+          matching: tabBarFinder,
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('taper une icône change l\'onglet actif (contenu affiché)', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = ownerViewDetail();
+      fakeRepository.treasureToReturn = const GroupTreasure(groupId: 'group-1');
+
+      await tester.pumpWidget(_buildTestWidget(fakeRepository));
+      await tester.pumpAndSettle();
+
+      // Onglet "Membres" actif par défaut.
+      expect(find.textContaining('Sylvi'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Objet'), findsOneWidget);
+      expect(find.textContaining('Sylvi'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.edit_note_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('Objet'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.groups_outlined));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sylvi'), findsOneWidget);
+    });
+
+    testWidgets(
+      'le titre du header reste le nom du groupe, quel que soit l\'onglet '
+      'actif (contrairement à la fiche personnage — choix assumé)',
+      (tester) async {
+        fakeRepository.detailToReturn = ownerViewDetail();
+
+        await tester.pumpWidget(_buildTestWidget(fakeRepository));
+        await tester.pumpAndSettle();
+        expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+        await tester.pumpAndSettle();
+        expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
+
+        await tester.tap(find.byIcon(Icons.edit_note_outlined));
+        await tester.pumpAndSettle();
+        expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
+      },
+    );
+
+    testWidgets('CombatGroupBanner directement sous WoodBackHeader, hors zone '
+        'défilante, visible sur les 3 onglets', (tester) async {
+      fakeRepository.detailToReturn = ownerViewDetail();
+      fakeRepository.treasureToReturn = const GroupTreasure(groupId: 'group-1');
+
+      await tester.pumpWidget(_buildTestWidget(fakeRepository));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CombatGroupBanner), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(Scrollable),
+          matching: find.byType(CombatGroupBanner),
+        ),
+        findsNothing,
+      );
+
+      for (final icon in [
+        Icons.inventory_2_outlined,
+        Icons.edit_note_outlined,
+        Icons.groups_outlined,
+      ]) {
+        await tester.tap(find.byIcon(icon));
+        await tester.pumpAndSettle();
+        expect(find.byType(CombatGroupBanner), findsOneWidget, reason: '$icon');
+      }
+    });
   });
 
   group('onglet Membres', () {

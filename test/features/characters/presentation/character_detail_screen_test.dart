@@ -21,7 +21,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/cache_providers.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart'
+    show CharacterDetailTab;
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/widgets/sync_status_banner.dart';
@@ -783,6 +787,66 @@ void main() {
       tester.element(find.byType(CharacterDetailScreen)),
     ).invalidate(characterDetailProvider('1'));
   }
+
+  // Non-régression de la généricisation du 11/12/2026 (ancienne
+  // `CharacterDetailTabBar` -> `BottomTabBar<CharacterDetailTab>`, voir
+  // `core/widgets/bottom_tab_bar.dart`) : aucun changement visuel sur la
+  // fiche personnage — mêmes 5 icônes, même pastille dorée sur l'onglet
+  // actif, même hauteur minimale 62dp, même fond `woodMedium`.
+  testWidgets(
+    'pied de fiche : BottomTabBar<CharacterDetailTab> avec les 5 icônes, '
+    'pastille sur l\'onglet actif, hauteur 62dp',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      final tabBarFinder = find.byType(BottomTabBar<CharacterDetailTab>);
+      expect(tabBarFinder, findsOneWidget);
+      expect(tester.getSize(tabBarFinder).height, 62);
+
+      for (final icon in const [
+        Icons.person,
+        Icons.star_outline,
+        Icons.auto_fix_high_outlined,
+        Icons.backpack_outlined,
+        Icons.description_outlined,
+      ]) {
+        expect(find.byIcon(icon), findsOneWidget);
+      }
+
+      // Une seule pastille dorée (onglet "Personnage" actif par défaut).
+      final badges = tester
+          .widgetList<Container>(
+            find.descendant(of: tabBarFinder, matching: find.byType(Container)),
+          )
+          .where(
+            (container) =>
+                container.decoration is BoxDecoration &&
+                (container.decoration! as BoxDecoration).color ==
+                    AppColors.goldEnd,
+          )
+          .toList();
+      expect(badges, hasLength(1));
+
+      await tester.tap(find.text('SORTS'));
+      await tester.pumpAndSettle();
+
+      final badgesAfter = tester
+          .widgetList<Container>(
+            find.descendant(of: tabBarFinder, matching: find.byType(Container)),
+          )
+          .where(
+            (container) =>
+                container.decoration is BoxDecoration &&
+                (container.decoration! as BoxDecoration).color ==
+                    AppColors.goldEnd,
+          )
+          .toList();
+      expect(badgesAfter, hasLength(1));
+    },
+  );
 
   testWidgets('bandeau de synchro (T2) : hors ligne sans modification en '
       'attente -> « Hors ligne. » sur la fiche, entre l\'en-tête et le '
