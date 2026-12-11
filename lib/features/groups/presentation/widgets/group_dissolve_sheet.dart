@@ -11,6 +11,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/destructive_button.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -162,7 +163,7 @@ class _GroupDissolveSheetContentState
       canPop: !_isDissolving,
       child: SafeArea(
         top: false,
-        child: FractionallySizedBox(
+        child: KeyboardSafeSheetHeight(
           heightFactor: 0.92,
           child: Container(
             color: AppColors.parchmentBg,

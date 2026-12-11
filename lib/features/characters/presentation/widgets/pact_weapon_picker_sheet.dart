@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/error_retry_state.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/pact_weapon_option.dart';
@@ -85,7 +86,7 @@ class _PactWeaponPickerContentState
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.9,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),

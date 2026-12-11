@@ -694,4 +694,41 @@ void main() {
       expect(find.text('Add an item'), findsOneWidget);
     });
   });
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
+  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
+  // contre l'écran entier à l'ouverture du clavier. Dernier des 5 champs de
+  // monnaie (PE) — écran réduit (400×600) et clavier occupant les 2/3 (400)
+  // nécessaires pour exposer réellement la régression, les champs de
+  // monnaie étant proches du haut de la sheet (même constat que
+  // `report_bug_sheet_test.dart`). Rejoué contre l'ancien
+  // `FractionallySizedBox` : échoue bien (champ à 342, au-delà des 200
+  // autorisés), confirmant que ce test détecte la régression corrigée ici.
+  testWidgets(
+    'clavier ouvert (dernier champ de monnaie, PE) : reste entièrement '
+    'visible au-dessus du clavier simulé',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pumpSheet(tester);
+
+      final lastField = find.byType(TextFormField).last;
+      await tester.ensureVisible(lastField);
+      await tester.tap(lastField);
+      await tester.pump();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      const keyboardTop = 600 - 400;
+      expect(
+        tester.getBottomRight(lastField).dy,
+        lessThanOrEqualTo(keyboardTop),
+      );
+    },
+  );
 }

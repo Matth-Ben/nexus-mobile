@@ -8,6 +8,7 @@ import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/advanced_section.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/display_text.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
@@ -406,7 +407,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.85,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),

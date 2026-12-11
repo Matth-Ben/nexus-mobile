@@ -291,4 +291,41 @@ void main() {
     expect(repository.lastUpdatedTitle, 'Chapitre 1');
     expect(repository.lastUpdatedBody, 'Note existante.');
   });
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
+  // `FractionallySizedBox(heightFactor: 0.7)` gardait sa hauteur calculée
+  // contre l'écran entier à l'ouverture du clavier, poussant le champ corps
+  // (en bas de la sheet) sous le clavier simulé. Écran 400×800 : 70 % sans
+  // clavier = 560, un clavier de 300 ne laisse que 500 de libre — assez pour
+  // forcer le rétrécissement de `KeyboardSafeSheetHeight` et distinguer ce
+  // correctif d'un simple padding fixe. Rejoué contre l'ancien
+  // `FractionallySizedBox(heightFactor: 0.7)` : échoue bien (champ à 590,
+  // au-delà des 500 autorisés), confirmant que ce test détecte la
+  // régression corrigée ici.
+  testWidgets(
+    'clavier ouvert (champ corps) : le champ reste entièrement visible '
+    'au-dessus du clavier simulé',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await _pumpSheet(tester);
+
+      final bodyField = find.byType(TextFormField).last;
+      await tester.tap(bodyField);
+      await tester.pump();
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+
+      const keyboardTop = 800 - 300;
+      expect(
+        tester.getBottomRight(bodyField).dy,
+        lessThanOrEqualTo(keyboardTop),
+      );
+    },
+  );
 }

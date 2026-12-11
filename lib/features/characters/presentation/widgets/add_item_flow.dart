@@ -8,6 +8,7 @@ import '../../../../core/utils/french_text_normalizer.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/error_retry_state.dart';
+import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
@@ -416,7 +417,7 @@ class _ItemCatalogPickerContentState
 
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.9,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),
@@ -1165,7 +1166,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       top: false,
-      child: FractionallySizedBox(
+      child: KeyboardSafeSheetHeight(
         heightFactor: 0.85,
         child: Container(
           decoration: const BoxDecoration(color: AppColors.parchmentBg),

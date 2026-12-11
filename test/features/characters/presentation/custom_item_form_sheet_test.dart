@@ -972,4 +972,44 @@ void main() {
       expect((add.center.dy - cancel.center.dy).abs(), lessThan(8));
     });
   });
+
+  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
+  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
+  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
+  // contre l'écran entier à l'ouverture du clavier. `customItemDescriptionField`
+  // (type Arme, section avancée ouverte) est le dernier champ du formulaire
+  // — le plus exposé. Rejoué contre l'ancien `FractionallySizedBox`, ce test
+  // échoue bien (le champ reste sous le clavier simulé), confirmant qu'il
+  // détecte la régression corrigée ici — contrairement à
+  // `customItemWeightField` (plus haut dans le formulaire), qu'un simple
+  // défilement vers le champ focalisé suffit déjà à garder visible même
+  // sans ce correctif, et qui ne discriminait donc pas le bug.
+  group('clavier ouvert', () {
+    testWidgets(
+      'champ Description (type Arme, section avancée) : reste entièrement '
+      'visible au-dessus du clavier simulé',
+      (tester) async {
+        await _open(tester, size: const Size(400, 800));
+        await _pickKind(tester, 'customItemKindWeapon');
+        await _openAdvanced(tester);
+
+        final descriptionField = find.byKey(
+          const Key('customItemDescriptionField'),
+        );
+        await tester.ensureVisible(descriptionField);
+        await tester.tap(descriptionField);
+        await tester.pump();
+
+        tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+
+        const keyboardTop = 800 - 300;
+        expect(
+          tester.getBottomRight(descriptionField).dy,
+          lessThanOrEqualTo(keyboardTop),
+        );
+      },
+    );
+  });
 }
