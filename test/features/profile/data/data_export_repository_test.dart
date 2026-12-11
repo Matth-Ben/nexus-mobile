@@ -560,6 +560,7 @@ void main() {
               title: 'Chapitre 1 — Le donjon',
               body: 'Le MJ a mentionné une amulette maudite au donjon.',
               createdAt: DateTime.utc(2026, 11, 1, 20, 0),
+              sortOrder: 1,
             ),
           ];
         final repository = await buildRepository(
@@ -603,11 +604,13 @@ void main() {
             title: 'Chapitre 2',
             body: 'Combat contre les gobelins.',
             createdAt: DateTime.utc(2026, 11, 8),
+            sortOrder: 1,
           ),
           GroupNoteEntry(
             id: 'entry-1',
             body: 'Première séance, sans titre.',
             createdAt: DateTime.utc(2026, 11, 1),
+            sortOrder: 2,
           ),
         ];
       final repository = await buildRepository(
@@ -675,11 +678,13 @@ void main() {
               title: 'Embuscade au pont',
               body: 'Le MJ note une embuscade au pont.',
               createdAt: DateTime.utc(2026, 11, 8),
+              sortOrder: 1,
             ),
             GroupNoteEntry(
               id: 'entry-1',
               body: 'Penser à préparer la rencontre du donjon.',
               createdAt: DateTime.utc(2026, 11, 1),
+              sortOrder: 2,
             ),
           ];
         final repository = await buildRepository(

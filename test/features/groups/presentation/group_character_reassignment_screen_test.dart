@@ -581,6 +581,12 @@ class _FakeGroupRepository implements GroupRepository {
   @override
   Future<void> deleteGroupNoteEntry(String entryId) =>
       throw UnimplementedError();
+
+  @override
+  Future<void> reorderGroupNoteEntry({
+    required String entryId,
+    required int newSortOrder,
+  }) => throw UnimplementedError();
 }
 
 GoRouter _buildTestRouter() {

@@ -340,6 +340,22 @@ class _FakeGroupRepository implements GroupRepository {
     if (deleteNoteError != null) throw deleteNoteError!;
   }
 
+  int reorderNoteCallCount = 0;
+  String? lastReorderedNoteEntryId;
+  int? lastReorderedNoteSortOrder;
+  Object? reorderNoteError;
+
+  @override
+  Future<void> reorderGroupNoteEntry({
+    required String entryId,
+    required int newSortOrder,
+  }) async {
+    reorderNoteCallCount++;
+    lastReorderedNoteEntryId = entryId;
+    lastReorderedNoteSortOrder = newSortOrder;
+    if (reorderNoteError != null) throw reorderNoteError!;
+  }
+
   @override
   Future<List<GroupSummary>> fetchMyGroups() => throw UnimplementedError();
 
@@ -2416,11 +2432,13 @@ void main() {
           title: 'Chapitre 2',
           body: 'Combat contre les gobelins.',
           createdAt: DateTime(2026, 9, 8, 20, 30),
+          sortOrder: 1,
         ),
         GroupNoteEntry(
           id: 'entry-1',
           body: 'Le MJ a mentionné une amulette bleue.',
           createdAt: DateTime(2026, 9, 1, 20, 0),
+          sortOrder: 2,
         ),
       ];
 
@@ -2452,8 +2470,8 @@ void main() {
     });
 
     testWidgets(
-      '"Ajouter une note" ouvre la sheet ; saisie + Enregistrer appelle '
-      'addGroupNoteEntry et affiche la confirmation',
+      '"Ajouter une note" ouvre l\'écran plein page ; saisie + bouton '
+      '"check" appelle addGroupNoteEntry et affiche la confirmation',
       (tester) async {
         fakeRepository.detailToReturn = ownerViewDetail();
         fakeRepository.entriesToReturn = const [];
@@ -2469,10 +2487,10 @@ void main() {
         expect(find.text('AJOUTER UNE NOTE'), findsOneWidget);
 
         await tester.enterText(
-          find.byType(TextFormField).last,
+          find.byType(TextField).last,
           'Piège découvert dans la crypte.',
         );
-        await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+        await tester.tap(find.byIcon(Icons.check));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.addNoteCallCount, 1);
@@ -2485,7 +2503,7 @@ void main() {
     );
 
     testWidgets('échec de l\'enregistrement (GroupFailure) : bandeau d\'erreur '
-        'inline, sheet reste ouverte, jamais "Note ajoutée."', (tester) async {
+        'inline, écran reste ouvert, jamais "Note ajoutée."', (tester) async {
       fakeRepository.detailToReturn = ownerViewDetail();
       fakeRepository.entriesToReturn = const [];
       fakeRepository.addNoteError = const GroupFailure(
@@ -2499,8 +2517,8 @@ void main() {
       await tester.tap(find.text('Ajouter une note'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField).last, 'Un indice.');
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.enterText(find.byType(TextField).last, 'Un indice.');
+      await tester.tap(find.byIcon(Icons.check));
       await tester.pumpAndSettle();
 
       expect(
@@ -2518,6 +2536,7 @@ void main() {
           id: 'entry-1',
           body: 'Le MJ a mentionné une amulette bleue.',
           createdAt: DateTime(2026, 9, 1, 20, 0),
+          sortOrder: 1,
         ),
       ];
 
@@ -2684,6 +2703,7 @@ void main() {
             id: 'entry-1',
             body: 'Le groupe attaque le donjon ce soir.',
             createdAt: DateTime(2026, 9, 1),
+            sortOrder: 1,
           ),
         ];
 
@@ -2719,10 +2739,10 @@ void main() {
         await tester.tap(find.text('Ajouter une note'));
         await tester.pumpAndSettle();
         await tester.enterText(
-          find.byType(TextFormField).last,
+          find.byType(TextField).last,
           'Le MJ note une embuscade au pont.',
         );
-        await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+        await tester.tap(find.byIcon(Icons.check));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.addNoteCallCount, 1);

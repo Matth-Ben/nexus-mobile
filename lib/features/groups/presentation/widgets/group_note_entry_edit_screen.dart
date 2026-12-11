@@ -8,41 +8,36 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/wood_back_header.dart';
 import '../../domain/group_failure.dart';
 import '../../domain/group_note_entry.dart';
 import '../providers/group_providers.dart';
 import '../group_failure_l10n.dart';
 
-/// Ouvre la sheet "Ajouter une note"/"Modifier la note" de l'onglet "Notes"
-/// de l'écran "Groupe" (`group_notes_tab_body.dart`) — [entry] `null` pour un
-/// ajout, non nul pour une modification (préremplit les champs, appelle
-/// `updateGroupNoteEntry` plutôt que `addGroupNoteEntry` à l'enregistrement).
+/// Ouvre l'écran plein page "Ajouter une note"/"Modifier la note" de
+/// l'onglet "Notes" de l'écran "Groupe" (`group_notes_tab_body.dart`) —
+/// [entry] `null` pour un ajout, non nul pour une modification (préremplit
+/// les champs, appelle `updateGroupNoteEntry` plutôt que `addGroupNoteEntry`
+/// à l'enregistrement).
 ///
-/// Calque direct de
-/// `features/characters/presentation/widgets/character_journal_entry_edit_sheet.dart`
-/// (même architecture autoportante : la sheet effectue elle-même l'appel
-/// réseau, ne se ferme qu'une fois celui-ci résolu, bandeau d'erreur inline
-/// plutôt qu'un `SnackBar` sur échec), avec un champ titre optionnel en plus
-/// et sans file d'attente hors-ligne (`GroupRepository` n'en a pas, voir sa
-/// doc de classe — un échec réseau lève simplement une [GroupFailure]).
-Future<void> showGroupNoteEntryEditSheet(
+/// Remplace l'ancienne sheet à 70% (`group_note_entry_edit_sheet.dart`,
+/// supprimée) — ticket Project #7 "Notes de groupe, drag-and-drop +
+/// redesign plein écran" (11/12/2026) : poussé via `MaterialPageRoute`
+/// (jamais une route nommée de `app_router.dart`), même patron que
+/// `features/characters/presentation/widgets/portrait_crop_screen.dart`.
+/// Toujours autoportante (appel réseau géré ici, pas de file d'attente
+/// hors-ligne — `GroupRepository` n'en a pas, voir sa doc de classe).
+Future<void> showGroupNoteEntryEditScreen(
   BuildContext context, {
   required String groupId,
   GroupNoteEntry? entry,
 }) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    isDismissible: false,
-    enableDrag: false,
-    builder: (sheetContext) =>
-        _GroupNoteEntryEditSheetContent(groupId: groupId, entry: entry),
+  final saved = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      builder: (_) => GroupNoteEntryEditScreen(groupId: groupId, entry: entry),
+    ),
   );
   if (saved != true || !context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -50,22 +45,27 @@ Future<void> showGroupNoteEntryEditSheet(
   );
 }
 
-class _GroupNoteEntryEditSheetContent extends ConsumerStatefulWidget {
-  const _GroupNoteEntryEditSheetContent({
+/// Écran plein page d'édition d'une note de groupe — voir
+/// [showGroupNoteEntryEditScreen]. Retour arrière (`WoodBackHeader`) =
+/// annulation pure, aucune sauvegarde automatique ; seul le bouton "check"
+/// du bandeau enregistre.
+class GroupNoteEntryEditScreen extends ConsumerStatefulWidget {
+  const GroupNoteEntryEditScreen({
     required this.groupId,
     required this.entry,
+    super.key,
   });
 
   final String groupId;
   final GroupNoteEntry? entry;
 
   @override
-  ConsumerState<_GroupNoteEntryEditSheetContent> createState() =>
-      _GroupNoteEntryEditSheetContentState();
+  ConsumerState<GroupNoteEntryEditScreen> createState() =>
+      _GroupNoteEntryEditScreenState();
 }
 
-class _GroupNoteEntryEditSheetContentState
-    extends ConsumerState<_GroupNoteEntryEditSheetContent> {
+class _GroupNoteEntryEditScreenState
+    extends ConsumerState<GroupNoteEntryEditScreen> {
   late final TextEditingController _titleController = TextEditingController(
     text: widget.entry?.title ?? '',
   );
@@ -84,6 +84,11 @@ class _GroupNoteEntryEditSheetContentState
 
   void _handleDictationError(String message) {
     setState(() => _errorMessage = message);
+  }
+
+  void _cancel() {
+    if (_isSaving) return;
+    Navigator.of(context).pop();
   }
 
   Future<void> _submit() async {
@@ -115,7 +120,7 @@ class _GroupNoteEntryEditSheetContentState
       }
 
       // `mounted` vérifié avant `ref.invalidate`, même précaution que
-      // `character_journal_entry_edit_sheet.dart::_submit`.
+      // l'ancienne sheet (`group_note_entry_edit_sheet.dart::_submit`).
       if (!mounted) return;
       ref.invalidate(groupNoteEntriesProvider(widget.groupId));
       Navigator.of(context).pop(true);
@@ -139,91 +144,102 @@ class _GroupNoteEntryEditSheetContentState
     final isEditing = widget.entry != null;
     return PopScope(
       canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: KeyboardSafeSheetHeight(
-          heightFactor: 0.7,
-          child: Container(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: isEditing ? 'MODIFIER LA NOTE' : 'AJOUTER UNE NOTE',
-                  closeEnabled: !_isSaving,
+      child: Scaffold(
+        body: Column(
+          children: [
+            WoodBackHeader(
+              title: isEditing ? 'MODIFIER LA NOTE' : 'AJOUTER UNE NOTE',
+              onBack: _cancel,
+              trailing: SizedBox(
+                width: 44,
+                height: 44,
+                child: _isSaving
+                    ? const Padding(
+                        padding: EdgeInsets.all(AppSpacing.sm),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.textOnWood,
+                        ),
+                      )
+                    : IconButton(
+                        onPressed: _submit,
+                        icon: const Icon(
+                          Icons.check,
+                          color: AppColors.textOnWood,
+                        ),
+                      ),
+              ),
+            ),
+            if (_errorMessage != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  0,
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                child: AlertBanner(message: _errorMessage!),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: TextField(
+                controller: _titleController,
+                autofocus: !isEditing,
+                style: AppTypography.body(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+                decoration: const InputDecoration(
+                  isCollapsed: true,
+                  filled: false,
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  hintText: 'Titre de la note (optionnel)',
+                ),
+              ),
+            ),
+            const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        if (_errorMessage != null) ...[
-                          AlertBanner(message: _errorMessage!),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        TextFormField(
-                          controller: _titleController,
-                          autofocus: !isEditing,
-                          decoration: const InputDecoration(
-                            hintText: 'Titre de la note (optionnel)',
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            _DictationButton(
-                              controller: _bodyController,
-                              onTextChanged: () => setState(() {}),
-                              onError: _handleDictationError,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        TextFormField(
+                        _DictationButton(
                           controller: _bodyController,
-                          minLines: 6,
-                          maxLines: null,
-                          decoration: const InputDecoration(
-                            hintText: 'Événements, indices, rebondissements…',
-                          ),
+                          onTextChanged: () => setState(() {}),
+                          onError: _handleDictationError,
                         ),
                       ],
                     ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SecondaryButton(
-                          label: 'Annuler',
-                          surface: SecondaryButtonSurface.parchment,
-                          onPressed: _isSaving
-                              ? null
-                              : () => Navigator.of(context).pop(),
+                    const SizedBox(height: AppSpacing.xs),
+                    Expanded(
+                      child: TextField(
+                        controller: _bodyController,
+                        expands: true,
+                        minLines: null,
+                        maxLines: null,
+                        textAlignVertical: TextAlignVertical.top,
+                        decoration: const InputDecoration(
+                          hintText: 'Événements, indices, rebondissements…',
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: PrimaryButton(
-                          label: 'Enregistrer',
-                          isLoading: _isSaving,
-                          onPressed: _submit,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -231,11 +247,10 @@ class _GroupNoteEntryEditSheetContentState
 }
 
 /// Bouton micro : dictée vocale via `speech_to_text` — déplacé tel quel
-/// depuis l'ancien `group_notes_tab_body.dart` (texte intégral plein écran,
-/// remplacé par ce fractionnement en entrées multiples), voir sa
-/// documentation de classe d'origine pour le rationale complet (dictée
-/// ponctuelle, pas de transcription continue). Toujours lié au controller du
-/// corps de la note, jamais à celui du titre.
+/// depuis l'ancienne sheet (`group_note_entry_edit_sheet.dart`, supprimée
+/// par ce chantier), voir sa documentation de classe d'origine pour le
+/// rationale complet (dictée ponctuelle, pas de transcription continue).
+/// Toujours lié au controller du corps de la note, jamais à celui du titre.
 class _DictationButton extends StatefulWidget {
   const _DictationButton({
     required this.controller,

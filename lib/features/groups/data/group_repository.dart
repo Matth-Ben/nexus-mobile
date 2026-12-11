@@ -296,10 +296,12 @@ abstract class GroupRepository {
   });
 
   /// Entrées du carnet de notes personnel du joueur connecté pour ce groupe
-  /// (`group_journal_entries`) — onglet "Notes", triées du plus récent au
-  /// plus ancien (même convention que
-  /// `CharacterDetailRowMapper.parseJournalEntries`). Liste vide tant que
-  /// rien n'a encore été enregistré, même repli que [fetchGroupTreasure].
+  /// (`group_journal_entries`) — onglet "Notes", triées par [sort_order]
+  /// croissant (1 = en haut de liste — remplace le tri par `created_at desc`
+  /// depuis le chantier "glisser-déposer" du 11/12/2026, ticket Project #7,
+  /// DeepCore PR #82 : un nouvel insert est placé en position 1 par un
+  /// trigger serveur, voir [addGroupNoteEntry]). Liste vide tant que rien n'a
+  /// encore été enregistré, même repli que [fetchGroupTreasure].
   ///
   /// RLS `auth.uid() = user_id` sur `group_journal_entries` : jamais besoin
   /// de filtrer explicitement par personnage (contrairement à l'ancienne
@@ -310,8 +312,10 @@ abstract class GroupRepository {
   Future<List<GroupNoteEntry>> fetchGroupNoteEntries(String groupId);
 
   /// Insère une nouvelle entrée `group_journal_entries` — "Ajouter une
-  /// note" de l'onglet "Notes" (sheet `group_note_entry_edit_sheet.dart`).
-  /// [title] optionnel (`null`/vide : pas de titre pour cette entrée).
+  /// note" de l'onglet "Notes" (`group_note_entry_edit_screen.dart`).
+  /// [title] optionnel (`null`/vide : pas de titre pour cette entrée). Le
+  /// `sort_order` de la nouvelle ligne est géré par un trigger serveur (place
+  /// automatiquement en position 1, décale les autres) — rien à envoyer ici.
   Future<void> addGroupNoteEntry({
     required String groupId,
     String? title,
@@ -330,6 +334,19 @@ abstract class GroupRepository {
   /// Supprime une entrée du carnet de notes — action "Supprimer" de la
   /// sheet d'actions d'une ligne de l'onglet "Notes".
   Future<void> deleteGroupNoteEntry(String entryId);
+
+  /// Réordonne le carnet de notes après un glisser-déposer dans l'onglet
+  /// "Notes" (`group_notes_tab_body.dart`) — RPC
+  /// `reorder_group_journal_entry(p_entry_id, p_new_sort_order)`, **unique**
+  /// chemin d'écriture de `sort_order` (colonne protégée par `GRANT` contre
+  /// un `UPDATE` direct). Le RPC recalcule tous les rangs via `row_number()`
+  /// côté serveur : [newSortOrder] est la position cible dans la liste
+  /// affichée (1 = en haut), pas besoin que les rangs soient compacts avant
+  /// l'appel. RLS : un membre ne peut réordonner que ses propres notes.
+  Future<void> reorderGroupNoteEntry({
+    required String entryId,
+    required int newSortOrder,
+  });
 
   /// S'abonne (Supabase Realtime, `postgres_changes`) à deux sources sur le
   /// même canal — voir `presentation/providers/group_providers.dart` pour
@@ -1150,9 +1167,9 @@ class SupabaseGroupRepository implements GroupRepository {
     try {
       final rows = await _client
           .from('group_journal_entries')
-          .select('id, title, body, created_at')
+          .select('id, title, body, created_at, sort_order')
           .eq('group_id', groupId)
-          .order('created_at', ascending: false);
+          .order('sort_order', ascending: true);
       return [
         for (final row in rows)
           GroupNoteEntry(
@@ -1160,6 +1177,7 @@ class SupabaseGroupRepository implements GroupRepository {
             title: row['title'] as String?,
             body: (row['body'] as String?) ?? '',
             createdAt: DateTime.parse(row['created_at'] as String),
+            sortOrder: (row['sort_order'] as num).toInt(),
           ),
       ];
     } on PostgrestException catch (error) {
@@ -1215,6 +1233,23 @@ class SupabaseGroupRepository implements GroupRepository {
   Future<void> deleteGroupNoteEntry(String entryId) async {
     try {
       await _client.from('group_journal_entries').delete().eq('id', entryId);
+    } on PostgrestException catch (error) {
+      throw mapGroupError(error);
+    } catch (_) {
+      throw mapUnknownGroupError();
+    }
+  }
+
+  @override
+  Future<void> reorderGroupNoteEntry({
+    required String entryId,
+    required int newSortOrder,
+  }) async {
+    try {
+      await _client.rpc(
+        'reorder_group_journal_entry',
+        params: {'p_entry_id': entryId, 'p_new_sort_order': newSortOrder},
+      );
     } on PostgrestException catch (error) {
       throw mapGroupError(error);
     } catch (_) {
