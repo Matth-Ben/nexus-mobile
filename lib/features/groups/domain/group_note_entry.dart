@@ -13,12 +13,20 @@
 /// (`features/characters/domain/character_journal_entry.dart`), avec un
 /// champ [title] nullable en plus — même classe simple (pas `freezed`), même
 /// précédent.
+///
+/// [sortOrder] ajouté lors du chantier "glisser-déposer + redesign plein
+/// écran" (ticket Project #7, 11/12/2026, DeepCore PR #82) : rang
+/// d'affichage (`group_journal_entries.sort_order`, 1 = en haut de liste),
+/// seul chemin d'écriture le RPC `reorder_group_journal_entry` (voir
+/// `GroupRepository.reorderGroupNoteEntry`) — jamais un `UPDATE` direct,
+/// colonne protégée côté serveur par `GRANT`.
 class GroupNoteEntry {
   const GroupNoteEntry({
     required this.id,
     this.title,
     required this.body,
     required this.createdAt,
+    required this.sortOrder,
   });
 
   /// `group_journal_entries.id` (uuid).
@@ -26,10 +34,13 @@ class GroupNoteEntry {
 
   /// `group_journal_entries.title` — `null`/absent si le membre n'a pas
   /// donné de titre à cette entrée (champ optionnel, voir
-  /// `group_note_entry_edit_sheet.dart`).
+  /// `group_note_entry_edit_screen.dart`).
   final String? title;
 
   final String body;
 
   final DateTime createdAt;
+
+  /// `group_journal_entries.sort_order` (`not null`) — 1 = en haut de liste.
+  final int sortOrder;
 }

@@ -68,7 +68,7 @@ import 'group_failure_l10n.dart';
 /// monnaie/un objet, ajouter au butin) sont orchestrées ici — les sheets des
 /// onglets Membres/Butin ne font que collecter l'action/l'entrée, même
 /// architecture que `CharacterDetailScreen`. Exception : l'onglet Notes
-/// (`GroupNotesTabBody`) est un `ConsumerWidget` auto-suffisant qui appelle
+/// (`GroupNotesTabBody`) est un widget Riverpod auto-suffisant qui appelle
 /// lui-même son repository, calque intentionnel de `CharacterJournalCard` et
 /// du patron `character_journal_entries` déjà en place pour ce chantier —
 /// voir sa doc de classe.

@@ -398,6 +398,12 @@ class _FakeGroupRepository implements GroupRepository {
       throw UnimplementedError();
 
   @override
+  Future<void> reorderGroupNoteEntry({
+    required String entryId,
+    required int newSortOrder,
+  }) => throw UnimplementedError();
+
+  @override
   Future<List<GroupSummary>> fetchMyGroups() => throw UnimplementedError();
 
   @override

@@ -1885,51 +1885,53 @@ void main() {
   });
 
   group('SupabaseGroupRepository.fetchGroupNoteEntries', () {
-    test(
-      'mappe id/title/body/created_at, trie par created_at desc côté requête',
-      () async {
-        final requests = <http.Request>[];
-        final client = await _buildSignedInFakeClient(
-          ownerId: 'user-1',
-          tableRows: {
-            'group_journal_entries': [
-              {
-                'id': 'entry-2',
-                'title': 'Chapitre 2',
-                'body': 'Combat contre les gobelins.',
-                'created_at': '2026-11-08T20:00:00Z',
-              },
-              {
-                'id': 'entry-1',
-                'title': null,
-                'body': 'Première séance, sans titre.',
-                'created_at': '2026-11-01T20:00:00Z',
-              },
-            ],
-          },
-          onRequest: requests.add,
-        );
-        final repository = SupabaseGroupRepository(client);
+    test('mappe id/title/body/created_at/sort_order, trie par sort_order '
+        'croissant côté requête (ticket Project #7, 11/12/2026)', () async {
+      final requests = <http.Request>[];
+      final client = await _buildSignedInFakeClient(
+        ownerId: 'user-1',
+        tableRows: {
+          'group_journal_entries': [
+            {
+              'id': 'entry-2',
+              'title': 'Chapitre 2',
+              'body': 'Combat contre les gobelins.',
+              'created_at': '2026-11-08T20:00:00Z',
+              'sort_order': 1,
+            },
+            {
+              'id': 'entry-1',
+              'title': null,
+              'body': 'Première séance, sans titre.',
+              'created_at': '2026-11-01T20:00:00Z',
+              'sort_order': 2,
+            },
+          ],
+        },
+        onRequest: requests.add,
+      );
+      final repository = SupabaseGroupRepository(client);
 
-        final entries = await repository.fetchGroupNoteEntries('group-1');
+      final entries = await repository.fetchGroupNoteEntries('group-1');
 
-        expect(entries, hasLength(2));
-        expect(entries[0].id, 'entry-2');
-        expect(entries[0].title, 'Chapitre 2');
-        expect(entries[0].body, 'Combat contre les gobelins.');
-        expect(entries[1].id, 'entry-1');
-        expect(entries[1].title, isNull);
+      expect(entries, hasLength(2));
+      expect(entries[0].id, 'entry-2');
+      expect(entries[0].title, 'Chapitre 2');
+      expect(entries[0].body, 'Combat contre les gobelins.');
+      expect(entries[0].sortOrder, 1);
+      expect(entries[1].id, 'entry-1');
+      expect(entries[1].title, isNull);
+      expect(entries[1].sortOrder, 2);
 
-        final selectRequest = requests.firstWhere(
-          (request) => request.url.path.endsWith('/group_journal_entries'),
-        );
-        expect(selectRequest.url.queryParameters['group_id'], 'eq.group-1');
-        expect(
-          selectRequest.url.queryParameters['order'],
-          'created_at.desc.nullslast',
-        );
-      },
-    );
+      final selectRequest = requests.firstWhere(
+        (request) => request.url.path.endsWith('/group_journal_entries'),
+      );
+      expect(selectRequest.url.queryParameters['group_id'], 'eq.group-1');
+      expect(
+        selectRequest.url.queryParameters['order'],
+        'sort_order.asc.nullslast',
+      );
+    });
 
     test(
       "aucune ligne encore enregistrée -> liste vide plutôt qu'une erreur",
@@ -2068,6 +2070,70 @@ void main() {
             request.method == 'DELETE',
       );
       expect(deleteRequest.url.queryParameters['id'], 'eq.entry-1');
+    });
+  });
+
+  // RPC `reorder_group_journal_entry` (migration DeepCore
+  // `20261211100000`, PR #82) : seul chemin d'écriture de `sort_order`
+  // (ticket Project #7, 11/12/2026).
+  group('SupabaseGroupRepository.reorderGroupNoteEntry', () {
+    test('POST /rpc/reorder_group_journal_entry avec {p_entry_id, '
+        'p_new_sort_order}, aucune autre requête', () async {
+      final requests = <http.Request>[];
+      final client = await _buildSignedInFakeClient(
+        ownerId: 'user-1',
+        rpcResults: const {'reorder_group_journal_entry': null},
+        onRequest: requests.add,
+      );
+      final repository = SupabaseGroupRepository(client);
+
+      await repository.reorderGroupNoteEntry(
+        entryId: 'entry-1',
+        newSortOrder: 2,
+      );
+
+      expect(requests, hasLength(1));
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(
+        request.url.path,
+        endsWith('/rest/v1/rpc/reorder_group_journal_entry'),
+      );
+      expect(jsonDecode(request.body), {
+        'p_entry_id': 'entry-1',
+        'p_new_sort_order': 2,
+      });
+    });
+
+    test('erreur serveur -> GroupFailure', () async {
+      final client = _buildFakeClient(
+        statusCode: 500,
+        responses: const {
+          'reorder_group_journal_entry': {'code': 'XX000', 'message': 'boom'},
+        },
+      );
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.reorderGroupNoteEntry(entryId: 'entry-1', newSortOrder: 1),
+        throwsA(isA<GroupFailure>()),
+      );
+    });
+
+    test('pas de réseau -> GroupErrorCode.network', () async {
+      final client = _buildFakeClient(throwOnRequest: true);
+      final repository = SupabaseGroupRepository(client);
+
+      await expectLater(
+        repository.reorderGroupNoteEntry(entryId: 'entry-1', newSortOrder: 1),
+        throwsA(
+          isA<GroupFailure>().having(
+            (f) => f.code,
+            'code',
+            GroupErrorCode.network,
+          ),
+        ),
+      );
     });
   });
 

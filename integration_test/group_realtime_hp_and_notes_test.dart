@@ -336,19 +336,20 @@ void main() {
       Future<void> addNote({String? title, required String body}) async {
         await tapText(tester, 'Ajouter une note');
         await pumpUntilSettled(tester, attempts: 4);
+        // Écran plein page `group_note_entry_edit_screen.dart` (remplace
+        // l'ancienne sheet `group_note_entry_edit_sheet.dart`, supprimée) :
+        // deux `TextField` (PAS `TextFormField`) -- le premier pour le
+        // titre optionnel, le dernier pour le corps -- et un bouton de
+        // sauvegarde en icône "check" sans libellé texte (voir
+        // `group_note_entry_edit_screen_test.dart`), plus de bouton
+        // "ENREGISTRER" à viser par texte.
         if (title != null) {
-          await tester.enterText(find.byType(TextFormField).first, title);
+          await tester.enterText(find.byType(TextField).first, title);
           await tester.pump();
         }
-        await tester.enterText(find.byType(TextFormField).last, body);
+        await tester.enterText(find.byType(TextField).last, body);
         await tester.pump();
-        // `PrimaryButton` met TOUJOURS son libellé en majuscules (voir
-        // `core/widgets/primary_button.dart`) -- "Enregistrer" (casse
-        // source passée par `group_note_entry_edit_sheet.dart`) est
-        // introuvable tel quel, même piège déjà documenté pour "VALEUR
-        // MOYENNE"/"AJOUTER AU BUTIN" dans
-        // `adventure_session_cleric_groups_test.dart`.
-        await tapText(tester, 'ENREGISTRER');
+        await tester.tap(find.byIcon(Icons.check));
         await pumpUntilSettled(tester, attempts: 6);
       }
 
@@ -413,9 +414,12 @@ void main() {
       const noteBody2Edited =
           'Deuxième note, MODIFIÉE : le marchand était un '
           'imposteur.';
-      await tester.enterText(find.byType(TextFormField).last, noteBody2Edited);
+      // Même écran plein page qu'[addNote] ci-dessus (mode édition cette
+      // fois, titre préremplis) -- mêmes sélecteurs `TextField`/icône
+      // "check".
+      await tester.enterText(find.byType(TextField).last, noteBody2Edited);
       await tester.pump();
-      await tapText(tester, 'ENREGISTRER');
+      await tester.tap(find.byIcon(Icons.check));
       await pumpUntilSettled(tester, attempts: 6);
       observe(
         'Etape7 - carnet apres modification de Chapitre 2',
