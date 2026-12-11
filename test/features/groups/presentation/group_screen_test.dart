@@ -519,6 +519,8 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsWidgets);
     expect(find.text('GROUPE'), findsOneWidget);
+    // Ni le bouton dé libre fixe (même garde que la BottomTabBar).
+    expect(find.byType(FreeDiceRollButton), findsNothing);
   });
 
   testWidgets(
@@ -533,6 +535,8 @@ void main() {
 
       expect(find.text('Groupe introuvable.'), findsOneWidget);
       expect(fakeRepository.detailFetchCount, 1);
+      // Ni le bouton dé libre fixe pendant l'état d'erreur.
+      expect(find.byType(FreeDiceRollButton), findsNothing);
 
       await tester.tap(find.text('RÉESSAYER'));
       await tester.pumpAndSettle();

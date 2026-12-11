@@ -161,6 +161,8 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // Ni le bouton dé libre fixe (même garde que la BottomTabBar).
+    expect(find.byType(FreeDiceRollButton), findsNothing);
   });
 
   testWidgets(
@@ -174,6 +176,9 @@ void main() {
 
       expect(find.textContaining('n\'est plus valide'), findsOneWidget);
       expect(find.text('PERSO'), findsNothing);
+      // Ni le bouton dé libre fixe (lien invalide, même garde que la
+      // BottomTabBar).
+      expect(find.byType(FreeDiceRollButton), findsNothing);
     },
   );
 
@@ -823,6 +828,8 @@ void main() {
         find.text('Impossible de charger ce personnage. Réessayez.'),
         findsOneWidget,
       );
+      // Ni le bouton dé libre fixe pendant l'état d'erreur.
+      expect(find.byType(FreeDiceRollButton), findsNothing);
 
       fakeRepository.errorToThrow = null;
       fakeRepository.detailToReturn = _baseDetail;

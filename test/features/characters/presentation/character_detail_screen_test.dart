@@ -946,6 +946,8 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     // Pas de barre d'onglets pendant le chargement (spec des états).
     expect(find.text('PERSO'), findsNothing);
+    // Ni le bouton dé libre fixe (même garde que la BottomTabBar).
+    expect(find.byType(FreeDiceRollButton), findsNothing);
   });
 
   testWidgets(
@@ -961,6 +963,8 @@ void main() {
 
       expect(find.text('Personnage introuvable.'), findsOneWidget);
       expect(fakeRepository.fetchDetailCallCount, 1);
+      // Ni le bouton dé libre fixe pendant l'état d'erreur.
+      expect(find.byType(FreeDiceRollButton), findsNothing);
 
       await tester.tap(find.text('RÉESSAYER'));
       await tester.pumpAndSettle();
