@@ -5327,6 +5327,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemTypeShieldSubtitle => 'AC bonus, magic bonus';
 
   @override
+  String get customItemTypeConsumableTitle => 'Consumable';
+
+  @override
+  String get customItemTypeConsumableSubtitle => 'Name, weight, quantity';
+
+  @override
+  String get customItemTypeTreasureTitle => 'Treasure';
+
+  @override
+  String get customItemTypeTreasureSubtitle => 'Name, weight, price';
+
+  @override
   String get customItemArmorCategorySectionLabel => 'ARMOR CATEGORY';
 
   @override

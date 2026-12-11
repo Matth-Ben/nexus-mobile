@@ -28,6 +28,9 @@ abstract final class InventoryCategoryRules {
     'equipement_general': 'Équipement général',
     'objet_magique': 'Objet magique',
     'monture_vehicule': 'Monture/Véhicule',
+    'autre': 'Autre',
+    'consommable': 'Consommable',
+    'tresor': 'Trésor',
   };
 
   static const Map<String, IconData> _icons = {
@@ -38,6 +41,16 @@ abstract final class InventoryCategoryRules {
     'equipement_general': Icons.backpack,
     'objet_magique': Icons.auto_awesome,
     'monture_vehicule': Icons.pets,
+    // Ticket Project #7 "Icônes par catégorie d'objet + catégories
+    // manquantes" (11/12/2026) : clés distinctes de `objet_magique`, dédiées
+    // au badge d'un objet **personnalisé** typé (`custom_kind`,
+    // `character_inventory_item_card.dart::_CategoryBadge`) — `autre`
+    // formalise le choix déjà fait implicitement par
+    // `custom_item_form_sheet.dart` pour la tuile « Objet magique ou autre »
+    // (même icône/couleur que `objet_magique`, catégorie du catalogue).
+    'autre': Icons.auto_awesome,
+    'consommable': Icons.science,
+    'tresor': Icons.diamond,
   };
 
   /// Couleurs d'accent : `arme` en brique (teinte "arme"/danger, cohérent
@@ -60,6 +73,9 @@ abstract final class InventoryCategoryRules {
     'equipement_general': AppColors.woodMedium,
     'objet_magique': AppColors.goldEnd,
     'monture_vehicule': AppColors.woodLight,
+    'autre': AppColors.goldEnd,
+    'consommable': AppColors.accentGreen,
+    'tresor': AppColors.accentRose,
   };
 
   static const Color _fallbackColor = AppColors.woodMedium;

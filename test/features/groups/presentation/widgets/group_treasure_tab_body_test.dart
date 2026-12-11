@@ -7,10 +7,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/accent_icon_badge.dart';
 import 'package:personnages/core/widgets/dashed_add_tile.dart';
+import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/dashed_button.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
+import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
 import 'package:personnages/features/groups/domain/group_treasure.dart';
 import 'package:personnages/features/groups/domain/group_treasure_item.dart';
@@ -127,6 +130,36 @@ void main() {
     final badge = tester.widget<AccentIconBadge>(find.byType(AccentIconBadge));
     expect(badge.icon, Icons.inventory_2_outlined);
     expect(find.text('Équipement · x2'), findsOneWidget);
+  });
+
+  // Ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes"
+  // (11/12/2026) : le badge de catégorie du composant partagé
+  // `CharacterInventoryItemCard` profite au butin de groupe sans code
+  // dédié — même vérification que
+  // `custom_item_display_test.dart::badge de catégorie (_CategoryBadge)`
+  // pour l'onglet « Inventaire » du personnage.
+  testWidgets('objet personnalisé « consommable » du butin : cadre '
+      'pointillés + icône science / vert d\'accent', (tester) async {
+    final potion = GroupTreasureItem.custom(
+      name: 'Potion maison',
+      quantity: 1,
+      enrichment: const CustomItemEnrichment(kind: CustomItemKinds.consumable),
+    );
+    await tester.pumpWidget(
+      buildWidget(
+        treasure: GroupTreasure(groupId: 'group-1', items: [potion]),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint && widget.painter is DashedBorderPainter,
+      ),
+      findsWidgets,
+    );
+    final icon = tester.widget<Icon>(find.byIcon(Icons.science));
+    expect(icon.color, AppColors.accentGreen);
   });
 
   testWidgets('toucher une tuile de monnaie ouvre l\'ajustement de '

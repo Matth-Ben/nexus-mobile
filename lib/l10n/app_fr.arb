@@ -7089,6 +7089,22 @@
   "@customItemTypeShieldSubtitle": {
     "description": "Sous-titre de la tuile « Bouclier » (étape 1)."
   },
+  "customItemTypeConsumableTitle": "Consommable",
+  "@customItemTypeConsumableTitle": {
+    "description": "Tuile « Consommable » de l'étape 1 du formulaire d'objet personnalisé, et valeur de la ligne « Type » (ticket Project #7 \"Icônes par catégorie d'objet + catégories manquantes\", 11/12/2026)."
+  },
+  "customItemTypeConsumableSubtitle": "Nom, poids, quantité",
+  "@customItemTypeConsumableSubtitle": {
+    "description": "Sous-titre de la tuile « Consommable » (étape 1)."
+  },
+  "customItemTypeTreasureTitle": "Trésor",
+  "@customItemTypeTreasureTitle": {
+    "description": "Tuile « Trésor » de l'étape 1 du formulaire d'objet personnalisé, et valeur de la ligne « Type » (même ticket que customItemTypeConsumableTitle)."
+  },
+  "customItemTypeTreasureSubtitle": "Nom, poids, prix",
+  "@customItemTypeTreasureSubtitle": {
+    "description": "Sous-titre de la tuile « Trésor » (étape 1)."
+  },
   "customItemArmorCategorySectionLabel": "CATÉGORIE D'ARMURE",
   "@customItemArmorCategorySectionLabel": {
     "description": "Libellé de section de la catégorie d'une armure personnalisée."

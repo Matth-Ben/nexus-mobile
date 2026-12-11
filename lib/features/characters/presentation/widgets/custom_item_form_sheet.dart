@@ -549,11 +549,40 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
         ),
         const SizedBox(height: AppSpacing.sm),
         _KindTile(
+          key: const Key('customItemKindConsumable'),
+          selected: _currentKind == CustomItemKinds.consumable,
+          blocked: _kindChangeBlocked(CustomItemKinds.consumable),
+          icon: InventoryCategoryRules.iconFor(CustomItemKinds.consumable),
+          color: InventoryCategoryRules.colorFor(CustomItemKinds.consumable),
+          title: l10n.customItemTypeConsumableTitle,
+          subtitle: l10n.customItemTypeConsumableSubtitle,
+          onTap: _kindChangeBlocked(CustomItemKinds.consumable)
+              ? null
+              : () => setState(() => _kind = CustomItemKinds.consumable),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _KindTile(
+          key: const Key('customItemKindTreasure'),
+          selected: _currentKind == CustomItemKinds.treasure,
+          blocked: _kindChangeBlocked(CustomItemKinds.treasure),
+          icon: InventoryCategoryRules.iconFor(CustomItemKinds.treasure),
+          color: InventoryCategoryRules.colorFor(CustomItemKinds.treasure),
+          title: l10n.customItemTypeTreasureTitle,
+          subtitle: l10n.customItemTypeTreasureSubtitle,
+          onTap: _kindChangeBlocked(CustomItemKinds.treasure)
+              ? null
+              : () => setState(() => _kind = CustomItemKinds.treasure),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _KindTile(
           key: const Key('customItemKindOther'),
           selected: _currentKind == CustomItemKinds.other,
           blocked: _kindChangeBlocked(CustomItemKinds.other),
-          icon: InventoryCategoryRules.iconFor('objet_magique'),
-          color: InventoryCategoryRules.colorFor('objet_magique'),
+          // `iconFor('autre')`/`colorFor('autre')` : même icône/couleur que
+          // `objet_magique` (catégorie du catalogue) — clé dédiée à un objet
+          // **personnalisé** de ce type, voir `InventoryCategoryRules`.
+          icon: InventoryCategoryRules.iconFor(CustomItemKinds.other),
+          color: InventoryCategoryRules.colorFor(CustomItemKinds.other),
           title: l10n.customItemTypeOtherTitle,
           subtitle: l10n.customItemTypeOtherSubtitle,
           onTap: _kindChangeBlocked(CustomItemKinds.other)

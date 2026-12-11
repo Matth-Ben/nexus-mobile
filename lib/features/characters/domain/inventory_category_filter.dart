@@ -11,11 +11,17 @@ import 'character_inventory_item.dart';
 /// `Consomm.`) — écart précédemment assumé, levé maintenant que le tri par
 /// catégorie est explicitement demandé. `core/widgets/segmented_toggle.dart`
 /// n'impose aucune limite de segments (voir sa documentation de classe).
+///
+/// [treasure] ajouté par le ticket Project #7 "Icônes par catégorie d'objet +
+/// catégories manquantes" (11/12/2026) — objet personnalisé de type
+/// `tresor` seulement (voir [CharacterInventoryItem.isTreasure]), jamais un
+/// objet du catalogue (hors périmètre de ce ticket).
 enum InventoryCategoryFilter {
   all('Tout'),
   weapons('Armes'),
   armor('Armures'),
   consumables('Consomm.'),
+  treasure('Trésor'),
   misc('Divers');
 
   const InventoryCategoryFilter(this.label);
@@ -25,23 +31,28 @@ enum InventoryCategoryFilter {
   /// [CharacterInventoryItem.isWeapon] (`items.category == 'arme'` ou objet
   /// personnalisé de type arme) pour [weapons] ; `category` ∈
   /// {'armure', 'bouclier'} pour [armor] ;
-  /// `CharacterInventoryItem.consumable` pour [consumables] ; ce qui ne
-  /// correspond à aucun des trois précédents pour [misc] (`outil`,
+  /// `CharacterInventoryItem.consumable` pour [consumables] ;
+  /// [CharacterInventoryItem.isTreasure] pour [treasure] ; ce qui ne
+  /// correspond à aucun des quatre précédents pour [misc] (`outil`,
   /// `equipement_general`, `objet_magique` non consommable,
-  /// `monture_vehicule`, et tout objet personnalisé) — chaque segment
-  /// applique son propre test indépendamment (sauf [misc], qui exclut
-  /// explicitement les trois autres) : un objet consommable ET de catégorie
-  /// 'arme' (aucun cas réel connu à ce jour) apparaîtrait alors sous
-  /// [weapons] ET [consumables], jamais sous [misc], aucune hiérarchie de
-  /// priorité n'étant nécessaire puisqu'un seul segment est actif à la fois
-  /// (bascule à choix unique).
+  /// `monture_vehicule`, et tout objet personnalisé ni consommable ni
+  /// trésor) — chaque segment applique son propre test indépendamment (sauf
+  /// [misc], qui exclut explicitement les quatre autres) : un objet
+  /// consommable ET de catégorie 'arme' (aucun cas réel connu à ce jour)
+  /// apparaîtrait alors sous [weapons] ET [consumables], jamais sous [misc],
+  /// aucune hiérarchie de priorité n'étant nécessaire puisqu'un seul segment
+  /// est actif à la fois (bascule à choix unique).
   bool matches(CharacterInventoryItem item) => switch (this) {
     InventoryCategoryFilter.all => true,
     InventoryCategoryFilter.weapons => item.isWeapon,
     InventoryCategoryFilter.armor => item.isArmorOrShield,
     InventoryCategoryFilter.consumables => item.consumable,
+    InventoryCategoryFilter.treasure => item.isTreasure,
     InventoryCategoryFilter.misc =>
-      !item.isWeapon && !item.isArmorOrShield && !item.consumable,
+      !item.isWeapon &&
+          !item.isArmorOrShield &&
+          !item.consumable &&
+          !item.isTreasure,
   };
 
   static List<CharacterInventoryItem> apply(

@@ -1,6 +1,7 @@
 import '../domain/character_inventory_item.dart';
 import '../domain/currency_kind.dart';
 import '../domain/custom_armor_properties.dart';
+import '../domain/custom_item_enrichment.dart';
 import '../domain/weapon_slot.dart';
 
 /// Fonctions de mapping pures entre les lignes brutes `character_inventory`
@@ -263,7 +264,16 @@ abstract final class CharacterInventoryRowMapper {
               ? (itemRow?['requires_attunement'] == true)
               : (row['custom_requires_attunement'] == true),
           isAttuned: row['is_attuned'] == true,
-          consumable: itemRow?['consumable'] == true,
+          // Un objet personnalisé n'a pas de ligne `items` (donc pas de
+          // colonne `consumable` à lire), mais le ticket Project #7 "Icônes
+          // par catégorie d'objet + catégories manquantes" (11/12/2026)
+          // demande que choisir le type "Consommable" à la création se
+          // comporte comme un objet du catalogue consommable (action
+          // "Utiliser", filtre "Consomm.") — dérivé ici de `custom_kind`,
+          // entièrement côté client.
+          consumable: itemId != null
+              ? (itemRow?['consumable'] == true)
+              : (row['custom_kind'] == CustomItemKinds.consumable),
           notes: row['notes'] as String?,
           weaponProperties: itemId != null
               ? parseWeaponProperties(itemRow)

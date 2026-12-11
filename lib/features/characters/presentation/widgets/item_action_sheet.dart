@@ -111,9 +111,12 @@ bool isEquippableItem(CharacterInventoryItem item) => item.isCustom
 /// sheet de choix de set) — voir [onEquipWeaponToSlot]/[onToggleEquipped].
 ///
 /// Un objet personnalisé ([CharacterInventoryItem.isCustom]) n'a jamais
-/// "Utiliser" ni "Équiper"/"Déséquiper" (pas de `consumable`/`category`
-/// résolus) ; "Harmoniser" n'apparaît que s'il requiert l'harmonisation
-/// (`custom_requires_attunement`, P7) : sinon seulement "Infos" et "Retirer".
+/// "Équiper"/"Déséquiper" (pas de `category` résolue) ; il a "Utiliser"
+/// seulement s'il est de type "Consommable" (ticket Project #7 "Icônes par
+/// catégorie d'objet + catégories manquantes", 11/12/2026 —
+/// [CharacterInventoryItem.consumable] dérivé de `customKind`) ; "Harmoniser"
+/// n'apparaît que s'il requiert l'harmonisation (`custom_requires_attunement`,
+/// P7) : sinon seulement "Infos" et "Retirer".
 ///
 /// "Harmoniser cet objet" n'apparaît que pour un objet
 /// [CharacterInventoryItem.requiresAttunement] — désactivée (grisée, avec
@@ -253,7 +256,10 @@ class _ItemActionSheetContent extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isWeapon = item.isWeapon;
     final equippable = !isWeapon && isEquippableItem(item);
-    final usable = !item.isCustom && item.consumable;
+    // P7 + ticket "Icônes par catégorie d'objet + catégories manquantes" :
+    // `item.consumable` couvre déjà le catalogue ET l'objet personnalisé de
+    // type "Consommable" (voir sa documentation de classe).
+    final usable = item.consumable;
     final attunable = item.requiresAttunement;
     final atAttunementCap =
         !item.isAttuned && attunedCount >= CharacterDetail.attunementCap;

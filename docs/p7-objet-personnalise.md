@@ -33,7 +33,9 @@ n'est jamais « maîtrisée »), le bonus magique d'arme n'est pas calculé (mê
 `ArmorClassCalculator`, la liste (P18) et les groupes fonctionnent presque sans changement ; seul ajout : `magicBonus`.
 
 ## Données (dépôt web) — colonnes à ajouter à `public.character_inventory`
-`custom_kind` text null in ('arme','armure','bouclier','autre') ; `custom_magic_bonus` smallint null between 0 and 3 (null = 0) ;
+`custom_kind` text null in ('arme','armure','bouclier','autre','consommable','tresor') — les deux dernières valeurs ajoutées par
+le ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes" (11/12/2026, migration DeepCore appliquée en
+production) ; `custom_magic_bonus` smallint null between 0 and 3 (null = 0) ;
 `custom_ac_base` smallint null between 0 and 30 (bonus pour un bouclier) ; `custom_armor_category` text null in
 ('legere','intermediaire','lourde') ; `custom_weight` numeric(7,2) null >= 0 (kg par unité) ; `custom_requires_attunement`
 boolean not null default false ; **pour l'arme (armes équipables avec attaque calculée)** : `custom_weapon_category` text null

@@ -5374,6 +5374,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get customItemTypeShieldSubtitle => 'Bonus de CA, bonus magique';
 
   @override
+  String get customItemTypeConsumableTitle => 'Consommable';
+
+  @override
+  String get customItemTypeConsumableSubtitle => 'Nom, poids, quantité';
+
+  @override
+  String get customItemTypeTreasureTitle => 'Trésor';
+
+  @override
+  String get customItemTypeTreasureSubtitle => 'Nom, poids, prix';
+
+  @override
   String get customItemArmorCategorySectionLabel => 'CATÉGORIE D\'ARMURE';
 
   @override
