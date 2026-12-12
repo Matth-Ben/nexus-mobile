@@ -180,7 +180,10 @@ void main() {
       unknownConditionKeys: const ['futur_etat'],
     );
 
-    await tester.tap(find.byIcon(Icons.edit_outlined).last);
+    // Tap sur la zone d'état (`ConditionsScrollStrip`, ticket Project #7
+    // #340 — remplace le bouton crayon dédié de l'ancienne `ConditionsZone`
+    // par un chevron d'affordance, toute la ligne étant désormais tappable).
+    await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
@@ -249,7 +252,8 @@ void main() {
     );
     expect(find.text('Aveuglé'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.edit_outlined).last);
+    // Voir le commentaire du test précédent (`ConditionsScrollStrip`).
+    await tester.tap(find.byIcon(Icons.chevron_right));
     await tester.pumpAndSettle();
     final checked = tester
         .widgetList<SelectionCheckbox>(find.byType(SelectionCheckbox))

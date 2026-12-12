@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -58,6 +57,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     required this.abilityScores,
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
+    this.onTapViewBag,
     super.key,
   });
 
@@ -76,6 +76,14 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   /// Voir `CharacterDetail.weaponProficiencyNames`.
   final List<String> weaponProficiencyNames;
 
+  /// Lien "Voir le sac ›" à côté du titre — navigation additive vers
+  /// l'onglet "Inventaire" (ticket Project #7 #340, spec visuelle
+  /// direction-artistique : vu sur la maquette "Fiche V2"). `null` masque le
+  /// lien sans rien changer d'autre — comportement inchangé pour
+  /// `shared_character_view_screen.dart`, qui ne passe jamais ce paramètre
+  /// (pas d'onglet "Inventaire" sur cet écran en lecture seule).
+  final VoidCallback? onTapViewBag;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -89,12 +97,21 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            l10n.characterEquippedWeaponsCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.characterEquippedWeaponsCardTitle,
+                  style: AppTypography.body(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              if (onTapViewBag != null)
+                _ViewBagLink(onTap: onTapViewBag!, l10n: l10n),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           if (weapons.isEmpty)
@@ -125,6 +142,39 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Lien "Voir le sac ›" — voir [CharacterEquippedWeaponsCard.onTapViewBag].
+class _ViewBagLink extends StatelessWidget {
+  const _ViewBagLink({required this.onTap, required this.l10n});
+
+  final VoidCallback onTap;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.xs,
+          ),
+          child: Text(
+            l10n.characterEquippedWeaponsCardViewBagLink,
+            style: AppTypography.body(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accentTeal,
+            ),
+          ),
+        ),
       ),
     );
   }

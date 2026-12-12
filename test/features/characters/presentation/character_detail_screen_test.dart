@@ -80,8 +80,9 @@ import '../../../support/fake_group_character_lookup.dart';
 import 'package:personnages/features/combat/presentation/providers/combat_providers.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 
-import 'package:personnages/features/characters/presentation/widgets/character_ability_score_grid.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_class_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 
@@ -742,9 +743,12 @@ void main() {
     await tester.pumpWidget(buildTestWidget(locale: locale));
   }
 
-  /// Ouvre la feuille d'ajustement des PV et applique "Soins" +1.
+  /// Ouvre la feuille d'ajustement des PV et applique "Soins" +1. Tap via
+  /// `Key('characterHpPill')` (`CharacterRadialVitalsHub`, ticket #340) :
+  /// le libellé "POINTS DE VIE" n'est plus affiché visiblement depuis ce
+  /// ticket (seulement en sémantique), voir `_HpPill`.
   Future<void> healOneHpFromSheet(WidgetTester tester) async {
-    await tester.tap(find.text('POINTS DE VIE'));
+    await tester.tap(find.byKey(const Key('characterHpPill')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SOINS'));
     await tester.pumpAndSettle();
@@ -1011,10 +1015,10 @@ void main() {
     await pumpDetail(tester);
     await tester.pumpAndSettle();
 
-    // Recherche restreinte à la grille de caractéristiques : les jets de
-    // sauvegarde affichent aussi des bonus signés, parfois identiques par
-    // coïncidence (ex. dex +2 non maîtrisée dans les deux cartes).
-    final grid = find.byType(CharacterAbilityScoreGrid);
+    // Recherche restreinte au composite radial : les jets de sauvegarde
+    // affichent aussi des bonus signés, parfois identiques par coïncidence
+    // (ex. dex +2 non maîtrisée dans les deux cartes).
+    final grid = find.byType(CharacterRadialVitalsHub);
     // int: 18 -> +4 ; str: 8 -> −1.
     expect(
       find.descendant(of: grid, matching: find.text('18')),
@@ -1046,7 +1050,7 @@ void main() {
       // caractéristique brut (contrairement à un jet de compétence).
       await tester.tap(
         find.descendant(
-          of: find.byType(CharacterAbilityScoreGrid),
+          of: find.byType(CharacterRadialVitalsHub),
           matching: find.text('INT'),
         ),
       );
@@ -1284,13 +1288,13 @@ void main() {
     },
   );
 
-  testWidgets('affiche le bandeau PV', (tester) async {
+  testWidgets('affiche la pastille PV', (tester) async {
     fakeRepository.detailToReturn = _baseDetail;
 
     await pumpDetail(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('POINTS DE VIE'), findsOneWidget);
+    expect(find.byKey(const Key('characterHpPill')), findsOneWidget);
     expect(find.text('18 / 30'), findsOneWidget);
   });
 
@@ -1314,10 +1318,10 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      // Bandeau PV entièrement tappable (demande utilisateur du 15/09,
-      // remplace l'ancien stepper rapide "+"/"-" et le bouton crayon isolé,
-      // voir `character_vitals_card.dart::_HpSection`).
-      await tester.tap(find.text('POINTS DE VIE'));
+      // Pastille PV entièrement tappable (demande utilisateur du 15/09,
+      // remplace l'ancien stepper rapide "+"/"-" et le bouton crayon isolé —
+      // désormais `CharacterRadialVitalsHub._HpPill`, ticket #340).
+      await tester.tap(find.byKey(const Key('characterHpPill')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SOINS'));
       await tester.pumpAndSettle();
@@ -1342,7 +1346,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('POINTS DE VIE'));
+      await tester.tap(find.byKey(const Key('characterHpPill')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SOINS'));
       await tester.pumpAndSettle();
@@ -2048,7 +2052,7 @@ void main() {
     );
   });
 
-  testWidgets('le bouton crayon PV ouvre la feuille d\'ajustement détaillée', (
+  testWidgets('la pastille PV ouvre la feuille d\'ajustement détaillée', (
     tester,
   ) async {
     fakeRepository.detailToReturn = _baseDetail;
@@ -2056,7 +2060,9 @@ void main() {
     await pumpDetail(tester);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    // Plus d'icône crayon isolée depuis le composite radial (ticket #340) :
+    // toute la pastille PV est tappable, voir `_HpPill`.
+    await tester.tap(find.byKey(const Key('characterHpPill')));
     await tester.pumpAndSettle();
 
     expect(find.text('Ajuster les PV'), findsOneWidget);
@@ -2297,9 +2303,9 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        // Note : `Icons.edit_outlined` reste présent sur cet onglet (bouton
-        // crayon "Ajuster PV" de `CharacterVitalsCard`, sans rapport avec
-        // l'édition de l'identité) — seule l'absence du tooltip "Modifier"
+        // Note : plus d'icône crayon isolée "Ajuster PV" depuis le composite
+        // radial (ticket #340, toute la pastille PV est tappable) — seule
+        // l'absence du tooltip "Modifier"
         // est vérifiée ici.
         expect(find.byTooltip('Modifier'), findsNothing);
       },
@@ -2353,21 +2359,69 @@ void main() {
     expect(find.text('Histoire mise à jour.'), findsOneWidget);
   });
 
-  group('montée de niveau manuelle (ticket #341)', () {
-    testWidgets('lien "Monter de niveau" du bandeau PV ouvre le flux ciblant '
-        'totalLevel + 1', (tester) async {
-      fakeRepository.detailToReturn = _baseDetail;
+  group('montée de niveau manuelle (ticket #341, feuille Classes & niveaux '
+      'depuis le ticket #340)', () {
+    testWidgets(
+      'tap sur la bulle de niveau ouvre la feuille "Classes & niveaux", '
+      'dont le bouton "MONTER DE NIVEAU" ouvre le flux ciblant totalLevel + 1',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail;
 
-      await pumpDetail(tester);
-      await tester.pumpAndSettle();
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Monter de niveau'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('characterLevelBubble')));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Monter de niveau'));
-      await tester.pumpAndSettle();
+        expect(find.text('Classes & niveaux'), findsOneWidget);
+        // `PrimaryButton` affiche son libellé en majuscules.
+        expect(find.text('MONTER DE NIVEAU'), findsOneWidget);
 
-      expect(find.text('Montée de niveau : 6'), findsOneWidget);
-    });
+        await tester.tap(find.text('MONTER DE NIVEAU'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Montée de niveau : 6'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tap sur la ligne de pastilles de classe (multiclasse) ouvre la même '
+      'feuille que la bulle de niveau',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          classes: const [
+            CharacterDetailClassRow(
+              classId: 1,
+              hitDie: 10,
+              className: 'Guerrier',
+              level: 3,
+              isPrimary: true,
+              savingThrowProficiencies: ['str', 'con'],
+            ),
+            CharacterDetailClassRow(
+              classId: 2,
+              hitDie: 6,
+              className: 'Magicien',
+              level: 2,
+              isPrimary: false,
+              savingThrowProficiencies: ['int', 'wis'],
+            ),
+          ],
+        );
+
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(CharacterClassPillsRow));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Classes & niveaux'), findsOneWidget);
+        // Dé de vie des 2 classes, badge "PRINCIPALE" sur le Guerrier.
+        expect(find.text('Dé de vie : d10'), findsOneWidget);
+        expect(find.text('Dé de vie : d6'), findsOneWidget);
+        expect(find.text('PRINCIPALE'), findsOneWidget);
+      },
+    );
   });
 
   group('PV mis en file hors ligne (registre de dette technique)', () {
@@ -3457,7 +3511,11 @@ void main() {
       expect(find.text('AC'), findsOneWidget);
       expect(find.text('INIT.'), findsOneWidget);
       expect(find.text('INSP.'), findsOneWidget);
-      expect(find.text('HIT POINTS'), findsOneWidget);
+      // "HIT POINTS" n'est plus affiché visiblement depuis le composite
+      // radial (ticket #340) — vérifié en sémantique, voir
+      // `character_radial_vitals_hub_test.dart`.
+      expect(find.byKey(const Key('characterHpPill')), findsOneWidget);
+      expect(find.text('18 / 30'), findsOneWidget);
       expect(find.text('REST'), findsOneWidget);
       expect(find.text('SAVING THROWS'), findsOneWidget);
     });

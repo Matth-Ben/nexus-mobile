@@ -1438,6 +1438,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterVitalsCardLevelUpLink => 'Monter de niveau';
 
   @override
+  String get characterClassesSheetTitle => 'Classes & niveaux';
+
+  @override
+  String get characterClassesSheetPrimaryBadge => 'PRINCIPALE';
+
+  @override
+  String characterClassesSheetHitDieLabel(int hitDie) {
+    return 'Dé de vie : d$hitDie';
+  }
+
+  @override
+  String characterClassesSheetLevelLabel(int level) {
+    return 'Niveau $level';
+  }
+
+  @override
+  String get characterLevelBubbleAbbreviation => 'NIV.';
+
+  @override
   String get characterStatPillsSpeedLabel => 'VIT.';
 
   @override
@@ -2635,6 +2654,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get characterEquippedWeaponsCardTitle => 'ARMES ÉQUIPÉES';
+
+  @override
+  String get characterEquippedWeaponsCardViewBagLink => 'Voir le sac ›';
 
   @override
   String get characterEquippedWeaponsCardPrimarySetTitle => 'SET PRINCIPAL';

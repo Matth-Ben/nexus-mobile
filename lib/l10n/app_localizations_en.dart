@@ -1419,6 +1419,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterVitalsCardLevelUpLink => 'Level up';
 
   @override
+  String get characterClassesSheetTitle => 'Classes & levels';
+
+  @override
+  String get characterClassesSheetPrimaryBadge => 'PRIMARY';
+
+  @override
+  String characterClassesSheetHitDieLabel(int hitDie) {
+    return 'Hit die: d$hitDie';
+  }
+
+  @override
+  String characterClassesSheetLevelLabel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String get characterLevelBubbleAbbreviation => 'LVL';
+
+  @override
   String get characterStatPillsSpeedLabel => 'SPD.';
 
   @override
@@ -2606,6 +2625,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterEquippedWeaponsCardTitle => 'EQUIPPED WEAPONS';
+
+  @override
+  String get characterEquippedWeaponsCardViewBagLink => 'View bag ›';
 
   @override
   String get characterEquippedWeaponsCardPrimarySetTitle => 'PRIMARY SET';

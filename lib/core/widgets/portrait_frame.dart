@@ -31,6 +31,7 @@ class PortraitFrame extends StatelessWidget {
     this.size = 64,
     this.fallbackIcon = Icons.person_outline,
     this.classThemeColor,
+    this.shape = BoxShape.rectangle,
     super.key,
   });
 
@@ -48,13 +49,23 @@ class PortraitFrame extends StatelessWidget {
   /// neutre existant.
   final Color? classThemeColor;
 
+  /// `BoxShape.circle` pour le composite radial de l'onglet "Personnage"
+  /// (ticket Project #7 #340, portrait rond 77r de la spec visuelle
+  /// direction-artistique) — `BoxShape.rectangle` par défaut, comportement
+  /// inchangé pour tous les appelants existants (coins `radius.md`). Les
+  /// coins ([AppRadius.md]) ne s'appliquent qu'en [BoxShape.rectangle] : un
+  /// `BoxDecoration` ne peut pas porter les deux en même temps.
+  final BoxShape shape;
+
   @override
   Widget build(BuildContext context) {
+    final isCircle = shape == BoxShape.circle;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        shape: shape,
+        borderRadius: isCircle ? null : BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: AppColors.woodLight,
           width: AppBorders.cardEmphasis,
