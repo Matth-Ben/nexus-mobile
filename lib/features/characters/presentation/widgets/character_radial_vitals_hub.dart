@@ -31,6 +31,13 @@ const double _kRingCanvasSize = 200;
 /// Côté de la bulle de niveau (44×44, spec visuelle).
 const double _kLevelBubbleSize = 44;
 
+/// Marge entre le bord de l'anneau et la bulle de niveau (son
+/// `Positioned(top/right)` dans [_RingAndPortrait]) — réutilisée pour
+/// calculer la position de sa zone de tap fixe (voir
+/// [_kLevelBubbleTapAlignX]/[_kLevelBubbleTapAlignY]), pour que les deux
+/// restent cohérentes avec une seule source de vérité.
+const double _kLevelBubbleEdgeInset = 6;
+
 /// Côté d'un cercle de caractéristique (66×66, spec visuelle).
 const double _kAbilityCircleSize = 66;
 const double _kAbilityCircleHalf = _kAbilityCircleSize / 2;
@@ -97,6 +104,44 @@ const double _kHubCanvasHeight =
 /// Centre de l'anneau PV dans le canevas englobant.
 const double _kRingCenterX = _kHubCanvasWidth / 2;
 const double _kRingCenterY = _kRingCanvasTopPadding + (_kRingCanvasSize / 2);
+
+/// Centre de la bulle de niveau dans le canevas englobant (coordonnées non
+/// mises à l'échelle) — dérivé de la position de son `Positioned(top:
+/// _kLevelBubbleEdgeInset, right: _kLevelBubbleEdgeInset)` dans
+/// [_RingAndPortrait], lui-même positionné dans le canevas englobant via
+/// [_kRingCenterX]/[_kRingCanvasTopPadding]. Sert uniquement au calcul de
+/// l'alignement de sa zone de tap fixe ci-dessous.
+const double _kLevelBubbleCenterXInHub =
+    (_kRingCenterX - (_kRingCanvasSize / 2)) +
+    (_kRingCanvasSize - _kLevelBubbleEdgeInset - (_kLevelBubbleSize / 2));
+const double _kLevelBubbleCenterYInHub =
+    _kRingCanvasTopPadding + _kLevelBubbleEdgeInset + (_kLevelBubbleSize / 2);
+
+/// Alignement (`Alignment`, [-1,1]) de la zone de tap fixe (44×44,
+/// [_LevelBubbleTapTarget]) de la bulle de niveau à l'intérieur du canevas
+/// englobant — correctif direction-artistique (ticket Project #7 #340,
+/// repli 320dp) : le `FittedBox` du canevas ne met à l'échelle QUE le
+/// visuel de la bulle ([_LevelBubble]), jamais sa zone de tap, qui reste
+/// fixe à 44×44 quel que soit le facteur d'échelle appliqué. Calculé pour
+/// superposer EXACTEMENT le centre de cette zone à celui de la bulle
+/// visuelle à l'échelle 1 (écrans offrant ≥344dp, `_kHubCanvasWidth`,
+/// cas standard sans réduction) via la même formule que
+/// `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo - taille
+/// enfant)`, résolue pour `a` à partir du centre visé. En dessous de 344dp
+/// disponibles (cas 320dp, voir le test dédié), un léger écart de
+/// superposition apparaît (la formule est calibrée pour l'échelle 1, pas
+/// pour toutes les échelles) mais reste largement couvert par les 44×44 de
+/// la zone de tap — vérifié par test aux deux largeurs plutôt que supposé.
+const double _kLevelBubbleTapAlignX =
+    2 *
+        ((_kLevelBubbleCenterXInHub - (_kLevelBubbleSize / 2)) /
+            (_kHubCanvasWidth - _kLevelBubbleSize)) -
+    1;
+const double _kLevelBubbleTapAlignY =
+    2 *
+        ((_kLevelBubbleCenterYInHub - (_kLevelBubbleSize / 2)) /
+            (_kHubCanvasHeight - _kLevelBubbleSize)) -
+    1;
 
 /// Seuil de remplissage PV (vert/orange/rouge) — mêmes bornes que l'ancien
 /// `CharacterVitalsCard._HpGauge._gradientFor` (fichier retiré par ce
@@ -190,47 +235,70 @@ class CharacterRadialVitalsHub extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
-        // largeur fixe (`_kHubCanvasWidth`, 344dp) qui excède la largeur
-        // disponible sur un écran 320dp (320 - 2x `AppSpacing.lg` = 276dp,
-        // contrainte d'écran minimal suivie partout ailleurs dans ce dépôt,
-        // voir `roll_damage_link_test.dart`) — sans ça, les contraintes
-        // tight du `ListView` englobant comprimeraient le `SizedBox` et les
-        // cercles déborderaient du `Stack` (rognés par son `clipBehavior`
-        // par défaut `Clip.hardEdge`), correctif direction-artistique
-        // (ticket #340). `scaleDown` ne réduit que si besoin (aucun effet
-        // au-delà de 344dp disponibles).
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: _kHubCanvasWidth,
-            height: _kHubCanvasHeight,
-            child: Stack(
-              children: [
-                Positioned(
-                  top: _kRingCanvasTopPadding,
-                  left: _kRingCenterX - (_kRingCanvasSize / 2),
-                  child: _RingAndPortrait(
-                    detail: detail,
-                    onTapPortrait: onTapPortrait,
-                    onTapClasses: onTapClasses,
-                  ),
+        // `Stack` englobant le `FittedBox` (non-positionné, détermine seul
+        // la taille du `Stack` — un `Positioned.fill` n'y participe jamais,
+        // voir `RenderStack`) + la zone de tap fixe de la bulle de niveau
+        // (`Positioned.fill` + `Align`, voir [_kLevelBubbleTapAlignX]) :
+        // correctif direction-artistique (ticket #340, repli 320dp) pour
+        // que cette zone garde 44×44dp indépendamment de l'échelle que le
+        // `FittedBox` applique au visuel.
+        Stack(
+          children: [
+            // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
+            // largeur fixe (`_kHubCanvasWidth`, 344dp) qui excède la
+            // largeur disponible sur un écran 320dp (320 - 2x
+            // `AppSpacing.lg` = 276dp, contrainte d'écran minimal suivie
+            // partout ailleurs dans ce dépôt, voir
+            // `roll_damage_link_test.dart`) — sans ça, les contraintes
+            // tight du `ListView` englobant comprimeraient le `SizedBox` et
+            // les cercles déborderaient du `Stack` intérieur (rognés par
+            // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
+            // direction-artistique (ticket #340). `scaleDown` ne réduit que
+            // si besoin (aucun effet au-delà de 344dp disponibles).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: _kHubCanvasWidth,
+                height: _kHubCanvasHeight,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: _kRingCanvasTopPadding,
+                      left: _kRingCenterX - (_kRingCanvasSize / 2),
+                      child: _RingAndPortrait(
+                        detail: detail,
+                        onTapPortrait: onTapPortrait,
+                      ),
+                    ),
+                    for (var i = 0; i < abilityCards.length; i++)
+                      Positioned(
+                        left:
+                            _kRingCenterX +
+                            _kAbilityOffsets[i].dx -
+                            _kAbilityCircleHalf,
+                        top:
+                            _kRingCenterY +
+                            _kAbilityOffsets[i].dy -
+                            _kAbilityCircleHalf,
+                        child: abilityCards[i],
+                      ),
+                  ],
                 ),
-                for (var i = 0; i < abilityCards.length; i++)
-                  Positioned(
-                    left:
-                        _kRingCenterX +
-                        _kAbilityOffsets[i].dx -
-                        _kAbilityCircleHalf,
-                    top:
-                        _kRingCenterY +
-                        _kAbilityOffsets[i].dy -
-                        _kAbilityCircleHalf,
-                    child: abilityCards[i],
-                  ),
-              ],
+              ),
             ),
-          ),
+            Positioned.fill(
+              child: Align(
+                alignment: const Alignment(
+                  _kLevelBubbleTapAlignX,
+                  _kLevelBubbleTapAlignY,
+                ),
+                child: _LevelBubbleTapTarget(
+                  level: detail.totalLevel,
+                  onTap: onTapClasses,
+                ),
+              ),
+            ),
+          ],
         ),
         Transform.translate(
           offset: const Offset(0, -14),
@@ -252,17 +320,17 @@ class CharacterRadialVitalsHub extends StatelessWidget {
 /// caractéristiques) d'avoir une taille entièrement déterministe, pendant
 /// que la zone PV sous l'anneau reste dimensionnée dynamiquement par son
 /// propre contenu (puce PV temp., indicateur 0 PV), comme avant ce
-/// chantier.
+/// chantier. Ne porte plus non plus le geste de tap de la bulle de niveau
+/// (purement visuelle ici, voir [_LevelBubble]) : il vit désormais dans
+/// [_LevelBubbleTapTarget], superposé par [CharacterRadialVitalsHub] en
+/// dehors du `FittedBox` pour garder une zone de tap fixe de 44×44dp
+/// indépendante de l'échelle visuelle (correctif direction-artistique,
+/// ticket #340, repli 320dp).
 class _RingAndPortrait extends StatelessWidget {
-  const _RingAndPortrait({
-    required this.detail,
-    required this.onTapPortrait,
-    required this.onTapClasses,
-  });
+  const _RingAndPortrait({required this.detail, required this.onTapPortrait});
 
   final CharacterDetail detail;
   final VoidCallback onTapPortrait;
-  final VoidCallback onTapClasses;
 
   @override
   Widget build(BuildContext context) {
@@ -288,9 +356,9 @@ class _RingAndPortrait extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: 6,
-            right: 6,
-            child: _LevelBubble(level: detail.totalLevel, onTap: onTapClasses),
+            top: _kLevelBubbleEdgeInset,
+            right: _kLevelBubbleEdgeInset,
+            child: _LevelBubble(level: detail.totalLevel),
           ),
         ],
       ),
@@ -372,13 +440,91 @@ class _HpRingsPainter extends CustomPainter {
 }
 
 /// Bulle de niveau (44×44, dégradé gold existant) superposée en haut-droite
-/// du composite — tap -> `showCharacterClassesSheet` (seul point d'entrée
-/// vers la montée de niveau depuis cet onglet, y compris en mono-classe).
-/// "NIV." en police body (pas display) — décision de Matthias du
-/// 12/12/2026, plancher 11px — valeur en body 800 avec `FittedBox` pour
-/// tenir sur 2 chiffres sans déborder de la bulle.
+/// du composite — purement visuelle : le geste de tap (->
+/// `showCharacterClassesSheet`, seul point d'entrée vers la montée de
+/// niveau depuis cet onglet, y compris en mono-classe) et la sémantique
+/// d'accessibilité vivent désormais dans [_LevelBubbleTapTarget], superposé
+/// par [CharacterRadialVitalsHub] en dehors du `FittedBox` qui met à
+/// l'échelle ce visuel (correctif direction-artistique, ticket #340, repli
+/// 320dp : une zone de tap mise à l'échelle avec le visuel descendrait sous
+/// le plancher de 44dp sur un écran de 320dp de large). [ExcludeSemantics]
+/// évite que ses `Text` ("NIV.", la valeur) soient annoncés séparément par
+/// un lecteur d'écran, en plus du nœud sémantique de
+/// [_LevelBubbleTapTarget]. "NIV." en police body (pas display) — décision
+/// de Matthias du 12/12/2026, plancher 11px — valeur en body 800 avec
+/// `FittedBox` pour tenir sur 2 chiffres sans déborder de la bulle.
 class _LevelBubble extends StatelessWidget {
-  const _LevelBubble({required this.level, required this.onTap});
+  const _LevelBubble({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ExcludeSemantics(
+      child: Container(
+        key: const Key('characterLevelBubble'),
+        width: _kLevelBubbleSize,
+        height: _kLevelBubbleSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: AppColors.primaryButtonGradient,
+          border: Border.all(color: AppColors.woodLight, width: 1.5),
+        ),
+        // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) : avec
+        // la métrique réelle de `WorkSans`, "NIV." (11px) + le numéro
+        // (16px) dépassent légèrement les ~41dp disponibles dans la bulle
+        // (44dp - bordure) — débordement vertical constaté en test de
+        // widget. `BoxFit.scaleDown` ne réduit que si besoin, aucun
+        // changement visuel au-delà de ce qui déborderait sinon.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                l10n.characterLevelBubbleAbbreviation,
+                style: AppTypography.body(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.woodDark,
+                ),
+              ),
+              Text(
+                '$level',
+                style: AppTypography.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.woodDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Zone de tap fixe (44×44dp) de la bulle de niveau, superposée par
+/// [CharacterRadialVitalsHub] au-dessus du `FittedBox` (via
+/// `Positioned.fill` + `Align(_kLevelBubbleTapAlignX, _kLevelBubbleTapAlignY)`,
+/// voir ces constantes) — correctif direction-artistique (ticket Project #7
+/// #340, repli 320dp) : sur un écran de 320dp de large, le `FittedBox`
+/// réduit le canevas entier (anneau + 6 cercles) à l'échelle, ce qui
+/// ferait descendre la bulle de niveau (44dp à l'échelle 1, le plus petit
+/// élément tapable du composite) sous le plancher d'accessibilité de
+/// 44dp — plutôt que de sortir son VISUEL du `FittedBox` (ce qui romprait
+/// sa proportion avec le reste du canevas, contraire à la maquette), seule
+/// cette zone de tap, invisible, reste fixe à 44×44dp quelle que soit
+/// l'échelle appliquée au visuel ([_LevelBubble]). `HitTestBehavior.opaque`
+/// : capte le tap même si l'utilisateur touche un pixel transparent de ce
+/// carré (pas seulement le disque doré visible dessous, qui peut être plus
+/// petit à l'échelle réduite).
+class _LevelBubbleTapTarget extends StatelessWidget {
+  const _LevelBubbleTapTarget({required this.level, required this.onTap});
 
   final int level;
   final VoidCallback onTap;
@@ -391,57 +537,11 @@ class _LevelBubble extends StatelessWidget {
       label:
           '${l10n.characterLevelBubbleAbbreviation} $level, '
           '${l10n.characterClassesSheetTitle}',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Container(
-            key: const Key('characterLevelBubble'),
-            width: _kLevelBubbleSize,
-            height: _kLevelBubbleSize,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.primaryButtonGradient,
-              border: Border.all(color: AppColors.woodLight, width: 1.5),
-            ),
-            // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) :
-            // avec la métrique réelle de `WorkSans`, "NIV." (11px) + le
-            // numéro (16px) dépassent légèrement les ~41dp disponibles dans
-            // la bulle (44dp - bordure) — débordement vertical constaté en
-            // test de widget. `BoxFit.scaleDown` ne réduit que si besoin,
-            // aucun changement visuel au-delà de ce qui déborderait sinon.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    l10n.characterLevelBubbleAbbreviation,
-                    style: AppTypography.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.woodDark,
-                    ),
-                  ),
-                  Text(
-                    '$level',
-                    style: AppTypography.body(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.woodDark,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      child: SizedBox(
+        key: const Key('characterLevelBubbleTapTarget'),
+        width: _kLevelBubbleSize,
+        height: _kLevelBubbleSize,
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap),
       ),
     );
   }

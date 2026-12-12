@@ -142,7 +142,11 @@ void main() {
       var taps = 0;
       await _pump(tester, detail: _baseDetail, onTapClasses: () => taps++);
 
-      await tester.tap(find.byKey(const Key('characterLevelBubble')));
+      // Tape sur la zone de tap dédiée (`_LevelBubbleTapTarget`, voir le
+      // groupe 320dp plus bas) — c'est elle qui porte désormais le geste,
+      // superposée au-dessus du visuel `characterLevelBubble` (correctif
+      // direction-artistique ticket #340, repli 320dp).
+      await tester.tap(find.byKey(const Key('characterLevelBubbleTapTarget')));
 
       expect(taps, 1);
     });
@@ -255,6 +259,7 @@ void main() {
     Future<void> pumpAt320(
       WidgetTester tester, {
       CharacterDetail? detail,
+      VoidCallback? onTapClasses,
     }) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;
@@ -272,7 +277,7 @@ void main() {
                   detail: detail ?? _baseDetail,
                   onTapPortrait: () {},
                   onTapAdjustHp: () {},
-                  onTapClasses: () {},
+                  onTapClasses: onTapClasses ?? () {},
                 ),
               ],
             ),
@@ -314,9 +319,11 @@ void main() {
     });
 
     testWidgets(
-      'zone de tap : les cercles de caractéristique et le portrait restent '
-      '≥44dp, mais la bulle de niveau descend sous ce plancher (compromis à '
-      'valider, voir docs/dette-technique.md) une fois réduite à l\'échelle',
+      'zone de tap : les cercles de caractéristique, le portrait et la zone '
+      'de tap de la bulle de niveau restent ≥44dp, même si son VISUEL '
+      'descend sous ce plancher une fois réduit à l\'échelle (correctif '
+      'direction-artistique, ticket #340 : la zone de tap de la bulle ne '
+      'suit pas le `FittedBox`, voir `_LevelBubbleTapTarget`)',
       (tester) async {
         await pumpAt320(tester);
 
@@ -334,17 +341,37 @@ void main() {
         expect(portraitSize.width, greaterThanOrEqualTo(44));
         expect(portraitSize.height, greaterThanOrEqualTo(44));
 
-        // Constat, pas une attente : la bulle de niveau (44dp à l'échelle 1)
-        // est le plus petit élément tapable du canevas, elle passe donc sous
-        // le plancher de 44dp une fois réduite à ~0,80 (276/344) — environ
-        // 35dp. Documenté dans le rapport de ce ticket plutôt que corrigé
-        // silencieusement (pas de solution évidente sans réduire
-        // `_kHubCanvasWidth` lui-même ou accepter le dépassement).
-        final levelBubbleSize = tester.getRect(
+        // Le VISUEL de la bulle (44dp à l'échelle 1) reste proportionné au
+        // canevas réduit, conforme à la maquette : il descend donc sous le
+        // plancher de 44dp une fois réduit à ~0,80 (276/344) — environ 35dp.
+        final levelBubbleVisualSize = tester.getRect(
           find.byKey(const Key('characterLevelBubble')),
         );
-        expect(levelBubbleSize.width, lessThan(44));
-        expect(levelBubbleSize.height, lessThan(44));
+        expect(levelBubbleVisualSize.width, lessThan(44));
+        expect(levelBubbleVisualSize.height, lessThan(44));
+
+        // Sa zone de TAP, superposée en dehors du `FittedBox`, reste elle
+        // fixe à 44×44dp indépendamment de cette échelle.
+        final levelBubbleTapSize = tester.getRect(
+          find.byKey(const Key('characterLevelBubbleTapTarget')),
+        );
+        expect(levelBubbleTapSize.width, 44);
+        expect(levelBubbleTapSize.height, 44);
+      },
+    );
+
+    testWidgets(
+      'tap sur la bulle de niveau appelle onTapClasses même à 320dp (zone de '
+      'tap fixe de 44dp, correctif direction-artistique ticket #340)',
+      (tester) async {
+        var taps = 0;
+        await pumpAt320(tester, onTapClasses: () => taps++);
+
+        await tester.tap(
+          find.byKey(const Key('characterLevelBubbleTapTarget')),
+        );
+
+        expect(taps, 1);
       },
     );
   });

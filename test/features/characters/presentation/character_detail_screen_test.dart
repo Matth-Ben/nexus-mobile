@@ -2370,7 +2370,13 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('characterLevelBubble')));
+        // Zone de tap dédiée (`_LevelBubbleTapTarget`, correctif
+        // direction-artistique ticket #340, repli 320dp) : le visuel
+        // `characterLevelBubble` n'est plus interactif, voir
+        // `character_radial_vitals_hub_test.dart`.
+        await tester.tap(
+          find.byKey(const Key('characterLevelBubbleTapTarget')),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('Classes & niveaux'), findsOneWidget);
