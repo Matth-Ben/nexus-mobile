@@ -115,7 +115,6 @@ abstract final class XmlCharacterImportParser {
       height: _optionalText(character, 'height'),
       weight: _optionalText(character, 'weight'),
       alignment: _int(character, 'alignment'),
-      xp: _int(character, 'xp'),
       eyes: _optionalText(character, 'eyes'),
       skin: _optionalText(character, 'skin'),
       hair: _optionalText(character, 'hair'),

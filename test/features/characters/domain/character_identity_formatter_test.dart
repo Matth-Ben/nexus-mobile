@@ -22,7 +22,6 @@ CharacterDetail _detail({
     backgroundCustomText: backgroundCustomText,
     alignmentName: alignmentName,
     classes: classes,
-    xp: 0,
     currentHp: 10,
     maxHp: 10,
     temporaryHp: 0,

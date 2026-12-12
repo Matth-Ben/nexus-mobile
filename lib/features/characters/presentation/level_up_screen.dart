@@ -33,7 +33,6 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/character_failure.dart';
 import '../domain/invocation_selection_rules.dart';
 import '../domain/level_up_arcane_shot_option.dart';
-import '../domain/level_up_chain_resolver.dart';
 import '../domain/level_up_choice_kind.dart';
 import '../domain/level_up_choice_options.dart';
 import '../domain/level_up_choice_selection.dart';
@@ -209,10 +208,11 @@ class _ClassDecisionSelection {
 /// création) : les 7 "vues" du flux (annonce/points de vie/aptitudes/choix/
 /// sorts/récapitulatif/blocage) sont de simples changements de contenu à
 /// l'intérieur du même widget, piloté par [_LevelUpPhase] — plus simple à
-/// orchestrer ici que des routes distinctes, puisque le chaînage
-/// multi-niveaux doit pouvoir revenir à l'étape "Points de vie" pour un
-/// *nouveau* niveau sans jamais repasser par la navigation (voir
-/// [_LevelUpScreenState._continueFromSummary]).
+/// orchestrer ici que des routes distinctes. Montée de niveau purement
+/// manuelle (ticket Project #7 #341) : valider le récapitulatif revient
+/// toujours à la fiche personnage (voir
+/// [_LevelUpScreenState._continueFromSummary]), jamais d'enchaînement
+/// automatique sur un niveau suivant au sein de ce même écran.
 ///
 /// Aucune écriture en base avant le tap "Continuer" du récapitulatif — voir
 /// la documentation de `CharacterRepository.applyLevelUp`.
@@ -226,9 +226,9 @@ class LevelUpScreen extends ConsumerStatefulWidget {
   final String characterId;
 
   /// Niveau ciblé par le déclenchement initial (`currentLevel + 1`) — voir
-  /// `character_detail_screen.dart` pour les 3 points de déclenchement
-  /// (bouton "+" XP franchi, lien "Monter de niveau manuellement", bandeau
-  /// "NIVEAU DISPONIBLE").
+  /// `character_detail_screen.dart` : toujours le lien manuel "Monter de
+  /// niveau" du bandeau PV (`CharacterVitalsCard`, ticket #341), seul point
+  /// de déclenchement depuis le retrait du suivi XP.
   final int initialTargetLevel;
 
   @override
@@ -273,8 +273,7 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
   /// Sous-mode de l'étape "Choix à faire" quand le kind est
   /// [LevelUpChoiceKind.abilityScoreImprovement] — voir [_AsiMethod].
   /// Présélectionné sur [_AsiMethod.allocate] (spec visuelle
-  /// direction-artistique section 1), reset uniquement par
-  /// [_resetChoiceState] : indépendant de [_abilityAllocations]/
+  /// direction-artistique section 1) : indépendant de [_abilityAllocations]/
   /// [_selectedListOptionId], basculer ne doit jamais effacer l'autre mode.
   _AsiMethod _asiMethod = _AsiMethod.allocate;
 
@@ -452,84 +451,11 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
   /// Remet à zéro l'état de l'étape `classDecision` — [_classDecisionSelection]
   /// remis à `null` (présélection sur la primaire recalculée au prochain
   /// affichage de l'étape, voir [_ensureClassDecisionSelected]). Appelée dans
-  /// [initState] et dans [_continueFromSummary] (chaînage vers un nouveau
-  /// niveau : l'éligibilité au multiclassage/la liste des classes à
-  /// continuer doivent être réévaluées à chaque niveau, jamais héritées du
-  /// niveau précédent).
+  /// [initState] uniquement.
   void _resetClassDecisionState() {
     _classDecisionSelection = null;
     _committedMulticlassClassId = null;
     _committedContinueClassId = null;
-  }
-
-  /// Remet à zéro la sélection de sorts/cantrips connus — même rationale que
-  /// [_resetClassDecisionState] (chaînage vers un nouveau niveau).
-  void _resetSpellSelectionState() {
-    _selectedNewCantrips = [];
-    _selectedNewSpells = [];
-    _selectedPactCantrips = [];
-    _spellSelectionActiveTab = null;
-  }
-
-  /// Remet à zéro la sélection d'invocations — même rationale que
-  /// [_resetSpellSelectionState].
-  void _resetInvocationSelectionState() {
-    _selectedInvocationIds = [];
-  }
-
-  /// Remet à zéro la sélection de disciplines élémentaires — même rationale
-  /// que [_resetInvocationSelectionState].
-  void _resetElementalDisciplineSelectionState() {
-    _selectedElementalDisciplineIds = [];
-  }
-
-  /// Remet à zéro la sélection de manœuvres — même rationale que
-  /// [_resetElementalDisciplineSelectionState].
-  void _resetManeuverSelectionState() {
-    _selectedManeuverIds = [];
-  }
-
-  /// Remet à zéro la sélection de tirs arcaniques — même rationale que
-  /// [_resetManeuverSelectionState].
-  void _resetArcaneShotSelectionState() {
-    _selectedArcaneShotIds = [];
-  }
-
-  /// Remet à zéro la sélection de runes — même rationale que
-  /// [_resetArcaneShotSelectionState].
-  void _resetRuneSelectionState() {
-    _selectedRuneIds = [];
-  }
-
-  /// Remet à zéro la sélection de NOUVELLES infusions ET l'échange en
-  /// cours — même rationale que [_resetRuneSelectionState], étendue à
-  /// [_infusionSwapRemovedName]/[_infusionSwapAddedId] (sous-section
-  /// "échange" de la même étape, voir leur documentation).
-  void _resetInfusionSelectionState() {
-    _selectedInfusionIds = [];
-    _infusionSwapRemovedName = null;
-    _infusionSwapAddedId = null;
-  }
-
-  /// Remet à zéro la sélection de Métamagie ET l'échange en cours — même
-  /// rationale que [_resetInfusionSelectionState].
-  void _resetMetamagicSelectionState() {
-    _selectedMetamagicIds = [];
-    _metamagicSwapRemovedName = null;
-    _metamagicSwapAddedId = null;
-  }
-
-  /// Remet à zéro la sélection d'Expertise — même rationale que
-  /// [_resetMetamagicSelectionState].
-  void _resetExpertiseSelectionState() {
-    _selectedExpertiseSkillIds = [];
-    _expertiseThievesToolsSelected = false;
-  }
-
-  /// Remet à zéro la sélection d'Ascendance draconique — même rationale que
-  /// [_resetExpertiseSelectionState].
-  void _resetDraconicAncestrySelectionState() {
-    _selectedDraconicAncestryId = null;
   }
 
   void _toggleNewCantrip(String name, int quota) {
@@ -1377,16 +1303,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
     ];
   }
 
-  /// Remet à zéro l'état de l'étape "Choix à faire" — appelé au chaînage
-  /// vers un nouveau niveau (même rationale que la réinitialisation de
-  /// `_hpMethod` dans [_continueFromSummary] : chaque niveau du chaînage
-  /// repart d'un état de saisie vierge).
-  void _resetChoiceState() {
-    _selectedListOptionId = null;
-    _abilityAllocations = null;
-    _asiMethod = _AsiMethod.allocate;
-  }
-
   /// Initialise [_abilityAllocations] à 0 pour les 6 caractéristiques, une
   /// seule fois par niveau — appelée depuis `build()` (mutation de champ
   /// sans `setState`, même précédent que [_ensureRolled] ci-dessous : sûr
@@ -1459,15 +1375,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
         bonus;
   }
 
-  String? _remainingLevelsLabel(int currentXp) {
-    final remaining = LevelUpChainResolver.remainingLevelsAfter(
-      targetLevel: _targetLevel,
-      currentXp: currentXp,
-    );
-    if (remaining <= 0) return null;
-    return _l10n.levelUpScreenRemainingLevelsLabel(remaining);
-  }
-
   /// Construit le [LevelUpChoiceSelection] à envoyer à `applyLevelUp` depuis
   /// l'état de saisie de l'étape "Choix à faire", `null` si [data] n'en
   /// déclenchait aucun à ce niveau (comportement de l'increment 1,
@@ -1529,7 +1436,7 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
     final hpMethod = _hpMethod == _HpMethod.roll ? 'lance' : 'moyenne';
 
     try {
-      final result = await repository.applyLevelUp(
+      await repository.applyLevelUp(
         characterId: widget.characterId,
         classId: data.classId,
         className: data.className,
@@ -1557,44 +1464,13 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
       ref.invalidate(characterDetailProvider(widget.characterId));
       _levelsAppliedThisSession++;
 
-      final hasMore = LevelUpChainResolver.hasNextLevelAlreadyUnlocked(
-        targetLevel: result.newLevel,
-        currentXp: data.currentXp,
-      );
-
       if (!mounted) return;
 
-      if (!hasMore) {
-        _goBackToSheet();
-        return;
-      }
-
-      // Enchaîne directement sur le niveau suivant : `_buildData` (voir
-      // `build()`) revérifiera automatiquement le blocage de ce nouveau
-      // niveau une fois les données rechargées — pas besoin de le
-      // pré-vérifier ici, `blockReason` fait déjà partie de [LevelUpStepData].
-      setState(() {
-        _targetLevel = result.newLevel + 1;
-        // `classDecision`, pas `announcement` directement : l'éligibilité au
-        // multiclassage doit être réévaluée à chaque niveau du chaînage (voir
-        // [_resetClassDecisionState]) — `_buildData` saute silencieusement à
-        // `announcement` si aucune classe n'est éligible à ce nouveau niveau.
-        _phase = _LevelUpPhase.classDecision;
-        _hpMethod = _HpMethod.roll;
-        _resetChoiceState();
-        _resetClassDecisionState();
-        _resetSpellSelectionState();
-        _resetInvocationSelectionState();
-        _resetElementalDisciplineSelectionState();
-        _resetManeuverSelectionState();
-        _resetArcaneShotSelectionState();
-        _resetRuneSelectionState();
-        _resetInfusionSelectionState();
-        _resetMetamagicSelectionState();
-        _resetExpertiseSelectionState();
-        _resetDraconicAncestrySelectionState();
-        _isApplying = false;
-      });
+      // Montée de niveau purement manuelle depuis le ticket #341 : plus de
+      // chaînage automatique par seuil XP franchi, même après un niveau
+      // validé avec succès — le joueur revient toujours à la fiche et doit
+      // retaper lui-même sur "Monter de niveau" pour le niveau suivant.
+      _goBackToSheet();
     } on CharacterFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -1763,7 +1639,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
         LevelUpHeader(
           eyebrow: _l10n.levelUpScreenEyebrow,
           levelLabel: _l10n.levelUpScreenLevelLabel(_targetLevel),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -1956,7 +1831,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
         LevelUpHeader(
           eyebrow: _l10n.levelUpScreenEyebrow,
           levelLabel: _l10n.levelUpScreenLevelLabel(_targetLevel),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -2490,7 +2364,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
           eyebrow: _l10n.levelUpScreenEyebrow,
           levelLabel: _l10n.levelUpScreenLevelLabel(_targetLevel),
           stepLabel: _l10n.levelUpScreenHpStepLabel(_totalSteps(data)),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -2718,7 +2591,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
                   _totalSteps(data),
                 )
               : _l10n.levelUpScreenAbilitiesStepLabel(_totalSteps(data)),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -2819,7 +2691,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             _totalSteps(data),
             _choiceStepLabel(kind),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: Column(
@@ -3258,7 +3129,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -3428,7 +3298,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         if (showTabSelector) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -3678,7 +3547,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -3826,7 +3694,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -3967,7 +3834,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4101,7 +3967,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4222,7 +4087,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4357,7 +4221,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4566,7 +4429,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4753,7 +4615,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -4876,7 +4737,6 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             stepNumber,
             _totalSteps(data),
           ),
-          remainingLevelsLabel: _remainingLevelsLabel(data.currentXp),
         ),
         Expanded(
           child: SingleChildScrollView(

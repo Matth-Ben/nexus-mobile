@@ -39,7 +39,6 @@ Future<_Taps> _pump(
               id: '1',
               name: 'Test',
               classes: const [],
-              xp: 0,
               currentHp: currentHp,
               maxHp: 8,
               temporaryHp: 0,
@@ -49,7 +48,6 @@ Future<_Taps> _pump(
             ),
             hpActionsDisabled: hpActionsDisabled,
             onTapAdjustHp: () => taps.hp++,
-            onTapAddXp: () {},
             onTapLevelUp: () {},
             onTapRest: () {},
             onTapConditions: withConditionsCallback

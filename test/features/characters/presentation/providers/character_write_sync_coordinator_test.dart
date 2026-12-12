@@ -406,7 +406,6 @@ CharacterDetail _detailWithHp(int currentHp, {String id = 'char-1'}) {
         savingThrowProficiencies: ['str', 'con'],
       ),
     ],
-    xp: 0,
     currentHp: currentHp,
     maxHp: 30,
     temporaryHp: 0,
@@ -578,12 +577,6 @@ class _FakeCharacterRepository implements CharacterRepository {
     required String characterId,
     required String entryId,
   }) => throw UnimplementedError();
-
-  @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) async => WriteOutcome.synced;
 
   @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({

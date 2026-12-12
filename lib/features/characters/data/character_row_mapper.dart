@@ -145,9 +145,8 @@ abstract final class CharacterRowMapper {
           : null,
       // Un personnage sans ligne `character_classes` (donnée incohérente,
       // ne devrait pas arriver) est traité comme niveau 1 plutôt que 0, pour
-      // ne jamais afficher une jauge XP ni un libellé de niveau absurdes.
+      // ne jamais afficher un libellé de niveau absurde.
       level: totalLevel > 0 ? totalLevel : 1,
-      xp: (row['xp'] as num?)?.toInt() ?? 0,
       isDead: row['is_dead'] == true,
       isArchived: row['is_archived'] == true,
       currentHp: hasHp ? currentHp : null,

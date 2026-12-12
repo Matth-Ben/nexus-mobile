@@ -231,7 +231,6 @@ CharacterDetail _character(
         subclassName: subclass,
       ),
   ],
-  xp: 0,
   currentHp: currentHp,
   maxHp: 10,
   temporaryHp: 0,

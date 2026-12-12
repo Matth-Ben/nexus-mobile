@@ -150,12 +150,6 @@ class _FakeInventoryCatalogRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => throw UnimplementedError();
-
-  @override
   Future<WriteOutcome> castSpell({
     required String characterId,
     required int slotLevel,

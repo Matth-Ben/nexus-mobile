@@ -25,7 +25,6 @@ CharacterInventoryItem _equippedArmor({
 
 CharacterDetail _detail({
   List<CharacterDetailClassRow> classes = const [],
-  int xp = 0,
   int currentHp = 10,
   int maxHp = 10,
   int temporaryHp = 0,
@@ -38,7 +37,6 @@ CharacterDetail _detail({
     id: '1',
     name: 'Test',
     classes: classes,
-    xp: xp,
     currentHp: currentHp,
     maxHp: maxHp,
     temporaryHp: temporaryHp,
@@ -151,43 +149,6 @@ void main() {
 
     test('vaut 0 si max_hp est nul ou négatif (robustesse)', () {
       expect(_detail(currentHp: 0, maxHp: 0).hpRatio, 0);
-    });
-  });
-
-  group('CharacterDetail.xpProgress', () {
-    test('0 en début de niveau, croît vers 1 au seuil suivant', () {
-      final detail = _detail(
-        classes: const [
-          CharacterDetailClassRow(
-            classId: 1,
-            hitDie: 8,
-            className: 'Guerrier',
-            level: 1,
-            isPrimary: true,
-            savingThrowProficiencies: [],
-          ),
-        ],
-        xp: 150, // à mi-chemin entre 0 (niv. 1) et 300 (niv. 2)
-      );
-      expect(detail.xpProgress, closeTo(0.5, 0.001));
-    });
-
-    test('pleine (1) au niveau maximum de la table de progression', () {
-      final detail = _detail(
-        classes: const [
-          CharacterDetailClassRow(
-            classId: 1,
-            hitDie: 8,
-            className: 'Guerrier',
-            level: 20,
-            isPrimary: true,
-            savingThrowProficiencies: [],
-          ),
-        ],
-        xp: 355000,
-      );
-      expect(detail.xpProgress, 1);
-      expect(detail.nextLevelXpThreshold, isNull);
     });
   });
 

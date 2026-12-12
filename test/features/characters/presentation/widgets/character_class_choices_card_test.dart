@@ -36,7 +36,6 @@ CharacterDetail _detail({
     name: 'Test',
     classes: classes,
     classChoices: classChoices,
-    xp: 0,
     currentHp: 10,
     maxHp: 10,
     temporaryHp: 0,

@@ -779,7 +779,7 @@ abstract class AppLocalizations {
   /// Réponse 3 de `profile_faq_screen.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), XP, emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu\'il n\'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l\'objet personnalisé marche toujours. La bannière en haut de l\'écran indique l\'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l\'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.'**
+  /// **'En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu\'il n\'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l\'objet personnalisé marche toujours. La bannière en haut de l\'écran indique l\'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l\'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.'**
   String get profileFaqAnswer3;
 
   /// Question 4 de `profile_faq_screen.dart` (`_faqItems`, id 4).
@@ -2204,12 +2204,6 @@ abstract class AppLocalizations {
   /// **'MORT'**
   String get characterCardDeadBadge;
 
-  /// Libellé "XP" à droite de la jauge `character_card.dart::_XpGauge` — identique dans les deux fichiers .arb (abréviation déjà internationale).
-  ///
-  /// In fr, this message translates to:
-  /// **'XP'**
-  String get characterCardXpLabel;
-
   /// Libellé de l'action "Modifier" de la sheet "Actions de personnage" (`character_card_action_sheet.dart`).
   ///
   /// In fr, this message translates to:
@@ -2462,12 +2456,6 @@ abstract class AppLocalizations {
   /// **'Impossible de synchroniser les aptitudes de classe. Réessayez.'**
   String get characterDetailFeatureSyncErrorMessage;
 
-  /// SnackBar d'échec de `_addXp`.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible d\'ajouter l\'XP. Réessayez.'**
-  String get characterDetailXpAddErrorMessage;
-
   /// Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`.
   ///
   /// In fr, this message translates to:
@@ -2510,23 +2498,11 @@ abstract class AppLocalizations {
   /// **'À 0 PV'**
   String get characterVitalsCardZeroHpLabel;
 
-  /// Libellé du bandeau XP, déjà en majuscules.
+  /// Lien manuel "Monter de niveau" de `CharacterVitalsCard` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel.
   ///
   /// In fr, this message translates to:
-  /// **'EXPÉRIENCE'**
-  String get characterVitalsCardXpLabel;
-
-  /// Libellé du `PrimaryButton` pleine largeur sous la jauge XP (ouvre `AddXpSheet`).
-  ///
-  /// In fr, this message translates to:
-  /// **'+ XP'**
-  String get characterVitalsCardAddXpButton;
-
-  /// Bandeau affiché sous la jauge XP une fois le seuil du niveau suivant franchi, déjà en majuscules.
-  ///
-  /// In fr, this message translates to:
-  /// **'NIVEAU {targetLevel} DISPONIBLE'**
-  String characterVitalsCardLevelUpBanner(int targetLevel);
+  /// **'Monter de niveau'**
+  String get characterVitalsCardLevelUpLink;
 
   /// Libellé de la tuile "Vitesse" de `CharacterStatPillsRow`, déjà en majuscules.
   ///
@@ -2761,60 +2737,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajouter'**
   String get hpAdjustmentSheetTemporaryApplyButton;
-
-  /// Titre de `add_xp_sheet.dart` (bouton "+" du bandeau XP).
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter de l\'XP'**
-  String get addXpSheetTitle;
-
-  /// Ligne "XP actuelle : X / Y" de `add_xp_sheet.dart` — `threshold` retombe sur `currentXp` au niveau maximum (voir `_AddXpSheetContent.build`).
-  ///
-  /// In fr, this message translates to:
-  /// **'XP actuelle : {currentXp} / {threshold}'**
-  String addXpSheetCurrentXpLabel(int currentXp, int threshold);
-
-  /// Libellé du champ de saisie du montant d'XP de `add_xp_sheet.dart`, déjà en majuscules.
-  ///
-  /// In fr, this message translates to:
-  /// **'XP GAGNÉE'**
-  String get addXpSheetGainedLabel;
-
-  /// `hintText` du champ de saisie du montant d'XP de `add_xp_sheet.dart`.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ex. 250'**
-  String get addXpSheetAmountHint;
-
-  /// Texte d'aide sous le champ de saisie du montant d'XP de `add_xp_sheet.dart`.
-  ///
-  /// In fr, this message translates to:
-  /// **'Montant remis par le MJ en fin de séance, par exemple.'**
-  String get addXpSheetAmountHelper;
-
-  /// Ligne "Nouveau total" de `add_xp_sheet.dart`, affichée dès qu'un montant valide est saisi.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nouveau total : {total} XP'**
-  String addXpSheetNewTotalLabel(int total);
-
-  /// Bouton secondaire "Annuler" de `add_xp_sheet.dart`.
-  ///
-  /// In fr, this message translates to:
-  /// **'Annuler'**
-  String get addXpSheetCancelButton;
-
-  /// Bouton primaire "Ajouter" de `add_xp_sheet.dart`.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter'**
-  String get addXpSheetApplyButton;
-
-  /// Lien "Monter de niveau manuellement" de `add_xp_sheet.dart`, affiché tant que le seuil du niveau suivant n'est pas déjà franchi.
-  ///
-  /// In fr, this message translates to:
-  /// **'Monter de niveau manuellement'**
-  String get addXpSheetManualLevelUpLink;
 
   /// Titre (`SheetHeaderBar`) de `add_reward_sheet.dart`, déjà en majuscules.
   ///
@@ -3090,12 +3012,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'NIVEAU {level}'**
   String levelUpScreenLevelLabel(int level);
-
-  /// `LevelUpHeader.remainingLevelsLabel`, affiché en cas de chaînage multi-niveaux.
-  ///
-  /// In fr, this message translates to:
-  /// **'{remaining, plural, =1{Encore 1 niveau à valider ensuite} other{Encore {remaining} niveaux à valider ensuite}}'**
-  String levelUpScreenRemainingLevelsLabel(int remaining);
 
   /// `SnackBar` du lien "Voir l'historique des niveaux" (aucun écran dédié n'existe encore).
   ///
@@ -6504,12 +6420,6 @@ abstract class AppLocalizations {
   /// **'Modification non enregistrée : la dernière valeur connue des emplacements de niveau {level} de {name} est {value}/{max}.'**
   String syncAlertAbandonSlot(String name, int level, int value, int max);
 
-  /// Alerte d'abandon d'une écriture d'XP.
-  ///
-  /// In fr, this message translates to:
-  /// **'Modification non enregistrée : la dernière valeur connue de l\'XP de {name} est {value}.'**
-  String syncAlertAbandonXp(String name, int value);
-
   /// Alerte d'abandon de repli (aptitude, sort inné, repos, valeur serveur inconnue).
   ///
   /// In fr, this message translates to:
@@ -6591,12 +6501,6 @@ abstract class AppLocalizations {
     String second,
     int more,
   );
-
-  /// Alerte de conflit F19 sur l'XP.
-  ///
-  /// In fr, this message translates to:
-  /// **'{name} : l\'XP a été modifiée sur un autre appareil (serveur : {server} XP). Ta modification hors ligne ({queued} XP) l\'a remplacée.'**
-  String syncAlertConflictXp(String name, int server, int queued);
 
   /// Alerte de conflit de repli (valeur serveur inconnue).
   ///

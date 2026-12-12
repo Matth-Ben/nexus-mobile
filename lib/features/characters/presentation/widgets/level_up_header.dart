@@ -8,9 +8,8 @@ import '../../../../core/widgets/app_brand_badge.dart';
 
 /// En-tête commun à tout le flux "Montée de niveau"
 /// (`presentation/level_up_screen.dart`) : icône bouclier, eyebrow, niveau
-/// (optionnel), sous-titre d'étape (optionnel) et sous-titre de chaînage
-/// multi-niveaux (optionnel) — voir la spec visuelle direction-artistique,
-/// section 0 "Architecture commune du flux scène".
+/// (optionnel) et sous-titre d'étape (optionnel) — voir la spec visuelle
+/// direction-artistique, section 0 "Architecture commune du flux scène".
 ///
 /// Toujours visible, jamais interactif, centré — posé directement sur le
 /// fond "scène" (`SceneScaffold`), jamais sur une carte parchemin.
@@ -19,7 +18,6 @@ class LevelUpHeader extends StatelessWidget {
     required this.eyebrow,
     this.levelLabel,
     this.stepLabel,
-    this.remainingLevelsLabel,
     super.key,
   });
 
@@ -37,10 +35,6 @@ class LevelUpHeader extends StatelessWidget {
   /// "Étape X sur 3 · {nom de l'étape}", affiché uniquement aux étapes 1 et
   /// 2 du flux (jamais au récapitulatif ni sur l'écran de blocage).
   final String? stepLabel;
-
-  /// "Encore {k} niveau(x) à valider ensuite", affiché uniquement en cas de
-  /// chaînage multi-seuils (voir `domain/level_up_chain_resolver.dart`).
-  final String? remainingLevelsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -85,17 +79,6 @@ class LevelUpHeader extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTypography.body(
                 fontSize: 13,
-                color: AppColors.textOnWoodMuted,
-              ),
-            ),
-          ],
-          if (remainingLevelsLabel != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              remainingLevelsLabel!,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(
-                fontSize: 12,
                 color: AppColors.textOnWoodMuted,
               ),
             ),

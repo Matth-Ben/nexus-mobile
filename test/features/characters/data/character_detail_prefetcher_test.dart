@@ -26,7 +26,6 @@ CharacterSummary _summary(
   raceName: 'Humain',
   className: 'Guerrier',
   level: 1,
-  xp: 0,
   isDead: isDead,
   isArchived: isArchived,
 );

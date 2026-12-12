@@ -491,7 +491,6 @@ void main() {
         verifyDetail(detail);
         expect(detail.id, expectedDetail.id);
         expect(detail.name, expectedDetail.name);
-        expect(detail.xp, expectedDetail.xp);
         expect(detail.currentHp, expectedDetail.currentHp);
         expect(detail.maxHp, expectedDetail.maxHp);
         expect(detail.currencyGp, expectedDetail.currencyGp);
@@ -1470,7 +1469,7 @@ void main() {
     );
   });
 
-  group('SupabaseCharacterRepository.updateHp/addXp (mode hors-ligne)', () {
+  group('SupabaseCharacterRepository.updateHp (mode hors-ligne)', () {
     late AppDatabase db;
     late ReferenceDataCache cache;
     late PendingCharacterWriteQueue pendingWrites;
@@ -1518,31 +1517,6 @@ void main() {
       expect(pending.single.payload, {'currentHp': 5, 'temporaryHp': 0});
     });
 
-    test('addXp : connectivité absente -> met en file sans tenter le réseau, '
-        'retourne queued', () async {
-      final client = await _buildSignedInFakeSupabaseClient(
-        ownerId: ownerId,
-        throwOnRequest: true,
-      );
-      final repository = SupabaseCharacterRepository(
-        client,
-        cache,
-        pendingWrites,
-        _FakeConnectivityChecker(connected: false),
-      );
-
-      final outcome = await repository.addXp(
-        characterId: characterId,
-        newXp: 450,
-      );
-
-      expect(outcome, WriteOutcome.queued);
-      final pending = await pendingWrites.allForOwner(ownerId);
-      expect(pending, hasLength(1));
-      expect(pending.single.kind, PendingCharacterWriteKind.xp);
-      expect(pending.single.payload, {'newXp': 450});
-    });
-
     test('updateHp : connectivité présente + écriture réussie -> retourne '
         'synced, rien en file', () async {
       final client = await _buildSignedInFakeSupabaseClient(ownerId: ownerId);
@@ -1557,25 +1531,6 @@ void main() {
         characterId: characterId,
         currentHp: 5,
         temporaryHp: 0,
-      );
-
-      expect(outcome, WriteOutcome.synced);
-      expect(await pendingWrites.allForOwner(ownerId), isEmpty);
-    });
-
-    test('addXp : connectivité présente + écriture réussie -> retourne synced, '
-        'rien en file', () async {
-      final client = await _buildSignedInFakeSupabaseClient(ownerId: ownerId);
-      final repository = SupabaseCharacterRepository(
-        client,
-        cache,
-        pendingWrites,
-        _FakeConnectivityChecker(connected: true),
-      );
-
-      final outcome = await repository.addXp(
-        characterId: characterId,
-        newXp: 450,
       );
 
       expect(outcome, WriteOutcome.synced);
@@ -1607,26 +1562,6 @@ void main() {
       expect(await pendingWrites.allForOwner(ownerId), isEmpty);
     });
 
-    test('addXp : connectivité présente + écriture réseau en échec -> relance '
-        'l\'erreur normalement, rien en file', () async {
-      final client = await _buildSignedInFakeSupabaseClient(
-        ownerId: ownerId,
-        failureStatusCode: 500,
-      );
-      final repository = SupabaseCharacterRepository(
-        client,
-        cache,
-        pendingWrites,
-        _FakeConnectivityChecker(connected: true),
-      );
-
-      await expectLater(
-        repository.addXp(characterId: characterId, newXp: 450),
-        throwsA(isA<CharacterFailure>()),
-      );
-      expect(await pendingWrites.allForOwner(ownerId), isEmpty);
-    });
-
     test('updateHp : connectivité présente mais requête réseau qui expire '
         '(dette D12) -> met en file comme une absence de connectivité, '
         'retourne queued sans lever d\'exception', () async {
@@ -1652,32 +1587,6 @@ void main() {
       expect(pending, hasLength(1));
       expect(pending.single.kind, PendingCharacterWriteKind.hp);
       expect(pending.single.payload, {'currentHp': 5, 'temporaryHp': 0});
-    });
-
-    test('addXp : connectivité présente mais requête réseau qui expire '
-        '(dette D12) -> met en file comme une absence de connectivité, '
-        'retourne queued sans lever d\'exception', () async {
-      final client = await _buildSignedInFakeSupabaseClient(
-        ownerId: ownerId,
-        throwTimeoutOnRequest: true,
-      );
-      final repository = SupabaseCharacterRepository(
-        client,
-        cache,
-        pendingWrites,
-        _FakeConnectivityChecker(connected: true),
-      );
-
-      final outcome = await repository.addXp(
-        characterId: characterId,
-        newXp: 450,
-      );
-
-      expect(outcome, WriteOutcome.queued);
-      final pending = await pendingWrites.allForOwner(ownerId);
-      expect(pending, hasLength(1));
-      expect(pending.single.kind, PendingCharacterWriteKind.xp);
-      expect(pending.single.payload, {'newXp': 450});
     });
   });
 
@@ -2904,9 +2813,9 @@ void main() {
       await pendingWrites.enqueue(
         characterId: characterId,
         ownerId: ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.hp,
         targetId: '',
-        payload: {'newXp': 900},
+        payload: {'currentHp': 9, 'temporaryHp': 0},
       );
       final client = await _buildSignedInFakeSupabaseClient(
         ownerId: ownerId,
@@ -4780,8 +4689,8 @@ void main() {
 
 /// Toujours "connecté" — utilisé par les groupes de tests qui n'exercent pas
 /// le comportement hors-ligne lui-même (ex. le cache de secours de
-/// `fetchCharacterDetail`), pour que `updateHp`/`addXp` (quand appelées)
-/// suivent le chemin réseau nominal.
+/// `fetchCharacterDetail`), pour que `updateHp` (quand appelée)
+/// suive le chemin réseau nominal.
 class _AlwaysOnlineConnectivityChecker implements ConnectivityChecker {
   @override
   Future<bool> hasConnection() async => true;

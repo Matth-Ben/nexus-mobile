@@ -516,9 +516,9 @@ void main() {
         await queue.enqueue(
           characterId: _characterId,
           ownerId: _ownerA,
-          kind: PendingCharacterWriteKind.xp,
+          kind: PendingCharacterWriteKind.hp,
           targetId: '',
-          payload: {'newXp': 250},
+          payload: {'currentHp': 5, 'temporaryHp': 0},
         );
 
         expect(await queue.watchPendingCount(_ownerA).first, 2);
@@ -527,7 +527,7 @@ void main() {
         expect(synced, {_characterId});
         expect(await queue.allForOwner(_ownerA), isEmpty);
         expect(await queue.watchPendingCount(_ownerA).first, 0);
-        expect(server.characterRow['xp'], 250);
+        expect(server.characterRow['current_hp'], 5);
         expect(server.characterRow['inspiration'], false);
         expect(server.characterRow['armor_class_bonus'], 0);
         expect(
@@ -984,9 +984,9 @@ void main() {
         await queue.enqueue(
           characterId: _characterId,
           ownerId: _ownerA,
-          kind: PendingCharacterWriteKind.xp,
+          kind: PendingCharacterWriteKind.characterFlags,
           targetId: '',
-          payload: {'newXp': 250},
+          payload: {'armorClassBonus': 2},
         );
 
         expect(await queue.watchPendingCount(_ownerA).first, 2);
@@ -1470,9 +1470,9 @@ void main() {
         await queue.enqueue(
           characterId: _characterId,
           ownerId: _ownerA,
-          kind: PendingCharacterWriteKind.xp,
+          kind: PendingCharacterWriteKind.characterFlags,
           targetId: '',
-          payload: {'newXp': 250},
+          payload: {'armorClassBonus': 2},
         );
 
         expect(await queue.watchPendingCount(_ownerA).first, 2);

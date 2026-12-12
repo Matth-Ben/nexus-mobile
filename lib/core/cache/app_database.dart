@@ -56,10 +56,15 @@ class CachedReferenceEntries extends Table {
 /// changement de compte ne doit jamais laisser une entrée en attente d'un
 /// autre compte bloquée en boucle d'échec RLS silencieux.
 ///
-/// [kind] vaut `'hp'` ou `'xp'`, [payload] est le JSON du payload à écrire
-/// (`{"currentHp": ..., "temporaryHp": ...}` ou `{"newXp": ...}`) — voir
+/// [kind] vaut l'une des valeurs de `PendingCharacterWriteKind.storageKey`
+/// (ex. `'hp'`), [payload] est le JSON du payload à écrire (ex.
+/// `{"currentHp": ..., "temporaryHp": ...}` pour `'hp'`) — voir
 /// `PendingCharacterWriteKind`/`PendingCharacterWrite`
-/// (`core/cache/pending_character_write_queue.dart`).
+/// (`core/cache/pending_character_write_queue.dart`). Simple `TextColumn`
+/// sans contrainte SQLite sur les valeurs admises : retirer un kind (ex.
+/// `'xp'`, ticket #341) n'est donc jamais une migration de schéma, seulement
+/// un changement du code Dart qui l'interprète (`fromStorageKey` ignore déjà
+/// toute valeur inconnue).
 ///
 /// [failureCount]/[abandoned]/[lastFailureMessage] (schéma v3, D34 du
 /// registre de dette technique) : une entrée refusée par le serveur de façon
@@ -80,8 +85,8 @@ class PendingCharacterWrites extends Table {
   // distingue plusieurs entrées `kind` en attente pour le même personnage
   // (ex. deux sorts différents lancés hors ligne) — voir
   // `PendingCharacterWrite.targetId` pour sa forme exacte selon le `kind`.
-  // Chaîne vide (jamais nulle, colonne de clé primaire) pour `hp`/`xp`/
-  // `rest`, qui n'en ont pas besoin — comportement inchangé pour ces trois
+  // Chaîne vide (jamais nulle, colonne de clé primaire) pour `hp`/
+  // `rest`, qui n'en ont pas besoin — comportement inchangé pour ces deux
   // types par rapport au schéma v3.
   TextColumn get targetId => text().withDefault(const Constant(''))();
   TextColumn get payload => text()();
@@ -156,7 +161,7 @@ class SyncStates extends Table {
 
 /// Base SQLite locale de l'app (drift), pour l'instant dédiée au cache des
 /// données de référence en lecture seule ([CachedReferenceEntries]) et à la
-/// file de synchro hors-ligne PV/XP ([PendingCharacterWrites]) — première
+/// file de synchro hors-ligne PV ([PendingCharacterWrites]) — première
 /// persistance locale de ce dépôt (voir
 /// `docs/cahier-des-charges/01-architecture-technique.md`, section "Mode
 /// hors-ligne"). Un seul `AppDatabase` doit vivre pour toute la durée de

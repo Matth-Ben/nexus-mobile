@@ -738,9 +738,9 @@ void main() {
           await queue.enqueue(
             characterId: _characterId,
             ownerId: _ownerA,
-            kind: PendingCharacterWriteKind.xp,
+            kind: PendingCharacterWriteKind.characterFlags,
             targetId: '',
-            payload: {'newXp': 250},
+            payload: {'armorClassBonus': 2},
           );
           clock = clock.add(const Duration(seconds: 5));
           await enqueueRaw(_srv2, {'op': 'quantity', 'quantity': 0});
@@ -752,7 +752,7 @@ void main() {
           expect(await queue.allForOwner(_ownerA), isEmpty);
           expect(await queue.watchPendingCount(_ownerA).first, 0);
           expect(await queue.allForOwner(_ownerB), hasLength(1));
-          expect(server.characterRow['xp'], 250);
+          expect(server.characterRow['armor_class_bonus'], 2);
           expect(inventoryWrites().map((w) => w.method), ['DELETE']);
           expect(rows.map((r) => r['id']), [_srv1]);
         },

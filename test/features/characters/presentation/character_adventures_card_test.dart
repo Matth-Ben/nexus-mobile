@@ -306,14 +306,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -440,7 +432,6 @@ CharacterDetail _detail({List<CharacterAdventure> adventures = const []}) {
     id: '1',
     name: 'Test',
     classes: const [],
-    xp: 0,
     currentHp: 10,
     maxHp: 10,
     temporaryHp: 0,

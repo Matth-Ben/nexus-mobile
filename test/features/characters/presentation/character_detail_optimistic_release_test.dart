@@ -1,4 +1,4 @@
-// D193 : remplacements locaux optimistes de la fiche (PV, XP, sort inné,
+// D193 : remplacements locaux optimistes de la fiche (PV, sort inné,
 // aptitude de classe, emplacement de sort). Après l'abandon d'une écriture
 // mise en file (refus serveur non rejouable répété, D34), la fiche relue porte
 // la valeur serveur : l'écran doit l'afficher, pas la valeur abandonnée.
@@ -76,7 +76,6 @@ class _ScreenRepository implements CharacterRepository {
           hitDie: 6,
         ),
       ],
-      xp: (server.characterRow['xp'] as num).toInt(),
       currentHp: (server.characterRow['current_hp'] as num).toInt(),
       maxHp: 30,
       temporaryHp: 0,
@@ -128,8 +127,6 @@ class _ScreenRepository implements CharacterRepository {
           detail = detail.copyWith(
             currentHp: (write.payload['currentHp'] as num).toInt(),
           );
-        case PendingCharacterWriteKind.xp:
-          detail = detail.copyWith(xp: (write.payload['newXp'] as num).toInt());
         case PendingCharacterWriteKind.innateSpell:
           detail = detail.copyWith(
             spells: [
@@ -183,12 +180,6 @@ class _ScreenRepository implements CharacterRepository {
     currentHp: currentHp,
     temporaryHp: temporaryHp,
   );
-
-  @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => real.addXp(characterId: characterId, newXp: newXp);
 
   @override
   Future<WriteOutcome> setInnateSpellUsesSpent({
@@ -398,15 +389,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> addXp(WidgetTester tester, String amount) async {
-    await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), amount);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('AJOUTER'));
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
@@ -531,49 +513,6 @@ void main() {
       await abandonAll(tester);
 
       expect(find.text('18 / 30'), findsOneWidget);
-      await drain(tester);
-    });
-  });
-
-  group('XP', () {
-    testWidgets('hors ligne : la valeur en file reste affichée', (
-      tester,
-    ) async {
-      await pump(tester);
-      connectivity.goOffline();
-      await addXp(tester, '50');
-      expect(find.textContaining('150 /'), findsOneWidget);
-
-      await invalidateDetail(tester);
-
-      expect(find.textContaining('150 /'), findsOneWidget);
-      await drain(tester);
-    });
-
-    testWidgets('abandon (42501 x5) : la fiche affiche la valeur serveur', (
-      tester,
-    ) async {
-      await pump(tester);
-      connectivity.goOffline();
-      await addXp(tester, '50');
-      expect(find.textContaining('150 /'), findsOneWidget);
-
-      await abandonAll(tester);
-
-      expect(find.textContaining('100 /'), findsOneWidget);
-      expect(find.textContaining('150 /'), findsNothing);
-      await drain(tester);
-    });
-
-    testWidgets('synchro réussie : valeur confirmée conservée', (tester) async {
-      await pump(tester);
-      connectivity.goOffline();
-      await addXp(tester, '50');
-
-      await syncAll(tester);
-
-      expect(server.characterRow['xp'], 150);
-      expect(find.textContaining('150 /'), findsOneWidget);
       await drain(tester);
     });
   });

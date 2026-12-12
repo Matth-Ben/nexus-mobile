@@ -170,16 +170,6 @@ class CharacterCard extends StatelessWidget {
                     ],
                   ),
                 ],
-                // Jauge XP masquée pour un personnage mort/archivé (demande
-                // utilisateur) : la progression XP n'a plus de sens pour un
-                // personnage qui ne joue plus.
-                if (!isDead && !isArchived) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  _XpGauge(
-                    progress: character.xpProgress,
-                    label: l10n.characterCardXpLabel,
-                  ),
-                ],
               ],
             ),
           ),
@@ -295,57 +285,6 @@ class _StatusBadge extends StatelessWidget {
         _label,
         style: AppTypography.display(fontSize: 11, color: _foreground),
       ),
-    );
-  }
-}
-
-/// Jauge XP du design système section 3 ("Jauge (PV / XP)") : piste
-/// `gaugeTrack` bordée de `gaugeTrackBorder`, remplissage en dégradé
-/// `gold-start` → `gold-end`, hauteur 8px, avec le label "XP" à droite.
-class _XpGauge extends StatelessWidget {
-  const _XpGauge({required this.progress, required this.label});
-
-  /// Ratio de remplissage entre 0 et 1.
-  final double progress;
-
-  /// Libellé affiché à droite de la jauge ("XP", localisé par l'appelant).
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: Container(
-              height: 8,
-              decoration: BoxDecoration(
-                color: AppColors.gaugeTrack,
-                border: Border.all(color: AppColors.gaugeTrackBorder),
-              ),
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: progress,
-                child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: AppColors.primaryButtonGradient,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        Text(
-          label,
-          style: AppTypography.body(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textMuted,
-          ),
-        ),
-      ],
     );
   }
 }

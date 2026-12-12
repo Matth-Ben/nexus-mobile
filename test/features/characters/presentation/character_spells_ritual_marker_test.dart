@@ -63,7 +63,6 @@ CharacterDetail _detail(List<CharacterSpellEntry> spells) => CharacterDetail(
       hitDie: 8,
     ),
   ],
-  xp: 0,
   currentHp: 10,
   maxHp: 10,
   temporaryHp: 0,

@@ -14,8 +14,7 @@ abstract final class ProficiencyBonusRules {
 
   /// Bonus de maîtrise pour [totalLevel]. [totalLevel] est borné entre 1 et
   /// 20 (une valeur hors bornes ne lève pas d'erreur, pour rester robuste
-  /// face à une donnée serveur incohérente — même règle que
-  /// `XpTable.cumulativeXpForLevel`).
+  /// face à une donnée serveur incohérente).
   static int forTotalLevel(int totalLevel) {
     final level = totalLevel.clamp(_minLevel, _maxLevel);
     if (level <= 4) return 2;

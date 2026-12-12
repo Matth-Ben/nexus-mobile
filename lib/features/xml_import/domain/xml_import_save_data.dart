@@ -66,7 +66,6 @@ typedef XmlImportSaveData = ({
   /// `XmlCharacterImportRaw.backSpe`).
   String? backgroundCustomText,
   int? alignmentId,
-  int xp,
 
   /// `characters.max_hp`/`current_hp` (les deux colonnes reçoivent la même
   /// valeur à l'import, comme un personnage "à pleine vie" — pas de notion de

@@ -1,7 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-import 'xp_table.dart';
-
 part 'character_summary.freezed.dart';
 
 /// Résumé d'un personnage tel qu'affiché dans la liste d'accueil
@@ -39,9 +37,6 @@ abstract class CharacterSummary with _$CharacterSummary {
     /// "Niv. 5").
     required int level,
 
-    /// XP cumulée actuelle (`characters.xp`).
-    required int xp,
-
     /// `characters.is_dead` — voir `CharacterDetail.isDead` pour le
     /// rationale complet (statut "mort" manuel). Surfacé ici pour le badge
     /// "MORT" de la carte personnage (`presentation/widgets/character_card.dart`),
@@ -70,25 +65,4 @@ abstract class CharacterSummary with _$CharacterSummary {
     /// `ArmorClassResolver`), `null` si inconnue (ancien cache).
     int? armorClass,
   }) = _CharacterSummary;
-
-  /// XP cumulée requise pour le niveau suivant, `null` si [level] est déjà
-  /// au niveau maximum de la table de progression ([XpTable.maxLevel]).
-  int? get nextLevelXpThreshold => XpTable.cumulativeXpForNextLevel(level);
-
-  /// Ratio de remplissage de la jauge XP, entre 0 et 1.
-  ///
-  /// Vaut 1 (jauge pleine) si le personnage est déjà au niveau maximum : il
-  /// n'y a alors plus de "niveau suivant" vers lequel progresser.
-  double get xpProgress {
-    final nextThreshold = nextLevelXpThreshold;
-    if (nextThreshold == null) {
-      return 1;
-    }
-    final currentThreshold = XpTable.cumulativeXpForLevel(level);
-    final span = nextThreshold - currentThreshold;
-    if (span <= 0) {
-      return 1;
-    }
-    return ((xp - currentThreshold) / span).clamp(0, 1).toDouble();
-  }
 }

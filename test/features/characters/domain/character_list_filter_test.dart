@@ -14,7 +14,6 @@ CharacterSummary _summary({
   name: name,
   className: className,
   level: 1,
-  xp: 0,
   isDead: isDead,
   isArchived: isArchived,
 );

@@ -180,12 +180,6 @@ class FakeRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => throw UnimplementedError();
-
-  @override
   Future<WriteOutcome> castSpell({
     required String characterId,
     required int slotLevel,
@@ -423,7 +417,6 @@ const _detail = CharacterDetail(
   id: 'char-1',
   name: 'Aranea',
   classes: [],
-  xp: 0,
   currentHp: 10,
   maxHp: 10,
   temporaryHp: 0,

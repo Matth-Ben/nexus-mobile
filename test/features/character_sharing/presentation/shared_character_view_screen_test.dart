@@ -86,7 +86,6 @@ const _baseDetail = CharacterDetail(
       savingThrowProficiencies: ['int', 'wis'],
     ),
   ],
-  xp: 100,
   currentHp: 18,
   maxHp: 30,
   temporaryHp: 0,

@@ -101,11 +101,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   String? lastRemovedPortraitUrl;
   int removePortraitCallCount = 0;
 
-  int? lastAddedXpNewXp;
-  int addXpCallCount = 0;
-  Object? addXpErrorToThrow;
-  WriteOutcome addXpOutcomeToReturn = WriteOutcome.synced;
-
   LevelUpLevelData? levelUpLevelDataToReturn;
   Object? levelUpLevelDataErrorToThrow;
 
@@ -324,17 +319,6 @@ class _FakeCharacterRepository implements CharacterRepository {
     required String characterId,
     required String entryId,
   }) => throw UnimplementedError();
-
-  @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) async {
-    addXpCallCount++;
-    if (addXpErrorToThrow != null) throw addXpErrorToThrow!;
-    lastAddedXpNewXp = newXp;
-    return addXpOutcomeToReturn;
-  }
 
   @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
@@ -661,7 +645,6 @@ const _baseDetail = CharacterDetail(
       savingThrowProficiencies: ['int', 'wis'],
     ),
   ],
-  xp: 7000,
   currentHp: 18,
   maxHp: 30,
   temporaryHp: 0,
@@ -757,16 +740,6 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(buildTestWidget(locale: locale));
-  }
-
-  /// Ouvre la feuille "+ XP", saisit [amount] et valide.
-  Future<void> addXpFromSheet(WidgetTester tester, String amount) async {
-    await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), amount);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('AJOUTER'));
-    await tester.pumpAndSettle();
   }
 
   /// Ouvre la feuille d'ajustement des PV et applique "Soins" +1.
@@ -1311,7 +1284,7 @@ void main() {
     },
   );
 
-  testWidgets('affiche les bandeaux PV et XP', (tester) async {
+  testWidgets('affiche le bandeau PV', (tester) async {
     fakeRepository.detailToReturn = _baseDetail;
 
     await pumpDetail(tester);
@@ -1319,8 +1292,6 @@ void main() {
 
     expect(find.text('POINTS DE VIE'), findsOneWidget);
     expect(find.text('18 / 30'), findsOneWidget);
-    expect(find.text('EXPÉRIENCE'), findsOneWidget);
-    expect(find.text('7000 / 14000'), findsOneWidget);
   });
 
   testWidgets('affiche la puce "+N PV temp." seulement si temporary_hp > 0', (
@@ -2382,357 +2353,43 @@ void main() {
     expect(find.text('Histoire mise à jour.'), findsOneWidget);
   });
 
-  group('déclenchement de la montée de niveau (increment 1)', () {
-    testWidgets(
-      'le bouton "+" du bandeau XP ouvre AddXpSheet ; valider appelle '
-      'addXp avec le nouveau total et rafraîchit la fiche',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
+  group('montée de niveau manuelle (ticket #341)', () {
+    testWidgets('lien "Monter de niveau" du bandeau PV ouvre le flux ciblant '
+        'totalLevel + 1', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
 
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
 
-        // `+ XP` : `PrimaryButton` pleine largeur sous la jauge XP
-        // (recettage direction-artistique du 13/09, remplace l'ancien
-        // `IconButton` "+" de l'en-tête XP).
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
+      expect(find.text('Monter de niveau'), findsOneWidget);
 
-        expect(find.text("Ajouter de l'XP"), findsOneWidget);
+      await tester.tap(find.text('Monter de niveau'));
+      await tester.pumpAndSettle();
 
-        await tester.enterText(find.byType(TextFormField), '250');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('AJOUTER'));
-        await tester.pumpAndSettle();
-
-        expect(fakeRepository.addXpCallCount, 1);
-        expect(fakeRepository.lastAddedXpNewXp, 7250);
-        expect(fakeRepository.fetchDetailCallCount, greaterThan(1));
-      },
-    );
-
-    testWidgets(
-      'ajouter assez d\'XP pour franchir le seuil pousse immédiatement le '
-      'flux de montée de niveau, ciblant totalLevel + 1',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
-
-        // xp actuelle 7000, seuil niveau 6 = 14000 -> 7500 suffit à le
-        // franchir.
-        await tester.enterText(find.byType(TextFormField), '7500');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('AJOUTER'));
-        await tester.pumpAndSettle();
-
-        expect(fakeRepository.lastAddedXpNewXp, 14500);
-        expect(find.text('Montée de niveau : 6'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'attend la résolution du refetch de la fiche déclenché par l\'ajout '
-      'd\'XP avant de pousser le flux de montée de niveau (F05, '
-      '`docs/retours-utilisateurs.md`) — sans cette attente, ce refetch '
-      'pouvait encore être en vol quand la montée de niveau déclenche à son '
-      'tour le sien sur le même provider, et le réafficher ensuite par-'
-      'dessus avec des valeurs périmées',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
-
-        // xp actuelle 7000, seuil niveau 6 = 14000 -> 7500 suffit à le
-        // franchir.
-        await tester.enterText(find.byType(TextFormField), '7500');
-        await tester.pumpAndSettle();
-
-        // Simule un refetch de `characterDetailProvider` encore en vol au
-        // moment où `AJOUTER` est tapé (réseau lent) : `fetchCharacterDetail`
-        // ne résoudra plus qu'au moment choisi ci-dessous.
-        fakeRepository.detailCompleter = Completer<CharacterDetail>();
-
-        await tester.tap(find.text('AJOUTER'));
-        // `pump()`, pas `pumpAndSettle()` : le refetch est volontairement
-        // bloqué sur le `Completer` ci-dessus, `_addXp` reste donc en
-        // attente de son `await _refreshCharacterDetail()` — `pumpAndSettle`
-        // n'a pas besoin d'attendre cette attente (aucune animation en vol)
-        // mais une seule frame suffit à vérifier l'état intermédiaire.
-        await tester.pump();
-
-        // Tant que ce refetch n'a pas résolu, le flux de montée de niveau ne
-        // doit PAS encore être poussé.
-        expect(find.textContaining('Montée de niveau'), findsNothing);
-
-        fakeRepository.detailCompleter!.complete(
-          _baseDetail.copyWith(xp: 14500),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Montée de niveau : 6'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'lien "Monter de niveau manuellement" (feuille "+ XP") visible tant '
-      'que l\'XP n\'a pas franchi le seuil, et ouvre le flux ciblant '
-      'totalLevel + 1 (demande utilisateur du 15/09 : relogé depuis le '
-      'bandeau PV/XP directement dans la feuille "+ XP")',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Monter de niveau manuellement'), findsNothing);
-        expect(find.textContaining('DISPONIBLE'), findsNothing);
-
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Monter de niveau manuellement'), findsOneWidget);
-
-        await tester.tap(find.text('Monter de niveau manuellement'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Montée de niveau : 6'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'bandeau "NIVEAU {n} DISPONIBLE" remplace le lien discret quand le '
-      'seuil est déjà franchi, et ouvre le même flux',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 14000);
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Monter de niveau manuellement'), findsNothing);
-        expect(find.text('NIVEAU 6 DISPONIBLE'), findsOneWidget);
-
-        await tester.tap(find.text('NIVEAU 6 DISPONIBLE'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Montée de niveau : 6'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'un échec de addXp affiche un SnackBar, sans pousser le flux de '
-      'montée de niveau',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpErrorToThrow = const CharacterFailure(
-          "Impossible d'ajouter l'XP. Réessayez.",
-        );
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
-
-        await tester.enterText(find.byType(TextFormField), '250');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('AJOUTER'));
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text("Impossible d'ajouter l'XP. Réessayez."),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Montée de niveau'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'addXp mis en file (mode hors-ligne) : affiche le SnackBar hors ligne '
-      "et ne déclenche jamais l'ouverture automatique de la montée de "
-      'niveau, même si le seuil serait franchi',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.queued;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.widgetWithText(PrimaryButton, '+ XP'));
-        await tester.pumpAndSettle();
-
-        // xp actuelle 7000, seuil niveau 6 = 14000 -> 7500 suffit à le
-        // franchir : si la mise en file déclenchait quand même la montée de
-        // niveau, ce test échouerait sur l'assertion `findsNothing`
-        // ci-dessous.
-        await tester.enterText(find.byType(TextFormField), '7500');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('AJOUTER'));
-        await tester.pumpAndSettle();
-
-        expect(fakeRepository.addXpCallCount, 1);
-        expect(
-          find.text(
-            'Hors ligne : sera synchronisé dès que la connexion '
-            'revient.',
-          ),
-          findsOneWidget,
-        );
-        expect(find.textContaining('Montée de niveau'), findsNothing);
-        // Aucun rafraîchissement depuis le serveur pour un résultat mis en
-        // file (voir `_addXp` : `ref.invalidate` n'est appelé que pour
-        // `WriteOutcome.synced`).
-        expect(fakeRepository.fetchDetailCallCount, 1);
-      },
-    );
-
-    // Régression (registre de dette technique, "PV/XP hors ligne") : un
-    // ajout d'XP mis en file ne rafraîchit pas la fiche — sans état local,
-    // le second ajout repartait de l'XP d'avant le premier (7000) et le
-    // remplaçait dans la file (valeur absolue) : 250 XP perdus sans message.
-    testWidgets(
-      'deux ajouts d\'XP mis en file sans fermer la fiche se cumulent, et le '
-      'bandeau XP affiche le total en attente',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.queued;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-        expect(find.text('7000 / 14000'), findsOneWidget);
-
-        await addXpFromSheet(tester, '250');
-
-        expect(fakeRepository.lastAddedXpNewXp, 7250);
-        expect(find.text('7250 / 14000'), findsOneWidget);
-
-        await addXpFromSheet(tester, '250');
-
-        expect(fakeRepository.addXpCallCount, 2);
-        expect(fakeRepository.lastAddedXpNewXp, 7500);
-        expect(find.text('7500 / 14000'), findsOneWidget);
-        expect(fakeRepository.fetchDetailCallCount, 1);
-      },
-    );
-
-    testWidgets(
-      'XP mise en file puis synchronisée au retour du réseau : la fiche '
-      'relue porte la même valeur, aucun saut visible, et l\'ajout suivant '
-      'en repart',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.queued;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-        await addXpFromSheet(tester, '250');
-        expect(find.text('7250 / 14000'), findsOneWidget);
-
-        // Retour du réseau : la synchro a écrit 7250 en base, puis
-        // `character_write_sync_coordinator.dart` invalide la fiche.
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 7250);
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.synced;
-        invalidateDetail(tester);
-        await tester.pump();
-        expect(find.text('7250 / 14000'), findsOneWidget);
-        expect(find.text('7000 / 14000'), findsNothing);
-        await tester.pumpAndSettle();
-        expect(find.text('7250 / 14000'), findsOneWidget);
-
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 7350);
-        await addXpFromSheet(tester, '100');
-
-        expect(fakeRepository.lastAddedXpNewXp, 7350);
-        expect(find.text('7350 / 14000'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'XP mise en file puis ajout en ligne avant toute synchro : le nouvel '
-      'ajout repart du total en attente, et la fiche rafraîchie fait de '
-      'nouveau autorité',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.queued;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-        await addXpFromSheet(tester, '250');
-
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.synced;
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 7350);
-        await addXpFromSheet(tester, '100');
-
-        expect(fakeRepository.lastAddedXpNewXp, 7350);
-        expect(find.text('7350 / 14000'), findsOneWidget);
-        expect(find.text('7250 / 14000'), findsNothing);
-      },
-    );
-
-    // Ajout QA (mutation survivante) : sans le relâchement de `_localXp` par
-    // le `ref.listen` de `build()`, l'XP locale masquerait indéfiniment toute
-    // valeur relue ensuite.
-    testWidgets(
-      'XP mise en file puis confirmée par la fiche relue : l\'état local est '
-      'relâché, une XP relue différente par la suite est bien affichée',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
-        fakeRepository.addXpOutcomeToReturn = WriteOutcome.queued;
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-        await addXpFromSheet(tester, '250');
-        expect(find.text('7250 / 14000'), findsOneWidget);
-
-        // Synchro réussie : la fiche relue confirme 7250.
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 7250);
-        invalidateDetail(tester);
-        await tester.pumpAndSettle();
-        expect(find.text('7250 / 14000'), findsOneWidget);
-
-        // Plus tard, la fiche relue porte une autre valeur serveur.
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 9000);
-        invalidateDetail(tester);
-        await tester.pumpAndSettle();
-        expect(find.text('9000 / 14000'), findsOneWidget);
-        expect(find.text('7250 / 14000'), findsNothing);
-      },
-    );
+      expect(find.text('Montée de niveau : 6'), findsOneWidget);
+    });
   });
 
   group('PV mis en file hors ligne (registre de dette technique)', () {
-    testWidgets(
-      'fiche rouverte hors ligne : affiche les PV/l\'XP renvoyés par le '
-      'dépôt (file superposée), et l\'ajustement suivant en repart',
-      (tester) async {
-        // Ce que `SupabaseCharacterRepository.fetchCharacterDetail` renvoie
-        // pour une fiche dont 15 PV et 7250 XP sont en file (voir
-        // `character_repository_pending_writes_test.dart`).
-        fakeRepository.detailToReturn = _baseDetail.copyWith(
-          currentHp: 15,
-          xp: 7250,
-        );
-        fakeRepository.updateHpOutcomeToReturn = WriteOutcome.queued;
+    testWidgets('fiche rouverte hors ligne : affiche les PV renvoyés par le '
+        'dépôt (file superposée), et l\'ajustement suivant en repart', (
+      tester,
+    ) async {
+      // Ce que `SupabaseCharacterRepository.fetchCharacterDetail` renvoie
+      // pour une fiche dont 15 PV sont en file (voir
+      // `character_repository_pending_writes_test.dart`).
+      fakeRepository.detailToReturn = _baseDetail.copyWith(currentHp: 15);
+      fakeRepository.updateHpOutcomeToReturn = WriteOutcome.queued;
 
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-        expect(find.text('15 / 30'), findsOneWidget);
-        expect(find.text('7250 / 14000'), findsOneWidget);
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('15 / 30'), findsOneWidget);
 
-        await healOneHpFromSheet(tester);
+      await healOneHpFromSheet(tester);
 
-        expect(fakeRepository.lastUpdatedCurrentHp, 16);
-        expect(find.text('16 / 30'), findsOneWidget);
-      },
-    );
+      expect(fakeRepository.lastUpdatedCurrentHp, 16);
+      expect(find.text('16 / 30'), findsOneWidget);
+    });
 
     testWidgets(
       'PV mis en file puis synchronisés au retour du réseau : la fiche '
@@ -3337,7 +2994,7 @@ void main() {
     // D11 du registre de dette technique (09/10/2026) : `castSpell` est
     // désormais réellement mise en file hors ligne — contrairement au
     // comportement antérieur (jamais mis en file, revert), l'état optimiste
-    // reste affiché tel quel, avec le même message honnête que PV/XP.
+    // reste affiché tel quel, avec le même message honnête que PV.
     testWidgets(
       'hors ligne (queued, D11) : message de mise en file, état optimiste '
       'conservé (castSpell est désormais réellement mise en file)',
@@ -3713,7 +3370,7 @@ void main() {
     // D11 du registre de dette technique (09/10/2026) : `useClassFeature`
     // est désormais réellement mise en file hors ligne — contrairement au
     // comportement antérieur (jamais mis en file, revert), l'état optimiste
-    // reste affiché tel quel, avec le même message honnête que PV/XP.
+    // reste affiché tel quel, avec le même message honnête que PV.
     testWidgets(
       'hors ligne (queued, D11) : message de mise en file, état optimiste '
       'conservé (useClassFeature est désormais réellement mise en file)',
@@ -3784,31 +3441,26 @@ void main() {
     // Même rationale que `character_list_screen_test.dart` (chantier
     // "traduction de l'app" Phase B) : vérifie qu'un texte anglais s'affiche
     // réellement, pas seulement que l'écran ne plante pas. Échantillon
-    // représentatif (en-tête/tuiles de stats/bandeaux PV-XP/jets de
+    // représentatif (en-tête/tuiles de stats/bandeau PV/jets de
     // sauvegarde/menu "..."/onglet "Aptitudes"/état d'erreur), pas
     // exhaustif — chaque widget migré a par ailleurs sa propre couverture
     // anglaise dédiée dans son fichier de test quand il en a un.
-    testWidgets(
-      'en-tête, tuiles de stats, bandeaux PV/XP et jets de sauvegarde en '
-      'anglais',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
+    testWidgets('en-tête, tuiles de stats, bandeau PV et jets de sauvegarde en '
+        'anglais', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
 
-        await pumpDetail(tester, locale: const Locale('en'));
-        await tester.pumpAndSettle();
+      await pumpDetail(tester, locale: const Locale('en'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('SHEET'), findsOneWidget);
-        expect(find.text('SPD.'), findsOneWidget);
-        expect(find.text('AC'), findsOneWidget);
-        expect(find.text('INIT.'), findsOneWidget);
-        expect(find.text('INSP.'), findsOneWidget);
-        expect(find.text('HIT POINTS'), findsOneWidget);
-        expect(find.text('EXPERIENCE'), findsOneWidget);
-        expect(find.widgetWithText(PrimaryButton, '+ XP'), findsOneWidget);
-        expect(find.text('REST'), findsOneWidget);
-        expect(find.text('SAVING THROWS'), findsOneWidget);
-      },
-    );
+      expect(find.text('SHEET'), findsOneWidget);
+      expect(find.text('SPD.'), findsOneWidget);
+      expect(find.text('AC'), findsOneWidget);
+      expect(find.text('INIT.'), findsOneWidget);
+      expect(find.text('INSP.'), findsOneWidget);
+      expect(find.text('HIT POINTS'), findsOneWidget);
+      expect(find.text('REST'), findsOneWidget);
+      expect(find.text('SAVING THROWS'), findsOneWidget);
+    });
 
     testWidgets('menu "..." en anglais', (tester) async {
       fakeRepository.detailToReturn = _baseDetail;

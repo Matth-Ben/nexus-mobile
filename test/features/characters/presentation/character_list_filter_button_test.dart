@@ -63,14 +63,8 @@ class _FakeAppVersionRepository implements AppVersionRepository {
 }
 
 const _characters = [
-  CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5, xp: 7000),
-  CharacterSummary(
-    id: '2',
-    name: 'Sylvi Aubefeuille',
-    level: 1,
-    xp: 0,
-    isDead: true,
-  ),
+  CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
+  CharacterSummary(id: '2', name: 'Sylvi Aubefeuille', level: 1, isDead: true),
 ];
 
 /// Emprise du pictogramme `Icons.filter_list` dans sa boîte 24×24 : trois

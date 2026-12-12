@@ -559,9 +559,8 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
     // Sous-classe (`classPath`) : affichée uniquement si présente dans le
     // fichier source (`resolved.subclass == null` signifie "personnage
     // n'ayant pas encore choisi de sous-classe", voir la documentation de
-    // `XmlCharacterImportResolved.subclass` — jamais une alerte dans ce cas,
-    // même principe que "Expérience"/`resolved.xp`). Contrairement aux
-    // autres champs à catalogue unique (Race/Classe/Historique), les
+    // `XmlCharacterImportResolved.subclass` — jamais une alerte dans ce cas).
+    // Contrairement aux autres champs à catalogue unique (Race/Classe/Historique), les
     // candidats de correction sont filtrés sur la classe ACTUELLEMENT
     // résolue (`resolved.characterClass`, qui peut avoir déjà été corrigée
     // ci-dessus) : deux sous-classes de classes différentes peuvent
@@ -848,11 +847,6 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
         resolved.featuresText.isNotEmpty ||
         resolved.treasureText.isNotEmpty;
     addSummary('Histoire', hasHistory ? 'Renseignée' : 'Non renseignée');
-
-    // Expérience.
-    if (resolved.xp != null) {
-      addSummary('Expérience', '${resolved.xp} XP');
-    }
 
     // Carte informative neutre listant les champs du fichier source pour
     // lesquels aucune correction n'est proposée — ni alerte rouge (rien à

@@ -160,12 +160,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => throw UnimplementedError();
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -688,7 +682,7 @@ void main() {
     tester,
   ) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+      CharacterSummary(id: '42', name: 'Borgan', level: 1),
     ];
     await tester.pumpWidget(buildWidget());
     await tester.pumpAndSettle();
@@ -770,7 +764,7 @@ void main() {
     tester,
   ) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
+      CharacterSummary(id: '1', name: 'Halltesse', level: 5),
     ];
 
     await tester.pumpWidget(buildWidget());
@@ -845,8 +839,8 @@ void main() {
   testWidgets('tap sur la tuile personnage ouvre "CHOISIR TON RÔLE", la '
       'sélection met à jour la tuile', (tester) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
-      CharacterSummary(id: '2', name: 'Borgan', level: 3, xp: 900),
+      CharacterSummary(id: '1', name: 'Halltesse', level: 5),
+      CharacterSummary(id: '2', name: 'Borgan', level: 3),
     ];
 
     await tester.pumpWidget(buildWidget());
@@ -873,7 +867,7 @@ void main() {
     'de bandeau encadré',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
+        CharacterSummary(id: '1', name: 'Halltesse', level: 5),
       ];
       fakeGroupRepository.previewErrorToThrow = const GroupInviteFailure(
         GroupInviteFailureKind.invalidCode,
@@ -899,7 +893,7 @@ void main() {
     'erreur générique à l\'aperçu : bandeau encadré en tête d\'écran',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
+        CharacterSummary(id: '1', name: 'Halltesse', level: 5),
       ];
       fakeGroupRepository.previewErrorToThrow = const GroupInviteFailure(
         GroupInviteFailureKind.generic,
@@ -925,7 +919,7 @@ void main() {
     'avec un SnackBar',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeGroupRepository.joinCompleter = Completer<JoinedGroup>();
 
@@ -956,7 +950,7 @@ void main() {
     'échec "already_in_group" au rattachement : bandeau encadré dédié',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeGroupRepository.joinErrorToThrow = const GroupInviteFailure(
         GroupInviteFailureKind.alreadyInGroup,
@@ -1000,7 +994,7 @@ void main() {
       'code est valide',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
+          CharacterSummary(id: '1', name: 'Halltesse', level: 5),
         ];
 
         await tester.pumpWidget(buildWidget());
@@ -1029,7 +1023,7 @@ void main() {
       'sélection exclusive : choisir un personnage après MJ désélectionne MJ',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '1', name: 'Halltesse', level: 5, xp: 7000),
+          CharacterSummary(id: '1', name: 'Halltesse', level: 5),
         ];
 
         await tester.pumpWidget(buildWidget());
@@ -1082,7 +1076,7 @@ void main() {
       'rejoindre en MJ : joinGroup est appelé avec characterId null',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+          CharacterSummary(id: '42', name: 'Borgan', level: 1),
         ];
 
         await tester.pumpWidget(buildWidget());
@@ -1153,7 +1147,7 @@ void main() {
 
     setUp(() {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
     });
 
@@ -2102,7 +2096,6 @@ void main() {
             id: '1',
             name: 'Halltesse',
             level: 5,
-            xp: 7000,
             className: 'Magicien',
           ),
         ];
@@ -2131,7 +2124,7 @@ void main() {
       testWidgets('[$lang] aperçu : code invalide sous le champ, échec '
           'générique en bandeau', (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+          CharacterSummary(id: '42', name: 'Borgan', level: 1),
         ];
         fakeGroupRepository.previewErrorToThrow = const GroupInviteFailure(
           GroupInviteFailureKind.invalidCode,
@@ -2178,7 +2171,7 @@ void main() {
         testWidgets('[$lang] rattachement en échec (${entry.key}) : '
             '« ${entry.value} »', (tester) async {
           fakeCharacterRepository.charactersToReturn = const [
-            CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+            CharacterSummary(id: '42', name: 'Borgan', level: 1),
           ];
           fakeGroupRepository.joinErrorToThrow = entry.key;
           await tester.pumpWidget(buildIn());
@@ -2199,7 +2192,7 @@ void main() {
         tester,
       ) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+          CharacterSummary(id: '42', name: 'Borgan', level: 1),
         ];
         fakeGroupRepository.joinCompleter = Completer<JoinedGroup>();
         await tester.pumpWidget(buildIn());

@@ -128,7 +128,7 @@ class PendingCharacterWriteSyncer {
   /// L'envoi lui-même est sérialisé par
   /// `PendingCharacterWriteQueue.runExclusive` avec toute écriture en ligne
   /// concurrente du même type/cible pour le même personnage
-  /// (`SupabaseCharacterRepository.updateHp`/`addXp`/`castSpell`/
+  /// (`SupabaseCharacterRepository.updateHp`/`castSpell`/
   /// `setInnateSpellUsesSpent`/`useClassFeature`/`applyRest`) — D33 du
   /// registre de dette technique : sans ce verrou, les deux chemins
   /// pouvaient envoyer au serveur, au même instant, un `PATCH` du même
@@ -138,7 +138,7 @@ class PendingCharacterWriteSyncer {
   /// Une entrée dont l'écriture réussit :
   /// - est reportée dans le cache de la fiche
   ///   (`CharacterDetailCache.applyConfirmedColumns`), **seulement pour
-  ///   `hp`/`xp`/`conditions`/`currency`** (voir [_cacheColumnsOf]) : la synchro passe
+  ///   `hp`/`conditions`/`currency`** (voir [_cacheColumnsOf]) : la synchro passe
   ///   souvent fiche
   ///   fermée (démarrage de l'app, retour du réseau), personne ne relit alors
   ///   la fiche et le cache resterait sur l'état serveur d'avant. Les autres
@@ -189,8 +189,8 @@ class PendingCharacterWriteSyncer {
   /// seul appelant réel, `CharacterWriteSyncCoordinator`) restreint cette
   /// passe aux seuls kinds listés. Introduit pour corriger un deadlock
   /// (trouvé en revue QA) : `SupabaseCharacterRepository
-  /// ._blockIfPendingHpOrXpWrites` (D35) appelle [sync] DEPUIS L'INTÉRIEUR
-  /// d'une entrée `rest` (ou `hp`/`xp`) déjà en cours de rejeu par CET APPEL
+  /// ._blockIfPendingHpWrites` (D35) appelle [sync] DEPUIS L'INTÉRIEUR
+  /// d'une entrée `rest` (ou `hp`) déjà en cours de rejeu par CET APPEL
   /// [sync] lui-même (`applyRestOnline`, appelé pour un repos long/avec
   /// `appliedGain > 0`, applique ce garde-fou en tout premier). Sans ce
   /// filtre, l'appel imbriqué retente `PendingCharacterWriteQueue
@@ -198,7 +198,7 @@ class PendingCharacterWriteSyncer {
   /// par l'appel englobant — attente circulaire, deadlock permanent (la
   /// clé ne se libère jamais, bloquant aussi tout nouveau repos EN LIGNE
   /// pour ce personnage jusqu'au redémarrage de l'app). En restreignant
-  /// l'appel imbriqué à `{hp, xp}` (seul besoin réel de D35, voir sa
+  /// l'appel imbriqué à `{hp}` (seul besoin réel de D35, voir sa
   /// documentation), il ne retente jamais la clé `rest`/`spellSlot`/
   /// `innateSpell`/`classFeature` déjà tenue par l'appelant.
   Future<Set<String>> sync({Set<PendingCharacterWriteKind>? onlyKinds}) async =>
@@ -380,9 +380,6 @@ class PendingCharacterWriteSyncer {
     if (write.kind == PendingCharacterWriteKind.inventoryItem) {
       return _detectInventoryQuantityChange(write);
     }
-    if (write.kind == PendingCharacterWriteKind.xp) {
-      return _detectXpChange(write, ownerId: ownerId);
-    }
     if (write.kind != PendingCharacterWriteKind.hp) return null;
     final baseCurrent = write.payload['baseCurrentHp'];
     final baseTemporary = write.payload['baseTemporaryHp'];
@@ -497,37 +494,8 @@ class PendingCharacterWriteSyncer {
     );
   }
 
-  /// Détection F19/D178 pour une écriture d'XP en file (T8) : base mémorisée au
-  /// premier enfilage (`baseXp`), comparée à l'XP serveur actuelle. Mêmes
-  /// règles que les PV : pas de base (fiche jamais mise en cache, ancienne
-  /// ligne) ou serveur inchangé / déjà égal à la valeur en file : aucun signal.
-  Future<ServerValueConflict?> _detectXpChange(
-    PendingCharacterWrite write, {
-    required String ownerId,
-  }) async {
-    final base = write.payload['baseXp'];
-    final queued = write.payload['newXp'];
-    if (base is! num || queued is! num) return null;
-    final row = await _client
-        .from('characters')
-        .select('xp')
-        .eq('id', write.characterId)
-        .eq('owner_id', ownerId)
-        .maybeSingle();
-    final server = row?['xp'];
-    if (server is! num) return null;
-    final serverXp = server.toInt();
-    if (serverXp == queued.toInt() || serverXp == base.toInt()) return null;
-    return ServerValueConflict(
-      characterId: write.characterId,
-      kind: write.kind,
-      serverValue: {'xp': serverXp},
-      queuedValue: {'xp': queued.toInt()},
-    );
-  }
-
   /// Exécute réellement [write] en ligne — dispatch par [PendingCharacterWrite
-  /// .kind]. `hp`/`xp` restent un simple `UPDATE` de `characters` (inchangé) ;
+  /// .kind]. `hp` reste un simple `UPDATE` de `characters` (inchangé) ;
   /// `spellSlot`/`innateSpell`/`classFeature` (D11) réimplémentent ici, en
   /// quelques lignes, exactement le même `UPDATE`/`upsert` que la méthode en
   /// ligne correspondante de `SupabaseCharacterRepository` (dupliqué à
@@ -539,7 +507,6 @@ class PendingCharacterWriteSyncer {
   }) async {
     switch (write.kind) {
       case PendingCharacterWriteKind.hp:
-      case PendingCharacterWriteKind.xp:
         await _client
             .from('characters')
             .update(_cacheColumnsOf(write)!)
@@ -723,7 +690,6 @@ class PendingCharacterWriteSyncer {
   String _abandonMessage(PendingCharacterWriteKind kind) {
     final label = switch (kind) {
       PendingCharacterWriteKind.hp => 'vos PV',
-      PendingCharacterWriteKind.xp => 'votre XP',
       PendingCharacterWriteKind.spellSlot => 'un lancer de sort',
       PendingCharacterWriteKind.innateSpell => 'un lancer de sort inné',
       PendingCharacterWriteKind.classFeature =>
@@ -762,7 +728,7 @@ class PendingCharacterWriteSyncer {
   }
 
   /// Colonnes de `characters` écrites pour [write] — à la fois le corps de
-  /// l'`UPDATE` envoyé au serveur pour `hp`/`xp` (voir [_applyWrite]) et ce
+  /// l'`UPDATE` envoyé au serveur pour `hp` (voir [_applyWrite]) et ce
   /// qui est reporté dans le cache de la fiche une fois cet `UPDATE` réussi.
   /// `null` pour tout autre kind (D11) : ces écritures ne touchent jamais
   /// `characters` directement, voir la doc de classe de
@@ -775,8 +741,6 @@ class PendingCharacterWriteSyncer {
           'current_hp': (write.payload['currentHp'] as num).toInt(),
           'temporary_hp': (write.payload['temporaryHp'] as num).toInt(),
         };
-      case PendingCharacterWriteKind.xp:
-        return {'xp': (write.payload['newXp'] as num).toInt()};
       case PendingCharacterWriteKind.conditions:
         final raw = write.payload['conditions'];
         return {
@@ -823,7 +787,6 @@ class PendingCharacterWriteSyncer {
         return isValidInventoryItemTargetId(write.targetId) &&
             parseInventoryItemPayload(write.payload) != null;
       case PendingCharacterWriteKind.hp:
-      case PendingCharacterWriteKind.xp:
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
       case PendingCharacterWriteKind.classFeature:
@@ -871,7 +834,6 @@ class PendingCharacterWriteSyncer {
           write: parseInventoryItemPayload(write.payload)!,
         );
       case PendingCharacterWriteKind.hp:
-      case PendingCharacterWriteKind.xp:
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
       case PendingCharacterWriteKind.classFeature:

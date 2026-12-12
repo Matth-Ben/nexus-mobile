@@ -1,11 +1,13 @@
 // Tests de bout en bout (dépôt réel + file drift en mémoire + transport HTTP
-// fabriqué) du circuit hors-ligne PV/XP : écriture mise en file, relecture de
-// la fiche (cache ou réseau), synchronisation au retour du réseau.
+// fabriqué) du circuit hors-ligne PV (et, pour les scénarios à deux types
+// d'écriture indépendants, bonus de CA depuis le retrait du suivi XP, ticket
+// #341) : écriture mise en file, relecture de la fiche (cache ou réseau),
+// synchronisation au retour du réseau.
 //
 // Défaut d'origine (registre de dette technique, confirmé par ces tests avant
 // correction) : `fetchCharacterDetail` ne tenait aucun compte de la file
 // `PendingCharacterWrites`. Hors ligne, une fiche fermée puis rouverte
-// réaffichait donc les PV/l'XP d'avant l'ajustement mis en file ; l'ajustement
+// réaffichait donc les PV d'avant l'ajustement mis en file ; l'ajustement
 // suivant, calculé par l'écran à partir de cette base périmée, remplaçait
 // l'entrée en file (valeurs absolues, une seule entrée par personnage et par
 // type) et le premier ajustement était perdu sans message.
@@ -112,11 +114,10 @@ void main() {
   }
 
   /// "Ouvre" la fiche en ligne une première fois : peuple le cache avec
-  /// l'état serveur de départ (10/12 PV, 100 XP).
+  /// l'état serveur de départ (10/12 PV).
   Future<void> openOnlineOnce() async {
     final detail = await repository.fetchCharacterDetail(_characterId);
     expect(detail.currentHp, 10);
-    expect(detail.xp, 100);
   }
 
   group('hors ligne : fiche fermée puis rouverte', () {
@@ -493,36 +494,6 @@ void main() {
       expect(again.currentHp, 5);
     });
 
-    test("XP : la fiche relue depuis le cache affiche l'XP mise en "
-        'file', () async {
-      await openOnlineOnce();
-      goOffline();
-
-      await repository.addXp(characterId: _characterId, newXp: 150);
-
-      final reopened = await repository.fetchCharacterDetail(_characterId);
-      expect(reopened.xp, 150);
-    });
-
-    test('XP : deux ajouts séparés par une fermeture/réouverture se '
-        'cumulent (scénario de perte)', () async {
-      await openOnlineOnce();
-      goOffline();
-
-      await repository.addXp(characterId: _characterId, newXp: 100 + 50);
-      final reopened = await repository.fetchCharacterDetail(_characterId);
-      await repository.addXp(
-        characterId: _characterId,
-        newXp: reopened.xp + 30,
-      );
-
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 180,
-      });
-      final again = await repository.fetchCharacterDetail(_characterId);
-      expect(again.xp, 180);
-    });
-
     test(
       'le cache garde le dernier état serveur connu, jamais la valeur en '
       'file (la file reste la seule source des écritures en attente)',
@@ -665,34 +636,21 @@ void main() {
         currentHp: reopened.currentHp - 2,
         temporaryHp: 0,
       );
-      await repository.addXp(characterId: _characterId, newXp: 150);
       final beforeSync = await repository.fetchCharacterDetail(_characterId);
 
       goOnline();
       final synced = await syncer.sync();
 
       expect(synced, {_characterId});
-      // Ordre non asserté : PV et XP sont des colonnes indépendantes, et
-      // `queuedAt` (précision à la seconde dans drift) départage deux écritures
-      // faites dans la même seconde par `kind`, pas par chronologie — l'ordre
-      // dépendait donc, sans le dire, de la latence d'une relecture réseau
-      // qui séparait les deux écritures.
-      expect(
-        server.patchBodies,
-        unorderedEquals([
-          {'current_hp': 5, 'temporary_hp': 0},
-          {'xp': 150},
-        ]),
-      );
+      expect(server.patchBodies, [
+        {'current_hp': 5, 'temporary_hp': 0},
+      ]);
       expect(server.characterRow['current_hp'], 5);
-      expect(server.characterRow['xp'], 150);
       expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
 
       final afterSync = await repository.fetchCharacterDetail(_characterId);
       expect(afterSync.currentHp, beforeSync.currentHp);
       expect(afterSync.currentHp, 5);
-      expect(afterSync.xp, beforeSync.xp);
-      expect(afterSync.xp, 150);
     });
 
     test('cas voisin en ligne : réseau revenu, fiche relue AVANT que la '
@@ -705,15 +663,13 @@ void main() {
         currentHp: 7,
         temporaryHp: 0,
       );
-      await repository.addXp(characterId: _characterId, newXp: 150);
 
       goOnline();
-      // Aucune synchro encore : le serveur a toujours 10 PV / 100 XP.
+      // Aucune synchro encore : le serveur a toujours 10 PV.
       final detail = await repository.fetchCharacterDetail(_characterId);
 
       expect(server.characterRow['current_hp'], 10);
       expect(detail.currentHp, 7);
-      expect(detail.xp, 150);
     });
 
     test('réponse réseau plus ancienne arrivant après une écriture locale '
@@ -751,7 +707,6 @@ void main() {
         currentHp: 7,
         temporaryHp: 0,
       );
-      await repository.addXp(characterId: _characterId, newXp: 150);
 
       connectivity.connected = true;
       server.network = _Network.writesRejected;
@@ -763,14 +718,10 @@ void main() {
         'currentHp': 7,
         'temporaryHp': 0,
       });
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 150,
-      });
       // Les lectures passent (seules les écritures sont refusées) : la
       // fiche affiche ce qui est en file, pas l'état serveur resté ancien.
       final detail = await repository.fetchCharacterDetail(_characterId);
       expect(detail.currentHp, 7);
-      expect(detail.xp, 150);
 
       // Un nouvel ajustement repart bien de la valeur affichée.
       goOffline();
@@ -783,11 +734,9 @@ void main() {
       goOnline();
       expect(await syncer.sync(), {_characterId});
       expect(server.characterRow['current_hp'], 6);
-      expect(server.characterRow['xp'], 150);
       expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
       final after = await repository.fetchCharacterDetail(_characterId);
       expect(after.currentHp, 6);
-      expect(after.xp, 150);
     });
 
     test('réseau toujours coupé pendant la synchro : rien ne change', () async {
@@ -817,7 +766,6 @@ void main() {
 
       expect(detail.currentHp, 10);
       expect(detail.temporaryHp, 0);
-      expect(detail.xp, 100);
       // Séquence relevée sur `main` avant le correctif (commit 4d00fc2) avec
       // cette même fixture : la superposition de la file ne lit que la base
       // SQLite locale, jamais le réseau.
@@ -839,29 +787,20 @@ void main() {
       expect(server.requests, _baselineFetchRequests);
     });
 
-    test(
-      'updateHp/addXp en ligne : un seul PATCH chacun, rien en file',
-      () async {
-        final hpOutcome = await repository.updateHp(
-          characterId: _characterId,
-          currentHp: 8,
-          temporaryHp: 1,
-        );
-        final xpOutcome = await repository.addXp(
-          characterId: _characterId,
-          newXp: 130,
-        );
+    test('updateHp en ligne : un seul PATCH, rien en file', () async {
+      final hpOutcome = await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 8,
+        temporaryHp: 1,
+      );
 
-        expect(hpOutcome, WriteOutcome.synced);
-        expect(xpOutcome, WriteOutcome.synced);
-        expect(server.requests, ['PATCH characters', 'PATCH characters']);
-        expect(server.patchBodies, [
-          {'current_hp': 8, 'temporary_hp': 1},
-          {'xp': 130},
-        ]);
-        expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
-      },
-    );
+      expect(hpOutcome, WriteOutcome.synced);
+      expect(server.requests, ['PATCH characters']);
+      expect(server.patchBodies, [
+        {'current_hp': 8, 'temporary_hp': 1},
+      ]);
+      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+    });
 
     test('une écriture en ligne réussie remplace l\'entrée en attente du '
         'même type (valeurs absolues : l\'entrée en file est périmée), sans '
@@ -873,7 +812,7 @@ void main() {
         currentHp: 7,
         temporaryHp: 0,
       );
-      await repository.addXp(characterId: _characterId, newXp: 150);
+      await repository.setArmorClassBonus(characterId: _characterId, bonus: 2);
 
       // Réseau revenu, synchro pas encore passée (ou en échec) : le joueur
       // ajuste ses PV en ligne à partir de la valeur affichée (7).
@@ -894,17 +833,17 @@ void main() {
             "sans ce retrait, la synchro suivante réécrirait l'ancienne "
             'valeur en file (7) par-dessus la plus récente (6)',
       );
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 150,
+      expect(await pendingPayload(PendingCharacterWriteKind.characterFlags), {
+        'armorClassBonus': 2,
       });
 
       final after = await repository.fetchCharacterDetail(_characterId);
       expect(after.currentHp, 6);
-      expect(after.xp, 150);
+      expect(after.armorClassBonus, 2);
 
       await syncer.sync();
       expect(server.characterRow['current_hp'], 6);
-      expect(server.characterRow['xp'], 150);
+      expect(server.characterRow['armor_class_bonus'], 2);
     });
 
     test('une écriture en ligne en échec ne touche pas à l\'entrée en '
@@ -947,20 +886,20 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: 'owner-2',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 99999},
+        payload: {'armorClassBonus': 99},
       );
 
       final online = await repository.fetchCharacterDetail(_characterId);
       expect(online.currentHp, 10);
       expect(online.temporaryHp, 0);
-      expect(online.xp, 100);
+      expect(online.armorClassBonus, 0);
 
       server.network = _Network.down;
       final fromCache = await repository.fetchCharacterDetail(_characterId);
       expect(fromCache.currentHp, 10);
-      expect(fromCache.xp, 100);
+      expect(fromCache.armorClassBonus, 0);
     });
 
     test("une écriture en ligne du compte connecté ne retire jamais l'entrée "
@@ -1013,14 +952,14 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 3},
       );
 
       final detail = await repository.fetchCharacterDetail(_characterId);
       expect(detail.currentHp, 10);
-      expect(detail.xp, 150);
+      expect(detail.armorClassBonus, 3);
     });
 
     test('modification depuis un autre appareil pendant que des PV sont en '
@@ -1036,25 +975,29 @@ void main() {
       );
 
       // Le MJ (ou un second téléphone) passe entre-temps les PV à 3 et
-      // l'XP à 500 côté serveur.
+      // le bonus de CA à 5 côté serveur.
       server.characterRow = {
         ...server.characterRow,
         'current_hp': 3,
-        'xp': 500,
+        'armor_class_bonus': 5,
       };
 
       goOnline();
       final beforeSync = await repository.fetchCharacterDetail(_characterId);
       expect(beforeSync.currentHp, 7, reason: 'PV : entrée en file');
-      expect(beforeSync.xp, 500, reason: "XP : rien en file, valeur serveur");
+      expect(
+        beforeSync.armorClassBonus,
+        5,
+        reason: 'CA : rien en file, valeur serveur',
+      );
 
       await syncer.sync();
 
       expect(server.characterRow['current_hp'], 7);
-      expect(server.characterRow['xp'], 500);
+      expect(server.characterRow['armor_class_bonus'], 5);
       final afterSync = await repository.fetchCharacterDetail(_characterId);
       expect(afterSync.currentHp, 7);
-      expect(afterSync.xp, 500);
+      expect(afterSync.armorClassBonus, 5);
     });
   });
 
@@ -1075,9 +1018,9 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 3},
       );
 
       server.network = _Network.allRejected;
@@ -1085,27 +1028,27 @@ void main() {
 
       expect(detail.currentHp, 7);
       expect(detail.temporaryHp, 2);
-      expect(detail.xp, 150);
+      expect(detail.armorClassBonus, 3);
     });
 
-    test("un ajout d'XP en ligne en échec ne touche pas à l'entrée XP en "
-        'attente', () async {
+    test('un ajustement de CA en ligne en échec ne touche pas à l\'entrée '
+        'en attente', () async {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 3},
       );
       server.network = _Network.writesRejected;
 
       await expectLater(
-        repository.addXp(characterId: _characterId, newXp: 180),
+        repository.setArmorClassBonus(characterId: _characterId, bonus: 5),
         throwsA(isA<Exception>()),
       );
 
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 150,
+      expect(await pendingPayload(PendingCharacterWriteKind.characterFlags), {
+        'armorClassBonus': 3,
       });
     });
 
@@ -1121,9 +1064,9 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 3},
       );
 
       final detail = await repository.fetchCharacterDetail(_characterId);
@@ -1133,35 +1076,39 @@ void main() {
       final row = cached['row'] as Map;
       expect(row['current_hp'], 10);
       expect(row['temporary_hp'], 0);
-      expect(row['xp'], 100);
+      expect(row['armor_class_bonus'], isNull);
     });
   });
 
   // Ajouts QA (seconde passe) — trous révélés par mutation du report dans
   // le cache et du retrait conditionnel.
   group('QA : compléments de couverture (seconde passe)', () {
-    test("XP mise en file hors ligne : le cache garde l'XP serveur", () async {
+    test('bonus de CA mis en file hors ligne : le cache garde la valeur '
+        'serveur', () async {
       await openOnlineOnce();
       goOffline();
 
-      await repository.addXp(characterId: _characterId, newXp: 150);
+      await repository.setArmorClassBonus(characterId: _characterId, bonus: 2);
 
       final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
-      expect((cached['row'] as Map)['xp'], 100);
+      expect((cached['row'] as Map)['armor_class_bonus'], isNull);
     });
 
-    test("ajout d'XP en ligne en échec : le cache n'est pas modifié", () async {
-      await openOnlineOnce();
-      server.network = _Network.writesRejected;
+    test(
+      'ajustement de CA en ligne en échec : le cache n\'est pas modifié',
+      () async {
+        await openOnlineOnce();
+        server.network = _Network.writesRejected;
 
-      await expectLater(
-        repository.addXp(characterId: _characterId, newXp: 180),
-        throwsA(isA<Exception>()),
-      );
+        await expectLater(
+          repository.setArmorClassBonus(characterId: _characterId, bonus: 5),
+          throwsA(isA<Exception>()),
+        );
 
-      final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
-      expect((cached['row'] as Map)['xp'], 100);
-    });
+        final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
+        expect((cached['row'] as Map)['armor_class_bonus'], isNull);
+      },
+    );
 
     test('report dans le cache : seules les colonnes écrites changent, le '
         'reste du payload est conservé à l\'identique', () async {
@@ -1173,41 +1120,48 @@ void main() {
         currentHp: 8,
         temporaryHp: 2,
       );
-      await repository.addXp(characterId: _characterId, newXp: 130);
 
       final after = await cache.get(_cacheKey) as Map<String, dynamic>;
       expect(after, {
         ...before,
-        'row': {
-          ...before['row'] as Map,
-          'current_hp': 8,
-          'temporary_hp': 2,
-          'xp': 130,
-        },
+        'row': {...before['row'] as Map, 'current_hp': 8, 'temporary_hp': 2},
       });
     });
 
-    test('XP : entrée en file relevée avant un ajout en ligne, puis remise '
-        "en file à l'identique pendant qu'il est en vol -> elle n'est pas "
-        'retirée', () async {
+    test('PV : entrée en file relevée avant un ajustement en ligne, puis '
+        "remise en file à l'identique pendant qu'il est en vol -> elle "
+        "n'est pas retirée", () async {
       await openOnlineOnce();
       goOffline();
-      await repository.addXp(characterId: _characterId, newXp: 150);
+      await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 7,
+        temporaryHp: 0,
+      );
 
       goOnline();
       final gate = Completer<void>();
       server.characterWriteGate = gate;
-      final inFlight = repository.addXp(characterId: _characterId, newXp: 180);
+      final inFlight = repository.updateHp(
+        characterId: _characterId,
+        currentHp: 6,
+        temporaryHp: 0,
+      );
       await pumpEventQueue();
 
       connectivity.connected = false;
-      await repository.addXp(characterId: _characterId, newXp: 150);
+      await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 7,
+        temporaryHp: 0,
+      );
 
       gate.complete();
       expect(await inFlight, WriteOutcome.synced);
 
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 150,
+      expect(await pendingPayload(PendingCharacterWriteKind.hp), {
+        'currentHp': 7,
+        'temporaryHp': 0,
       });
     });
   });
@@ -1257,26 +1211,6 @@ void main() {
       expect(server.characterRow['current_hp'], 5);
     });
 
-    test('XP : même ordre (ajout en ligne en vol, ajout mis en file, succès '
-        "du premier) -> l'entrée en file ne doit pas être retirée", () async {
-      await openOnlineOnce();
-
-      final gate = Completer<void>();
-      server.characterWriteGate = gate;
-      final inFlight = repository.addXp(characterId: _characterId, newXp: 150);
-      await pumpEventQueue();
-
-      connectivity.connected = false;
-      await repository.addXp(characterId: _characterId, newXp: 180);
-
-      gate.complete();
-      expect(await inFlight, WriteOutcome.synced);
-
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), {
-        'newXp': 180,
-      });
-    });
-
     test('fiche fermée pendant la synchronisation, puis rouverte hors ligne : '
         'elle doit afficher la valeur synchronisée, pas le cache resté sur '
         "l'ancien état serveur", () async {
@@ -1287,7 +1221,6 @@ void main() {
         currentHp: 7,
         temporaryHp: 0,
       );
-      await repository.addXp(characterId: _characterId, newXp: 150);
 
       // Réseau revenu fiche fermée : la synchro passe, personne ne relit la
       // fiche (provider autoDispose non écouté -> aucune requête).
@@ -1301,7 +1234,6 @@ void main() {
       final reopened = await repository.fetchCharacterDetail(_characterId);
 
       expect(reopened.currentHp, 7);
-      expect(reopened.xp, 150);
     });
     // D3 : même règle côté synchroniseur — une entrée mise en file pendant
     // que la synchro écrit l'entrée précédente ne doit pas être retirée
@@ -1410,15 +1342,13 @@ void main() {
           currentHp: 8,
           temporaryHp: 2,
         );
-        await repository.addXp(characterId: _characterId, newXp: 130);
-        expect(server.requests.where((r) => r.startsWith('PATCH')).length, 2);
+        expect(server.requests.where((r) => r.startsWith('PATCH')).length, 1);
 
         goOffline();
         final reopened = await repository.fetchCharacterDetail(_characterId);
 
         expect(reopened.currentHp, 8);
         expect(reopened.temporaryHp, 2);
-        expect(reopened.xp, 130);
         expect(reopened.maxHp, 12);
         expect(reopened.name, 'Aragorn');
       },
@@ -1434,9 +1364,9 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 2},
       );
       await syncer.sync();
 
@@ -1449,9 +1379,9 @@ void main() {
       await pendingWrites.enqueue(
         characterId: _characterId,
         ownerId: _ownerId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 150},
+        payload: {'armorClassBonus': 2},
       );
       server.network = _Network.writesRejected;
 
@@ -1467,87 +1397,7 @@ void main() {
 
       final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
       expect((cached['row'] as Map)['current_hp'], 10);
-      expect((cached['row'] as Map)['xp'], 100);
-    });
-
-    // Revue de code : le synchroniseur ne doit jamais envoyer un relevé de
-    // la file pris avant une écriture en ligne plus récente.
-    test('synchro en vol sur les PV, puis ajout d\'XP EN LIGNE qui remplace '
-        "l'entrée XP en file : la synchro n'envoie pas son relevé périmé "
-        '(150) par-dessus la valeur en ligne (180)', () async {
-      await openOnlineOnce();
-      goOffline();
-      await repository.updateHp(
-        characterId: _characterId,
-        currentHp: 7,
-        temporaryHp: 0,
-      );
-      await repository.addXp(characterId: _characterId, newXp: 150);
-
-      // Réseau revenu : la synchro relève PV 7 et XP 150, envoie les PV, la
-      // réponse est retenue.
-      goOnline();
-      final gate = Completer<void>();
-      server.characterWriteGate = gate;
-      final syncing = syncer.sync();
-      await pumpEventQueue();
-      expect(server.patchBodies, [
-        {'current_hp': 7, 'temporary_hp': 0},
-      ]);
-
-      // Pendant ce temps, le joueur ajoute 30 XP en ligne (150 affichés).
-      final outcome = await repository.addXp(
-        characterId: _characterId,
-        newXp: 180,
-      );
-      expect(outcome, WriteOutcome.synced);
-      expect(await pendingPayload(PendingCharacterWriteKind.xp), isNull);
-
-      gate.complete();
-      await syncing;
-
-      expect(
-        server.patchBodies.where((body) => body['xp'] == 150),
-        isEmpty,
-        reason: "l'entrée XP 150 a été retirée par l'écriture en ligne",
-      );
-      expect(server.characterRow['xp'], 180);
-      expect(server.characterRow['current_hp'], 7);
-      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
-      final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
-      expect((cached['row'] as Map)['xp'], 180);
-    });
-
-    test("synchro : une entrée remplacée entre le relevé et son tour d'envoi "
-        'part dans sa version la plus récente, puis est retirée', () async {
-      await openOnlineOnce();
-      goOffline();
-      await repository.updateHp(
-        characterId: _characterId,
-        currentHp: 7,
-        temporaryHp: 0,
-      );
-      await repository.addXp(characterId: _characterId, newXp: 150);
-
-      goOnline();
-      final gate = Completer<void>();
-      server.characterWriteGate = gate;
-      final syncing = syncer.sync();
-      await pumpEventQueue();
-
-      // Le réseau retombe côté interface le temps d'un ajout mis en file.
-      connectivity.connected = false;
-      await repository.addXp(characterId: _characterId, newXp: 180);
-      connectivity.connected = true;
-
-      gate.complete();
-      expect(await syncing, {_characterId});
-
-      expect(server.patchBodies, [
-        {'current_hp': 7, 'temporary_hp': 0},
-        {'xp': 180},
-      ]);
-      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+      expect((cached['row'] as Map)['armor_class_bonus'], isNull);
     });
 
     // Revue de code : ordre des suites locales d'une écriture confirmée.
@@ -1883,7 +1733,7 @@ void main() {
       await pumpEventQueue();
     }
 
-    test('PV et XP : ajustement hors ligne, fermeture, réouverture, second '
+    test('PV : ajustement hors ligne, fermeture, réouverture, second '
         'ajustement, retour du réseau -> valeur serveur correcte, file '
         'vidée, aucune valeur intermédiaire affichée', () async {
       container.read(characterWriteSyncCoordinatorProvider);
@@ -1891,31 +1741,21 @@ void main() {
 
       await withOpenSheet((detail, seen) async {
         expect(detail.currentHp, 10);
-        expect(detail.xp, 100);
         goOffline();
         await repository.updateHp(
           characterId: _characterId,
           currentHp: detail.currentHp - 3,
           temporaryHp: 0,
         );
-        await repository.addXp(
-          characterId: _characterId,
-          newXp: detail.xp + 50,
-        );
       });
 
       // Réouverture hors ligne : la fiche relue repart des valeurs en file.
       await withOpenSheet((detail, seen) async {
         expect(detail.currentHp, 7);
-        expect(detail.xp, 150);
         await repository.updateHp(
           characterId: _characterId,
           currentHp: detail.currentHp - 2,
           temporaryHp: 0,
-        );
-        await repository.addXp(
-          characterId: _characterId,
-          newXp: detail.xp + 30,
         );
       });
 
@@ -1923,20 +1763,17 @@ void main() {
       // pendant que la fiche est affichée.
       await withOpenSheet((detail, seen) async {
         expect(detail.currentHp, 5);
-        expect(detail.xp, 180);
 
         goOnline();
         connectivity.emitRestored();
         await pumpEventQueue();
 
         expect(server.characterRow['current_hp'], 5);
-        expect(server.characterRow['xp'], 180);
         expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
         // Au moins deux données livrées (avant et après l'invalidation du
         // coordinateur), toutes identiques : aucun saut visible.
         expect(seen.length, greaterThanOrEqualTo(2));
         expect(seen.map((d) => d.currentHp).toSet(), {5});
-        expect(seen.map((d) => d.xp).toSet(), {180});
       });
     });
   });

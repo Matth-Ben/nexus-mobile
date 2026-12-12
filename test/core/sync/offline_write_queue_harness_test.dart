@@ -208,8 +208,9 @@ void main() {
 
     test('ordre de rejeu : celui de la mise en file (queuedAt, ORDER BY '
         'explicite), pas celui de la cle primaire', () async {
-      // `allForOwner` trie par queuedAt : l'ordre de mise en file (spell, xp,
-      // hp) differe de l'ordre de cle primaire (hp < spell_slot < xp).
+      // `allForOwner` trie par queuedAt : l'ordre de mise en file (spell,
+      // bonus de CA, hp) differe de l'ordre de cle primaire
+      // (character_flags < hp < spell_slot).
       stack.connectivity.goOffline();
       await stack.repository.castSpell(
         characterId: _characterId,
@@ -217,7 +218,10 @@ void main() {
         slotsUsed: 1,
       );
       stack.clock.advance(const Duration(minutes: 1));
-      await stack.repository.addXp(characterId: _characterId, newXp: 300);
+      await stack.repository.setArmorClassBonus(
+        characterId: _characterId,
+        bonus: 3,
+      );
       stack.clock.advance(const Duration(minutes: 1));
       await stack.repository.updateHp(
         characterId: _characterId,
@@ -234,7 +238,11 @@ void main() {
               ? (w.body as Map).keys.first as String
               : w.table,
       ];
-      expect(order, ['character_spell_slots', 'xp', 'current_hp']);
+      expect(order, [
+        'character_spell_slots',
+        'armor_class_bonus',
+        'current_hp',
+      ]);
       expect(await stack.pendingCount(), 0);
     });
 
@@ -310,13 +318,13 @@ void main() {
         'et remonte l\'erreur', () async {
       final failing = stack.queue.runExclusive<void>(
         characterId: _characterId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
         action: () async => throw StateError('boom'),
       );
       final next = stack.queue.runExclusive(
         characterId: _characterId,
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
         action: () async => 'ok',
       );
@@ -691,13 +699,17 @@ void main() {
             PendingCharacterWritesCompanion.insert(
               characterId: 'char-b',
               ownerId: _ownerB,
-              kind: 'xp',
-              payload: jsonEncode({'newXp': 900}),
+              kind: 'hp',
+              payload: jsonEncode({'currentHp': 9, 'temporaryHp': 0}),
               queuedAt: DateTime.utc(2026, 11, 10),
             ),
           );
       stack.connectivity.goOffline();
-      await stack.repository.addXp(characterId: _characterId, newXp: 200);
+      await stack.repository.updateHp(
+        characterId: _characterId,
+        currentHp: 2,
+        temporaryHp: 0,
+      );
 
       final clientB = await buildSignedInClient(stack.server, ownerId: _ownerB);
       final syncerB = PendingCharacterWriteSyncer(
@@ -714,7 +726,7 @@ void main() {
 
       expect(await syncerB.sync(), {'char-b'});
       expect(stack.server.appliedWrites.map((w) => w.body), [
-        {'xp': 900},
+        {'current_hp': 9, 'temporary_hp': 0},
       ]);
       expect(await stack.pendingCount(_ownerA), 1);
     });
@@ -727,8 +739,8 @@ void main() {
           PendingCharacterWritesCompanion.insert(
             characterId: 'char-b',
             ownerId: _ownerB,
-            kind: 'xp',
-            payload: jsonEncode({'newXp': 1}),
+            kind: 'character_flags',
+            payload: jsonEncode({'armorClassBonus': 1}),
             queuedAt: DateTime.utc(2026, 11, 10),
           ),
         );
@@ -859,7 +871,7 @@ void main() {
       expect(await stack.pendingCount(), 0);
     });
 
-    test('D184 : la même mise en file vaut pour PV, XP, sort inné et '
+    test('D184 : la même mise en file vaut pour PV, bonus de CA, sort inné et '
         'aptitude (toutes les écritures de la file)', () async {
       stack.server.failBefore(4);
 
@@ -872,7 +884,10 @@ void main() {
         WriteOutcome.queued,
       );
       expect(
-        await stack.repository.addXp(characterId: _characterId, newXp: 400),
+        await stack.repository.setArmorClassBonus(
+          characterId: _characterId,
+          bonus: 2,
+        ),
         WriteOutcome.queued,
       );
       expect(

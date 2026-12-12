@@ -115,7 +115,6 @@ CharacterDetail _detail(
       subclassName: className == 'Magicien' ? 'Abjuration' : null,
     ),
   ],
-  xp: 0,
   currentHp: 10,
   maxHp: 10,
   temporaryHp: 0,

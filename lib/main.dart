@@ -573,7 +573,7 @@ class NexusJdrApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     // Instancie tôt (`keepAlive`) le coordinateur de synchro hors-ligne
-    // PV/XP, pour toute la durée de l'app — voir
+    // PV, pour toute la durée de l'app — voir
     // `character_write_sync_coordinator.dart`.
     ref.watch(characterWriteSyncCoordinatorProvider);
     // Instancie tôt (`keepAlive`) le préchargeur des catalogues de

@@ -40,7 +40,6 @@ CharacterDetail _fighter({required int level, int spent = 0}) =>
           hitDiceSpent: spent,
         ),
       ],
-      xp: 0,
       currentHp: 18,
       maxHp: 30,
       temporaryHp: 0,

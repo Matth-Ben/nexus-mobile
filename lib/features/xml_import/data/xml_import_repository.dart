@@ -74,7 +74,6 @@ class SupabaseXmlImportRepository implements XmlImportRepository {
             'background_id': data.backgroundId,
             'background_custom_text': data.backgroundCustomText,
             'alignment_id': data.alignmentId,
-            'xp': data.xp,
             'max_hp': data.maxHp,
             'current_hp': data.maxHp,
             'temporary_hp': 0,

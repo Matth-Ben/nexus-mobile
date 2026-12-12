@@ -270,7 +270,6 @@ XmlImportSaveData _minimalSaveData({
     backgroundId: null,
     backgroundCustomText: null,
     alignmentId: null,
-    xp: 0,
     maxHp: 1,
     sexe: 'Non renseigné',
     age: null,

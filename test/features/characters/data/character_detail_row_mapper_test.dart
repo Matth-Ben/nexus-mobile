@@ -398,7 +398,6 @@ void main() {
       expect(detail.subraceName, 'Haut-elfe');
       expect(detail.backgroundName, 'Noble');
       expect(detail.alignmentName, 'Loyal Bon');
-      expect(detail.xp, 1200);
       expect(detail.currentHp, 18);
       expect(detail.maxHp, 24);
       expect(detail.temporaryHp, 5);

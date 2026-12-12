@@ -26,7 +26,6 @@ CharacterDetail _detail({
       subclassName: subclassName,
     ),
   ],
-  xp: 0,
   currentHp: 1,
   maxHp: 1,
   temporaryHp: 0,

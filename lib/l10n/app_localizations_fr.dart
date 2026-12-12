@@ -398,7 +398,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileFaqAnswer3 =>
-      'En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), XP, emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu\'il n\'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l\'objet personnalisé marche toujours. La bannière en haut de l\'écran indique l\'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l\'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.';
+      'En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu\'il n\'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l\'objet personnalisé marche toujours. La bannière en haut de l\'écran indique l\'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l\'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.';
 
   @override
   String get profileFaqQuestion4 => 'Comment fonctionne la montée de niveau ?';
@@ -1255,9 +1255,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterCardDeadBadge => 'MORT';
 
   @override
-  String get characterCardXpLabel => 'XP';
-
-  @override
   String get characterCardActionSheetEdit => 'Modifier';
 
   @override
@@ -1412,10 +1409,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de synchroniser les aptitudes de classe. Réessayez.';
 
   @override
-  String get characterDetailXpAddErrorMessage =>
-      'Impossible d\'ajouter l\'XP. Réessayez.';
-
-  @override
   String get characterDetailOfflineQueuedMessage =>
       'Hors ligne : sera synchronisé dès que la connexion revient.';
 
@@ -1442,15 +1435,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterVitalsCardZeroHpLabel => 'À 0 PV';
 
   @override
-  String get characterVitalsCardXpLabel => 'EXPÉRIENCE';
-
-  @override
-  String get characterVitalsCardAddXpButton => '+ XP';
-
-  @override
-  String characterVitalsCardLevelUpBanner(int targetLevel) {
-    return 'NIVEAU $targetLevel DISPONIBLE';
-  }
+  String get characterVitalsCardLevelUpLink => 'Monter de niveau';
 
   @override
   String get characterStatPillsSpeedLabel => 'VIT.';
@@ -1578,38 +1563,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hpAdjustmentSheetTemporaryApplyButton => 'Ajouter';
-
-  @override
-  String get addXpSheetTitle => 'Ajouter de l\'XP';
-
-  @override
-  String addXpSheetCurrentXpLabel(int currentXp, int threshold) {
-    return 'XP actuelle : $currentXp / $threshold';
-  }
-
-  @override
-  String get addXpSheetGainedLabel => 'XP GAGNÉE';
-
-  @override
-  String get addXpSheetAmountHint => 'Ex. 250';
-
-  @override
-  String get addXpSheetAmountHelper =>
-      'Montant remis par le MJ en fin de séance, par exemple.';
-
-  @override
-  String addXpSheetNewTotalLabel(int total) {
-    return 'Nouveau total : $total XP';
-  }
-
-  @override
-  String get addXpSheetCancelButton => 'Annuler';
-
-  @override
-  String get addXpSheetApplyButton => 'Ajouter';
-
-  @override
-  String get addXpSheetManualLevelUpLink => 'Monter de niveau manuellement';
 
   @override
   String get addRewardSheetTitle => 'AJOUTER UNE RÉCOMPENSE';
@@ -1779,17 +1732,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String levelUpScreenLevelLabel(int level) {
     return 'NIVEAU $level';
-  }
-
-  @override
-  String levelUpScreenRemainingLevelsLabel(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: 'Encore $remaining niveaux à valider ensuite',
-      one: 'Encore 1 niveau à valider ensuite',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -3995,11 +3937,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String syncAlertAbandonXp(String name, int value) {
-    return 'Modification non enregistrée : la dernière valeur connue de l\'XP de $name est $value.';
-  }
-
-  @override
   String syncAlertAbandonFallback(String name) {
     return 'Une modification de $name n\'a pas pu être enregistrée. La fiche affiche la valeur du serveur.';
   }
@@ -4064,11 +4001,6 @@ class AppLocalizationsFr extends AppLocalizations {
       zero: '',
     );
     return '$name : les quantités de « $first » et « $second » ont été modifiées sur un autre appareil$_temp0. Tes modifications hors ligne les ont remplacées.';
-  }
-
-  @override
-  String syncAlertConflictXp(String name, int server, int queued) {
-    return '$name : l\'XP a été modifiée sur un autre appareil (serveur : $server XP). Ta modification hors ligne ($queued XP) l\'a remplacée.';
   }
 
   @override

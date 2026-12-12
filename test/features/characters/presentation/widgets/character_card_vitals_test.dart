@@ -54,7 +54,6 @@ const _base = CharacterSummary(
   raceName: 'Elfe',
   className: 'Magicien',
   level: 5,
-  xp: 7000,
   currentHp: 12,
   maxHp: 20,
   armorClass: 15,
@@ -99,15 +98,13 @@ void main() {
       },
     );
 
-    testWidgets('la ligne est entre le résumé et la jauge XP', (tester) async {
+    testWidgets('la ligne est sous le résumé', (tester) async {
       await _pump(tester, _base);
       final summaryY = tester
           .getTopLeft(find.text('Elfe · Magicien · Niv. 5'))
           .dy;
       final vitalsY = tester.getTopLeft(find.text('PV 12/20')).dy;
-      final xpY = tester.getTopLeft(find.text('XP')).dy;
       expect(vitalsY, greaterThan(summaryY));
-      expect(xpY, greaterThan(vitalsY));
     });
   });
 
@@ -137,7 +134,7 @@ void main() {
     testWidgets('trois nulles : aucune ligne, jamais « 0/0 »', (tester) async {
       await _pump(
         tester,
-        const CharacterSummary(id: '1', name: 'Vieux cache', level: 1, xp: 0),
+        const CharacterSummary(id: '1', name: 'Vieux cache', level: 1),
       );
       expect(_hpIcon(), findsNothing);
       expect(_acIcon(), findsNothing);

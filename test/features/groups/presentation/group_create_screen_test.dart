@@ -151,12 +151,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => throw UnimplementedError();
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -656,7 +650,7 @@ void main() {
     'affiche le titre, le texte d\'intro et le sélecteur de personnage',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+        CharacterSummary(id: '1', name: 'Sylvi', level: 3),
       ];
 
       await tester.pumpWidget(
@@ -701,7 +695,7 @@ void main() {
   testWidgets('"Créer le groupe" désactivé tant que le nom est vide ou aucun '
       'personnage sélectionné', (tester) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+      CharacterSummary(id: '1', name: 'Sylvi', level: 3),
     ];
 
     await tester.pumpWidget(
@@ -727,8 +721,8 @@ void main() {
     'le premier',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
-        CharacterSummary(id: '2', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '1', name: 'Sylvi', level: 3),
+        CharacterSummary(id: '2', name: 'Borgan', level: 1),
       ];
 
       await tester.pumpWidget(
@@ -759,7 +753,7 @@ void main() {
     'vers /groups/:id avec un SnackBar de succès',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+        CharacterSummary(id: '1', name: 'Sylvi', level: 3),
       ];
       fakeGroupRepository.createCompleter = Completer<CreatedGroup>();
 
@@ -798,7 +792,7 @@ void main() {
     'échec réseau : affiche un bandeau d\'erreur, reste sur l\'écran',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+        CharacterSummary(id: '1', name: 'Sylvi', level: 3),
       ];
       fakeGroupRepository.createErrorToThrow = const GroupFailure(
         'Erreur serveur.',
@@ -868,7 +862,7 @@ void main() {
       'indépendamment de charactersProvider',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+          CharacterSummary(id: '1', name: 'Sylvi', level: 3),
         ];
 
         await tester.pumpWidget(
@@ -899,7 +893,7 @@ void main() {
       'sélection exclusive : choisir un personnage après MJ désélectionne MJ',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(id: '1', name: 'Sylvi', level: 3, xp: 900),
+          CharacterSummary(id: '1', name: 'Sylvi', level: 3),
         ];
 
         await tester.pumpWidget(

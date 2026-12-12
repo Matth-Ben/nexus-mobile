@@ -642,7 +642,6 @@ void main() {
         id: 'c',
         name: 'Maître des armures',
         classes: const [],
-        xp: 0,
         currentHp: 1,
         maxHp: 1,
         temporaryHp: 0,

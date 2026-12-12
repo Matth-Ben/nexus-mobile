@@ -41,7 +41,6 @@ const _detail = CharacterDetail(
       savingThrowProficiencies: [],
     ),
   ],
-  xp: 0,
   currentHp: 18,
   maxHp: 24,
   temporaryHp: 0,
