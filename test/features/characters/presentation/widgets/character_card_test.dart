@@ -19,7 +19,6 @@ const _baseSummary = CharacterSummary(
   raceName: 'Elfe',
   className: 'Magicienne',
   level: 5,
-  xp: 7000,
 );
 
 Future<void> _pump(
@@ -139,38 +138,6 @@ void main() {
     expect(find.text('Elfe · Magicienne · Niv. 5'), findsOneWidget);
   });
 
-  group('jauge XP (masquée pour un personnage mort/archivé, demande '
-      'utilisateur : la progression XP n\'a plus de sens pour un '
-      'personnage qui ne joue plus)', () {
-    testWidgets('personnage normal : la jauge XP est affichée', (tester) async {
-      await _pump(tester, _baseSummary);
-
-      expect(find.text('XP'), findsOneWidget);
-    });
-
-    testWidgets('personnage archivé : la jauge XP est masquée', (tester) async {
-      await _pump(tester, _baseSummary.copyWith(isArchived: true));
-
-      expect(find.text('XP'), findsNothing);
-    });
-
-    testWidgets('personnage mort : la jauge XP est masquée', (tester) async {
-      await _pump(tester, _baseSummary.copyWith(isDead: true));
-
-      expect(find.text('XP'), findsNothing);
-    });
-
-    testWidgets('personnage à la fois mort et archivé : la jauge XP est '
-        'masquée', (tester) async {
-      await _pump(
-        tester,
-        _baseSummary.copyWith(isArchived: true, isDead: true),
-      );
-
-      expect(find.text('XP'), findsNothing);
-    });
-  });
-
   group('couleur thématique du portrait selon la classe (recettage '
       'direction artistique du 13/09)', () {
     Color? portraitClassThemeColor(WidgetTester tester) {
@@ -218,7 +185,6 @@ void main() {
             id: _baseSummary.id,
             name: _baseSummary.name,
             level: _baseSummary.level,
-            xp: _baseSummary.xp,
           ),
         );
 
@@ -432,25 +398,18 @@ void main() {
     // Même rationale que `login_screen_test.dart`/`profile_screen_test.dart`
     // (chantier "traduction de l'app" Phase B) : vérifie qu'un texte anglais
     // s'affiche réellement, pas seulement que le widget ne plante pas.
-    testWidgets(
-      'affiche le résumé ("Lvl. X"), les badges et le libellé XP en anglais',
-      (tester) async {
-        await _pump(
-          tester,
-          _baseSummary.copyWith(isArchived: true, isDead: true),
-          locale: const Locale('en'),
-        );
+    testWidgets('affiche le résumé ("Lvl. X") et les badges en anglais', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _baseSummary.copyWith(isArchived: true, isDead: true),
+        locale: const Locale('en'),
+      );
 
-        expect(find.text('Elfe · Magicienne · Lvl. 5'), findsOneWidget);
-        expect(find.text('ARCHIVED'), findsOneWidget);
-        expect(find.text('DEAD'), findsOneWidget);
-      },
-    );
-
-    testWidgets('jauge XP : libellé "XP" identique en anglais', (tester) async {
-      await _pump(tester, _baseSummary, locale: const Locale('en'));
-
-      expect(find.text('XP'), findsOneWidget);
+      expect(find.text('Elfe · Magicienne · Lvl. 5'), findsOneWidget);
+      expect(find.text('ARCHIVED'), findsOneWidget);
+      expect(find.text('DEAD'), findsOneWidget);
     });
   });
 }

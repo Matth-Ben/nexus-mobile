@@ -16,7 +16,7 @@ import '../domain/auth_failure.dart';
 import 'auth_error_mapper.dart';
 
 /// Message de l'[AuthFailure] levée par [SupabaseAuthRepository.signOut]/
-/// [SupabaseAuthRepository.deleteAccount] quand des écritures PV/XP restent
+/// [SupabaseAuthRepository.deleteAccount] quand des écritures PV restent
 /// en attente de synchro après une tentative (D31 du registre de dette
 /// technique) — voir la doc de classe de [SupabaseAuthRepository]. Exporté
 /// (plutôt qu'un littéral répété) pour que
@@ -27,7 +27,7 @@ import 'auth_error_mapper.dart';
 /// erreurs serveur brutes que ce générique masque volontairement, est déjà
 /// un texte applicatif sûr à afficher tel quel.
 const String pendingHpXpWritesBlockedMessage =
-    'Des ajustements de PV/XP sont encore en attente de synchronisation — '
+    'Des ajustements de PV sont encore en attente de synchronisation — '
     'réessayez une fois la connexion rétablie.';
 
 /// Passerelle vers l'authentification par e-mail/mot de passe.
@@ -100,7 +100,7 @@ abstract class AuthRepository {
   /// profil de la liste des personnages).
   ///
   /// D31 du registre de dette technique ("cache local jamais purgé") : avant
-  /// de déconnecter, tente de synchroniser toute écriture PV/XP encore en
+  /// de déconnecter, tente de synchroniser toute écriture PV encore en
   /// attente (`core/cache/pending_character_write_queue.dart`) puis purge le
   /// cache local (catalogue de référence + file d'attente du compte) une
   /// fois la déconnexion effective — voir la doc de classe de
@@ -218,7 +218,7 @@ abstract class AuthRepository {
   /// seul coup d'œil côté UI plutôt que cachée dans ce repository.
   ///
   /// D31 du registre de dette technique : même garde-fou que [signOut],
-  /// appliqué **avant** l'appel à l'edge function (une écriture PV/XP encore
+  /// appliqué **avant** l'appel à l'edge function (une écriture PV encore
   /// en attente après tentative de synchro bloque la suppression elle-même,
   /// avec une [AuthFailure] explicite — le compte n'est alors jamais
   /// supprimé). Le cache local n'est purgé qu'**après** une suppression
@@ -259,7 +259,7 @@ abstract class AuthRepository {
 /// [signOut]/[deleteAccount] purgent le cache local (drift,
 /// `core/cache/app_database.dart`) — catalogue de référence
 /// ([ReferenceDataCache], jamais spécifique à un compte, purge totale) et
-/// file d'attente PV/XP hors-ligne ([PendingCharacterWriteQueue], scopée par
+/// file d'attente PV hors-ligne ([PendingCharacterWriteQueue], scopée par
 /// `ownerId`) — pour qu'un appareil partagé ou un compte supprimé ne laisse
 /// jamais de donnée d'un ancien compte traîner localement. [auth] dépendant
 /// de `core/cache` ne crée pas de cycle (`core/cache` ne dépend d'aucune
@@ -276,12 +276,12 @@ abstract class AuthRepository {
 /// neutre qui lit ce provider depuis
 /// `features/auth/presentation/providers/auth_providers.dart`, et `lib/
 /// main.dart` pour le point de câblage réel vers
-/// `PendingCharacterWriteSyncer`) puis vérifie s'il reste une écriture PV/XP
+/// `PendingCharacterWriteSyncer`) puis vérifie s'il reste une écriture PV
 /// en attente
 /// pour le compte courant ([pendingWriteQueue.allForOwner]) : s'il en reste
 /// (vraiment hors ligne), lève une [AuthFailure] **sans purger ni procéder**
 /// à l'opération demandée plutôt que de perdre silencieusement un ajustement
-/// de PV/XP — le joueur doit pouvoir réessayer une fois la connexion
+/// de PV — le joueur doit pouvoir réessayer une fois la connexion
 /// rétablie.
 ///
 /// [pendingWriteQueue]/[referenceDataCache]/[syncPendingWrites] sont
@@ -339,7 +339,7 @@ class SupabaseAuthRepository implements AuthRepository {
   /// de classe).
   final ReferenceDataCache? referenceDataCache;
 
-  /// Tentative de synchronisation best-effort de la file d'attente PV/XP du
+  /// Tentative de synchronisation best-effort de la file d'attente PV du
   /// compte courant — voir la doc de classe. `null` : garde-fou/purge
   /// désactivés (voir la doc de classe).
   final Future<void> Function()? syncPendingWrites;
@@ -686,7 +686,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> deleteAccount() async {
     final ownerId = _client.auth.currentUser?.id;
     // Garde-fou AVANT l'appel réseau de suppression (voir la doc de
-    // `AuthRepository.deleteAccount`) : une écriture PV/XP encore en attente
+    // `AuthRepository.deleteAccount`) : une écriture PV encore en attente
     // doit bloquer la suppression elle-même, jamais seulement la purge qui
     // la suit — supprimer le compte puis découvrir un ajustement non
     // synchronisé serait trop tard, il n'y aurait plus de compte vers lequel
@@ -769,7 +769,7 @@ class SupabaseAuthRepository implements AuthRepository {
   /// [SupabaseAuthRepository]. Toujours appelée seulement après
   /// [_ensureNoPendingWrites] (jamais de vérification propre ici) : purge le
   /// catalogue de référence sans condition ([ReferenceDataCache.clear],
-  /// jamais spécifique à un compte) et la file d'attente PV/XP de [ownerId]
+  /// jamais spécifique à un compte) et la file d'attente PV de [ownerId]
   /// ([PendingCharacterWriteQueue.removeAllForOwner], y compris d'éventuelles
   /// entrées déjà abandonnées — D34 — dont le message n'a pas encore été
   /// consommé, plus personne à qui l'afficher une fois le compte

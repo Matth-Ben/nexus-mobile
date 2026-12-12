@@ -48,7 +48,7 @@ abstract final class AppTypography {
   /// autorisé et hauteur élastique du conteneur.
   static const double maxControlScaleFactor = 1.5;
 
-  /// Plafond du texte [body] jumelé aux étiquettes display PV/XP de la carte
+  /// Plafond du texte [body] jumelé à l'étiquette display PV de la carte
   /// de signes vitaux (x1,6), uniquement dans un conteneur de taille contrainte
   /// hors zone défilante, décision du 10/11/2026. Ne pas généraliser au corps.
   static const double maxVitalsValueScaleFactor = 1.6;

@@ -76,7 +76,6 @@ CharacterDetail mapSharedCharacterJson(Map<String, dynamic> json) {
     backgroundName: character['background_name'] as String?,
     alignmentName: character['alignment_name'] as String?,
     classes: [for (final row in classes) _mapClassRow(row)],
-    xp: _asInt(character['xp']),
     currentHp: _asInt(character['current_hp']),
     maxHp: _asInt(character['max_hp']),
     temporaryHp: _asInt(character['temporary_hp']),

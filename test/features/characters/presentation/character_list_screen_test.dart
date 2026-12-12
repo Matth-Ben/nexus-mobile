@@ -226,14 +226,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -803,7 +795,6 @@ void main() {
         raceName: 'Elfe',
         className: 'Magicienne',
         level: 5,
-        xp: 7000,
       ),
       CharacterSummary(
         id: '2',
@@ -811,7 +802,6 @@ void main() {
         raceName: 'Nain',
         className: 'Guerrier',
         level: 3,
-        xp: 1200,
       ),
     ];
 
@@ -822,14 +812,13 @@ void main() {
     expect(find.text('Elfe · Magicienne · Niv. 5'), findsOneWidget);
     expect(find.text('Borgan Pierrefort'), findsOneWidget);
     expect(find.text('Nain · Guerrier · Niv. 3'), findsOneWidget);
-    expect(find.text('XP'), findsNWidgets(2));
   });
 
   testWidgets(
     'un personnage sans race/classe résolues affiche seulement le niveau',
     (WidgetTester tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi Aubefeuille', level: 1, xp: 0),
+        CharacterSummary(id: '1', name: 'Sylvi Aubefeuille', level: 1),
       ];
 
       await tester.pumpWidget(buildTestWidget());
@@ -850,7 +839,6 @@ void main() {
           name: 'Kaeloth',
           className: 'Barde',
           level: 2,
-          xp: 500,
         ),
       ];
 
@@ -873,7 +861,6 @@ void main() {
           // Niveau 1 : repli documenté du dépôt pour un personnage sans
           // ligne `character_classes` (voir `character_repository.dart`).
           level: 1,
-          xp: 0,
         ),
       ];
 
@@ -890,7 +877,7 @@ void main() {
     'section 2)',
     (WidgetTester tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '1', name: 'Sylvi Aubefeuille', level: 1, xp: 0),
+        CharacterSummary(id: '1', name: 'Sylvi Aubefeuille', level: 1),
       ];
 
       await tester.pumpWidget(buildTestWidget());
@@ -922,7 +909,6 @@ void main() {
           raceName: 'Elfe',
           className: 'Magicienne',
           level: 5,
-          xp: 7000,
         ),
       ];
 
@@ -1272,12 +1258,7 @@ void main() {
     'taper une carte personnage navigue vers sa fiche (/characters/:id)',
     (WidgetTester tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(
-          id: '42',
-          name: 'Halltesse Ambrelune',
-          level: 5,
-          xp: 7000,
-        ),
+        CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 5),
       ];
 
       await tester.pumpWidget(buildTestWidget());
@@ -1297,12 +1278,7 @@ void main() {
       'même sans aucune interaction explicite de rafraîchissement',
       (WidgetTester tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(
-            id: '42',
-            name: 'Halltesse Ambrelune',
-            level: 5,
-            xp: 7000,
-          ),
+          CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 5),
         ];
         final observer = RouteObserver<PageRoute<dynamic>>();
 
@@ -1318,12 +1294,7 @@ void main() {
         // fiche : la prochaine requête réseau renverrait un niveau à jour,
         // exactement comme le ferait Supabase après une écriture réussie.
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(
-            id: '42',
-            name: 'Halltesse Ambrelune',
-            level: 6,
-            xp: 14000,
-          ),
+          CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 6),
         ];
 
         await tester.tap(find.text('Retour'));
@@ -1346,12 +1317,7 @@ void main() {
         '(ex. "Montée de niveau") relance aussi charactersProvider une '
         'fois revenu sur la liste', (WidgetTester tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(
-          id: '42',
-          name: 'Borgan Pierrefort',
-          level: 3,
-          xp: 900,
-        ),
+        CharacterSummary(id: '42', name: 'Borgan Pierrefort', level: 3),
       ];
       final observer = RouteObserver<PageRoute<dynamic>>();
 
@@ -1364,12 +1330,7 @@ void main() {
       expect(find.text('Fiche personnage 42'), findsOneWidget);
 
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(
-          id: '42',
-          name: 'Borgan Pierrefort',
-          level: 4,
-          xp: 2700,
-        ),
+        CharacterSummary(id: '42', name: 'Borgan Pierrefort', level: 4),
       ];
 
       // Pop direct de la fiche vers la liste (le flux réel "Montée de
@@ -1392,12 +1353,7 @@ void main() {
       "visible), pas de crash au démontage de l'écran",
       (WidgetTester tester) async {
         const unchanged = [
-          CharacterSummary(
-            id: '42',
-            name: 'Halltesse Ambrelune',
-            level: 5,
-            xp: 7000,
-          ),
+          CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 5),
         ];
         fakeCharacterRepository.charactersToReturn = unchanged;
         final observer = RouteObserver<PageRoute<dynamic>>();
@@ -1433,12 +1389,7 @@ void main() {
       WidgetTester tester,
     ) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(
-          id: '42',
-          name: 'Halltesse Ambrelune',
-          level: 5,
-          xp: 7000,
-        ),
+        CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 5),
       ];
       final observer = RouteObserver<PageRoute<dynamic>>();
       await tester.pumpWidget(buildTestWidget(routeObserver: observer));
@@ -1451,12 +1402,7 @@ void main() {
       expect(find.text('Terminer par go'), findsOneWidget);
 
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(
-          id: '42',
-          name: 'Halltesse Ambrelune',
-          level: 6,
-          xp: 14000,
-        ),
+        CharacterSummary(id: '42', name: 'Halltesse Ambrelune', level: 6),
       ];
 
       await tester.tap(find.text('Terminer par go'));
@@ -1559,21 +1505,18 @@ void main() {
         name: 'Halltesse Ambrelune',
         className: 'Magicien',
         level: 5,
-        xp: 7000,
       ),
       CharacterSummary(
         id: '2',
         name: 'Borgan Pierrefort',
         className: 'Guerrier',
         level: 3,
-        xp: 1200,
       ),
       CharacterSummary(
         id: '3',
         name: 'Sylvi Aubefeuille',
         className: 'Roublard',
         level: 1,
-        xp: 0,
       ),
     ];
 
@@ -1807,24 +1750,17 @@ void main() {
 
     group('filtre par statut (16/09/2026, hors cahier des charges)', () {
       const statusCharacters = [
-        CharacterSummary(
-          id: '1',
-          name: 'Halltesse Ambrelune',
-          level: 5,
-          xp: 7000,
-        ),
+        CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
         CharacterSummary(
           id: '2',
           name: 'Borgan Pierrefort',
           level: 3,
-          xp: 1200,
           isArchived: true,
         ),
         CharacterSummary(
           id: '3',
           name: 'Sylvi Aubefeuille',
           level: 1,
-          xp: 0,
           isDead: true,
         ),
       ];
@@ -1915,8 +1851,8 @@ void main() {
 
   group('mode sélection multiple + suppression groupée', () {
     const twoCharacters = [
-      CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5, xp: 0),
-      CharacterSummary(id: '2', name: 'Borgan Pierrefort', level: 3, xp: 0),
+      CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
+      CharacterSummary(id: '2', name: 'Borgan Pierrefort', level: 3),
     ];
 
     testWidgets(
@@ -2190,15 +2126,10 @@ void main() {
       'ci-dessus (singulier des deux côtés)',
       (tester) async {
         const fourCharacters = [
-          CharacterSummary(
-            id: '1',
-            name: 'Halltesse Ambrelune',
-            level: 5,
-            xp: 0,
-          ),
-          CharacterSummary(id: '2', name: 'Borgan Pierrefort', level: 3, xp: 0),
-          CharacterSummary(id: '3', name: 'Sylvi Aubefeuille', level: 1, xp: 0),
-          CharacterSummary(id: '4', name: 'Kaeloth', level: 2, xp: 0),
+          CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
+          CharacterSummary(id: '2', name: 'Borgan Pierrefort', level: 3),
+          CharacterSummary(id: '3', name: 'Sylvi Aubefeuille', level: 1),
+          CharacterSummary(id: '4', name: 'Kaeloth', level: 2),
         ];
         fakeCharacterRepository.charactersToReturn = fourCharacters;
         fakeCharacterRepository.deleteErrorByCharacterId['3'] =
@@ -2354,7 +2285,6 @@ void main() {
             raceName: 'Elfe',
             className: 'Magicienne',
             level: 5,
-            xp: 0,
           ),
         ];
 
@@ -2377,12 +2307,7 @@ void main() {
       'lieu d\'ouvrir la sheet (spec de la tâche)',
       (tester) async {
         fakeCharacterRepository.charactersToReturn = const [
-          CharacterSummary(
-            id: '1',
-            name: 'Halltesse Ambrelune',
-            level: 5,
-            xp: 0,
-          ),
+          CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
         ];
 
         await tester.pumpWidget(buildTestWidget());
@@ -2425,7 +2350,6 @@ void main() {
           name: 'Halltesse Ambrelune',
           className: 'Magicienne',
           level: 5,
-          xp: 7000,
         ),
       ];
 
@@ -2462,7 +2386,6 @@ void main() {
           name: 'Halltesse Ambrelune',
           className: 'Magicien',
           level: 5,
-          xp: 7000,
         ),
       ];
 
@@ -2515,7 +2438,6 @@ void main() {
               raceName: 'Elfe',
               className: 'Magicienne',
               level: 5,
-              xp: 7000,
             ),
             CharacterSummary(
               id: '2',
@@ -2523,7 +2445,6 @@ void main() {
               raceName: 'Nain',
               className: 'Guerrier',
               level: 3,
-              xp: 1200,
             ),
           ];
           tester.view.physicalSize = surface;
@@ -2582,7 +2503,6 @@ void main() {
           raceName: 'Elfe',
           className: 'Magicienne',
           level: 3,
-          xp: 1200,
         ),
     ];
 
@@ -3258,7 +3178,6 @@ void main() {
       id: '1',
       name: 'Halltesse Ambrelune',
       level: 5,
-      xp: 0,
     );
     const offlineMessage =
         'Hors ligne : cette action n\'a pas pu être enregistrée. '
@@ -3470,23 +3389,16 @@ void main() {
     );
 
     const characters = [
-      CharacterSummary(id: 'b', name: 'Borgan', level: 1, xp: 0),
-      CharacterSummary(id: 'e', name: 'émile', level: 1, xp: 0),
-      CharacterSummary(id: 'a', name: 'Adèle', level: 1, xp: 0),
+      CharacterSummary(id: 'b', name: 'Borgan', level: 1),
+      CharacterSummary(id: 'e', name: 'émile', level: 1),
+      CharacterSummary(id: 'a', name: 'Adèle', level: 1),
       CharacterSummary(
         id: 'arch',
         name: 'Aaron archivé',
         level: 1,
-        xp: 0,
         isArchived: true,
       ),
-      CharacterSummary(
-        id: 'dead',
-        name: 'Aaa mort',
-        level: 1,
-        xp: 0,
-        isDead: true,
-      ),
+      CharacterSummary(id: 'dead', name: 'Aaa mort', level: 1, isDead: true),
     ];
 
     setUp(() => SharedPreferences.setMockInitialValues({}));

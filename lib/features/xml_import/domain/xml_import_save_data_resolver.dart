@@ -127,7 +127,6 @@ abstract final class XmlImportSaveDataResolver {
       backgroundId: backgroundValue?.id,
       backgroundCustomText: resolved.backgroundCustomText,
       alignmentId: alignmentOption?.id,
-      xp: resolved.xp ?? 0,
       maxHp: maxHp,
       sexe: sexeLabel,
       age: resolved.age,

@@ -128,7 +128,7 @@ final class ReferenceDataCacheProvider
 String _$referenceDataCacheHash() =>
     r'ce85a456b746cdcad4e1419045d81db3ff9dd7df';
 
-/// File de synchro hors-ligne PV/XP (`PendingCharacterWrites`), consommée par
+/// File de synchro hors-ligne PV (`PendingCharacterWrites`), consommée par
 /// `SupabaseCharacterRepository`/`PendingCharacterWriteSyncer` — voir
 /// `features/characters/presentation/providers/character_providers.dart`.
 
@@ -136,7 +136,7 @@ String _$referenceDataCacheHash() =>
 final pendingCharacterWriteQueueProvider =
     PendingCharacterWriteQueueProvider._();
 
-/// File de synchro hors-ligne PV/XP (`PendingCharacterWrites`), consommée par
+/// File de synchro hors-ligne PV (`PendingCharacterWrites`), consommée par
 /// `SupabaseCharacterRepository`/`PendingCharacterWriteSyncer` — voir
 /// `features/characters/presentation/providers/character_providers.dart`.
 
@@ -148,7 +148,7 @@ final class PendingCharacterWriteQueueProvider
           PendingCharacterWriteQueue
         >
     with $Provider<PendingCharacterWriteQueue> {
-  /// File de synchro hors-ligne PV/XP (`PendingCharacterWrites`), consommée par
+  /// File de synchro hors-ligne PV (`PendingCharacterWrites`), consommée par
   /// `SupabaseCharacterRepository`/`PendingCharacterWriteSyncer` — voir
   /// `features/characters/presentation/providers/character_providers.dart`.
   PendingCharacterWriteQueueProvider._()

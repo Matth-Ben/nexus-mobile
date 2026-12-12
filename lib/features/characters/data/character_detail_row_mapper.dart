@@ -890,7 +890,7 @@ abstract final class CharacterDetailRowMapper {
   /// encore. La monnaie (`currency_gp`/`pp`/`ep`/`sp`/`cp`) et les 9 champs
   /// texte de l'onglet "Histoire" (`appearance_text`/`traits_text`/...), à
   /// l'inverse, sont de simples colonnes de `characters` : résolues
-  /// directement ici, même règle que [xp]/[currentHp].
+  /// directement ici, même règle que [currentHp].
   ///
   /// `armorProficiencyNames`/`weaponProficiencyNames` (cartes "MAÎTRISES
   /// D'ARMURES"/"MAÎTRISES D'ARMES") sont un cas à part : ni une simple
@@ -961,7 +961,6 @@ abstract final class CharacterDetailRowMapper {
       classChoices: classChoices,
       raceSkillChoiceNames: raceSkillChoiceNames,
       raceToolChoiceNames: raceToolChoiceNames,
-      xp: (row['xp'] as num?)?.toInt() ?? 0,
       currentHp: (row['current_hp'] as num?)?.toInt() ?? 0,
       maxHp: (row['max_hp'] as num?)?.toInt() ?? 0,
       temporaryHp: (row['temporary_hp'] as num?)?.toInt() ?? 0,

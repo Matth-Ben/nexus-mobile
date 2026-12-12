@@ -196,7 +196,6 @@ void main() {
     return CharacterDetail(
       id: id,
       name: name,
-      xp: 120,
       currentHp: 9,
       maxHp: 12,
       temporaryHp: 0,
@@ -231,12 +230,7 @@ void main() {
         '`fetchCharacters`, écrit dans le répertoire temporaire', () async {
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(
-            id: 'char-1',
-            name: 'Aranea',
-            level: 2,
-            xp: 120,
-          ),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
         ]
         ..detailsById['char-1'] = buildDetail(id: 'char-1', name: 'Aranea');
       final repository = await buildRepository(
@@ -259,7 +253,7 @@ void main() {
       final character = characters.single as Map<String, dynamic>;
       expect(character['id'], 'char-1');
       expect(character['name'], 'Aranea');
-      expect(character['xp'], 120);
+      expect(character.containsKey('xp'), isFalse);
       expect(character['currentHp'], 9);
       expect(character['maxHp'], 12);
       expect(
@@ -295,12 +289,7 @@ void main() {
       );
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(
-            id: 'char-1',
-            name: 'Aranea',
-            level: 2,
-            xp: 120,
-          ),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
         ]
         ..detailsById['char-1'] = detail;
       final repository = await buildRepository(
@@ -354,7 +343,7 @@ void main() {
       );
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2, xp: 1),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
         ]
         ..detailsById['char-1'] = detail;
 
@@ -377,8 +366,8 @@ void main() {
       final base = buildDetail(id: 'char-1', name: 'Aranea');
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2, xp: 1),
-          const CharacterSummary(id: 'char-2', name: 'Borin', level: 1, xp: 0),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
+          const CharacterSummary(id: 'char-2', name: 'Borin', level: 1),
         ]
         ..detailsById['char-1'] = base.copyWith(
           conditions: const [ConditionType.stunned, ConditionType.blinded],
@@ -401,18 +390,8 @@ void main() {
         'dans l\'ordre de `fetchCharacters`', () async {
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(
-            id: 'char-1',
-            name: 'Aranea',
-            level: 2,
-            xp: 120,
-          ),
-          const CharacterSummary(
-            id: 'char-2',
-            name: 'Borin',
-            level: 4,
-            xp: 900,
-          ),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
+          const CharacterSummary(id: 'char-2', name: 'Borin', level: 4),
         ]
         ..detailsById['char-1'] = buildDetail(id: 'char-1', name: 'Aranea')
         ..detailsById['char-2'] = buildDetail(id: 'char-2', name: 'Borin');
@@ -450,12 +429,7 @@ void main() {
         '`fetchCharacterDetail` (ex. `CharacterFailure`)', () async {
       final characterRepository = _FakeCharacterRepository()
         ..summaries = [
-          const CharacterSummary(
-            id: 'char-1',
-            name: 'Aranea',
-            level: 2,
-            xp: 120,
-          ),
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 2),
         ]
         ..detailErrorToThrow = const CharacterFailure('Erreur serveur.');
       final repository = await buildRepository(

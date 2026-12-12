@@ -152,7 +152,6 @@ abstract class XmlCharacterImportResolved with _$XmlCharacterImportResolved {
     String? height,
     String? weight,
     required XmlFieldResolution<String> alignment,
-    int? xp,
     String? eyes,
     String? skin,
     String? hair,

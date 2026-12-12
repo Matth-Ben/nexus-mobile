@@ -309,7 +309,6 @@ class _SharingRepository implements CharacterSharingRepository {
         name: 'Halltesse',
         raceName: 'Elfe',
         classes: [],
-        xp: 0,
         currentHp: 10,
         maxHp: 10,
         temporaryHp: 0,

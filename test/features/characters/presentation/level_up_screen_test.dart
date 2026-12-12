@@ -521,14 +521,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
   Future<WriteOutcome> setDead({
     required String characterId,
     required bool isDead,
@@ -805,7 +797,6 @@ const _baseDetail = CharacterDetail(
       savingThrowProficiencies: [],
     ),
   ],
-  xp: 2700,
   currentHp: 24,
   maxHp: 28,
   temporaryHp: 0,
@@ -1154,7 +1145,8 @@ void main() {
     testWidgets(
       'récapitulatif : affiche les gains (PV + aptitude), pas de bouton '
       '"Retour", "Continuer" appelle applyLevelUp avec les bons paramètres '
-      'puis revient à la fiche (aucun seuil supplémentaire déjà franchi)',
+      'puis revient toujours à la fiche (montée de niveau purement '
+      'manuelle, ticket #341)',
       (tester) async {
         fakeRepository.applyResultToReturn = const LevelUpApplyResult(
           newLevel: 5,
@@ -1188,144 +1180,6 @@ void main() {
         // comportement de l'increment 1 inchangé.
         expect(fakeRepository.applyLevelUpCalls.single.choice, isNull);
 
-        // xp (2700) ne franchit pas le seuil du niveau 6 (14000) : retour à
-        // la fiche, pas de chaînage.
-        expect(find.text('Fiche personnage'), findsOneWidget);
-      },
-    );
-
-    testWidgets('chaînage : un seuil XP supplémentaire déjà franchi enchaîne '
-        'directement sur l\'étape "Points de vie" du niveau suivant, sans '
-        'navigation', (tester) async {
-      fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 14000);
-      fakeRepository.applyResultToReturn = const LevelUpApplyResult(
-        newLevel: 5,
-        newMaxHp: 36,
-        newCurrentHp: 32,
-      );
-      fakeRepository.levelDataByLevel = {
-        5: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
-        6: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
-      };
-
-      await pushLevelUp(tester, 5);
-      // Annonce du niveau 5 : remainingLevelsLabel déjà visible dessus.
-      expect(find.text('Encore 1 niveau à valider ensuite'), findsOneWidget);
-
-      await tester.tap(find.text('CONTINUER')); // annonce 5 -> Points de vie
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('CONTINUER')); // Points de vie -> Aptitudes
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('CONTINUER')); // Aptitudes -> Récapitulatif
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('CONTINUER')); // applique, enchaîne niveau 6
-      await tester.pumpAndSettle();
-
-      expect(fakeRepository.applyLevelUpCalls, hasLength(1));
-      // Toujours sur le flux, jamais revenu à la fiche.
-      expect(find.text('Fiche personnage'), findsNothing);
-      // Le chaînage réaffiche une nouvelle annonce pour le niveau 6, pas
-      // directement l'étape "Points de vie" (voir le groupe "annonce de
-      // niveau" pour le détail de son contenu).
-      expect(find.text('NIVEAU 6'), findsOneWidget);
-      expect(find.text('Étape 1 sur 3 · Points de vie'), findsNothing);
-
-      await tester.tap(find.text('CONTINUER')); // annonce 6 -> Points de vie
-      await tester.pumpAndSettle();
-
-      expect(find.text('NIVEAU 6'), findsOneWidget);
-      expect(find.text('Étape 1 sur 3 · Points de vie'), findsOneWidget);
-    });
-
-    testWidgets(
-      'pluriel du remainingLevelsLabel : au moins 2 niveaux supplementaires '
-      'deja deverrouilles affiche "Encore N niveaux..." (pas "niveau"), '
-      'visible sur l\'annonce du niveau en cours',
-      (tester) async {
-        // Seuil du niveau 7 (23000 XP) déjà franchi depuis le niveau cible
-        // 5 : 2 niveaux (6 et 7) restent à valider ensuite, voir
-        // `LevelUpChainResolver.remainingLevelsAfter`.
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 23000);
-
-        await pushLevelUp(tester, 5);
-
-        expect(find.text('Encore 2 niveaux à valider ensuite'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'chaînage : si le niveau suivant déjà déverrouillé reste bloqué (ex. '
-      'choice_type non résolu), le flux s\'arrête proprement dessus SANS '
-      'perdre le niveau déjà validé juste avant',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetailAtLevel(6)
-            .copyWith(xp: 34000);
-        fakeRepository.applyResultToReturn = const LevelUpApplyResult(
-          newLevel: 7,
-          newMaxHp: 44,
-          newCurrentHp: 40,
-        );
-        // Niveau 7 : ni choice_type, ni niveau ASI -> pas de blocage.
-        // Niveau 8 : choice_type non résolu (`sort_domaine`, valeur fictive
-        // représentant tout `choice_type` futur non encore géré — `invocation`
-        // ne peut plus servir cet exemple depuis que ce chantier l'a ajouté à
-        // `resolvedChoiceTypes`) -> reste bloqué, indépendamment du fait que 8
-        // soit aussi un niveau ASI (la condition 1 est évaluée en premier,
-        // voir `LevelUpBlockRules.evaluate`).
-        fakeRepository.levelDataByLevel = {
-          7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
-          8: const LevelUpLevelData(
-            choiceType: 'sort_domaine',
-            automaticFeatures: [],
-          ),
-        };
-
-        await pushPastAnnouncement(tester, 7);
-        // Annonce déjà franchie, mais son `remainingLevelsLabel` reste
-        // affiché sur l'étape "Points de vie" (voir `LevelUpHeader`).
-        expect(find.text('Encore 1 niveau à valider ensuite'), findsOneWidget);
-
-        await tester.tap(find.textContaining('VALEUR MOYENNE'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // Points de vie -> Aptitudes
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // Aptitudes -> Récapitulatif
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // applique, enchaîne niveau 8
-        await tester.pumpAndSettle();
-
-        // Le niveau 7 a bien été appliqué (écrit une seule fois) avant que
-        // le chaînage ne bute sur le niveau 8 bloqué.
-        expect(fakeRepository.applyLevelUpCalls, hasLength(1));
-
-        // Le chaînage réaffiche d'abord l'annonce du niveau 8 (avant même de
-        // savoir qu'il est bloqué, voir `_buildData`) : le joueur a atteint
-        // ce niveau, indépendamment de la capacité de l'app à l'accompagner
-        // sur son étape "Choix à faire".
-        expect(find.text('Fiche personnage'), findsNothing);
-        expect(find.text('MONTÉE DE NIVEAU'), findsOneWidget);
-        expect(find.text('NIVEAU 8'), findsOneWidget);
-        expect(find.text('Niveau 8 : choix requis'), findsNothing);
-
-        await tester.tap(find.text('CONTINUER')); // annonce 8 -> blocage
-        await tester.pumpAndSettle();
-
-        // Jamais revenu à la fiche : le flux reste affiché sur l'écran de
-        // blocage du niveau 8, pas de perte silencieuse du niveau validé.
-        expect(find.text('Fiche personnage'), findsNothing);
-        expect(find.text('NIVEAU ATTEINT'), findsOneWidget);
-        expect(find.text('MONTÉE DE NIVEAU'), findsNothing);
-        // `_targetLevel - 1` : le dernier niveau réellement validé (7), pas
-        // le niveau bloqué (8).
-        expect(find.text('NIVEAU 7'), findsOneWidget);
-        expect(find.text('Niveau 8 : choix requis'), findsOneWidget);
-        expect(
-          find.text('Guerrier niveau 8 : Sort de domaine'),
-          findsOneWidget,
-        );
-
-        await tester.tap(find.text('RETOUR À LA FICHE'));
-        await tester.pumpAndSettle();
         expect(find.text('Fiche personnage'), findsOneWidget);
       },
     );
@@ -1509,7 +1363,6 @@ void main() {
                 savingThrowProficiencies: [],
               ),
             ],
-            xp: 0,
           );
           fakeRepository.levelDataByLevel = {
             5: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -1548,7 +1401,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           4: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -1586,7 +1438,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(
@@ -1612,62 +1463,6 @@ void main() {
         expect(find.textContaining('Un choix de'), findsNothing);
       });
     });
-
-    testWidgets(
-      'chaînage multi-niveaux : une nouvelle annonce, avec son propre '
-      'contenu, est réaffichée pour chaque niveau (pas seulement au '
-      'premier)',
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 14000);
-        fakeRepository.applyResultToReturn = const LevelUpApplyResult(
-          newLevel: 5,
-          newMaxHp: 36,
-          newCurrentHp: 32,
-        );
-        fakeRepository.levelDataByLevel = {
-          5: const LevelUpLevelData(
-            choiceType: null,
-            automaticFeatures: [
-              CharacterClassFeature(
-                id: 10,
-                name: 'Attaque supplémentaire',
-                level: 5,
-              ),
-            ],
-          ),
-          6: const LevelUpLevelData(
-            choiceType: null,
-            automaticFeatures: [
-              CharacterClassFeature(
-                id: 11,
-                name: 'Aptitude niveau 6',
-                level: 6,
-              ),
-            ],
-          ),
-        };
-
-        await pushLevelUp(tester, 5);
-        // Annonce du niveau 5 : son propre contenu.
-        expect(find.text('NIVEAU 5'), findsOneWidget);
-        expect(find.text('Attaque supplémentaire'), findsOneWidget);
-
-        await tester.tap(find.text('CONTINUER')); // annonce -> Points de vie
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // Points de vie -> Aptitudes
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // Aptitudes -> Récapitulatif
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER')); // applique, enchaîne
-        await tester.pumpAndSettle();
-
-        // Nouvelle annonce pour le niveau 6, avec son propre contenu — pas
-        // un résidu de celle du niveau 5.
-        expect(find.text('NIVEAU 6'), findsOneWidget);
-        expect(find.text('Aptitude niveau 6'), findsOneWidget);
-        expect(find.text('Attaque supplémentaire'), findsNothing);
-      },
-    );
   });
 
   group('étape "Choix à faire" (increment 2)', () {
@@ -2028,153 +1823,6 @@ void main() {
         expect(find.text('Étape 3 sur 4 · Sous-classe'), findsOneWidget);
       },
     );
-
-    testWidgets(
-      'chaînage : deux étapes "Choix à faire" de variante liste consécutives '
-      '(style de combat niveau 5 puis ennemi juré niveau 6) — la sélection '
-      "de la 1ère étape ne fuite pas dans la 2e (_resetChoiceState)",
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetail.copyWith(xp: 14000);
-        fakeRepository.levelDataByLevel = {
-          5: const LevelUpLevelData(
-            choiceType: 'style_combat',
-            choiceClassFeatureId: 50,
-            automaticFeatures: [],
-          ),
-          6: const LevelUpLevelData(
-            choiceType: 'ennemi_jure',
-            choiceClassFeatureId: 60,
-            automaticFeatures: [],
-          ),
-        };
-        fakeRepository.applyResultToReturn = const LevelUpApplyResult(
-          newLevel: 5,
-          newMaxHp: 36,
-          newCurrentHp: 32,
-        );
-
-        await pushToChoiceStep(tester, 5);
-        // "Duel" peut être hors du viewport initial (tri alphabétique),
-        // même rationale que le test ci-dessus.
-        await tester.ensureVisible(find.text('Duel'));
-        await tester.tap(find.text('Duel'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-        expect(find.text('Duel'), findsOneWidget);
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        // Chaînage direct vers le niveau 6 : une nouvelle annonce d'abord
-        // (increment 4), puis repasse par "Points de vie"/"Aptitudes" avant
-        // de ré-atteindre l'étape "Choix à faire", cette fois pour
-        // "ennemi_jure".
-        expect(find.text('NIVEAU 6'), findsOneWidget);
-        await tester.tap(find.text('CONTINUER')); // annonce -> Points de vie
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Étape 3 sur 4 · Ennemi juré'), findsOneWidget);
-        // Aucune tuile "Duel" sur cette étape (liste d'ennemis jurés) : si
-        // `_selectedListOptionId` n'avait pas été remis à `null`, il
-        // contiendrait toujours la chaîne 'Duel' — sans effet visible ici
-        // faute de tuile correspondante, d'où la vérification directe du
-        // bouton "Continuer" ci-dessous, qui doit rester désactivé tant
-        // qu'aucun ennemi juré n'a été sélectionné pour CE niveau.
-        expect(find.text('Duel'), findsNothing);
-        await tester.tap(find.text('CONTINUER'), warnIfMissed: false);
-        await tester.pumpAndSettle();
-        expect(find.text('Étape 3 sur 4 · Ennemi juré'), findsOneWidget);
-
-        await tester.ensureVisible(find.text('Dragons'));
-        await tester.tap(find.text('Dragons'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        // Récapitulatif du niveau 6 : "Dragons" (ennemi juré fraîchement
-        // choisi), jamais "Duel" (résidu du style de combat du niveau 5).
-        expect(find.text('Ennemi juré'), findsOneWidget);
-        expect(find.text('Dragons'), findsOneWidget);
-        expect(find.text('Duel'), findsNothing);
-
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        expect(fakeRepository.applyLevelUpCalls, hasLength(2));
-        final secondChoice = fakeRepository.applyLevelUpCalls[1].choice!;
-        expect(secondChoice.kind, LevelUpChoiceKind.favoredEnemy);
-        expect(secondChoice.chosenValue, 'Dragons');
-      },
-    );
-
-    testWidgets(
-      'chaînage : deux étapes ASI consécutives (niveau 4 puis niveau 8, '
-      "chaînage forcé via applyResultToReturn) — l'allocation repart de "
-      "zéro pour le 2e niveau (_resetChoiceState)",
-      (tester) async {
-        fakeRepository.detailToReturn = _baseDetailAtLevel(3)
-            .copyWith(xp: 34000);
-        fakeRepository.levelDataByLevel = {
-          4: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
-          8: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
-        };
-        fakeRepository.applyResultToReturn = const LevelUpApplyResult(
-          newLevel: 7,
-          newMaxHp: 40,
-          newCurrentHp: 36,
-        );
-
-        await pushToChoiceStep(tester, 4);
-        await tester.tap(find.byIcon(Icons.add).first);
-        await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.add).first);
-        await tester.pumpAndSettle();
-        expect(find.text('Tous les points sont répartis.'), findsOneWidget);
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-        expect(find.text('Force +2'), findsOneWidget);
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        // Chaînage forcé vers le niveau 8 (résultat truqué newLevel: 7,
-        // xp 34000 déverrouille déjà le niveau 8) : une nouvelle annonce
-        // d'abord (increment 4), avant de repasser par "Points de
-        // vie"/"Aptitudes".
-        expect(find.text('NIVEAU 8'), findsOneWidget);
-        await tester.tap(find.text('CONTINUER')); // annonce -> Points de vie
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        // Budget repart à 2/2, aucune caractéristique déjà augmentée : si
-        // `_abilityAllocations` n'avait pas été remis à `null`, le budget
-        // du niveau 4 (déjà entièrement dépensé) resterait épuisé ici.
-        expect(
-          find.text('Étape 3 sur 4 · Amélioration ou don'),
-          findsOneWidget,
-        );
-        expect(find.text('Points restants : 2/2'), findsOneWidget);
-        expect(find.text('10 → 12 (+2)'), findsNothing);
-
-        await tester.tap(find.byIcon(Icons.add).at(1));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.add).at(1));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('CONTINUER'));
-        await tester.pumpAndSettle();
-
-        // Récapitulatif du niveau 8 : "Dextérité +2" uniquement, jamais de
-        // "Force +2" résiduel du niveau 4.
-        expect(find.text('Dextérité +2'), findsOneWidget);
-        expect(find.text('Force +2'), findsNothing);
-      },
-    );
   });
 
   group('étape "Sorts" (increment 3)', () {
@@ -2198,7 +1846,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [clercClass(level: 4)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           5: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -2265,7 +1912,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [clercClass(level: 2)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -2318,7 +1964,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [clercClass(level: 13)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           14: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -2350,7 +1995,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [clercClass(level: 7)],
-          xp: 0,
         );
         // Niveau 8 : niveau ASI standard, sans choice_type déclaré ici — le
         // choix ASI est résolu indépendamment de `class_features`, voir
@@ -2457,7 +2101,6 @@ void main() {
         'récapitulatif)', (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         classes: [artificierClass(level: 9)],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         10: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -2558,7 +2201,6 @@ void main() {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         classes: [magicienClass()],
         spells: spells,
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -3365,7 +3007,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         // Niveau TOTAL du personnage = 4 (Guerrier) + 1 (Roublard) = 5 :
         // l'appelant réel (liste des personnages) passerait donc
@@ -3614,7 +3255,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 1)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(
@@ -3707,7 +3347,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 1)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(
@@ -3778,7 +3417,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -3833,7 +3471,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -3873,7 +3510,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -3991,7 +3627,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(subclassId: 40)],
-          xp: 0,
         );
 
         await goToSpellsStep(tester);
@@ -4020,7 +3655,6 @@ void main() {
     ) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         classes: [occultisteClass()],
-        xp: 0,
       );
 
       await goToSpellsStep(tester);
@@ -4052,7 +3686,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(
@@ -4168,7 +3801,6 @@ void main() {
             subclassName: 'Voie des quatre éléments',
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         6: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4227,7 +3859,6 @@ void main() {
               subclassName: 'Voie des quatre éléments',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           6: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4309,7 +3940,6 @@ void main() {
             savingThrowProficiencies: [],
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         3: const LevelUpLevelData(
@@ -4363,7 +3993,6 @@ void main() {
               subclassName: 'Voie de la main ouverte',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           level: const LevelUpLevelData(
@@ -4416,7 +4045,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(
@@ -4514,7 +4142,6 @@ void main() {
               subclassName: 'Maître de guerre',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4566,7 +4193,6 @@ void main() {
               subclassName: 'Maître de guerre',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4647,7 +4273,6 @@ void main() {
             savingThrowProficiencies: [],
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         3: const LevelUpLevelData(
@@ -4702,7 +4327,6 @@ void main() {
                 subclassName: 'Champion',
               ),
             ],
-            xp: 0,
           );
           fakeRepository.levelDataByLevel = {
             level: const LevelUpLevelData(
@@ -4756,7 +4380,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(
@@ -4834,7 +4457,6 @@ void main() {
               subclassName: 'Archer arcanique',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4889,7 +4511,6 @@ void main() {
               subclassName: 'Archer arcanique',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -4955,7 +4576,6 @@ void main() {
               subclassName: 'Champion',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           level: const LevelUpLevelData(
@@ -4999,7 +4619,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(
@@ -5069,7 +4688,6 @@ void main() {
               subclassName: 'Chevalier runique',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5124,7 +4742,6 @@ void main() {
               subclassName: 'Chevalier runique',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5187,7 +4804,6 @@ void main() {
             subclassName: 'Chevalier runique',
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         18: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5239,7 +4855,6 @@ void main() {
               subclassName: 'Champion',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           level: const LevelUpLevelData(
@@ -5281,7 +4896,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5369,7 +4983,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5427,7 +5040,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5504,7 +5116,6 @@ void main() {
             savingThrowProficiencies: [],
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5560,7 +5171,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5641,7 +5251,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5719,7 +5328,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5772,7 +5380,6 @@ void main() {
             savingThrowProficiencies: [],
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         14: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5825,7 +5432,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           14: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5859,7 +5465,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -5932,7 +5537,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
           skills: const [
             CharacterSkillRow(
               id: 1,
@@ -6025,7 +5629,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
           skills: const [
             CharacterSkillRow(
               id: 1,
@@ -6114,7 +5717,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
           skills: const [
             CharacterSkillRow(
               id: 1,
@@ -6184,7 +5786,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
           skills: const [],
         );
         fakeRepository.levelDataByLevel = {
@@ -6304,7 +5905,6 @@ void main() {
               savingThrowProficiencies: [],
             ),
           ],
-          xp: 0,
           skills: const [
             CharacterSkillRow(
               id: 1,
@@ -6643,7 +6243,6 @@ void main() {
             savingThrowProficiencies: [],
           ),
         ],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         2: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -6672,7 +6271,6 @@ void main() {
     setUp(() {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         classes: [occultisteClass(level: 2)],
-        xp: 0,
       );
       fakeRepository.levelDataByLevel = {
         3: const LevelUpLevelData(
@@ -6973,7 +6571,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
         );
         fakeRepository.invocationsToReturn = const [
           free,
@@ -7015,7 +6612,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
           classChoices: const [
             CharacterClassChoice(
               featureName: 'Faveur de pacte',
@@ -7064,7 +6660,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 17)],
-          xp: 0,
         );
         fakeRepository.invocationsToReturn = const [bladeOnly, level20];
 
@@ -7100,7 +6695,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 2)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           3: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -7150,7 +6744,6 @@ void main() {
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           classes: [occultisteClass(level: 10)],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           11: const LevelUpLevelData(choiceType: null, automaticFeatures: []),
@@ -7526,7 +7119,6 @@ void main() {
               subclassName: 'Archer arcanique',
             ),
           ],
-          xp: 0,
         );
         fakeRepository.levelDataByLevel = {
           7: const LevelUpLevelData(choiceType: null, automaticFeatures: []),

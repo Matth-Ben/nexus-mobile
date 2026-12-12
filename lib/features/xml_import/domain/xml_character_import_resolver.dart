@@ -202,7 +202,6 @@ abstract final class XmlCharacterImportResolver {
         id: raw.alignment,
         table: AideddReferenceTables.alignments,
       ),
-      xp: raw.xp,
       eyes: raw.eyes,
       skin: raw.skin,
       hair: raw.hair,

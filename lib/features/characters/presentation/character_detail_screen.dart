@@ -51,7 +51,6 @@ import '../../character_creation/presentation/widgets/character_edit_flow.dart';
 import '../../character_creation/presentation/widgets/step_help_sheet.dart';
 import '../domain/character_sheet_help.dart';
 import 'widgets/add_reward_sheet.dart';
-import 'widgets/add_xp_sheet.dart';
 import 'widgets/armor_class_bonus_sheet.dart';
 import 'widgets/character_delete_confirmation.dart';
 import 'widgets/character_ability_score_grid.dart';
@@ -381,28 +380,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// serveur potentiellement obsolète le temps d'un aller-retour réseau.
   HpState? _localHpState;
 
-  /// XP optimiste locale, en avance sur la dernière fiche livrée par
-  /// `characterDetailProvider` — non `null` uniquement après un ajout d'XP
-  /// mis en file hors ligne ([WriteOutcome.queued], voir [_addXp]).
-  ///
-  /// Un ajout mis en file ne déclenche aucun rafraîchissement de la fiche
-  /// (rien à relire côté serveur) : sans cet état, le bandeau XP restait sur
-  /// l'ancienne valeur et un second ajout hors ligne, calculé en valeur
-  /// absolue à partir de cette même base, remplaçait le premier dans la file
-  /// au lieu de s'y ajouter — XP perdue sans message. Même principe que
-  /// [_localHpState] : fusionnée par [_effectiveDetail], relâchée par le
-  /// `ref.listen` de [build] dès que la fiche relue porte la même valeur
-  /// (réouverture, ou synchronisation au retour du réseau).
-  int? _localXp;
-
-  /// D193 : `true` quand le dernier ajout d'XP a été **réellement mis en
-  /// file** ([WriteOutcome.queued]). Tant que c'est le cas, la file fait foi
-  /// (superposition `_withPendingWrites` du dépôt) : [_localXp] est relâchée
-  /// dès que `characterDetailProvider` livre une nouvelle fiche, qu'elle
-  /// porte la valeur de la file ou la valeur serveur (écriture abandonnée).
-  bool _xpQueued = false;
-
-  /// D193 : même principe que [_xpQueued] pour [_localHpState] (dernière
+  /// D193 : même principe que pour [_localHpState] (dernière
   /// écriture PV mise en file). N'est prise en compte que si aucune écriture
   /// PV n'est en vol ([_hpWritesInFlight]), pour ne jamais relâcher une
   /// valeur plus récente que celle de la file.
@@ -628,23 +606,18 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
-  /// Fusionne [_localHpState]/[_localXp]/[_localSpellSlotsUsed]/
+  /// Fusionne [_localHpState]/[_localSpellSlotsUsed]/
   /// [_localInnateUsesSpent]/[_localFeatureUsesRemaining] (s'ils existent)
   /// par-dessus [detail] :
   /// `max_hp` vient toujours de la dernière donnée serveur connue (jamais
-  /// modifié localement), seuls `current_hp`/`temporary_hp`, `xp` et les
-  /// entrées couvertes par ces deux maps peuvent être en avance.
+  /// modifié localement), seuls `current_hp`/`temporary_hp` et les entrées
+  /// couvertes par ces deux maps peuvent être en avance.
   CharacterDetail _effectiveDetail(CharacterDetail detail) {
     var result = detail;
 
     final localConditions = _localConditions;
     if (localConditions != null) {
       result = result.copyWith(conditions: localConditions);
-    }
-
-    final localXp = _localXp;
-    if (localXp != null) {
-      result = result.copyWith(xp: localXp);
     }
 
     final localHp = _localHpState;
@@ -2140,87 +2113,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     return result;
   }
 
-  /// Ajoute [amount] XP (déjà saisi par le joueur dans `AddXpSheet`) à
-  /// `detail.xp`, écrit le nouveau total en base
-  /// (`CharacterRepository.addXp`), puis pousse immédiatement le flux de
-  /// montée de niveau si le seuil du niveau suivant est franchi — spec
-  /// visuelle section 1c : "une fois l'XP écrite en base, si le seuil est
-  /// franchi, pousser immédiatement l'écran scène du flux sur la pile de
-  /// navigation (pas juste revenir sur la fiche)".
-  ///
-  /// [detail] doit être la fiche effective ([_effectiveDetail]) : le nouveau
-  /// total part de l'XP réellement affichée, [_localXp] comprise.
-  ///
-  /// **Attend la résolution effective du refetch de `characterDetailProvider`
-  /// avant de pousser `LevelUpScreen`** (`await _refreshCharacterDetail()`,
-  /// jamais un simple `ref.invalidate` "tire et oublie" ici) — corrige F05
-  /// (`docs/retours-utilisateurs.md`) : `LevelUpScreen` dépend lui-même de
-  /// `characterDetailProvider` (via `levelUpStepDataProvider`, voir
-  /// `providers/level_up_provider.dart`) et, à la fin de la montée de
-  /// niveau, invalide à son tour ce MÊME provider (`_continueFromSummary`,
-  /// `level_up_screen.dart`) avant de revenir sur cette fiche. Pousser
-  /// l'écran avant que CE refetch-ci (déclenché par l'ajout d'XP) n'ait
-  /// résolu laissait deux refetchs non coordonnés en vol sur le même
-  /// provider `autoDispose` ; selon l'ordre d'arrivée des réponses réseau
-  /// (jamais garanti), celui-ci pouvait se résoudre APRÈS celui de la
-  /// montée de niveau et réafficher une fiche au niveau/PV d'avant —
-  /// symptôme confirmé en test réel uniquement avec la méthode de PV
-  /// "moyenne" (aucune interaction entre l'annonce et le récapitulatif,
-  /// contrairement au jet de dé, qui laissait largement le temps à ce
-  /// refetch de résoudre avant que la montée de niveau ne déclenche le
-  /// sien). Fermer cette fenêtre ici, plutôt que de supposer que
-  /// `LevelUpScreen`/`_continueFromSummary` sait réconcilier un refetch
-  /// obsolète, est la correction la plus sûre : aucun appelant de ce
-  /// provider n'a plus besoin d'un refetch de CET ajout d'XP encore en vol.
-  Future<void> _addXp(CharacterDetail detail, int amount) async {
-    // Capturé avant le premier `await` — voir la doc de
-    // [_offlineQueuedMessage].
-    final l10n = AppLocalizations.of(context)!;
-    final newXp = detail.xp + amount;
-    try {
-      final outcome = await ref
-          .read(characterRepositoryProvider)
-          .addXp(characterId: widget.characterId, newXp: newXp);
-      if (!mounted) return;
-
-      if (outcome == WriteOutcome.queued) {
-        // Mode hors-ligne (voir `CharacterRepository.addXp`) : l'XP n'est
-        // pas encore confirmée côté serveur — ne jamais pousser
-        // automatiquement l'écran de montée de niveau ici, il a lui-même
-        // besoin du réseau (`fetchLevelUpLevelData`). Le déclenchement
-        // attendra une prochaine interaction manuelle une fois reconnecté.
-        //
-        // Aucun rafraîchissement de la fiche pour une écriture mise en
-        // file : le nouveau total est gardé localement, pour que le bandeau
-        // XP l'affiche et qu'un ajout suivant en reparte (voir [_localXp]).
-        _xpQueued = true;
-        setState(() => _localXp = newXp);
-        _showSnackBar(_offlineQueuedMessage(l10n));
-        return;
-      }
-
-      // Écriture confirmée par le serveur : la fiche rafraîchie ci-dessous
-      // fait de nouveau autorité, une éventuelle XP locale plus ancienne
-      // (ajout précédent mis en file) n'a plus lieu d'être.
-      _xpQueued = false;
-      if (_localXp != null) setState(() => _localXp = null);
-      // Voir la documentation de cette méthode (F05) : attend la résolution
-      // du refetch avant de pousser `LevelUpScreen`, pour ne jamais laisser
-      // deux refetchs non coordonnés en vol sur `characterDetailProvider`.
-      await _refreshCharacterDetail();
-      if (!mounted) return;
-
-      final threshold = detail.nextLevelXpThreshold;
-      if (threshold != null && newXp >= threshold) {
-        _openLevelUp(detail.totalLevel + 1);
-      }
-    } on CharacterFailure catch (failure) {
-      _showSnackBar(failure.localizedWith(l10n));
-    } catch (_) {
-      _showSnackBar(l10n.characterDetailXpAddErrorMessage);
-    }
-  }
-
   /// Bascule `characters.is_dead` (lien "Marquer comme mort"/"Ressusciter",
   /// `CharacterVitalsCard`) — écriture simple, réversible, sans confirmation
   /// à double étape (spec de la tâche "Système de groupe",
@@ -2759,8 +2651,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   }
 
   /// Ouvre le flux "Montée de niveau" ciblant [targetLevel] — déclenchement
-  /// manuel (lien/bandeau du bandeau XP) ou automatique (seuil franchi via
-  /// [_addXp]), voir `level_up_screen.dart`.
+  /// toujours manuel (lien du bandeau PV, voir `CharacterVitalsCard`), voir
+  /// `level_up_screen.dart`.
   void _openLevelUp(int targetLevel) {
     context.push(
       '/characters/${widget.characterId}/level-up?level=$targetLevel',
@@ -2769,13 +2661,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
 
   /// Message affiché quand une écriture réellement mise en file
   /// (`PendingCharacterWriteQueue`) retourne [WriteOutcome.queued] (mode
-  /// hors-ligne) — `updateHp`/`addXp` (voir `_applyHpState`/`_addXp`) et,
+  /// hors-ligne) — `updateHp` (voir `_applyHpState`) et,
   /// depuis D11 du registre de dette technique (09/10/2026),
   /// `castSpell`/`setInnateSpellUsesSpent`/`useClassFeature`/`applyRest`
   /// (voir `_castSpell`/`_castPactSpell`/`_castInnateSpell`/
   /// `_useClassFeature`/`_applyRest`). Même registre que le reste des
-  /// messages de cet écran (ex. "Impossible d'ajouter l'XP. Réessayez."),
-  /// honnête sur le fait que le changement n'est pas encore confirmé côté
+  /// messages de cet écran, honnête sur le fait que le changement n'est pas encore confirmé côté
   /// serveur — mais, contrairement à `AppLocalizations
   /// .characterOfflineNotPersistedMessage`, promet une synchronisation
   /// future réelle : l'état optimiste local déjà posé par l'appelant n'est
@@ -2867,14 +2758,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         if (localConditions != null &&
             setEquals(detail.conditions.toSet(), localConditions.toSet())) {
           _localConditions = null;
-          shouldSetState = true;
-        }
-
-        // Même principe pour [_localXp] (ajout d'XP mis en file hors
-        // ligne) : relâchée dès que la fiche relue porte la même valeur.
-        if (_localXp != null && (_xpQueued || detail.xp == _localXp)) {
-          _localXp = null;
-          _xpQueued = false;
           shouldSetState = true;
         }
 
@@ -3239,13 +3122,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           state: _hpStateOf(detail),
           onApply: (newState) => _applyHpState(detail, newState),
         ),
-        onTapAddXp: () => showAddXpSheet(
-          context,
-          currentXp: _effectiveDetail(detail).xp,
-          nextLevelXpThreshold: detail.nextLevelXpThreshold,
-          onApply: (amount) => _addXp(_effectiveDetail(detail), amount),
-          onTapLevelUp: () => _openLevelUp(detail.totalLevel + 1),
-        ),
         onTapLevelUp: () => _openLevelUp(detail.totalLevel + 1),
         onTapToggleInspiration: () => _toggleInspiration(detail),
         onTapConditions: () => showConditionsSheet(
@@ -3294,7 +3170,6 @@ class _CharacterTabBody extends StatelessWidget {
     required this.vitalsDetail,
     required this.onTapPortrait,
     required this.onTapAdjustHp,
-    required this.onTapAddXp,
     required this.onTapLevelUp,
     required this.onTapToggleInspiration,
     required this.onTapConditions,
@@ -3309,7 +3184,7 @@ class _CharacterTabBody extends StatelessWidget {
 
   /// [detail] avec l'état PV optimiste local déjà fusionné (voir
   /// `_CharacterDetailScreenState._effectiveDetail`) — distinct de [detail]
-  /// pour que seul le bandeau PV/XP (`CharacterVitalsCard`) réagisse
+  /// pour que seul le bandeau PV (`CharacterVitalsCard`) réagisse
   /// immédiatement à un ajustement PV, sans recalculer inutilement les
   /// autres cartes (identité, caractéristiques, jets de sauvegarde), qui ne
   /// dépendent pas des PV.
@@ -3317,7 +3192,6 @@ class _CharacterTabBody extends StatelessWidget {
 
   final VoidCallback onTapPortrait;
   final VoidCallback onTapAdjustHp;
-  final VoidCallback onTapAddXp;
   final VoidCallback onTapLevelUp;
 
   /// Tuile "Inspiration" (`CharacterStatPillsRow`) — voir
@@ -3382,7 +3256,6 @@ class _CharacterTabBody extends StatelessWidget {
         CharacterVitalsCard(
           detail: vitalsDetail,
           onTapAdjustHp: onTapAdjustHp,
-          onTapAddXp: onTapAddXp,
           onTapLevelUp: onTapLevelUp,
           onTapRest: onTapRest,
           hpActionsDisabled: hpActionsDisabled,

@@ -79,7 +79,6 @@ CharacterDetail _detail(Map<String, dynamic> character) => CharacterDetail(
       hitDie: 10,
     ),
   ],
-  xp: 0,
   currentHp: 1,
   maxHp: 1,
   temporaryHp: 0,

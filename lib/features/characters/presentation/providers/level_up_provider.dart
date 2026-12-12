@@ -52,7 +52,7 @@ part 'level_up_provider.g.dart';
 /// ([multiclassClassId], voir la doc de [levelUpStepData]).
 ///
 /// Combine `characterDetailProvider` (classes déjà possédées, modificateur de
-/// Constitution, scores de caractéristiques, PV/XP actuels — déjà chargés
+/// Constitution, scores de caractéristiques, PV actuels — déjà chargés
 /// pour la fiche), `classCatalogProvider` (les 12 classes RAW, pour
 /// déterminer les options de multiclassage) et
 /// `CharacterRepository.fetchLevelUpLevelData` (aptitudes/choix du niveau
@@ -75,7 +75,6 @@ typedef LevelUpStepData = ({
   int hpBonusPerLevel,
   int currentLevel,
   int currentMaxHp,
-  int currentXp,
   LevelUpBlockReason? blockReason,
   List<CharacterClassFeature> automaticFeatures,
 
@@ -1374,7 +1373,6 @@ Future<LevelUpStepData> levelUpStepData(
     ),
     currentLevel: effectiveClassLevel,
     currentMaxHp: detail.maxHp,
-    currentXp: detail.xp,
     blockReason: blockReason,
     automaticFeatures: levelData.automaticFeatures,
     choiceKind: choiceKind,

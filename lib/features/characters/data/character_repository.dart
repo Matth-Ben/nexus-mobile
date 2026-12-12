@@ -114,9 +114,9 @@ abstract class CharacterRepository {
   /// n'atteigne PostgREST), ce qui est le comportement voulu : ne jamais
   /// laisser deviner qu'un personnage existe chez un autre joueur.
   ///
-  /// La fiche renvoyée tient compte des écritures [updateHp]/[addXp] encore
+  /// La fiche renvoyée tient compte des écritures [updateHp] encore
   /// en attente de synchronisation (mode hors-ligne) : `currentHp`/
-  /// `temporaryHp`/`xp` valent alors la valeur mise en file, pas la valeur
+  /// `temporaryHp` valent alors la valeur mise en file, pas la valeur
   /// serveur ou cache qu'elle remplacera — l'appelant peut donc toujours
   /// calculer un nouvel ajustement à partir de la fiche reçue.
   Future<CharacterDetail> fetchCharacterDetail(String characterId);
@@ -318,26 +318,11 @@ abstract class CharacterRepository {
     required String entryId,
   });
 
-  /// Écrit directement `characters.xp` avec [newXp] (déjà calculé par
-  /// l'appelant — `xp actuel + montant saisi`, voir
-  /// `presentation/widgets/add_xp_sheet.dart`) : même principe que
-  /// [updateHp], aucun calcul métier fait ici.
-  ///
-  /// Mode hors-ligne : mêmes règles exactement que [updateHp] (voir sa
-  /// documentation, y compris l'exception D12 pour une requête réseau qui
-  /// expire) — payload mis en file `{newXp: ...}` si la connectivité est
-  /// absente. Note pour l'appelant
-  /// (`presentation/character_detail_screen.dart::_addXp`) : ne jamais
-  /// déclencher l'ouverture automatique de l'écran de montée de niveau sur
-  /// un [WriteOutcome.queued], l'XP n'étant alors pas encore confirmée côté
-  /// serveur.
-  Future<WriteOutcome> addXp({required String characterId, required int newXp});
-
   /// Écrit directement `character_spell_slots.slots_used` pour
   /// [characterId]/[slotLevel] avec [slotsUsed] (déjà calculé par l'appelant
   /// — valeur actuelle + 1, voir
   /// `presentation/character_detail_screen.dart::_castSpell`) : même
-  /// principe que [updateHp]/[addXp], aucun calcul métier fait ici. Action
+  /// principe que [updateHp], aucun calcul métier fait ici. Action
   /// "Lancer" d'un sort niveau ≥ 1 (sheet d'actions de sort,
   /// `presentation/widgets/spell_action_sheet.dart`) — un sort niveau 0 ne
   /// passe jamais par cette méthode (rien à persister, voir la spec de la
@@ -345,7 +330,7 @@ abstract class CharacterRepository {
   ///
   /// Mode hors-ligne (D11 du registre de dette technique, décision chef de
   /// projet du 09/10/2026 — **étend** un comportement antérieur plus strict,
-  /// voir ci-dessous) : mêmes règles exactement que [updateHp]/[addXp]
+  /// voir ci-dessous) : mêmes règles exactement que [updateHp]
   /// (connectivité absente -> mise en file réelle dans
   /// [PendingCharacterWriteQueue], kind [PendingCharacterWriteKind.spellSlot],
   /// `targetId` discriminant par niveau d'emplacement/pacte — voir la doc de
@@ -587,7 +572,7 @@ abstract class CharacterRepository {
   /// d'onglet, `presentation/widgets/currency_adjustment_sheet.dart`) :
   /// écrit la nouvelle valeur *absolue* [newAmount] déjà calculée par
   /// l'appelant pour la colonne `characters.currency_*` de [currency] — même
-  /// principe que [updateHp]/[addXp].
+  /// principe que [updateHp].
   ///
   /// Mode hors ligne : mêmes règles que [useInventoryItem].
   Future<WriteOutcome> adjustCurrency({
@@ -1219,14 +1204,14 @@ abstract class CharacterRepository {
   /// `domain/level_up_hit_points_calculator.dart`), cette méthode ne fait
   /// qu'écrire le résultat déjà calculé — même principe que [updateHp].
   ///
-  /// Ne touche jamais `characters.xp` : soit l'XP a déjà été écrite par
-  /// [addXp] (déclenchement automatique au franchissement d'un seuil), soit
-  /// le déclenchement est manuel et l'XP ne doit pas bouger (voir la spec de
-  /// la tâche qui a produit cette méthode).
+  /// Ne touche jamais `characters.xp` (colonne conservée en base pour la
+  /// compatibilité avec DeepCore/Grimoire, voir le ticket #341, mais plus
+  /// jamais lue ni écrite côté app mobile depuis le retrait du suivi XP) : la
+  /// montée de niveau est désormais purement manuelle.
   ///
   /// D35 du registre de dette technique : en tout premier, avant toute
-  /// lecture/écriture, synchronise la file hors ligne PV/XP
-  /// (`SupabaseCharacterRepository._blockIfPendingHpOrXpWrites`) et lève une
+  /// lecture/écriture, synchronise la file hors ligne PV
+  /// (`SupabaseCharacterRepository._blockIfPendingHpWrites`) et lève une
   /// [CharacterFailure] si un ajustement reste en attente pour
   /// [characterId] une fois cette synchronisation tentée — cette méthode
   /// relit `current_hp`/`max_hp` depuis le serveur pour y ajouter [hpGain],
@@ -1376,13 +1361,13 @@ abstract class CharacterRepository {
   /// repos long (toujours), ou un repos court avec [diceSpent] strictement
   /// positif. Un repos court avec `diceSpent == 0` ne touche jamais
   /// `current_hp`/`max_hp` (voir la branche `RestType.short` ci-dessus) et
-  /// n'a donc aucune raison d'être bloqué par un ajustement PV/XP hors ligne
+  /// n'a donc aucune raison d'être bloqué par un ajustement PV hors ligne
   /// encore en attente pour ce personnage — bloquer ce cas dégraderait
   /// l'UX sans jamais lire de valeur périmée.
   ///
   /// Mode hors-ligne (D11 du registre de dette technique, décision chef de
   /// projet du 09/10/2026) : contrairement à [applyLevelUp] (hors périmètre
-  /// de cette décision, voir D05), cette méthode rejoint [updateHp]/[addXp]/
+  /// de cette décision, voir D05), cette méthode rejoint [updateHp]/
   /// [castSpell]/[setInnateSpellUsesSpent]/[useClassFeature] dans une vraie
   /// mise en file. Connectivité absente -> mise en file
   /// ([PendingCharacterWriteQueue], kind [PendingCharacterWriteKind.rest],
@@ -1396,9 +1381,9 @@ abstract class CharacterRepository {
   /// appelant exactement la même logique que le chemin en ligne
   /// (`SupabaseCharacterRepository.applyRestOnline`, voir sa documentation)
   /// — y compris le garde-fou D35, puisqu'à ce moment-là d'éventuelles
-  /// écritures PV/XP peuvent encore traîner pour le même personnage.
+  /// écritures PV peuvent encore traîner pour le même personnage.
   ///
-  /// **Limite assumée** : contrairement à [updateHp]/[addXp]/[castSpell]/...,
+  /// **Limite assumée** : contrairement à [updateHp]/[castSpell]/...,
   /// un repos mis en file n'est **jamais** superposé par
   /// `fetchCharacterDetail` tant qu'il n'est pas synchronisé (voir
   /// `SupabaseCharacterRepository._withPendingWrites`) — un repos recalcule
@@ -1443,7 +1428,7 @@ abstract class CharacterRepository {
   /// 9 colonnes.
   ///
   /// Mode hors ligne : mêmes règles que [useInventoryItem] (jamais mise en
-  /// file — `PendingCharacterWriteQueue` reste scopée à `hp`/`xp`, voir la
+  /// file — `PendingCharacterWriteQueue` reste scopée à `hp`, voir la
   /// documentation de classe de `PendingCharacterWriteKind`).
   Future<WriteOutcome> updateStoryFields({
     required String characterId,
@@ -1503,11 +1488,11 @@ abstract class CharacterRepository {
 /// payload par [_mapCharacterDetailPayload] — le mapper pur partagé par les
 /// deux chemins (réseau et cache), jamais de logique de parsing dupliquée.
 ///
-/// Les écritures PV/XP encore en file (`PendingCharacterWriteQueue`) sont
+/// Les écritures PV encore en file (`PendingCharacterWriteQueue`) sont
 /// superposées au résultat renvoyé, quel que soit le chemin (réseau ou
 /// cache) — voir [_withPendingWrites]. Le cache, lui, ne contient jamais que
 /// le dernier état serveur connu : outre chaque lecture réseau réussie, une
-/// écriture PV/XP confirmée par le serveur (en ligne, ou synchronisée par
+/// écriture PV confirmée par le serveur (en ligne, ou synchronisée par
 /// `PendingCharacterWriteSyncer`) y reporte les colonnes qu'elle vient
 /// d'écrire (`CharacterDetailCache.applyConfirmedColumns`), jamais une
 /// valeur seulement mise en file.
@@ -1612,26 +1597,23 @@ class SupabaseCharacterRepository implements CharacterRepository {
       PendingCharacterWriteSyncer(_client, _pendingWrites, _cache, this);
 
   /// Kinds couverts par le garde-fou D35 ci-dessous — volontairement
-  /// restreint à `hp`/`xp`, voir [_blockIfPendingHpOrXpWrites] pour le
+  /// restreint à `hp`, voir [_blockIfPendingHpWrites] pour le
   /// rationale complet (deadlock corrigé en revue QA, D11).
-  static const _hpOrXpKinds = {
-    PendingCharacterWriteKind.hp,
-    PendingCharacterWriteKind.xp,
-  };
+  static const _hpKinds = {PendingCharacterWriteKind.hp};
 
   /// D35 du registre de dette technique : avant [applyRest]/[applyLevelUp],
   /// qui relisent toutes deux `characters.current_hp`/`max_hp` depuis le
   /// serveur pour y appliquer un delta, force d'abord la synchronisation
   /// (best-effort, voir [PendingCharacterWriteSyncer.sync]) de tout
-  /// ajustement PV/XP encore en file pour CE personnage — sans cela, ces deux
+  /// ajustement PV encore en file pour CE personnage — sans cela, ces deux
   /// opérations partiraient d'une valeur serveur périmée, que la
   /// synchronisation différée réécrirait ensuite par-dessus avec une valeur
   /// elle-même périmée après coup.
   ///
-  /// **Restreint explicitement à `hp`/`xp`** (`onlyKinds: _hpOrXpKinds`, et
+  /// **Restreint explicitement à `hp`** (`onlyKinds: _hpKinds`, et
   /// même filtre appliqué à la relecture [stillPending] ci-dessous) —
   /// jusqu'à D11 (09/10/2026), `PendingCharacterWriteKind` ne contenait que
-  /// `hp`/`xp`, donc cette restriction était vraie par construction sans
+  /// `hp`, donc cette restriction était vraie par construction sans
   /// avoir besoin d'être explicite. Depuis que `spellSlot`/`innateSpell`/
   /// `classFeature`/`rest` existent, l'absence de ce filtre causait deux
   /// défauts trouvés en revue QA :
@@ -1644,44 +1626,44 @@ class SupabaseCharacterRepository implements CharacterRepository {
   ///    retenterait cette même clé (l'entrée `rest` est toujours en file à
   ///    ce stade, retirée seulement après le succès d'[applyRestOnline]) —
   ///    attente circulaire sur le verrou en mémoire, jamais résolue. Le
-  ///    filtrer sur `hp`/`xp` élimine cette ré-entrée : la synchronisation
+  ///    filtrer sur `hp` élimine cette ré-entrée : la synchronisation
   ///    imbriquée ne retente plus jamais la clé `rest`/`spellSlot`/
   ///    `innateSpell`/`classFeature` déjà tenue par l'appelant englobant.
   /// 2. **Message trompeur** : sans ce filtre, une entrée `classFeature` (ou
   ///    toute autre) encore en file pour CE personnage (ex. resynchro en
   ///    échec transitoire) faisait échouer [applyRest]/[applyLevelUp] avec
-  ///    le message « Des ajustements de PV/XP sont encore en attente... »
-  ///    même quand aucun PV/XP n'était en cause.
+  ///    le message « Des ajustements de PV sont encore en attente... »
+  ///    même quand aucun PV n'était en cause.
   ///
   /// [PendingCharacterWriteSyncer.sync] est best-effort sur TOUT le compte,
   /// jamais garanti d'avoir vidé les entrées de [characterId] précisément
   /// (vraiment hors ligne, ou refus non rejouable pas encore abandonné D34) :
   /// une fois la synchronisation tentée, revérifie donc explicitement
   /// [PendingCharacterWriteQueue.forCharacter] pour CE personnage — s'il y
-  /// reste une entrée `hp`/`xp`, bloque l'opération avec une
+  /// reste une entrée `hp`, bloque l'opération avec une
   /// [CharacterFailure] explicite plutôt que de continuer sur une valeur
   /// potentiellement périmée. [applyRest]/[applyLevelUp] sont déjà des
   /// opérations en ligne uniquement (aucun repli hors ligne existant avant
   /// D11, et [applyLevelUp] reste hors périmètre de cette extension, voir
   /// D05) : ce garde-fou rend simplement leur contrat plus strict pour
-  /// `hp`/`xp`, il ne le change pas.
+  /// `hp`, il ne le change pas.
   ///
   /// Appelée en tout début de chaque méthode, avant toute lecture/écriture —
   /// y compris avant la vérification d'appartenance du personnage, qui suit
   /// de toute façon normalement derrière (`CharacterFailure` sinon).
-  Future<void> _blockIfPendingHpOrXpWrites({
+  Future<void> _blockIfPendingHpWrites({
     required String ownerId,
     required String characterId,
   }) async {
-    await _pendingWriteSyncer.sync(onlyKinds: _hpOrXpKinds);
+    await _pendingWriteSyncer.sync(onlyKinds: _hpKinds);
 
     final stillPending = await _pendingWrites.forCharacter(
       ownerId: ownerId,
       characterId: characterId,
     );
-    if (stillPending.any((write) => _hpOrXpKinds.contains(write.kind))) {
+    if (stillPending.any((write) => _hpKinds.contains(write.kind))) {
       throw const CharacterFailure(
-        'Des ajustements de PV/XP sont encore en attente de '
+        'Des ajustements de PV sont encore en attente de '
         'synchronisation — réessayez une fois la connexion rétablie.',
       );
     }
@@ -1712,7 +1694,6 @@ class SupabaseCharacterRepository implements CharacterRepository {
             id,
             name,
             portrait_url,
-            xp,
             is_dead,
             is_archived,
             race_id,
@@ -1910,7 +1891,6 @@ class SupabaseCharacterRepository implements CharacterRepository {
             name,
             edition,
             portrait_url,
-            xp,
             current_hp,
             max_hp,
             temporary_hp,
@@ -2072,7 +2052,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// écriture, pas la valeur serveur/cache qu'elle va remplacer.
   ///
   /// Sans cette superposition, une fiche fermée puis rouverte hors ligne
-  /// réaffichait les PV/l'XP d'avant l'ajustement ; l'ajustement suivant,
+  /// réaffichait les PV d'avant l'ajustement ; l'ajustement suivant,
   /// calculé par l'écran en valeur absolue à partir de cette base périmée,
   /// remplaçait l'entrée en file et le premier ajustement était perdu sans
   /// message (voir `character_repository_pending_writes_test.dart`). Même
@@ -2147,11 +2127,6 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 currentHp: currentHp.toInt(),
                 temporaryHp: temporaryHp.toInt(),
               );
-            }
-          case PendingCharacterWriteKind.xp:
-            final newXp = write.payload['newXp'];
-            if (newXp is num) {
-              result = result.copyWith(xp: newXp.toInt());
             }
           case PendingCharacterWriteKind.spellSlot:
             final slotLevel = write.payload['slotLevel'];
@@ -2470,13 +2445,13 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }
   }
 
-  /// Relève, juste avant une écriture PV/XP **en ligne**, l'entrée [kind]
+  /// Relève, juste avant une écriture PV **en ligne**, l'entrée [kind]
   /// éventuellement restée en file pour ce personnage (réseau revenu mais
   /// synchronisation pas encore passée, ou en échec) — `null` s'il n'y en a
   /// pas. À passer à [_recordConfirmedWrite] une fois l'écriture réussie.
   ///
   /// Appelée uniquement depuis l'intérieur de
-  /// `PendingCharacterWriteQueue.runExclusive` (voir `updateHp`/`addXp` et,
+  /// `PendingCharacterWriteQueue.runExclusive` (voir `updateHp` et,
   /// depuis D11, `castSpell`/`setInnateSpellUsesSpent`/`useClassFeature`/
   /// `applyRest`) : aucune synchronisation de la file ne peut donc être en
   /// vol pour la même clé `(characterId, kind, targetId)` entre cette lecture
@@ -2484,7 +2459,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// technique) — sans ce verrou, cette lecture pouvait être périmée dès la
   /// ligne suivante.
   ///
-  /// [targetId] : `''` pour `hp`/`xp`/`rest`, voir
+  /// [targetId] : `''` pour `hp`/`rest`, voir
   /// [PendingCharacterWrite.targetId] pour sa forme exacte selon [kind].
   ///
   /// Lecture locale uniquement, best-effort : en cas d'échec, rien ne sera
@@ -2555,42 +2530,6 @@ class SupabaseCharacterRepository implements CharacterRepository {
       characterId: characterId,
       ownerId: ownerId,
       kind: PendingCharacterWriteKind.hp,
-      targetId: '',
-      payload: payload,
-    );
-  }
-
-  /// Met en file une écriture d'XP avec la **base serveur** (`baseXp`) : même
-  /// principe que [_enqueueHp] (T8) — la base d'une entrée déjà en file est
-  /// conservée, sans base connue (fiche jamais mise en cache) aucune
-  /// détection de conflit n'a lieu au rejeu.
-  Future<void> _enqueueXp({
-    required String characterId,
-    required String ownerId,
-    required int newXp,
-  }) async {
-    final payload = <String, dynamic>{'newXp': newXp};
-    final existing = await _pendingWriteBeforeOnlineWrite(
-      characterId: characterId,
-      ownerId: ownerId,
-      kind: PendingCharacterWriteKind.xp,
-      targetId: '',
-    );
-    final existingBase = existing?.payload['baseXp'];
-    if (existingBase is num) {
-      payload['baseXp'] = existingBase.toInt();
-    } else {
-      final row = await _detailCache.readRow(
-        ownerId: ownerId,
-        characterId: characterId,
-      );
-      final cachedXp = row?['xp'];
-      if (cachedXp is num) payload['baseXp'] = cachedXp.toInt();
-    }
-    await _pendingWrites.enqueue(
-      characterId: characterId,
-      ownerId: ownerId,
-      kind: PendingCharacterWriteKind.xp,
       targetId: '',
       payload: payload,
     );
@@ -4031,74 +3970,6 @@ class SupabaseCharacterRepository implements CharacterRepository {
   }
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) async {
-    final ownerId = _requireOwnerId();
-
-    if (!await _connectivityChecker.hasConnection()) {
-      await _enqueueXp(
-        characterId: characterId,
-        ownerId: ownerId,
-        newXp: newXp,
-      );
-      return WriteOutcome.queued;
-    }
-
-    // Verrouillé (D33) : même rationale que `updateHp`.
-    try {
-      await _pendingWrites.runExclusive(
-        characterId: characterId,
-        kind: PendingCharacterWriteKind.xp,
-        targetId: '',
-        action: () async {
-          final supersededWrite = await _pendingWriteBeforeOnlineWrite(
-            characterId: characterId,
-            ownerId: ownerId,
-            kind: PendingCharacterWriteKind.xp,
-            targetId: '',
-          );
-          final columns = <String, dynamic>{'xp': newXp};
-          await _client
-              .from('characters')
-              .update(columns)
-              .eq('id', characterId)
-              .eq('owner_id', ownerId);
-          await _recordConfirmedWrite(
-            characterId: characterId,
-            ownerId: ownerId,
-            columns: columns,
-            supersededWrite: supersededWrite,
-          );
-        },
-      );
-      return WriteOutcome.synced;
-    } on PostgrestException catch (error) {
-      throw mapCharacterError(error);
-    } catch (error, stackTrace) {
-      if (isTransportFailure(error)) {
-        // Dette D12 : même rationale que [updateHp] ci-dessus (voir sa
-        // documentation) — la connectivité était déclarée active, mais la
-        // requête réseau n'a jamais abouti dans le délai global
-        // (`TimeoutHttpClient`). Traité comme une absence de connectivité,
-        // jamais comme une [CharacterFailure] dure.
-        await _enqueueXp(
-          characterId: characterId,
-          ownerId: ownerId,
-          newXp: newXp,
-        );
-        return WriteOutcome.queued;
-      }
-      // Remonté à Crashlytics (dette D13) : même rationale que [updateHp]
-      // ci-dessus (écriture XP éventuellement confirmée côté serveur avant
-      // un échec local inattendu).
-      reportNonFatal(error, stackTrace);
-      throw mapUnknownCharacterError();
-    }
-  }
-
-  @override
   Future<WriteOutcome> castSpell({
     required String characterId,
     required int slotLevel,
@@ -4112,7 +3983,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     );
 
     // D11 du registre de dette technique (09/10/2026) : mise en file réelle,
-    // même principe que [updateHp]/[addXp] — voir la documentation de
+    // même principe que [updateHp] — voir la documentation de
     // [CharacterRepository.castSpell].
     if (!await _connectivityChecker.hasConnection()) {
       await _pendingWrites.enqueue(
@@ -6592,15 +6463,12 @@ class SupabaseCharacterRepository implements CharacterRepository {
     final ownerId = _requireOwnerId();
     try {
       // D35 du registre de dette technique — voir la documentation de
-      // [_blockIfPendingHpOrXpWrites] : avant toute lecture/écriture,
-      // synchronise puis bloque si un ajustement PV/XP hors ligne reste en
+      // [_blockIfPendingHpWrites] : avant toute lecture/écriture,
+      // synchronise puis bloque si un ajustement PV hors ligne reste en
       // attente pour ce personnage (cette méthode relit `current_hp`/
       // `max_hp` depuis le serveur plus bas, et ne doit jamais partir d'une
       // valeur périmée).
-      await _blockIfPendingHpOrXpWrites(
-        ownerId: ownerId,
-        characterId: characterId,
-      );
+      await _blockIfPendingHpWrites(ownerId: ownerId, characterId: characterId);
 
       final classRows = await _client
           .from('character_classes')
@@ -7625,7 +7493,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     Map<String, int> hitDiceRecoveredByClassId = const {},
   }) async {
     // D35 du registre de dette technique — voir la documentation de
-    // [_blockIfPendingHpOrXpWrites], appelée en tout premier (avant même
+    // [_blockIfPendingHpWrites], appelée en tout premier (avant même
     // la vérification d'appartenance ci-dessous) UNIQUEMENT quand cette
     // méthode va effectivement relire/réécrire `current_hp` plus bas : un
     // repos long (toujours), ou un repos court avec [appliedGain] > 0
@@ -7638,13 +7506,10 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // sous-bloquer un repos court qui touche réellement `current_hp`. Un
     // repos court sans dé de vie dépensé (ou sans PV restauré) ne lit ni
     // n'écrit jamais ces colonnes et n'a donc aucune raison d'être bloqué
-    // par un ajustement PV/XP hors ligne encore en attente pour ce
+    // par un ajustement PV hors ligne encore en attente pour ce
     // personnage.
     if (type == RestType.long || appliedGain > 0) {
-      await _blockIfPendingHpOrXpWrites(
-        ownerId: ownerId,
-        characterId: characterId,
-      );
+      await _blockIfPendingHpWrites(ownerId: ownerId, characterId: characterId);
     }
 
     // Vérification d'appartenance explicite — avant toute écriture, y

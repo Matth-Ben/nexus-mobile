@@ -229,22 +229,6 @@ void main() {
     });
   });
 
-  group('XP', () {
-    test('texte FR et EN', () {
-      final value = {'xp': 900, 'queued': 1200};
-      expect(
-        f(_alert('xp', value)),
-        "Aria : l'XP a été modifiée sur un autre appareil (serveur : 900 XP). "
-        "Ta modification hors ligne (1200 XP) l'a remplacée.",
-      );
-      expect(
-        e(_alert('xp', value)),
-        'Aria: XP was changed on another device (server: 900 XP). Your '
-        'offline change (1200 XP) replaced it.',
-      );
-    });
-  });
-
   group('nom du personnage (R5)', () {
     test('32 caractères : coupé à 24 + « … » dans le texte', () {
       final text = f(_alert('hp', _hp(), name: 'B' * 32));
@@ -283,7 +267,9 @@ void main() {
       'monnaies sans queued': ('currency', {'currency_gp': 50}),
       'objets non liste': ('inventory_item', {'items': 'x'}),
       'objets vide': ('inventory_item', {'items': []}),
-      'xp sans queued': ('xp', {'xp': 3}),
+      // dataKind 'xp' retiré (ticket #341) : tout payload de ce dataKind
+      // retombe désormais sur le repli générique, même bien formé.
+      'xp (dataKind retiré)': ('xp', {'xp': 3, 'queued': 4}),
     };
     for (final entry in cases.entries) {
       test(entry.key, () {
@@ -313,11 +299,30 @@ void main() {
 
   test('mergeConflictValue : ancienne valeur serveur, dernière appliquée', () {
     final merged = mergeConflictValue(
+      'hp',
+      {
+        'currentHp': 1,
+        'temporaryHp': 0,
+        'queued': {'currentHp': 2},
+      },
+      {
+        'currentHp': 9,
+        'temporaryHp': 0,
+        'queued': {'currentHp': 3},
+      },
+    );
+    expect(merged['currentHp'], 1);
+    expect(merged['queued'], {'currentHp': 3});
+  });
+
+  test('mergeConflictValue : dataKind inconnu (ex. xp retiré, ticket #341) '
+      'renvoie toujours la valeur entrante telle quelle', () {
+    final merged = mergeConflictValue(
       'xp',
       {'xp': 1, 'queued': 2},
       {'xp': 9, 'queued': 3},
     );
-    expect(merged, {'xp': 1, 'queued': 3});
+    expect(merged, {'xp': 9, 'queued': 3});
   });
 
   test('les clés de conflit existent en FR et en EN', () {
@@ -327,7 +332,6 @@ void main() {
       expect(l10n.syncAlertConflictCurrency('a', 'b', 'c'), isNotEmpty);
       expect(l10n.syncAlertConflictItem('a', 'b', 1, 2), isNotEmpty);
       expect(l10n.syncAlertConflictItems('a', 'b', 'c', 0), isNotEmpty);
-      expect(l10n.syncAlertConflictXp('a', 1, 2), isNotEmpty);
     }
   });
 }

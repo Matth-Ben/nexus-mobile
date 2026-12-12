@@ -59,7 +59,6 @@ CharacterDetail _detail({
     id: '1',
     name: 'Test',
     classes: classes,
-    xp: 0,
     currentHp: 10,
     maxHp: 10,
     temporaryHp: 0,

@@ -162,14 +162,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) {
-    throw UnimplementedError();
-  }
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -554,12 +546,7 @@ void main() {
 
   testWidgets('affiche les personnages du joueur connecté', (tester) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(
-        id: '1',
-        name: 'Halltesse Ambrelune',
-        level: 5,
-        xp: 7000,
-      ),
+      CharacterSummary(id: '1', name: 'Halltesse Ambrelune', level: 5),
     ];
 
     await tester.pumpWidget(
@@ -620,7 +607,7 @@ void main() {
     'vers la fiche avec un SnackBar de succès',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeStoryInviteRepository.joinCompleter = Completer<JoinStoryResult>();
 
@@ -661,7 +648,7 @@ void main() {
     'affiche le bandeau dédié',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeStoryInviteRepository.joinErrorToThrow = const StoryInviteFailure(
         StoryInviteFailureKind.alreadyJoined,
@@ -689,7 +676,7 @@ void main() {
 
   testWidgets('échec générique : affiche le message générique', (tester) async {
     fakeCharacterRepository.charactersToReturn = const [
-      CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+      CharacterSummary(id: '42', name: 'Borgan', level: 1),
     ];
     fakeStoryInviteRepository.joinErrorToThrow = StateError('boom');
 
@@ -716,7 +703,7 @@ void main() {
     'le bandeau dédié',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeStoryInviteRepository.joinErrorToThrow = const StoryInviteFailure(
         StoryInviteFailureKind.invalidCode,
@@ -747,7 +734,7 @@ void main() {
     'entre les étapes 2/4 et 4/4) : affiche le bandeau dédié',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeStoryInviteRepository.joinErrorToThrow = const StoryInviteFailure(
         StoryInviteFailureKind.inviteDisabled,
@@ -774,7 +761,7 @@ void main() {
     'générique, pas de libellé dédié',
     (tester) async {
       fakeCharacterRepository.charactersToReturn = const [
-        CharacterSummary(id: '42', name: 'Borgan', level: 1, xp: 0),
+        CharacterSummary(id: '42', name: 'Borgan', level: 1),
       ];
       fakeStoryInviteRepository.joinErrorToThrow = const StoryInviteFailure(
         StoryInviteFailureKind.characterNotOwned,

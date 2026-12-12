@@ -479,7 +479,7 @@
   "@profileFaqQuestion3": {
     "description": "Question 3 de `profile_faq_screen.dart` (`_faqItems`, id 3)."
   },
-  "profileFaqAnswer3": "En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), XP, emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu'il n'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l'objet personnalisé marche toujours. La bannière en haut de l'écran indique l'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.",
+  "profileFaqAnswer3": "En grande partie. Sans connexion, tu peux consulter ta liste et les fiches déjà ouvertes, et modifier points de vie (et PV temporaires), emplacements de sorts, sorts innés, aptitudes, conditions, repos, sorts préparés, objets équipés ou harmonisés, inspiration, bonus de CA, monnaies, journal et inventaire (objet personnalisé, retrait, usage, butin). Ces changements sont mis en attente sur ton appareil, puis envoyés automatiquement au retour du réseau. Un seul repos est mis en attente à la fois par personnage : tant qu'il n'est pas envoyé, un second repos est refusé ; attends le retour du réseau. Pour ajouter un objet du catalogue hors ligne, ouvre le catalogue au moins une fois en ligne ; l'objet personnalisé marche toujours. La bannière en haut de l'écran indique l'état : « Hors ligne », « N modifications en attente » ou « Synchronisé ». Si la même fiche a été modifiée sur un autre appareil, une alerte te l'indique ; ta modification hors ligne est appliquée par-dessus. Demandent toujours une connexion : création de personnage, montée de niveau, marquer mort ou ressusciter, archiver ou supprimer un personnage, histoire du personnage, arme de pacte, portrait, partage, groupes, import et export XML, suppression de compte et signalement de bug.",
   "@profileFaqAnswer3": {
     "description": "Réponse 3 de `profile_faq_screen.dart`."
   },
@@ -1476,11 +1476,6 @@
   "@characterCardDeadBadge": {
     "description": "Badge pill \"MORT\" de `character_card.dart::_StatusBadge.dead`, déjà en majuscules."
   },
-  "characterCardXpLabel": "XP",
-  "@characterCardXpLabel": {
-    "description": "Libellé \"XP\" à droite de la jauge `character_card.dart::_XpGauge` — identique dans les deux fichiers .arb (abréviation déjà internationale)."
-  },
-
   "characterCardActionSheetEdit": "Modifier",
   "@characterCardActionSheetEdit": {
     "description": "Libellé de l'action \"Modifier\" de la sheet \"Actions de personnage\" (`character_card_action_sheet.dart`)."
@@ -1684,10 +1679,6 @@
   "@characterDetailFeatureSyncErrorMessage": {
     "description": "SnackBar d'échec de `_reassertFeatureUsesState` (réaffirmation après un repos)."
   },
-  "characterDetailXpAddErrorMessage": "Impossible d'ajouter l'XP. Réessayez.",
-  "@characterDetailXpAddErrorMessage": {
-    "description": "SnackBar d'échec de `_addXp`."
-  },
   "characterDetailOfflineQueuedMessage": "Hors ligne : sera synchronisé dès que la connexion revient.",
   "@characterDetailOfflineQueuedMessage": {
     "description": "Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`."
@@ -1722,22 +1713,9 @@
   "@characterVitalsCardZeroHpLabel": {
     "description": "Libellé d'état affiché sous la jauge PV quand les PV actuels valent exactement 0."
   },
-  "characterVitalsCardXpLabel": "EXPÉRIENCE",
-  "@characterVitalsCardXpLabel": {
-    "description": "Libellé du bandeau XP, déjà en majuscules."
-  },
-  "characterVitalsCardAddXpButton": "+ XP",
-  "@characterVitalsCardAddXpButton": {
-    "description": "Libellé du `PrimaryButton` pleine largeur sous la jauge XP (ouvre `AddXpSheet`)."
-  },
-  "characterVitalsCardLevelUpBanner": "NIVEAU {targetLevel} DISPONIBLE",
-  "@characterVitalsCardLevelUpBanner": {
-    "description": "Bandeau affiché sous la jauge XP une fois le seuil du niveau suivant franchi, déjà en majuscules.",
-    "placeholders": {
-      "targetLevel": {
-        "type": "int"
-      }
-    }
+  "characterVitalsCardLevelUpLink": "Monter de niveau",
+  "@characterVitalsCardLevelUpLink": {
+    "description": "Lien manuel \"Monter de niveau\" de `CharacterVitalsCard` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel."
   },
 
   "characterStatPillsSpeedLabel": "VIT.",
@@ -1913,56 +1891,6 @@
   "hpAdjustmentSheetTemporaryApplyButton": "Ajouter",
   "@hpAdjustmentSheetTemporaryApplyButton": {
     "description": "Bouton primaire de `hp_adjustment_sheet.dart` en mode PV temporaires."
-  },
-
-  "addXpSheetTitle": "Ajouter de l'XP",
-  "@addXpSheetTitle": {
-    "description": "Titre de `add_xp_sheet.dart` (bouton \"+\" du bandeau XP)."
-  },
-  "addXpSheetCurrentXpLabel": "XP actuelle : {currentXp} / {threshold}",
-  "@addXpSheetCurrentXpLabel": {
-    "description": "Ligne \"XP actuelle : X / Y\" de `add_xp_sheet.dart` — `threshold` retombe sur `currentXp` au niveau maximum (voir `_AddXpSheetContent.build`).",
-    "placeholders": {
-      "currentXp": {
-        "type": "int"
-      },
-      "threshold": {
-        "type": "int"
-      }
-    }
-  },
-  "addXpSheetGainedLabel": "XP GAGNÉE",
-  "@addXpSheetGainedLabel": {
-    "description": "Libellé du champ de saisie du montant d'XP de `add_xp_sheet.dart`, déjà en majuscules."
-  },
-  "addXpSheetAmountHint": "Ex. 250",
-  "@addXpSheetAmountHint": {
-    "description": "`hintText` du champ de saisie du montant d'XP de `add_xp_sheet.dart`."
-  },
-  "addXpSheetAmountHelper": "Montant remis par le MJ en fin de séance, par exemple.",
-  "@addXpSheetAmountHelper": {
-    "description": "Texte d'aide sous le champ de saisie du montant d'XP de `add_xp_sheet.dart`."
-  },
-  "addXpSheetNewTotalLabel": "Nouveau total : {total} XP",
-  "@addXpSheetNewTotalLabel": {
-    "description": "Ligne \"Nouveau total\" de `add_xp_sheet.dart`, affichée dès qu'un montant valide est saisi.",
-    "placeholders": {
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "addXpSheetCancelButton": "Annuler",
-  "@addXpSheetCancelButton": {
-    "description": "Bouton secondaire \"Annuler\" de `add_xp_sheet.dart`."
-  },
-  "addXpSheetApplyButton": "Ajouter",
-  "@addXpSheetApplyButton": {
-    "description": "Bouton primaire \"Ajouter\" de `add_xp_sheet.dart`."
-  },
-  "addXpSheetManualLevelUpLink": "Monter de niveau manuellement",
-  "@addXpSheetManualLevelUpLink": {
-    "description": "Lien \"Monter de niveau manuellement\" de `add_xp_sheet.dart`, affiché tant que le seuil du niveau suivant n'est pas déjà franchi."
   },
 
   "addRewardSheetTitle": "AJOUTER UNE RÉCOMPENSE",
@@ -2247,15 +2175,6 @@
     "description": "`LevelUpHeader.levelLabel`, déjà en majuscules.",
     "placeholders": {
       "level": {
-        "type": "int"
-      }
-    }
-  },
-  "levelUpScreenRemainingLevelsLabel": "{remaining, plural, =1{Encore 1 niveau à valider ensuite} other{Encore {remaining} niveaux à valider ensuite}}",
-  "@levelUpScreenRemainingLevelsLabel": {
-    "description": "`LevelUpHeader.remainingLevelsLabel`, affiché en cas de chaînage multi-niveaux.",
-    "placeholders": {
-      "remaining": {
         "type": "int"
       }
     }
@@ -5295,14 +5214,6 @@
       "max": {"type": "int"}
     }
   },
-  "syncAlertAbandonXp": "Modification non enregistrée : la dernière valeur connue de l'XP de {name} est {value}.",
-  "@syncAlertAbandonXp": {
-    "description": "Alerte d'abandon d'une écriture d'XP.",
-    "placeholders": {
-      "name": {"type": "String"},
-      "value": {"type": "int"}
-    }
-  },
   "syncAlertAbandonFallback": "Une modification de {name} n'a pas pu être enregistrée. La fiche affiche la valeur du serveur.",
   "@syncAlertAbandonFallback": {
     "description": "Alerte d'abandon de repli (aptitude, sort inné, repos, valeur serveur inconnue).",
@@ -5372,15 +5283,6 @@
       "first": {"type": "String"},
       "second": {"type": "String"},
       "more": {"type": "int"}
-    }
-  },
-  "syncAlertConflictXp": "{name} : l'XP a été modifiée sur un autre appareil (serveur : {server} XP). Ta modification hors ligne ({queued} XP) l'a remplacée.",
-  "@syncAlertConflictXp": {
-    "description": "Alerte de conflit F19 sur l'XP.",
-    "placeholders": {
-      "name": {"type": "String"},
-      "server": {"type": "int"},
-      "queued": {"type": "int"}
     }
   },
   "syncAlertConflictFallback": "{name} a été modifié sur un autre appareil. Ta modification hors ligne a été appliquée par-dessus.",

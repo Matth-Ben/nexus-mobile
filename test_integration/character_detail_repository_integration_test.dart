@@ -101,7 +101,6 @@ void main() {
         expect(detail.raceName, reference.raceName);
         expect(detail.backgroundName, reference.backgroundName);
         expect(detail.alignmentName, reference.alignmentName);
-        expect(detail.xp, 1200);
         expect(detail.currentHp, 18);
         expect(detail.maxHp, 24);
         expect(detail.temporaryHp, 3);

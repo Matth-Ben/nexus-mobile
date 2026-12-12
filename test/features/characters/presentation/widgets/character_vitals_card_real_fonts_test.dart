@@ -25,12 +25,10 @@ CharacterDetail _detail({
   int currentHp = 0,
   int maxHp = 128,
   int temporaryHp = 12,
-  int xp = 355000,
 }) => CharacterDetail(
   id: '1',
   name: 'Test',
   classes: const [],
-  xp: xp,
   currentHp: currentHp,
   maxHp: maxHp,
   temporaryHp: temporaryHp,
@@ -70,7 +68,6 @@ Future<void> _pump(
           child: CharacterVitalsCard(
             detail: detail,
             onTapAdjustHp: () {},
-            onTapAddXp: () {},
             onTapLevelUp: () {},
             onTapRest: () {},
             onTapConditions: () {},
@@ -97,7 +94,6 @@ void main() {
           await _pump(tester, scale, _detail(), locale: locale);
           expect(tester.takeException(), isNull);
           expect(find.text('0 / 128'), findsOneWidget);
-          expect(find.textContaining('355000 /'), findsOneWidget);
           final card = tester.getSize(find.byType(CharacterVitalsCard));
           expect(card.width, lessThanOrEqualTo(320));
           for (final type in [InkWell, ElevatedButton, OutlinedButton]) {
@@ -123,16 +119,13 @@ void main() {
         await _pump(
           tester,
           1,
-          _detail(currentHp: 12, maxHp: 12, temporaryHp: 0, xp: 0),
+          _detail(currentHp: 12, maxHp: 12, temporaryHp: 0),
           locale: locale,
           size: const Size(360, 640),
         );
         expect(tester.takeException(), isNull);
         final fr = locale.languageCode == 'fr';
-        final pairs = [
-          (fr ? 'POINTS DE VIE' : 'HIT POINTS', '12 / 12'),
-          (fr ? 'EXPÉRIENCE' : 'EXPERIENCE', '0 / 300'),
-        ];
+        final pairs = [(fr ? 'POINTS DE VIE' : 'HIT POINTS', '12 / 12')];
         final card = tester.getRect(find.byType(CharacterVitalsCard));
         for (final (label, value) in pairs) {
           final labelRect = tester.getRect(find.text(label));

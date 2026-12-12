@@ -156,7 +156,7 @@ final class LevelUpStepDataProvider
   }
 }
 
-String _$levelUpStepDataHash() => r'1c4e72ed9b309658c76b1c9107d83209ea0384c9';
+String _$levelUpStepDataHash() => r'62f6e0a6a575d0a7a6e7916a6c423edf7dfa13cf';
 
 /// Même rationale que [characterDetailProvider] : `autoDispose` par défaut,
 /// `retry: null` pour ne jamais masquer une erreur persistante derrière des

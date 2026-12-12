@@ -167,12 +167,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
-  }) => throw UnimplementedError();
-
-  @override
   Future<LevelUpLevelData> fetchLevelUpLevelData({
     required Object classId,
     required int targetLevel,
@@ -650,13 +644,8 @@ Widget _buildTestWidget({
   );
 }
 
-const _sylvi = CharacterSummary(
-  id: 'char-sylvi',
-  name: 'Sylvi',
-  level: 3,
-  xp: 900,
-);
-const _bob = CharacterSummary(id: 'char-bob', name: 'Bob', level: 1, xp: 0);
+const _sylvi = CharacterSummary(id: 'char-sylvi', name: 'Sylvi', level: 3);
+const _bob = CharacterSummary(id: 'char-bob', name: 'Bob', level: 1);
 
 void main() {
   late _FakeCharacterRepository fakeCharacterRepository;

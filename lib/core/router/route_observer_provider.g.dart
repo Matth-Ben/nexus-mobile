@@ -14,7 +14,7 @@ part of 'route_observer_provider.dart';
 /// par-dessus lui (`RouteAware.didPopNext`) — voir par exemple
 /// `CharacterListScreen`, qui l'utilise pour se rafraîchir au retour de la
 /// fiche personnage (`character_detail_screen.dart`) après une écriture
-/// (montée de niveau, PV/XP, repos, portrait, sorts, inventaire, histoire...).
+/// (montée de niveau, PV, repos, portrait, sorts, inventaire, histoire...).
 ///
 /// `keepAlive` : un seul [RouteObserver] doit exister pour toute la durée de
 /// vie de l'app — `GoRouter.observers` et chaque `RouteAware.subscribe` ci-
@@ -34,7 +34,7 @@ final routeObserverProvider = RouteObserverProvider._();
 /// par-dessus lui (`RouteAware.didPopNext`) — voir par exemple
 /// `CharacterListScreen`, qui l'utilise pour se rafraîchir au retour de la
 /// fiche personnage (`character_detail_screen.dart`) après une écriture
-/// (montée de niveau, PV/XP, repos, portrait, sorts, inventaire, histoire...).
+/// (montée de niveau, PV, repos, portrait, sorts, inventaire, histoire...).
 ///
 /// `keepAlive` : un seul [RouteObserver] doit exister pour toute la durée de
 /// vie de l'app — `GoRouter.observers` et chaque `RouteAware.subscribe` ci-
@@ -59,7 +59,7 @@ final class RouteObserverProvider
   /// par-dessus lui (`RouteAware.didPopNext`) — voir par exemple
   /// `CharacterListScreen`, qui l'utilise pour se rafraîchir au retour de la
   /// fiche personnage (`character_detail_screen.dart`) après une écriture
-  /// (montée de niveau, PV/XP, repos, portrait, sorts, inventaire, histoire...).
+  /// (montée de niveau, PV, repos, portrait, sorts, inventaire, histoire...).
   ///
   /// `keepAlive` : un seul [RouteObserver] doit exister pour toute la durée de
   /// vie de l'app — `GoRouter.observers` et chaque `RouteAware.subscribe` ci-

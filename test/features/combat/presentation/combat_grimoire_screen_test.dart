@@ -24,7 +24,6 @@ CharacterDetail _aria() => CharacterDetail(
   id: 'c-player',
   name: 'Aria',
   classes: const [],
-  xp: 0,
   currentHp: 10,
   maxHp: 10,
   temporaryHp: 0,

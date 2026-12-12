@@ -13,7 +13,6 @@ CharacterSummary _character(
     id: id,
     name: name ?? id,
     level: 1,
-    xp: 0,
     isDead: isDead,
     isArchived: isArchived,
   );

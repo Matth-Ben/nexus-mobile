@@ -63,7 +63,6 @@ CharacterDetail _detail(List<CharacterInventoryItem> inventory) =>
           hitDie: 10,
         ),
       ],
-      xp: 0,
       currentHp: 10,
       maxHp: 10,
       temporaryHp: 0,

@@ -4,20 +4,26 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display_text.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/zero_hp_indicator.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import 'condition_chips.dart';
 
-/// Carte combinant les bandeaux PV et XP de l'onglet "Personnage" — voir la
-/// spec visuelle de la tâche qui a produit ce fichier.
+/// Carte combinant le bandeau PV et le lien de montée de niveau manuelle de
+/// l'onglet "Personnage" — voir la spec visuelle de la tâche qui a produit ce
+/// fichier.
+///
+/// Le suivi XP (jauge, bandeau "+ XP", bandeau "NIVEAU {n} DISPONIBLE" déclenché
+/// par seuil franchi) a été retiré (ticket Project #7 #341, décision de
+/// Matthias du 12/12/2026 : « ce système ne sert pas, laisser juste le
+/// changement de niveau ») : seul [onTapLevelUp] subsiste, un lien manuel vers
+/// le même flux de montée de niveau qu'avant, jamais déclenché
+/// automatiquement.
 class CharacterVitalsCard extends StatelessWidget {
   const CharacterVitalsCard({
     required this.detail,
     required this.onTapAdjustHp,
-    required this.onTapAddXp,
     required this.onTapLevelUp,
     required this.onTapRest,
     this.hpActionsDisabled = false,
@@ -56,15 +62,9 @@ class CharacterVitalsCard extends StatelessWidget {
   /// (`character_detail_screen.dart`) pour le détail des deux mécanismes.
   final bool hpActionsDisabled;
 
-  /// `PrimaryButton` pleine largeur "+ XP" sous la jauge XP (recettage
-  /// direction-artistique du 13/09, remplace l'ancien `IconButton` "+" de
-  /// l'en-tête) : ouvre `AddXpSheet`.
-  final VoidCallback onTapAddXp;
-
-  /// Lien discret "Monter de niveau manuellement" (XP sous le seuil) ou
-  /// bandeau "NIVEAU {n+1} DISPONIBLE" (seuil déjà franchi) : les deux
-  /// ouvrent le même flux de montée de niveau, ciblant `totalLevel + 1` —
-  /// voir `character_detail_screen.dart`.
+  /// Lien "Monter de niveau" — toujours manuel (ticket #341) : ouvre le même
+  /// flux de montée de niveau, ciblant `totalLevel + 1` — voir
+  /// `character_detail_screen.dart`.
   final VoidCallback onTapLevelUp;
 
   /// Ouvre `RestSheet` (bouton "Repos" unique, voir [_RestButton] — demande
@@ -115,11 +115,7 @@ class CharacterVitalsCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
           const SizedBox(height: AppSpacing.sm),
-          _XpSection(
-            detail: detail,
-            onTapAddXp: onTapAddXp,
-            onTapLevelUp: onTapLevelUp,
-          ),
+          _ManualLevelUpLink(onTap: onTapLevelUp),
         ],
       ),
     );
@@ -354,109 +350,14 @@ class _TemporaryHpChip extends StatelessWidget {
   }
 }
 
-class _XpSection extends StatelessWidget {
-  const _XpSection({
-    required this.detail,
-    required this.onTapAddXp,
-    required this.onTapLevelUp,
-  });
+/// Lien "Monter de niveau" — toujours manuel depuis le ticket #341 (plus de
+/// bandeau "NIVEAU {n} DISPONIBLE" déclenché par un seuil XP franchi, voir la
+/// documentation de classe de [CharacterVitalsCard]). Même patron visuel que
+/// l'ancien bandeau (carte `parchment.card-alt`, bordure `goldEnd`, cible
+/// tactile >= 44 dp) pour ne pas perdre la mise en avant déjà en place.
+class _ManualLevelUpLink extends StatelessWidget {
+  const _ManualLevelUpLink({required this.onTap});
 
-  final CharacterDetail detail;
-  final VoidCallback onTapAddXp;
-  final VoidCallback onTapLevelUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    // Au niveau maximum (`nextLevelXpThreshold` nul), il n'y a plus de
-    // "prochain seuil" vers lequel afficher une progression : le seuil
-    // affiché retombe alors sur l'XP actuelle elle-même (jauge pleine,
-    // valeur affichée "{xp} / {xp}") plutôt qu'un cas non couvert par la
-    // spec visuelle.
-    final threshold = detail.nextLevelXpThreshold ?? detail.xp;
-    // Seuil déjà franchi (montée en attente) : `nextLevelXpThreshold` non
-    // nul (donc pas déjà au niveau maximum) ET l'XP actuelle l'a atteint ou
-    // dépassé.
-    final thresholdReached =
-        detail.nextLevelXpThreshold != null &&
-        detail.xp >= detail.nextLevelXpThreshold!;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _LabelValueRow(
-          label: DisplayText(
-            l10n.characterVitalsCardXpLabel,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          value: _VitalsValueText(
-            '${detail.xp} / $threshold',
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Container(
-            height: 8,
-            decoration: BoxDecoration(
-              color: AppColors.gaugeTrack,
-              border: Border.all(color: AppColors.gaugeTrackBorder),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: detail.xpProgress,
-              child: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppColors.primaryButtonGradient,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        // `PrimaryButton` pleine largeur "+ XP" — remplace l'`IconButton`
-        // "+" de l'en-tête ci-dessus (recettage direction-artistique du
-        // 13/09), même callback [onTapAddXp] (ouvre `AddXpSheet`).
-        PrimaryButton(
-          label: l10n.characterVitalsCardAddXpButton,
-          onPressed: onTapAddXp,
-        ),
-        // Lien discret "Monter de niveau manuellement" retiré d'ici (demande
-        // utilisateur du 15/09) : relogé dans `AddXpSheet` (bouton "+ XP"
-        // ci-dessus), voir sa documentation de classe. Le bandeau "NIVEAU
-        // {n} DISPONIBLE" reste seul ici : contrairement au lien, il ne fait
-        // pas doublon avec un contenu de la sheet (rien d'équivalent n'y est
-        // proposé une fois le seuil déjà franchi).
-        if (thresholdReached) ...[
-          const SizedBox(height: AppSpacing.xs),
-          _LevelUpAvailableBanner(
-            targetLevel: detail.totalLevel + 1,
-            onTap: onTapLevelUp,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Bandeau "NIVEAU {n} DISPONIBLE" (seuil franchi, montée en attente) —
-/// remplace [_ManualLevelUpLink] tant que la montée n'a pas été effectuée
-/// (spec visuelle section 1b).
-class _LevelUpAvailableBanner extends StatelessWidget {
-  const _LevelUpAvailableBanner({
-    required this.targetLevel,
-    required this.onTap,
-  });
-
-  final int targetLevel;
   final VoidCallback onTap;
 
   @override
@@ -489,8 +390,7 @@ class _LevelUpAvailableBanner extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: DisplayText(
-                  AppLocalizations.of(context)!
-                      .characterVitalsCardLevelUpBanner(targetLevel),
+                  AppLocalizations.of(context)!.characterVitalsCardLevelUpLink,
                   textAlign: TextAlign.center,
                   style: AppTypography.display(
                     fontSize: 11,

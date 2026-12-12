@@ -195,6 +195,11 @@ class LocalFileDataExportRepository implements DataExportRepository {
 /// documentation de classe respective, ex. `CharacterInventoryItem`), donc
 /// jamais de `toJson()` déjà généré à réutiliser ici. Structure raisonnable
 /// pour un export lisible par le joueur, pas un contrat d'API figé.
+///
+/// Changement de format (ticket Project #7 #341, 12/12/2026) : la clé `xp`
+/// a été retirée (suivi XP retiré de l'app mobile) — un export produit par
+/// une version antérieure la portait encore, un import/une relecture externe
+/// de ce JSON ne doit donc pas en dépendre.
 Map<String, dynamic> _characterDetailToJson(CharacterDetail detail) {
   return {
     'id': detail.id,
@@ -219,7 +224,6 @@ Map<String, dynamic> _characterDetailToJson(CharacterDetail detail) {
         },
     ],
     'totalLevel': detail.totalLevel,
-    'xp': detail.xp,
     'currentHp': detail.currentHp,
     'maxHp': detail.maxHp,
     'temporaryHp': detail.temporaryHp,

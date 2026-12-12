@@ -14,14 +14,17 @@ import 'package:flutter/widgets.dart' show StringCharacters;
 ///   (serveur d'avant l'envoi ; `queued` = valeur appliquée) ;
 /// - `currency` : `{currency_xx: serveur..., queued: {currency_xx: appliqué...}}`
 ///   (seules les monnaies en conflit) ;
-/// - `inventory_item` : `{items: [{id, name?, server, queued}]}` ;
-/// - `xp` : `{xp, queued}`.
+/// - `inventory_item` : `{items: [{id, name?, server, queued}]}`.
+///
+/// `xp` a existé (`{xp, queued}`) tant que le suivi XP existait côté app
+/// mobile : retiré avec lui (ticket #341) — une alerte persistée avec
+/// `dataKind == 'xp'` par une version antérieure de l'app retombe désormais
+/// sur le texte de repli générique (`syncAlertMessage`), jamais d'exception.
 abstract final class SyncAlertKeys {
   static const queued = 'queued';
   static const currentHp = 'currentHp';
   static const temporaryHp = 'temporaryHp';
   static const maxHp = 'maxHp';
-  static const xp = 'xp';
   static const items = 'items';
   static const itemId = 'id';
   static const itemName = 'name';
@@ -135,14 +138,6 @@ List<ItemConflictEntry>? parseItemConflicts(Map<String, dynamic>? value) {
   return entries.isEmpty ? null : entries;
 }
 
-/// XP d'une alerte de conflit : `(serveur, appliquée)`, `null` si illisible.
-({int server, int queued})? parseXpConflict(Map<String, dynamic>? value) {
-  final server = _intOrNull(value?[SyncAlertKeys.xp]);
-  final queued = _intOrNull(value?[SyncAlertKeys.queued]);
-  if (server == null || queued == null) return null;
-  return (server: server, queued: queued);
-}
-
 /// Fusionne un nouveau conflit [incoming] dans l'alerte non fermée [existing]
 /// de même (personnage, `dataKind`) : **plus ancienne valeur serveur**
 /// conservée, **plus récente valeur appliquée** retenue. Une valeur [existing]
@@ -208,12 +203,6 @@ Map<String, dynamic> mergeConflictValue(
               SyncAlertKeys.itemQueued: e.queued,
             },
         ],
-      };
-    case 'xp':
-      if (parseXpConflict(existing) == null) return incoming;
-      return {
-        SyncAlertKeys.xp: existing[SyncAlertKeys.xp],
-        SyncAlertKeys.queued: incoming[SyncAlertKeys.queued],
       };
   }
   return incoming;

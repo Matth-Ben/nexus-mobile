@@ -147,7 +147,6 @@ abstract class XmlCharacterImportRaw with _$XmlCharacterImportRaw {
 
     /// `<alignment>` — `null` si absent du XML.
     int? alignment,
-    int? xp,
     String? eyes,
     String? skin,
     String? hair,

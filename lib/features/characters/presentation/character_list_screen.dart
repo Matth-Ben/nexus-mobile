@@ -74,7 +74,7 @@ bool _isLargeText(BuildContext context) =>
 ///
 /// `ConsumerStatefulWidget` + `RouteAware` (plutôt que `ConsumerWidget`) :
 /// `character_detail_screen.dart` (fiche personnage) et `level_up_screen.dart`
-/// écrivent en base depuis de nombreux endroits (PV/XP, repos, montée de
+/// écrivent en base depuis de nombreux endroits (PV, repos, montée de
 /// niveau, portrait, sorts, inventaire, histoire...) sans jamais invalider
 /// `charactersProvider` eux-mêmes — chasser chaque point d'écriture serait
 /// fragile (un futur oubli reproduirait le même bug). [didPopNext] se

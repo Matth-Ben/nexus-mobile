@@ -81,7 +81,6 @@ void main() {
 
         final fetched = characters.singleWhere((c) => c.id == characterId);
         expect(fetched.name, 'Test Intégration');
-        expect(fetched.xp, 42);
         expect(fetched.level, 3);
         expect(fetched.raceName, reference.raceName);
         expect(fetched.className, reference.className);

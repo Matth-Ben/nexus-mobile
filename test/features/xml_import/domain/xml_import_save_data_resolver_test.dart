@@ -112,7 +112,6 @@ XmlCharacterImportResolved _resolved({
   List<XmlFieldResolution<String>>? customItems,
   XmlFieldResolution<String>? alignment,
   XmlFieldResolution<String>? sexe,
-  int? xp,
   String? raceCustomText,
   String? backgroundCustomText,
 }) {
@@ -146,7 +145,6 @@ XmlCharacterImportResolved _resolved({
     name: 'Test',
     sexe: sexe ?? const XmlFieldResolution.recognized('Homme'),
     alignment: alignment ?? const XmlFieldResolution.recognized('Neutre'),
-    xp: xp,
     appearanceText: '',
     traitsText: '',
     idealsText: '',

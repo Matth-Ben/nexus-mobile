@@ -47,7 +47,6 @@ void main() {
                       hitDie: 6,
                     ),
                   ],
-                  xp: 0,
                   currentHp: 10,
                   maxHp: 10,
                   temporaryHp: 0,

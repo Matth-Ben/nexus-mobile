@@ -49,7 +49,6 @@ CharacterSummary _character(String id) => CharacterSummary(
   raceName: 'Elfe',
   className: 'Magicienne',
   level: 3,
-  xp: 1200,
 );
 
 void main() {

@@ -395,7 +395,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileFaqAnswer3 =>
-      'Mostly. Without a connection you can view your list and the sheets you have already opened, and edit hit points (and temporary HP), XP, spell slots, innate spells, features, conditions, rest, prepared spells, equipped or attuned items, inspiration, AC bonus, currency, journal and inventory (custom item, removal, use, loot). These changes are held on your device, then sent automatically when the network is back. Only one rest is held at a time per character: until it is sent, a second rest is refused; wait until you\'re back online. To add a catalog item offline, open the catalog at least once while online; a custom item always works. The banner at the top of the screen shows the status: \"Offline\", \"N changes pending\" or \"Synced\". If the same sheet was edited on another device, an alert tells you; your offline change is applied on top. Still needing a connection: character creation, level-up, marking dead or reviving, archiving or deleting a character, character story, pact weapon, portrait, sharing, groups, XML import and export, account deletion and bug reports.';
+      'Mostly. Without a connection you can view your list and the sheets you have already opened, and edit hit points (and temporary HP), spell slots, innate spells, features, conditions, rest, prepared spells, equipped or attuned items, inspiration, AC bonus, currency, journal and inventory (custom item, removal, use, loot). These changes are held on your device, then sent automatically when the network is back. Only one rest is held at a time per character: until it is sent, a second rest is refused; wait until you\'re back online. To add a catalog item offline, open the catalog at least once while online; a custom item always works. The banner at the top of the screen shows the status: \"Offline\", \"N changes pending\" or \"Synced\". If the same sheet was edited on another device, an alert tells you; your offline change is applied on top. Still needing a connection: character creation, level-up, marking dead or reviving, archiving or deleting a character, character story, pact weapon, portrait, sharing, groups, XML import and export, account deletion and bug reports.';
 
   @override
   String get profileFaqQuestion4 => 'How does leveling up work?';
@@ -1236,9 +1236,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterCardDeadBadge => 'DEAD';
 
   @override
-  String get characterCardXpLabel => 'XP';
-
-  @override
   String get characterCardActionSheetEdit => 'Edit';
 
   @override
@@ -1393,10 +1390,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to sync class features. Please try again.';
 
   @override
-  String get characterDetailXpAddErrorMessage =>
-      'Unable to add XP. Please try again.';
-
-  @override
   String get characterDetailOfflineQueuedMessage =>
       'Offline: will sync once you\'re back online.';
 
@@ -1423,15 +1416,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterVitalsCardZeroHpLabel => 'At 0 HP';
 
   @override
-  String get characterVitalsCardXpLabel => 'EXPERIENCE';
-
-  @override
-  String get characterVitalsCardAddXpButton => '+ XP';
-
-  @override
-  String characterVitalsCardLevelUpBanner(int targetLevel) {
-    return 'LEVEL $targetLevel AVAILABLE';
-  }
+  String get characterVitalsCardLevelUpLink => 'Level up';
 
   @override
   String get characterStatPillsSpeedLabel => 'SPD.';
@@ -1559,38 +1544,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hpAdjustmentSheetTemporaryApplyButton => 'Add';
-
-  @override
-  String get addXpSheetTitle => 'Add XP';
-
-  @override
-  String addXpSheetCurrentXpLabel(int currentXp, int threshold) {
-    return 'Current XP: $currentXp / $threshold';
-  }
-
-  @override
-  String get addXpSheetGainedLabel => 'XP GAINED';
-
-  @override
-  String get addXpSheetAmountHint => 'E.g. 250';
-
-  @override
-  String get addXpSheetAmountHelper =>
-      'Amount awarded by the GM at the end of a session, for example.';
-
-  @override
-  String addXpSheetNewTotalLabel(int total) {
-    return 'New total: $total XP';
-  }
-
-  @override
-  String get addXpSheetCancelButton => 'Cancel';
-
-  @override
-  String get addXpSheetApplyButton => 'Add';
-
-  @override
-  String get addXpSheetManualLevelUpLink => 'Level up manually';
 
   @override
   String get addRewardSheetTitle => 'ADD A REWARD';
@@ -1760,17 +1713,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String levelUpScreenLevelLabel(int level) {
     return 'LEVEL $level';
-  }
-
-  @override
-  String levelUpScreenRemainingLevelsLabel(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: '$remaining more levels to validate next',
-      one: '1 more level to validate next',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -3956,11 +3898,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String syncAlertAbandonXp(String name, int value) {
-    return 'Change not saved: the last known XP of $name is $value.';
-  }
-
-  @override
   String syncAlertAbandonFallback(String name) {
     return 'A change to $name could not be saved. The sheet shows the server value.';
   }
@@ -4025,11 +3962,6 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: '',
     );
     return '$name: the quantities of “$first” and “$second” were changed on another device$_temp0. Your offline changes replaced them.';
-  }
-
-  @override
-  String syncAlertConflictXp(String name, int server, int queued) {
-    return '$name: XP was changed on another device (server: $server XP). Your offline change ($queued XP) replaced it.';
   }
 
   @override

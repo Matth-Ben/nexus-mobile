@@ -11,7 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'support/test_environment.dart';
 
 /// Tests d'intégration des méthodes de `SupabaseCharacterRepository` ajoutées
-/// pour l'écran "Montée de niveau" — `addXp`/`fetchLevelUpLevelData`/
+/// pour l'écran "Montée de niveau" — `fetchLevelUpLevelData`/
 /// `applyLevelUp` (increment 1), l'étape "Choix à faire" (increment 2 :
 /// résolution des sous-classes disponibles, écriture ASI sur les deux
 /// tables, `character_classes.subclass_id`, `character_class_options`) et
@@ -45,37 +45,6 @@ void main() {
 
     tearDownAll(() async {
       await cacheDb.close();
-    });
-
-    test('addXp écrit characters.xp en base', () async {
-      final character = await client
-          .from('characters')
-          .insert({
-            'owner_id': ownerId,
-            'name': 'Test Intégration XP',
-            'xp': 100,
-          })
-          .select('id')
-          .single();
-      final characterId = character['id'] as String;
-      addTearDown(() async {
-        await client.from('characters').delete().eq('id', characterId);
-      });
-
-      final repository = SupabaseCharacterRepository(
-        client,
-        cache,
-        pendingWrites,
-        const AlwaysOnlineConnectivityChecker(),
-      );
-      await repository.addXp(characterId: characterId, newXp: 500);
-
-      final row = await client
-          .from('characters')
-          .select('xp')
-          .eq('id', characterId)
-          .single();
-      expect(row['xp'], 500);
     });
 
     test('fetchLevelUpLevelData reflète exactement les lignes class_features '
@@ -846,28 +815,6 @@ void main() {
 
       tearDown(() async {
         await client.from('characters').delete().eq('id', characterId);
-      });
-
-      test('addXp appelé depuis la session d\'un autre joueur ne modifie '
-          'jamais le personnage visé', () async {
-        final otherRepository = SupabaseCharacterRepository(
-          otherClient,
-          cache,
-          pendingWrites,
-          const AlwaysOnlineConnectivityChecker(),
-        );
-        try {
-          await otherRepository.addXp(characterId: characterId, newXp: 99999);
-        } catch (_) {
-          // Idem — voir la documentation du groupe.
-        }
-
-        final row = await client
-            .from('characters')
-            .select('xp')
-            .eq('id', characterId)
-            .single();
-        expect(row['xp'], 100);
       });
 
       test('applyLevelUp appelé depuis la session d\'un autre joueur ne '

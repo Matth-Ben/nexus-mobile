@@ -164,7 +164,6 @@ CharacterDetail _detailOf(_Case c) {
           subclassName: c.subclassNames[row['subclass_id']?.toString()],
         ),
     ],
-    xp: 0,
     currentHp: 1,
     maxHp: 1,
     temporaryHp: 0,

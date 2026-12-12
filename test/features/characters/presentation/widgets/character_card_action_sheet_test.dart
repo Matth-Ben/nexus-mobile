@@ -51,7 +51,6 @@ const _character = CharacterSummary(
   raceName: 'Elfe',
   className: 'Magicienne',
   level: 5,
-  xp: 7000,
 );
 
 class _FakeCharacterRepository implements CharacterRepository {
@@ -172,12 +171,6 @@ class _FakeCharacterRepository implements CharacterRepository {
   Future<WriteOutcome> removeJournalEntry({
     required String characterId,
     required String entryId,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<WriteOutcome> addXp({
-    required String characterId,
-    required int newXp,
   }) => throw UnimplementedError();
 
   @override

@@ -29,7 +29,7 @@ ReferenceDataCache referenceDataCache(Ref ref) {
   return ReferenceDataCache(ref.watch(appDatabaseProvider));
 }
 
-/// File de synchro hors-ligne PV/XP (`PendingCharacterWrites`), consommée par
+/// File de synchro hors-ligne PV (`PendingCharacterWrites`), consommée par
 /// `SupabaseCharacterRepository`/`PendingCharacterWriteSyncer` — voir
 /// `features/characters/presentation/providers/character_providers.dart`.
 @Riverpod(keepAlive: true)

@@ -318,9 +318,9 @@ void main() {
         await queue.enqueue(
           characterId: 'c1',
           ownerId: owner,
-          kind: PendingCharacterWriteKind.xp,
+          kind: PendingCharacterWriteKind.characterFlags,
           targetId: '',
-          payload: {'newXp': 10},
+          payload: {'armorClassBonus': 1},
         );
       }
 

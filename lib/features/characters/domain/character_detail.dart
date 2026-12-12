@@ -22,7 +22,6 @@ import 'pact_weapon_option.dart';
 import 'pact_weapon_rules.dart';
 import 'warlock_pact.dart';
 import 'prepared_spells_limit.dart';
-import 'xp_table.dart';
 
 part 'character_detail.freezed.dart';
 
@@ -119,7 +118,6 @@ abstract class CharacterDetail with _$CharacterDetail {
     /// inclus), dans l'ordre renvoyé par PostgREST.
     required List<CharacterDetailClassRow> classes,
 
-    required int xp,
     required int currentHp,
     required int maxHp,
     required int temporaryHp,
@@ -472,28 +470,6 @@ abstract class CharacterDetail with _$CharacterDetail {
   /// voir [CharacterDetailClassRow.savingThrowProficiencies].
   Set<String> get primarySavingThrowProficiencies =>
       primaryClass?.savingThrowProficiencies.toSet() ?? const {};
-
-  /// XP cumulée requise pour le niveau suivant, `null` au niveau maximum —
-  /// même formule que [CharacterSummary.nextLevelXpThreshold], sur
-  /// [totalLevel] plutôt que sur un niveau déjà agrégé côté dépôt.
-  int? get nextLevelXpThreshold =>
-      XpTable.cumulativeXpForNextLevel(totalLevel > 0 ? totalLevel : 1);
-
-  /// Ratio de remplissage de la jauge XP, entre 0 et 1 — même formule que
-  /// [CharacterSummary.xpProgress].
-  double get xpProgress {
-    final level = totalLevel > 0 ? totalLevel : 1;
-    final nextThreshold = nextLevelXpThreshold;
-    if (nextThreshold == null) {
-      return 1;
-    }
-    final currentThreshold = XpTable.cumulativeXpForLevel(level);
-    final span = nextThreshold - currentThreshold;
-    if (span <= 0) {
-      return 1;
-    }
-    return ((xp - currentThreshold) / span).clamp(0, 1).toDouble();
-  }
 
   /// Ratio de remplissage de la jauge PV, entre 0 et 1. Les PV temporaires
   /// sont volontairement exclus de ce ratio (spec de la fiche personnage) :

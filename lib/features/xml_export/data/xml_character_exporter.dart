@@ -216,7 +216,12 @@ abstract final class XmlCharacterExporter {
     // (`CharacterDetail` ne modélise pas d'équivalent de
     // `characters.background_custom_text`).
 
-    builder.element('xp', nest: detail.xp.toString());
+    // `<xp>` jamais exporté depuis le retrait du suivi XP de l'app mobile
+    // (ticket Project #7 #341, 12/12/2026) : `CharacterDetail` ne porte plus
+    // ce champ, même principe que `<backSpe>` ci-dessus — un `<xp>` présent
+    // dans un fichier réimporté (export aidedd.org ou ancien export de
+    // l'app) est de toute façon ignoré sans erreur, voir
+    // `xml_character_import_parser.dart`.
 
     final sexeId = AideddReverseTables.lookup(
       AideddReverseTables.sexes,

@@ -43,9 +43,6 @@ String syncAlertMessage(
           if (current != null && max != null) {
             return l10n.syncAlertAbandonHp(name, current, max);
           }
-        case 'xp':
-          final xp = intOf('xp');
-          if (xp != null) return l10n.syncAlertAbandonXp(name, xp);
         case 'spell_slot':
           final level = intOf('level');
           final remaining = intOf('remaining');
@@ -131,10 +128,6 @@ String? _conflictMessage(AppLocalizations l10n, SyncAlert alert, String name) {
         text = build(syncAlertLongItemNameMaxLength);
       }
       return text.isEmpty ? null : text;
-    case 'xp':
-      final xp = parseXpConflict(value);
-      if (xp == null) return null;
-      return l10n.syncAlertConflictXp(name, xp.server, xp.queued);
   }
   return null;
 }

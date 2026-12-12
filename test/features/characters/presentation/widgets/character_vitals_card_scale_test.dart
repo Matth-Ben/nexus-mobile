@@ -1,4 +1,4 @@
-// Valeurs `body` jumelées aux étiquettes display PV/XP de
+// Valeurs `body` jumelées à l'étiquette display PV de
 // `CharacterVitalsCard` : plafonnées à x1,6 (décision du 10/11/2026), alors que
 // le reste du corps de la carte reste libre et que les étiquettes display
 // restent au palier title (x1,3).
@@ -34,14 +34,12 @@ Future<void> _pump(WidgetTester tester, double textScale) async {
               id: '1',
               name: 'Test',
               classes: [],
-              xp: 0,
               currentHp: 0,
               maxHp: 8,
               temporaryHp: 0,
               abilityScores: {},
             ),
             onTapAdjustHp: () {},
-            onTapAddXp: () {},
             onTapLevelUp: () {},
             onTapRest: () {},
           ),
@@ -59,19 +57,17 @@ double _size(WidgetTester tester, String text, double base) {
 }
 
 void main() {
-  testWidgets('x1,0 : valeurs PV et XP inchangées', (tester) async {
+  testWidgets('x1,0 : valeur PV inchangée', (tester) async {
     await _pump(tester, 1);
     expect(_size(tester, '0 / 8', 15), closeTo(15, 0.01));
-    expect(_size(tester, '0 / 300', 13), closeTo(13, 0.01));
   });
 
   for (final scale in [2.0, 3.0]) {
-    testWidgets('x$scale : valeurs PV/XP plafonnées à x1,6, étiquettes à x1,3, '
+    testWidgets('x$scale : valeur PV plafonnée à x1,6, étiquette à x1,3, '
         'corps voisin libre, aucun débordement', (tester) async {
       await _pump(tester, scale);
       expect(tester.takeException(), isNull);
       expect(_size(tester, '0 / 8', 15), closeTo(15 * 1.6, 0.01));
-      expect(_size(tester, '0 / 300', 13), closeTo(13 * 1.6, 0.01));
       expect(_size(tester, 'POINTS DE VIE', 11), closeTo(11 * 1.3, 0.01));
       // Le reste du corps de la carte n'est pas concerné par le plafond.
       expect(_size(tester, 'À 0 PV', 13), closeTo(13 * scale, 0.01));

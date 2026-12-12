@@ -1,7 +1,8 @@
 // Tests de widget de la feuille "Repos"
 // (`presentation/widgets/rest_sheet.dart`) — même patron que
-// `add_xp_sheet_test.dart` (feuille dans un `MaterialApp` minimal, aucun
-// dépôt à injecter : `onApply` est un simple callback synchrone).
+// `widgets/hp_adjustment_sheet_test.dart` (feuille dans un `MaterialApp`
+// minimal, aucun dépôt à injecter : `onApply` est un simple callback
+// synchrone).
 //
 // Couvre aussi la règle RAW 5e "dépenser un dé de vie" (repos court, spec
 // visuelle direction-artistique) : ligne d'état, stepper borné, jet

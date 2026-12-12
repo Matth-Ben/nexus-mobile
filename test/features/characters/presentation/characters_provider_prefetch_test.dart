@@ -37,7 +37,7 @@ class _Connectivity implements ConnectivityChecker {
 }
 
 CharacterSummary _summary(String id, {bool isArchived = false}) =>
-    CharacterSummary(id: id, name: id, level: 1, xp: 0, isArchived: isArchived);
+    CharacterSummary(id: id, name: id, level: 1, isArchived: isArchived);
 
 void main() {
   late AppDatabase db;

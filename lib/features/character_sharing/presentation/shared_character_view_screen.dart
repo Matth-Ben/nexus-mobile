@@ -370,7 +370,7 @@ class _SharedIdentityCard extends StatelessWidget {
   }
 }
 
-/// Bandeaux PV/XP statiques (sans stepper ni action) — version en lecture
+/// Bandeau PV statique (sans stepper ni action) — version en lecture
 /// seule de `character_vitals_card.dart::CharacterVitalsCard`, non réutilisée
 /// telle quelle : celle-ci est entièrement couplée à ses actions d'écriture
 /// (ajustement PV, repos, montée de niveau, statut mort), voir le rapport de
@@ -443,35 +443,6 @@ class _SharedVitalsCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.xs),
             ConditionsZone(conditions: detail.conditions),
           ],
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              DisplayText(
-                'EXPÉRIENCE',
-                style: AppTypography.display(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                '${detail.xp} / ${detail.nextLevelXpThreshold ?? detail.xp}',
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          _Gauge(
-            height: 8,
-            ratio: detail.xpProgress,
-            gradient: AppColors.primaryButtonGradient,
-          ),
         ],
       ),
     );

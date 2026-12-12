@@ -11,7 +11,7 @@ import 'app_database.dart' as drift_rows show PendingCharacterWrite;
 /// classe de [PendingCharacterWrites]. Périmètre étendu le 09/10/2026 (D11 du
 /// registre de dette technique, catégorie A « bloque la mise en production ») :
 /// `castSpell`/`setInnateSpellUsesSpent`/`useClassFeature`/`applyRest`
-/// rejoignent `hp`/`xp` dans une vraie file persistée — avant cette
+/// rejoignent `hp` dans une vraie file persistée — avant cette
 /// extension, ces quatre méthodes retournaient `WriteOutcome.queued` sans
 /// jamais rien persister ni mettre en file (voir `data/character_repository
 /// .dart` pour le détail) : l'intention du joueur était perdue, malgré un
@@ -20,9 +20,15 @@ import 'app_database.dart' as drift_rows show PendingCharacterWrite;
 /// transactionnelles Postgres, voir D05 du registre) ;
 /// `uploadPortrait`/`removePortrait` aussi (upload de fichier binaire, jamais
 /// discuté par cette décision).
+///
+/// L'ancien kind `xp` (`'xp'`) a été retiré (ticket Project #7 #341, suivi XP
+/// retiré de l'app mobile) : [fromStorageKey] renvoie `null` pour une entrée
+/// locale `'xp'` laissée par une version antérieure de l'app (jamais
+/// synchronisée avant la mise à jour), qui est alors ignorée silencieusement
+/// comme tout kind inconnu — même politique que pour un kind écrit par une
+/// version plus récente.
 enum PendingCharacterWriteKind {
   hp('hp'),
-  xp('xp'),
 
   /// `SupabaseCharacterRepository.castSpell` — un emplacement de sort
   /// (classique ou de pacte). Plusieurs entrées possibles simultanément pour
@@ -42,7 +48,7 @@ enum PendingCharacterWriteKind {
 
   /// `SupabaseCharacterRepository.applyRest` — un repos court ou long. Au
   /// plus une entrée par personnage (`targetId` toujours vide, même principe
-  /// que `hp`/`xp` : un second repos mis en file avant la synchronisation du
+  /// que `hp` : un second repos mis en file avant la synchronisation du
   /// premier remplace son intention plutôt que de s'y ajouter — rejouer deux
   /// repos l'un après l'autre à partir d'un état serveur déjà périmé n'aurait
   /// aucun sens RAW).
@@ -184,13 +190,13 @@ class PendingCharacterWrite {
   /// Discriminant qui distingue plusieurs entrées [kind] en attente pour le
   /// **même** personnage — nécessaire depuis que ce `kind` peut couvrir
   /// plusieurs ressources indépendantes (ex. deux sorts différents lancés
-  /// hors ligne), contrairement à `hp`/`xp`/`rest` qui restent à une seule
+  /// hors ligne), contrairement à `hp`/`rest` qui restent à une seule
   /// valeur par personnage (voir leur documentation sur
   /// [PendingCharacterWriteKind]). Fait partie de la clé primaire de
   /// [PendingCharacterWrites] au même titre que `characterId`/`kind` — voir
   /// sa documentation de classe.
   ///
-  /// Chaîne vide (jamais `null` : colonne de clé primaire) pour `hp`/`xp`/
+  /// Chaîne vide (jamais `null` : colonne de clé primaire) pour `hp`/
   /// `rest`, qui n'en ont pas besoin. Sinon :
   /// - [PendingCharacterWriteKind.spellSlot] : `'<std|pact>_<slotLevel>'`
   ///   (ex. `'std_3'`, `'pact_2'`) — voir `SupabaseCharacterRepository
@@ -205,7 +211,6 @@ class PendingCharacterWrite {
   final String targetId;
 
   /// `{"currentHp": ..., "temporaryHp": ...}` pour [PendingCharacterWriteKind.hp],
-  /// `{"newXp": ...}` pour [PendingCharacterWriteKind.xp],
   /// `{"slotLevel": ..., "slotsUsed": ..., "isPactSlot": ...}` pour
   /// [PendingCharacterWriteKind.spellSlot],
   /// `{"spellId": ..., "usesSpent": ...}` pour
@@ -296,7 +301,7 @@ class PendingCharacterWriteQueue {
   /// différents du même personnage (même `kind` `spellSlot`, `targetId`
   /// différent) ne doivent jamais s'attendre l'un l'autre, contrairement à
   /// deux écritures visant la MÊME entrée (même trio). Toujours chaîne vide
-  /// pour `hp`/`xp`/`rest` (voir [PendingCharacterWrite.targetId]), donc
+  /// pour `hp`/`rest` (voir [PendingCharacterWrite.targetId]), donc
   /// comportement inchangé pour ces trois types. Les appels concurrents pour
   /// la même clé sont mis en file (ordre d'appel, FIFO) ; un appel qui échoue
   /// libère quand même le verrou pour le suivant (ni blocage, ni perte de

@@ -406,16 +406,16 @@ void main() {
         await queue.enqueue(
           characterId: _characterId,
           ownerId: _ownerA,
-          kind: PendingCharacterWriteKind.xp,
+          kind: PendingCharacterWriteKind.characterFlags,
           targetId: '',
-          payload: {'newXp': 250},
+          payload: {'armorClassBonus': 2},
         );
 
         final synced = await syncer.sync();
 
         expect(synced, {_characterId});
         expect(await queue.allForOwner(_ownerA), isEmpty);
-        expect(server.characterRow['xp'], 250);
+        expect(server.characterRow['armor_class_bonus'], 2);
         expect(inventoryWrites(), isEmpty);
         expect(rows, hasLength(1));
       });

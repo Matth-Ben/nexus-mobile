@@ -11,7 +11,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 /// *avant* toute tentative réseau, voir leur documentation pour le rationale
 /// de ce choix plutôt que de deviner depuis le type d'exception levée) et par
 /// `features/characters/presentation/providers/character_write_sync_coordinator.dart`
-/// (déclenche une tentative de synchro des écritures PV/XP en attente à
+/// (déclenche une tentative de synchro des écritures PV en attente à
 /// chaque retour de connectivité).
 abstract class ConnectivityChecker {
   /// `true` si au moins une interface réseau est actuellement considérée

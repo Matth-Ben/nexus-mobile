@@ -143,11 +143,6 @@ class SyncAlertRecorder {
             },
           ],
         };
-      case PendingCharacterWriteKind.xp:
-        return {
-          SyncAlertKeys.xp: server['xp'],
-          SyncAlertKeys.queued: queued['xp'],
-        };
       default:
         return Map<String, dynamic>.from(server);
     }
@@ -164,10 +159,6 @@ class SyncAlertRecorder {
       final max = (row['max_hp'] as num?)?.toInt();
       if (current == null || max == null) return null;
       return {'currentHp': current, 'maxHp': max};
-    }
-    if (kindKey == PendingCharacterWriteKind.xp.storageKey) {
-      final xp = (row['xp'] as num?)?.toInt();
-      return xp == null ? null : {'xp': xp};
     }
     if (kindKey == PendingCharacterWriteKind.spellSlot.storageKey) {
       final level = (payload['slotLevel'] as num?)?.toInt();

@@ -197,7 +197,6 @@ void main() {
             hitDie: 10,
           ),
         ],
-        xp: 6500,
         currentHp: 30,
         maxHp: 44,
         temporaryHp: 5,
@@ -288,7 +287,7 @@ void main() {
       );
     }
 
-    test('aller-retour exact sur race/classe/historique/niveau/xp/PV max', () {
+    test('aller-retour exact sur race/classe/historique/niveau/PV max', () {
       final detail = buildDetail();
       expect(XmlCharacterExporter.hasUnsupportedMulticlass(detail), isFalse);
 
@@ -311,7 +310,6 @@ void main() {
       expect(data.backgroundId, 20);
       expect(data.alignmentId, 70);
       expect(data.level, 5);
-      expect(data.xp, 6500);
       // PV maximum retrouvé exactement malgré l'historique par niveau
       // synthétique à une seule entrée — voir la documentation de classe de
       // `XmlCharacterExporter._writeLevels`.
@@ -476,7 +474,6 @@ void main() {
             hitDie: 6,
           ),
         ],
-        xp: 900,
         currentHp: 12,
         maxHp: 18,
         temporaryHp: 0,
@@ -644,7 +641,6 @@ void main() {
             hitDie: 8,
           ),
         ],
-        xp: 2700,
         currentHp: 20,
         maxHp: 28,
         temporaryHp: 0,
@@ -796,7 +792,6 @@ void main() {
             hitDie: 8,
           ),
         ],
-        xp: 2700,
         currentHp: 20,
         maxHp: 28,
         temporaryHp: 0,
@@ -853,7 +848,6 @@ void main() {
       return CharacterDetail(
         id: 'char-w',
         name: 'Gorn',
-        xp: 0,
         currentHp: 10,
         maxHp: 10,
         temporaryHp: 0,
@@ -907,7 +901,6 @@ void main() {
       const detail = CharacterDetail(
         id: 'char-multi',
         name: 'Multi',
-        xp: 0,
         currentHp: 10,
         maxHp: 10,
         temporaryHp: 0,
@@ -939,7 +932,6 @@ void main() {
       const detail = CharacterDetail(
         id: 'char-multi',
         name: 'Multi',
-        xp: 0,
         currentHp: 10,
         maxHp: 10,
         temporaryHp: 0,
@@ -1016,7 +1008,6 @@ void main() {
               hitDie: 10,
             ),
           ],
-          xp: 0,
           currentHp: maxHp,
           maxHp: maxHp,
           temporaryHp: 0,
@@ -1088,6 +1079,13 @@ void main() {
 
         final data = reimport(detail);
         expect(data.alignmentId, isNull);
+      });
+
+      test("<xp> jamais exporte depuis le retrait du suivi XP de l'app "
+          'mobile (ticket Project #7 #341) : `CharacterDetail` ne porte '
+          'plus ce champ', () {
+        final xml = XmlCharacterExporter.export(baseDetail());
+        expect(xml, isNot(contains('<xp>')));
       });
 
       test(

@@ -8,7 +8,7 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 
 /// `PendingCharacterWriteQueue` (`core/cache/`, table drift
 /// `PendingCharacterWrites`) — file d'attente de synchro hors-ligne pour
-/// `SupabaseCharacterRepository.updateHp`/`addXp`. Voir la doc de classe de
+/// `SupabaseCharacterRepository.updateHp` et consorts. Voir la doc de classe de
 /// `PendingCharacterWrites` (`app_database.dart`) pour le rationale du
 /// coalescing (upsert sur `(characterId, kind)`) et de l'isolation par
 /// `ownerId`.
@@ -56,34 +56,37 @@ void main() {
       expect(pending.single.payload, {'currentHp': 8, 'temporaryHp': 2});
     });
 
-    test('un personnage/type distinct ne coalesce jamais avec un autre : '
-        'kind différent (hp vs xp) sur le même personnage', () async {
-      await queue.enqueue(
-        characterId: 'char-1',
-        ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.hp,
-        targetId: '',
-        payload: {'currentHp': 5, 'temporaryHp': 0},
-      );
-      await queue.enqueue(
-        characterId: 'char-1',
-        ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.xp,
-        targetId: '',
-        payload: {'newXp': 200},
-      );
+    test(
+      'un personnage/type distinct ne coalesce jamais avec un autre : '
+      'kind différent (hp vs characterFlags) sur le même personnage',
+      () async {
+        await queue.enqueue(
+          characterId: 'char-1',
+          ownerId: 'owner-1',
+          kind: PendingCharacterWriteKind.hp,
+          targetId: '',
+          payload: {'currentHp': 5, 'temporaryHp': 0},
+        );
+        await queue.enqueue(
+          characterId: 'char-1',
+          ownerId: 'owner-1',
+          kind: PendingCharacterWriteKind.characterFlags,
+          targetId: '',
+          payload: {'armorClassBonus': 3},
+        );
 
-      final pending = await queue.allForOwner('owner-1');
+        final pending = await queue.allForOwner('owner-1');
 
-      expect(pending, hasLength(2));
-      expect(
-        pending.map((write) => write.kind),
-        containsAll([
-          PendingCharacterWriteKind.hp,
-          PendingCharacterWriteKind.xp,
-        ]),
-      );
-    });
+        expect(pending, hasLength(2));
+        expect(
+          pending.map((write) => write.kind),
+          containsAll([
+            PendingCharacterWriteKind.hp,
+            PendingCharacterWriteKind.characterFlags,
+          ]),
+        );
+      },
+    );
 
     test('un personnage/type distinct ne coalesce jamais avec un autre : '
         'characterId différent, même kind', () async {
@@ -137,7 +140,7 @@ void main() {
     });
 
     test('un même targetId (même kind, même personnage) coalesce bien, comme '
-        'hp/xp', () async {
+        'hp', () async {
       await queue.enqueue(
         characterId: 'char-1',
         ownerId: 'owner-1',
@@ -197,9 +200,9 @@ void main() {
       await queue.enqueue(
         characterId: 'char-1',
         ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 200},
+        payload: {'armorClassBonus': 3},
       );
       final hp = (await queue.allForOwner('owner-1'))
           .singleWhere((write) => write.kind == PendingCharacterWriteKind.hp);
@@ -208,7 +211,7 @@ void main() {
 
       final pending = await queue.allForOwner('owner-1');
       expect(pending, hasLength(1));
-      expect(pending.single.kind, PendingCharacterWriteKind.xp);
+      expect(pending.single.kind, PendingCharacterWriteKind.characterFlags);
     });
 
     test('removeIfUnchanged sur une entrée déjà retirée ne fait rien et '
@@ -394,9 +397,9 @@ void main() {
       await queue.enqueue(
         characterId: 'char-1',
         ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 200},
+        payload: {'armorClassBonus': 3},
       );
       await queue.enqueue(
         characterId: 'char-2',
@@ -420,7 +423,7 @@ void main() {
 
       expect(pending.map((write) => write.kind).toSet(), {
         PendingCharacterWriteKind.hp,
-        PendingCharacterWriteKind.xp,
+        PendingCharacterWriteKind.characterFlags,
       });
       expect(pending.every((write) => write.characterId == 'char-1'), isTrue);
       expect(
@@ -475,9 +478,9 @@ void main() {
       await queue.enqueue(
         characterId: 'char-1',
         ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 200},
+        payload: {'armorClassBonus': 3},
       );
       await queue.enqueue(
         characterId: 'char-2',
@@ -553,9 +556,9 @@ void main() {
       await queue.enqueue(
         characterId: 'char-1',
         ownerId: 'owner-1',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        payload: {'newXp': 200},
+        payload: {'armorClassBonus': 3},
       );
 
       final pending = await queue.forCharacter(
@@ -563,7 +566,7 @@ void main() {
         characterId: 'char-1',
       );
 
-      expect(pending.single.kind, PendingCharacterWriteKind.xp);
+      expect(pending.single.kind, PendingCharacterWriteKind.characterFlags);
     });
   });
 
@@ -674,12 +677,12 @@ void main() {
 
       await queue.runExclusive(
         characterId: 'char-1',
-        kind: PendingCharacterWriteKind.xp,
+        kind: PendingCharacterWriteKind.characterFlags,
         targetId: '',
-        action: () async => events.add('xp'),
+        action: () async => events.add('flags'),
       );
 
-      expect(events, ['hp: debut', 'xp']);
+      expect(events, ['hp: debut', 'flags']);
 
       gate.complete();
       await first;

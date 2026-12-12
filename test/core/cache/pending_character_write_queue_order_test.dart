@@ -71,7 +71,7 @@ void main() {
       'puis cible', () async {
     final t = DateTime.utc(2026, 11, 10, 12);
     await insertRaw(characterId: 'b', queuedAt: t);
-    await insertRaw(characterId: 'a', queuedAt: t, kind: 'xp');
+    await insertRaw(characterId: 'a', queuedAt: t, kind: 'character_flags');
     await insertRaw(
       characterId: 'a',
       queuedAt: t,
@@ -89,9 +89,9 @@ void main() {
         .map((w) => '${w.characterId}|${w.kind.storageKey}|${w.targetId}');
 
     expect(keys, [
+      'a|character_flags|',
       'a|spell_slot|std_1',
       'a|spell_slot|std_2',
-      'a|xp|',
       'b|hp|',
     ]);
   });
@@ -99,9 +99,9 @@ void main() {
   test('forCharacter suit le même ordre', () async {
     await insertRaw(
       characterId: 'a',
-      kind: 'xp',
+      kind: 'character_flags',
       queuedAt: DateTime.utc(2026, 11, 10, 12, 2),
-      payload: '{"newXp":5}',
+      payload: '{"armorClassBonus":5}',
     );
     await insertRaw(
       characterId: 'a',
@@ -113,7 +113,10 @@ void main() {
       characterId: 'a',
     )).map((w) => w.kind);
 
-    expect(kinds, [PendingCharacterWriteKind.hp, PendingCharacterWriteKind.xp]);
+    expect(kinds, [
+      PendingCharacterWriteKind.hp,
+      PendingCharacterWriteKind.characterFlags,
+    ]);
   });
 
   test('fromStorageKey : clé inconnue -> null, jamais d\'exception', () {

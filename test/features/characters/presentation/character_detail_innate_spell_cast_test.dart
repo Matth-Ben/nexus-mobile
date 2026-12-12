@@ -71,7 +71,6 @@ CharacterDetail _detail({
       savingThrowProficiencies: [],
     ),
   ],
-  xp: 0,
   currentHp: 30,
   maxHp: 30,
   temporaryHp: 0,
