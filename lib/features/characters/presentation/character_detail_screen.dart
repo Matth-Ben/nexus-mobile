@@ -3111,7 +3111,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         ),
       ),
       CharacterDetailTab.character => _CharacterTabBody(
-        detail: detail,
         vitalsDetail: _effectiveDetail(detail),
         onTapPortrait: () => showPortraitUploadSheet(
           context,
@@ -3169,7 +3168,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
 
 class _CharacterTabBody extends StatelessWidget {
   const _CharacterTabBody({
-    required this.detail,
     required this.vitalsDetail,
     required this.onTapPortrait,
     required this.onTapAdjustHp,
@@ -3184,18 +3182,11 @@ class _CharacterTabBody extends StatelessWidget {
     this.pactWeaponActionsDisabled = false,
   });
 
-  final CharacterDetail detail;
-
-  /// [detail] avec l'état PV/conditions optimiste local déjà fusionné (voir
-  /// `_CharacterDetailScreenState._effectiveDetail`) — superset de [detail] :
-  /// utilisé pour TOUT le contenu de cet onglet depuis le composite radial
-  /// (ticket Project #7 #340), qui mêle désormais identité/PV/
-  /// caractéristiques/états dans un seul widget (l'ancienne séparation
-  /// [detail]/[vitalsDetail], pensée pour isoler le recalcul du seul bandeau
-  /// PV, n'a plus la même pertinence une fois ces cartes fusionnées — [detail]
-  /// lui-même n'est donc plus lu directement par [build], conservé comme
-  /// paramètre pour ne pas changer la signature de ce widget privé plus que
-  /// nécessaire).
+  /// État PV/conditions optimiste local déjà fusionné (voir
+  /// `_CharacterDetailScreenState._effectiveDetail`) — utilisé pour TOUT le
+  /// contenu de cet onglet depuis le composite radial (ticket Project #7
+  /// #340), qui mêle désormais identité/PV/caractéristiques/états dans un
+  /// seul widget.
   final CharacterDetail vitalsDetail;
 
   final VoidCallback onTapPortrait;
@@ -3237,10 +3228,10 @@ class _CharacterTabBody extends StatelessWidget {
 
   /// Ouvre la feuille "Classes & niveaux" (ticket Project #7 #340) — tap sur
   /// la bulle de niveau du composite radial ou sur `CharacterClassPillsRow`,
-  /// mêmes données que le reste de cet onglet ([vitalsDetail], superset de
-  /// [detail] — voir sa documentation). [onTapLevelUp] y est transmis tel
-  /// quel : seul point d'entrée vers la montée de niveau depuis cet onglet
-  /// depuis ce ticket (plus de lien direct hors de cette feuille).
+  /// mêmes données que le reste de cet onglet ([vitalsDetail]).
+  /// [onTapLevelUp] y est transmis tel quel : seul point d'entrée vers la
+  /// montée de niveau depuis cet onglet depuis ce ticket (plus de lien
+  /// direct hors de cette feuille).
   void _openClassesSheet(BuildContext context) {
     showCharacterClassesSheet(
       context,

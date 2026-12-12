@@ -1161,6 +1161,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'le lien "Voir le sac ›" de la carte "ARMES ÉQUIPÉES" bascule bien sur '
+    'l\'onglet "Inventaire" (câblage bout-en-bout, pas seulement le callback '
+    'isolé de `character_equipped_weapons_card_test.dart`)',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        inventory: const [
+          CharacterInventoryItem(
+            id: 'inv-1',
+            itemId: 10,
+            name: 'Arc long',
+            category: 'arme',
+            quantity: 1,
+            equipped: true,
+          ),
+        ],
+      );
+
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      // Toujours sur l'onglet "Personnage" : la carte "ARMES ÉQUIPÉES" est
+      // visible, pas le bouton "RÉCOMPENSE" propre à l'onglet "Inventaire".
+      expect(find.text('ARMES ÉQUIPÉES'), findsOneWidget);
+      expect(find.text('RÉCOMPENSE'), findsNothing);
+
+      await tester.tap(find.text('Voir le sac ›'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('RÉCOMPENSE'), findsOneWidget);
+    },
+  );
+
   group('carte "ARME DE PACTE" (Occultiste, Pacte de la lame)', () {
     CharacterDetail warlockDetail() => _baseDetail.copyWith(
       classes: const [
