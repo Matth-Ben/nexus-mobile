@@ -541,7 +541,7 @@ void main() {
       // voir `character_vitals_card.dart::_HpSection` — remplace l'ancien
       // stepper rapide "+" retiré de la carte) et applique +1 PV (mode
       // "Soins"), qui reste en vol (gate).
-      await tester.tap(find.text("POINTS DE VIE"));
+      await tester.tap(find.byKey(const Key("characterHpPill")));
       await tester.pumpAndSettle();
       await tester.tap(find.text("SOINS"));
       await tester.pumpAndSettle();
@@ -593,7 +593,7 @@ void main() {
       // "Appliquer" (fire-and-forget, même patron que les autres sheets) :
       // plus aucune ambiguïté avec le stepper "Dés à dépenser" de RestSheet
       // ci-dessous une fois celle-ci ouverte.
-      await tester.tap(find.text("POINTS DE VIE"));
+      await tester.tap(find.byKey(const Key("characterHpPill")));
       await tester.pumpAndSettle();
       await tester.tap(find.text("SOINS"));
       await tester.pumpAndSettle();
@@ -675,7 +675,7 @@ void main() {
       // +/- et le bouton crayon séparés) : un seul `InkWell` à vérifier.
       final hpSectionInkWell = tester.widget<InkWell>(
         find.ancestor(
-          of: find.text("POINTS DE VIE"),
+          of: find.byKey(const Key("characterHpPill")),
           matching: find.byType(InkWell),
         ),
       );
@@ -691,7 +691,10 @@ void main() {
       // appel réseau — vérifie explicitement qu'aucune écriture PV n'a pu
       // démarrer pendant la fenêtre, pas seulement que le widget est
       // visuellement désactivé.
-      await tester.tap(find.text("POINTS DE VIE"), warnIfMissed: false);
+      await tester.tap(
+        find.byKey(const Key("characterHpPill")),
+        warnIfMissed: false,
+      );
       await tester.pump();
       expect(repository.updateHpCallCount, 0);
 
@@ -703,7 +706,7 @@ void main() {
 
       final hpSectionInkWellAfter = tester.widget<InkWell>(
         find.ancestor(
-          of: find.text("POINTS DE VIE"),
+          of: find.byKey(const Key("characterHpPill")),
           matching: find.byType(InkWell),
         ),
       );

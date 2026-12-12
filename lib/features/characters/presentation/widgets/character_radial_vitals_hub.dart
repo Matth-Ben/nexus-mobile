@@ -1,0 +1,758 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/portrait_frame.dart';
+import '../../../../core/widgets/zero_hp_indicator.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../character_creation/domain/ability_score_definitions.dart';
+import '../../../character_creation/domain/ability_score_rules.dart';
+import '../../domain/character_detail.dart';
+import '../../domain/signed_modifier_formatter.dart';
+import 'dice_roll_sheet.dart';
+
+/// Rayon/épaisseur des 3 anneaux concentriques du composite radial — repris
+/// tels quels de la spec visuelle direction-artistique (ticket Project #7
+/// #340) : piste de fond 94,5r, anneau PV 87r/11 épaisseur, cadre bois 80r.
+/// Le portrait (77r, voir [_kPortraitDiameter]) vient par-dessus, au centre.
+const double _kTrackRadius = 94.5;
+const double _kTrackStroke = 3;
+const double _kHpRingRadius = 87;
+const double _kHpRingStroke = 11;
+const double _kFrameRadius = 80;
+const double _kFrameStroke = 3;
+const double _kPortraitDiameter = 154; // 77r.
+
+/// Côté du canevas carré des anneaux (centré), assez grand pour contenir la
+/// piste de fond (94,5r + sa moitié d'épaisseur) avec une marge.
+const double _kRingCanvasSize = 200;
+
+/// Côté de la bulle de niveau (44×44, spec visuelle).
+const double _kLevelBubbleSize = 44;
+
+/// Marge entre le bord de l'anneau et la bulle de niveau (son
+/// `Positioned(top/right)` dans [_RingAndPortrait]) — réutilisée pour
+/// calculer la position de sa zone de tap fixe (voir
+/// [_kLevelBubbleTapAlignX]/[_kLevelBubbleTapAlignY]), pour que les deux
+/// restent cohérentes avec une seule source de vérité.
+const double _kLevelBubbleEdgeInset = 6;
+
+/// Côté d'un cercle de caractéristique (66×66, spec visuelle).
+const double _kAbilityCircleSize = 66;
+const double _kAbilityCircleHalf = _kAbilityCircleSize / 2;
+
+/// Offsets des 6 cercles de caractéristique relatifs au centre de l'anneau
+/// de PV — coordonnées exactes fournies par `direction-artistique` (ticket
+/// Project #7 #340, correctif disposition radiale), vérifiées identiques
+/// sur les 3 états de maquette (mono-classe PV haut, PV bas, multiclasse) :
+/// `FicheV2.dc.html.html:90-119`, `FicheV2Classes.dc.html.html:107-148`,
+/// `FicheV2PVBas.dc.html.html:90+`. Même disposition dans les 3 états, pas
+/// une variante par état. Valeurs en pixels de l'artboard source (390px de
+/// large) utilisées telles quelles, cohérent avec le reste de ce fichier
+/// (rayons d'anneaux, diamètre du portrait) qui ne redimensionne jamais ses
+/// constantes selon la largeur d'écran.
+const double _kAbilityOffsetXTopBottom = 112.5;
+const double _kAbilityOffsetYTopBottom = 81.7;
+const double _kAbilityOffsetXMiddle = 139;
+
+/// Offsets (dx, dy) des 6 cercles dans l'ordre [abilityScoreDefinitions] :
+/// les 3 premiers (FOR/DEX/CON) à gauche de haut en bas, les 3 derniers
+/// (INT/SAG/CHA) à droite de haut en bas — même ordre que l'ancienne
+/// disposition en colonnes, seule la géométrie change.
+const List<Offset> _kAbilityOffsets = [
+  Offset(-_kAbilityOffsetXTopBottom, -_kAbilityOffsetYTopBottom),
+  Offset(-_kAbilityOffsetXMiddle, 0),
+  Offset(-_kAbilityOffsetXTopBottom, _kAbilityOffsetYTopBottom),
+  Offset(_kAbilityOffsetXTopBottom, -_kAbilityOffsetYTopBottom),
+  Offset(_kAbilityOffsetXMiddle, 0),
+  Offset(_kAbilityOffsetXTopBottom, _kAbilityOffsetYTopBottom),
+];
+
+/// Largeur du canevas englobant (anneau + 6 cercles) : 2x la distance du
+/// centre de l'anneau au bord extérieur du cercle le plus éloigné
+/// (cercles du milieu, offset X le plus grand).
+const double _kHubCanvasWidth =
+    (_kAbilityOffsetXMiddle + _kAbilityCircleHalf) * 2;
+
+/// Marge au-dessus de l'anneau PV : les cercles du haut dépassent le bord
+/// supérieur de l'anneau (94,5r de piste + leur propre rayon), il faut donc
+/// un espace avant le canevas de l'anneau plutôt que de les laisser déborder
+/// du canevas englobant.
+const double _kRingCanvasTopPadding =
+    (_kAbilityOffsetYTopBottom + _kAbilityCircleHalf) - (_kRingCanvasSize / 2);
+
+/// Hauteur de la puce de modificateur + son espacement sous CHAQUE cercle de
+/// caractéristique ([_AbilityCircle]), à ajouter à la hauteur du canevas
+/// englobant pour que celle des cercles du bas (les plus bas, voir
+/// [_kHubCanvasHeight]) ne soit jamais rognée par le `Stack` (`clipBehavior`
+/// par défaut `Clip.hardEdge`). Majorée volontairement (texte 11px sans
+/// padding vertical + espaceur 2px) : un peu d'espace transparent en trop en
+/// bas du canevas est invisible, une puce rognée ne l'est pas.
+const double _kAbilityModifierExtraHeight = 28;
+
+/// Hauteur du canevas englobant : bas des cercles du bas (ce sont eux qui
+/// dépassent le plus, vérifié par le calcul : 112,5+81,7+33 > anneau 94,5r +
+/// marge) + la puce de modificateur qu'ils portent sous eux.
+const double _kHubCanvasHeight =
+    _kRingCanvasTopPadding +
+    (_kRingCanvasSize / 2) +
+    _kAbilityOffsetYTopBottom +
+    _kAbilityCircleHalf +
+    _kAbilityModifierExtraHeight;
+
+/// Centre de l'anneau PV dans le canevas englobant.
+const double _kRingCenterX = _kHubCanvasWidth / 2;
+const double _kRingCenterY = _kRingCanvasTopPadding + (_kRingCanvasSize / 2);
+
+/// Centre de la bulle de niveau dans le canevas englobant (coordonnées non
+/// mises à l'échelle) — dérivé de la position de son `Positioned(top:
+/// _kLevelBubbleEdgeInset, right: _kLevelBubbleEdgeInset)` dans
+/// [_RingAndPortrait], lui-même positionné dans le canevas englobant via
+/// [_kRingCenterX]/[_kRingCanvasTopPadding]. Sert uniquement au calcul de
+/// l'alignement de sa zone de tap fixe ci-dessous.
+const double _kLevelBubbleCenterXInHub =
+    (_kRingCenterX - (_kRingCanvasSize / 2)) +
+    (_kRingCanvasSize - _kLevelBubbleEdgeInset - (_kLevelBubbleSize / 2));
+const double _kLevelBubbleCenterYInHub =
+    _kRingCanvasTopPadding + _kLevelBubbleEdgeInset + (_kLevelBubbleSize / 2);
+
+/// Alignement (`Alignment`, [-1,1]) de la zone de tap fixe (44×44,
+/// [_LevelBubbleTapTarget]) de la bulle de niveau à l'intérieur du canevas
+/// englobant — correctif direction-artistique (ticket Project #7 #340,
+/// repli 320dp) : le `FittedBox` du canevas ne met à l'échelle QUE le
+/// visuel de la bulle ([_LevelBubble]), jamais sa zone de tap, qui reste
+/// fixe à 44×44 quel que soit le facteur d'échelle appliqué. Calculé pour
+/// superposer EXACTEMENT le centre de cette zone à celui de la bulle
+/// visuelle à l'échelle 1 (écrans offrant ≥344dp, `_kHubCanvasWidth`,
+/// cas standard sans réduction) via la même formule que
+/// `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo - taille
+/// enfant)`, résolue pour `a` à partir du centre visé. En dessous de 344dp
+/// disponibles (cas 320dp, voir le test dédié), un léger écart de
+/// superposition apparaît (la formule est calibrée pour l'échelle 1, pas
+/// pour toutes les échelles) mais reste largement couvert par les 44×44 de
+/// la zone de tap — vérifié par test aux deux largeurs plutôt que supposé.
+const double _kLevelBubbleTapAlignX =
+    2 *
+        ((_kLevelBubbleCenterXInHub - (_kLevelBubbleSize / 2)) /
+            (_kHubCanvasWidth - _kLevelBubbleSize)) -
+    1;
+const double _kLevelBubbleTapAlignY =
+    2 *
+        ((_kLevelBubbleCenterYInHub - (_kLevelBubbleSize / 2)) /
+            (_kHubCanvasHeight - _kLevelBubbleSize)) -
+    1;
+
+/// Seuil de remplissage PV (vert/orange/rouge) — mêmes bornes que l'ancien
+/// `CharacterVitalsCard._HpGauge._gradientFor` (fichier retiré par ce
+/// chantier, ticket #340 : son contenu PV/caractéristiques/identité est
+/// repris par ce composite radial). Exposé (pas privé) pour que la pastille
+/// PV flottante colore son icône cœur avec le MÊME seuil que l'anneau,
+/// jamais une 2e lecture de [CharacterDetail.hpRatio] divergente.
+enum HpVisualThreshold { healthy, caution, critical }
+
+HpVisualThreshold _thresholdFor(double ratio) {
+  if (ratio > 0.5) return HpVisualThreshold.healthy;
+  if (ratio >= 0.25) return HpVisualThreshold.caution;
+  return HpVisualThreshold.critical;
+}
+
+/// Les 2 couleurs de dégradé pour [ratio] — reproduit EXACTEMENT les 3
+/// seuils de l'ancien `_HpGauge._gradientFor` (jamais les couleurs
+/// approximées d'un export SVG brut).
+(Color, Color) _gradientColorsFor(double ratio) {
+  switch (_thresholdFor(ratio)) {
+    case HpVisualThreshold.healthy:
+      return (AppColors.hpHealthyStart, AppColors.hpHealthyEnd);
+    case HpVisualThreshold.caution:
+      return (AppColors.hpCautionStart, AppColors.hpCautionEnd);
+    case HpVisualThreshold.critical:
+      return (AppColors.hpCriticalStart, AppColors.hpCriticalEnd);
+  }
+}
+
+/// Couleur "pleine" (la plus saturée des 2 du dégradé) pour [ratio] — utilisée
+/// par la pastille PV flottante (icône cœur), jamais pour du texte directement
+/// (risque de contraste sur `parchmentCard`, même précédent documenté sur
+/// `character_inventory_stat_boxes_row.dart`).
+Color _solidColorFor(double ratio) => _gradientColorsFor(ratio).$2;
+
+/// Composite radial de l'onglet "Personnage" (ticket Project #7 #340) :
+/// remplace `CharacterIdentityCard` (portrait) + la partie
+/// portrait/PV/caractéristiques de `CharacterVitalsCard`/
+/// `CharacterAbilityScoreGrid` (tous deux encore utilisés tels quels par
+/// `SharedCharacterViewScreen`, non touché par ce ticket — seul
+/// `CharacterAbilityScoreGrid` y est réutilisé, `CharacterIdentityCard` et
+/// `CharacterVitalsCard` ont été retirés, leur seul appelant étant cet
+/// onglet).
+///
+/// Centre : portrait rond + anneau PV (3 seuils, voir [_gradientColorsFor])
+/// + cadre bois + bulle de niveau superposée (tap -> [onTapClasses], ouvre
+/// `showCharacterClassesSheet` — seul point d'entrée vers la montée de
+/// niveau depuis cet onglet, y compris pour un personnage mono-classe) +
+/// pastille PV flottante (tap -> [onTapAdjustHp]). 6 cercles de
+/// caractéristiques disposés en `Stack` autour de l'anneau, aux offsets
+/// exacts fournis par `direction-artistique` (voir [_kAbilityOffsets] et
+/// consorts) — pas une colonne gauche/droite indépendante : la géométrie
+/// vient de la maquette, validée identique sur les 3 états (mono PV haut,
+/// PV bas, multiclasse).
+class CharacterRadialVitalsHub extends StatelessWidget {
+  const CharacterRadialVitalsHub({
+    required this.detail,
+    required this.onTapPortrait,
+    required this.onTapAdjustHp,
+    required this.onTapClasses,
+    this.hpActionsDisabled = false,
+    super.key,
+  });
+
+  final CharacterDetail detail;
+  final VoidCallback onTapPortrait;
+
+  /// Ouvre la feuille d'ajustement PV détaillée — tap sur la pastille PV
+  /// flottante (voir [_HpPill]), `null` si [hpActionsDisabled].
+  final VoidCallback onTapAdjustHp;
+
+  /// Ouvre `showCharacterClassesSheet` — tap sur la bulle de niveau, voir
+  /// `character_detail_screen.dart`.
+  final VoidCallback onTapClasses;
+
+  /// Voir `CharacterVitalsCard.hpActionsDisabled` (documentation reprise à
+  /// l'identique) — désactive uniquement la pastille PV, jamais la bulle de
+  /// niveau ni les cercles de caractéristiques.
+  final bool hpActionsDisabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final abilityCards = [
+      for (final def in abilityScoreDefinitions)
+        _AbilityCircle(
+          definition: def,
+          score: detail.abilityScores[def.key] ?? 10,
+        ),
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // `Stack` englobant le `FittedBox` (non-positionné, détermine seul
+        // la taille du `Stack` — un `Positioned.fill` n'y participe jamais,
+        // voir `RenderStack`) + la zone de tap fixe de la bulle de niveau
+        // (`Positioned.fill` + `Align`, voir [_kLevelBubbleTapAlignX]) :
+        // correctif direction-artistique (ticket #340, repli 320dp) pour
+        // que cette zone garde 44×44dp indépendamment de l'échelle que le
+        // `FittedBox` applique au visuel.
+        Stack(
+          children: [
+            // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
+            // largeur fixe (`_kHubCanvasWidth`, 344dp) qui excède la
+            // largeur disponible sur un écran 320dp (320 - 2x
+            // `AppSpacing.lg` = 276dp, contrainte d'écran minimal suivie
+            // partout ailleurs dans ce dépôt, voir
+            // `roll_damage_link_test.dart`) — sans ça, les contraintes
+            // tight du `ListView` englobant comprimeraient le `SizedBox` et
+            // les cercles déborderaient du `Stack` intérieur (rognés par
+            // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
+            // direction-artistique (ticket #340). `scaleDown` ne réduit que
+            // si besoin (aucun effet au-delà de 344dp disponibles).
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: _kHubCanvasWidth,
+                height: _kHubCanvasHeight,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: _kRingCanvasTopPadding,
+                      left: _kRingCenterX - (_kRingCanvasSize / 2),
+                      child: _RingAndPortrait(
+                        detail: detail,
+                        onTapPortrait: onTapPortrait,
+                      ),
+                    ),
+                    for (var i = 0; i < abilityCards.length; i++)
+                      Positioned(
+                        left:
+                            _kRingCenterX +
+                            _kAbilityOffsets[i].dx -
+                            _kAbilityCircleHalf,
+                        top:
+                            _kRingCenterY +
+                            _kAbilityOffsets[i].dy -
+                            _kAbilityCircleHalf,
+                        child: abilityCards[i],
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Align(
+                alignment: const Alignment(
+                  _kLevelBubbleTapAlignX,
+                  _kLevelBubbleTapAlignY,
+                ),
+                child: _LevelBubbleTapTarget(
+                  level: detail.totalLevel,
+                  onTap: onTapClasses,
+                ),
+              ),
+            ),
+          ],
+        ),
+        Transform.translate(
+          offset: const Offset(0, -14),
+          child: _HpPillArea(
+            detail: detail,
+            onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Anneau PV + portrait + bulle de niveau — géométrie fixe (200×200, voir
+/// [_kRingCanvasSize]), placée dans le canevas englobant de
+/// [CharacterRadialVitalsHub] via [_kRingCanvasTopPadding]/[_kRingCenterX].
+/// Ne porte plus la pastille PV ni ses puces (voir [_HpPillArea]) : ce
+/// découpage permet au canevas englobant (anneau + 6 cercles de
+/// caractéristiques) d'avoir une taille entièrement déterministe, pendant
+/// que la zone PV sous l'anneau reste dimensionnée dynamiquement par son
+/// propre contenu (puce PV temp., indicateur 0 PV), comme avant ce
+/// chantier. Ne porte plus non plus le geste de tap de la bulle de niveau
+/// (purement visuelle ici, voir [_LevelBubble]) : il vit désormais dans
+/// [_LevelBubbleTapTarget], superposé par [CharacterRadialVitalsHub] en
+/// dehors du `FittedBox` pour garder une zone de tap fixe de 44×44dp
+/// indépendante de l'échelle visuelle (correctif direction-artistique,
+/// ticket #340, repli 320dp).
+class _RingAndPortrait extends StatelessWidget {
+  const _RingAndPortrait({required this.detail, required this.onTapPortrait});
+
+  final CharacterDetail detail;
+  final VoidCallback onTapPortrait;
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = detail.hpRatio;
+
+    return SizedBox(
+      width: _kRingCanvasSize,
+      height: _kRingCanvasSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size(_kRingCanvasSize, _kRingCanvasSize),
+            painter: _HpRingsPainter(ratio: ratio),
+          ),
+          GestureDetector(
+            key: const Key('characterPortraitTap'),
+            onTap: onTapPortrait,
+            child: PortraitFrame(
+              portraitUrl: detail.portraitUrl,
+              size: _kPortraitDiameter,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Positioned(
+            top: _kLevelBubbleEdgeInset,
+            right: _kLevelBubbleEdgeInset,
+            child: _LevelBubble(level: detail.totalLevel),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastille PV flottante + puces (PV temp., 0 PV) sous l'anneau — extrait de
+/// l'ancien `_CentralHub` (voir [_RingAndPortrait]) pour garder une hauteur
+/// dynamique indépendante du canevas englobant déterministe anneau/cercles.
+class _HpPillArea extends StatelessWidget {
+  const _HpPillArea({required this.detail, required this.onTapAdjustHp});
+
+  final CharacterDetail detail;
+  final VoidCallback? onTapAdjustHp;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _HpPill(detail: detail, onTap: onTapAdjustHp),
+        if (detail.temporaryHp > 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _TemporaryHpChip(amount: detail.temporaryHp),
+        ],
+        if (detail.currentHp == 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          const ZeroHpIndicator(),
+        ],
+      ],
+    );
+  }
+}
+
+class _HpRingsPainter extends CustomPainter {
+  const _HpRingsPainter({required this.ratio});
+
+  final double ratio;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+
+    canvas.drawCircle(
+      center,
+      _kTrackRadius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _kTrackStroke
+        ..color = AppColors.gaugeTrack,
+    );
+
+    final (start, end) = _gradientColorsFor(ratio);
+    final ringRect = Rect.fromCircle(center: center, radius: _kHpRingRadius);
+    canvas.drawCircle(
+      center,
+      _kHpRingRadius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _kHpRingStroke
+        ..shader = SweepGradient(colors: [start, end, start])
+            .createShader(ringRect),
+    );
+
+    canvas.drawCircle(
+      center,
+      _kFrameRadius,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _kFrameStroke
+        ..color = AppColors.woodLight,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HpRingsPainter oldDelegate) =>
+      oldDelegate.ratio != ratio;
+}
+
+/// Bulle de niveau (44×44, dégradé gold existant) superposée en haut-droite
+/// du composite — purement visuelle : le geste de tap (->
+/// `showCharacterClassesSheet`, seul point d'entrée vers la montée de
+/// niveau depuis cet onglet, y compris en mono-classe) et la sémantique
+/// d'accessibilité vivent désormais dans [_LevelBubbleTapTarget], superposé
+/// par [CharacterRadialVitalsHub] en dehors du `FittedBox` qui met à
+/// l'échelle ce visuel (correctif direction-artistique, ticket #340, repli
+/// 320dp : une zone de tap mise à l'échelle avec le visuel descendrait sous
+/// le plancher de 44dp sur un écran de 320dp de large). [ExcludeSemantics]
+/// évite que ses `Text` ("NIV.", la valeur) soient annoncés séparément par
+/// un lecteur d'écran, en plus du nœud sémantique de
+/// [_LevelBubbleTapTarget]. "NIV." en police body (pas display) — décision
+/// de Matthias du 12/12/2026, plancher 11px — valeur en body 800 avec
+/// `FittedBox` pour tenir sur 2 chiffres sans déborder de la bulle.
+class _LevelBubble extends StatelessWidget {
+  const _LevelBubble({required this.level});
+
+  final int level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ExcludeSemantics(
+      child: Container(
+        key: const Key('characterLevelBubble'),
+        width: _kLevelBubbleSize,
+        height: _kLevelBubbleSize,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: AppColors.primaryButtonGradient,
+          border: Border.all(color: AppColors.woodLight, width: 1.5),
+        ),
+        // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) : avec
+        // la métrique réelle de `WorkSans`, "NIV." (11px) + le numéro
+        // (16px) dépassent légèrement les ~41dp disponibles dans la bulle
+        // (44dp - bordure) — débordement vertical constaté en test de
+        // widget. `BoxFit.scaleDown` ne réduit que si besoin, aucun
+        // changement visuel au-delà de ce qui déborderait sinon.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                l10n.characterLevelBubbleAbbreviation,
+                style: AppTypography.body(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.woodDark,
+                ),
+              ),
+              Text(
+                '$level',
+                style: AppTypography.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.woodDark,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Zone de tap fixe (44×44dp) de la bulle de niveau, superposée par
+/// [CharacterRadialVitalsHub] au-dessus du `FittedBox` (via
+/// `Positioned.fill` + `Align(_kLevelBubbleTapAlignX, _kLevelBubbleTapAlignY)`,
+/// voir ces constantes) — correctif direction-artistique (ticket Project #7
+/// #340, repli 320dp) : sur un écran de 320dp de large, le `FittedBox`
+/// réduit le canevas entier (anneau + 6 cercles) à l'échelle, ce qui
+/// ferait descendre la bulle de niveau (44dp à l'échelle 1, le plus petit
+/// élément tapable du composite) sous le plancher d'accessibilité de
+/// 44dp — plutôt que de sortir son VISUEL du `FittedBox` (ce qui romprait
+/// sa proportion avec le reste du canevas, contraire à la maquette), seule
+/// cette zone de tap, invisible, reste fixe à 44×44dp quelle que soit
+/// l'échelle appliquée au visuel ([_LevelBubble]). `HitTestBehavior.opaque`
+/// : capte le tap même si l'utilisateur touche un pixel transparent de ce
+/// carré (pas seulement le disque doré visible dessous, qui peut être plus
+/// petit à l'échelle réduite).
+class _LevelBubbleTapTarget extends StatelessWidget {
+  const _LevelBubbleTapTarget({required this.level, required this.onTap});
+
+  final int level;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      button: true,
+      label:
+          '${l10n.characterLevelBubbleAbbreviation} $level, '
+          '${l10n.characterClassesSheetTitle}',
+      child: SizedBox(
+        key: const Key('characterLevelBubbleTapTarget'),
+        width: _kLevelBubbleSize,
+        height: _kLevelBubbleSize,
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap),
+      ),
+    );
+  }
+}
+
+/// Pastille PV flottante en pilule sous l'anneau — cœur coloré selon le
+/// seuil (voir [_solidColorFor]) + valeur "{current} / {max}" — clé
+/// `Key('characterHpPill')` pour les tests de widget (le libellé visible
+/// "POINTS DE VIE" de l'ancien `CharacterVitalsCard` n'existe plus dans ce
+/// nouveau design, seulement en sémantique, voir [Semantics.label]). En
+/// seuil [HpVisualThreshold.critical] (spec visuelle, correctif
+/// direction-artistique ticket #340), le chiffre de PV actuel est AUSSI
+/// coloré en [AppColors.accentBrick] (pas seulement l'icône cœur) — fond
+/// `parchmentCard` sous-jacent inchangé, contraste déjà validé pour cette
+/// même couleur ailleurs (`ZeroHpIndicator`).
+class _HpPill extends StatelessWidget {
+  const _HpPill({required this.detail, required this.onTap});
+
+  final CharacterDetail detail;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final ratio = detail.hpRatio;
+    final color = _solidColorFor(ratio);
+    final isCritical = _thresholdFor(ratio) == HpVisualThreshold.critical;
+
+    final content = Container(
+      key: const Key('characterHpPill'),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentCard,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.favorite, size: 16, color: color),
+          const SizedBox(width: AppSpacing.xs),
+          // Plafonné à x1,6 (`AppTypography.maxVitalsValueScaleFactor`,
+          // décision du 10/11/2026) — même borne que l'ancienne
+          // `CharacterVitalsCard._VitalsValueText` : la pastille n'est pas
+          // dans une zone défilante (elle vit dans la `Row` du composite
+          // radial, entre les 2 colonnes de caractéristiques), donc sans
+          // plafond un agrandissement extrême du texte système pourrait la
+          // faire déborder de l'espace restant entre les colonnes.
+          Text(
+            '${detail.currentHp} / ${detail.maxHp}',
+            style: AppTypography.body(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: isCritical ? AppColors.accentBrick : AppColors.textPrimary,
+            ),
+            textScaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: AppTypography.maxVitalsValueScaleFactor),
+          ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      button: onTap != null,
+      label:
+          '${l10n.characterVitalsCardHpLabel} : '
+          '${detail.currentHp} / ${detail.maxHp}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: content,
+        ),
+      ),
+    );
+  }
+}
+
+class _TemporaryHpChip extends StatelessWidget {
+  const _TemporaryHpChip({required this.amount});
+
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.parchmentCardAlt,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.accentTeal, width: 1),
+      ),
+      child: Text(
+        AppLocalizations.of(context)!
+            .characterVitalsCardTemporaryHpChip(amount),
+        style: AppTypography.body(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppColors.accentTeal,
+        ),
+      ),
+    );
+  }
+}
+
+/// Cercle de caractéristique (66×66, forme CIRCULAIRE partout — décision de
+/// Matthias du 12/12/2026, résout l'incohérence mono/multiclasse des
+/// maquettes) : réutilise tel quel le mapping icône/couleur de
+/// `ability_score_definitions.dart`. Modificateur en pastille flottante
+/// SOUS le cercle (plutôt qu'inline comme l'ancienne
+/// `CharacterAbilityScoreGrid`) — tap sur le cercle -> `showDiceRollSheet`,
+/// comportement inchangé (voir la documentation de classe de
+/// `character_ability_score_grid.dart::_AbilityScoreCard` pour le
+/// rationale de ce jet toujours disponible, sans bonus de maîtrise).
+class _AbilityCircle extends StatelessWidget {
+  const _AbilityCircle({required this.definition, required this.score});
+
+  final AbilityScoreDefinition definition;
+  final int score;
+
+  @override
+  Widget build(BuildContext context) {
+    final modifier = AbilityScoreRules.abilityModifier(score);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => showDiceRollSheet(
+              context,
+              label: definition.label,
+              modifier: modifier,
+            ),
+            child: Container(
+              width: _kAbilityCircleSize,
+              height: _kAbilityCircleSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.parchmentCard,
+                border: Border.all(
+                  color: AppColors.woodLight,
+                  width: AppBorders.card,
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    definition.icon,
+                    size: 18,
+                    color: definition.accentColor,
+                  ),
+                  Text(
+                    definition.abbreviation.toUpperCase(),
+                    style: AppTypography.body(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$score',
+                      style: AppTypography.body(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: AppColors.parchmentCardAlt,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            border: Border.all(color: AppColors.woodLight),
+          ),
+          child: Text(
+            SignedModifierFormatter.format(modifier),
+            style: AppTypography.body(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: modifier < 0
+                  ? AppColors.accentBrick
+                  : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

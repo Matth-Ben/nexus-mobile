@@ -378,8 +378,11 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   }
 
+  // Tap via `Key('characterHpPill')` (`CharacterRadialVitalsHub`, ticket
+  // #340) : le libellé "POINTS DE VIE" n'est plus affiché visiblement
+  // depuis ce ticket (seulement en sémantique), voir `_HpPill`.
   Future<void> healOneHp(WidgetTester tester) async {
-    await tester.tap(find.text('POINTS DE VIE'));
+    await tester.tap(find.byKey(const Key('characterHpPill')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SOINS'));
     await tester.pumpAndSettle();

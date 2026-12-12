@@ -174,4 +174,48 @@ void main() {
       },
     );
   });
+
+  group('shape (ticket Project #7 #340, composite radial)', () {
+    testWidgets('BoxShape.rectangle par défaut : coins radius.md', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_wrap(const PortraitFrame(portraitUrl: null)));
+
+      final decoration =
+          tester.widget<Container>(find.byType(Container).first).decoration
+              as BoxDecoration;
+      expect(decoration.shape, BoxShape.rectangle);
+      expect(decoration.borderRadius, isNotNull);
+    });
+
+    testWidgets('BoxShape.circle : pas de borderRadius, toujours la bordure '
+        'bois', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _wrap(const PortraitFrame(portraitUrl: null, shape: BoxShape.circle)),
+      );
+
+      final decoration =
+          tester.widget<Container>(find.byType(Container).first).decoration
+              as BoxDecoration;
+      expect(decoration.shape, BoxShape.circle);
+      expect(decoration.borderRadius, isNull);
+      expect(decoration.border, isNotNull);
+    });
+
+    testWidgets('BoxShape.circle respecte toujours la taille personnalisée', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          const PortraitFrame(
+            portraitUrl: null,
+            size: 154,
+            shape: BoxShape.circle,
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(PortraitFrame)), const Size(154, 154));
+    });
+  });
 }

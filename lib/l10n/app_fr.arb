@@ -1694,15 +1694,15 @@
 
   "characterVitalsCardRestButton": "Repos",
   "@characterVitalsCardRestButton": {
-    "description": "Libellé du bouton unique \"Repos\" de `CharacterVitalsCard` (ouvre `RestSheet`)."
+    "description": "Libellé du bouton unique \"Repos\" de l'onglet \"Personnage\" (ouvre `RestSheet`)."
   },
   "characterVitalsCardHpLabel": "POINTS DE VIE",
   "@characterVitalsCardHpLabel": {
-    "description": "Libellé du bandeau PV, déjà en majuscules."
+    "description": "Libellé sémantique (lecteur d'écran) de la pastille PV du composite radial (`CharacterRadialVitalsHub`, ticket #340) — plus affiché visuellement depuis ce ticket, seulement en `Semantics.label`."
   },
   "characterVitalsCardTemporaryHpChip": "+{amount} PV temp.",
   "@characterVitalsCardTemporaryHpChip": {
-    "description": "Puce affichée sous la jauge PV quand `temporaryHp > 0`.",
+    "description": "Puce affichée sous la pastille PV du composite radial quand `temporaryHp > 0`.",
     "placeholders": {
       "amount": {
         "type": "int"
@@ -1711,11 +1711,41 @@
   },
   "characterVitalsCardZeroHpLabel": "À 0 PV",
   "@characterVitalsCardZeroHpLabel": {
-    "description": "Libellé d'état affiché sous la jauge PV quand les PV actuels valent exactement 0."
+    "description": "Libellé d'état affiché sous la pastille PV du composite radial quand les PV actuels valent exactement 0."
   },
   "characterVitalsCardLevelUpLink": "Monter de niveau",
   "@characterVitalsCardLevelUpLink": {
-    "description": "Lien manuel \"Monter de niveau\" de `CharacterVitalsCard` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel."
+    "description": "Libellé du bouton \"MONTER DE NIVEAU\" de `showCharacterClassesSheet` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel."
+  },
+  "characterClassesSheetTitle": "Classes & niveaux",
+  "@characterClassesSheetTitle": {
+    "description": "Titre de la feuille \"Classes & niveaux\" (ticket #340), ouverte par un tap sur la bulle de niveau ou sur `CharacterClassPillsRow`."
+  },
+  "characterClassesSheetPrimaryBadge": "PRINCIPALE",
+  "@characterClassesSheetPrimaryBadge": {
+    "description": "Badge affiché à côté du nom de la classe primaire dans la feuille \"Classes & niveaux\"."
+  },
+  "characterClassesSheetHitDieLabel": "Dé de vie : d{hitDie}",
+  "@characterClassesSheetHitDieLabel": {
+    "description": "Sous-ligne d'une classe dans la feuille \"Classes & niveaux\" (`classes.hit_die`).",
+    "placeholders": {
+      "hitDie": {
+        "type": "int"
+      }
+    }
+  },
+  "characterClassesSheetLevelLabel": "Niveau {level}",
+  "@characterClassesSheetLevelLabel": {
+    "description": "Niveau affiché à droite d'une ligne de classe dans la feuille \"Classes & niveaux\".",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "characterLevelBubbleAbbreviation": "NIV.",
+  "@characterLevelBubbleAbbreviation": {
+    "description": "Abréviation affichée dans la bulle de niveau du composite radial (ticket #340), au-dessus du numéro de niveau."
   },
 
   "characterStatPillsSpeedLabel": "VIT.",
@@ -3457,6 +3487,10 @@
   "characterEquippedWeaponsCardTitle": "ARMES ÉQUIPÉES",
   "@characterEquippedWeaponsCardTitle": {
     "description": "Titre de la carte « ARMES ÉQUIPÉES » de l'onglet « Personnage » (`CharacterEquippedWeaponsCard`)."
+  },
+  "characterEquippedWeaponsCardViewBagLink": "Voir le sac ›",
+  "@characterEquippedWeaponsCardViewBagLink": {
+    "description": "Lien additif (ticket #340) à côté du titre de `CharacterEquippedWeaponsCard` sur l'onglet \"Personnage\" — navigue vers l'onglet \"Inventaire\"."
   },
   "characterEquippedWeaponsCardPrimarySetTitle": "SET PRINCIPAL",
   "@characterEquippedWeaponsCardPrimarySetTitle": {

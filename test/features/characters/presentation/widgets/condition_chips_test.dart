@@ -579,4 +579,77 @@ void main() {
       handle.dispose();
     });
   });
+
+  // `ConditionsScrollStrip` — ticket Project #7 #340 (composite radial de
+  // l'onglet "Personnage") : ligne unique défilante + chevron d'affordance,
+  // jamais de pastille "+N" (contrairement à `ConditionsZone`, rendu
+  // inchangé ci-dessus pour ses autres appelants).
+  group('ConditionsScrollStrip', () {
+    testWidgets('sans condition ni onTap : aucune zone (taille nulle)', (
+      tester,
+    ) async {
+      await _pump(tester, const ConditionsScrollStrip(conditions: []));
+      expect(find.byType(ConditionsScrollStrip), findsOneWidget);
+      expect(tester.getSize(find.byType(ConditionsScrollStrip)), Size.zero);
+    });
+
+    testWidgets('sans condition, éditable : affiche "+ État" et le chevron', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        ConditionsScrollStrip(conditions: const [], onTap: () {}),
+      );
+      expect(find.text('État'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+
+    testWidgets(
+      'conditions présentes, jamais de pastille "+N" (toutes défilent)',
+      (tester) async {
+        await _pump(
+          tester,
+          ConditionsScrollStrip(conditions: _five, onTap: () {}),
+        );
+        expect(find.byType(ConditionChip), findsNWidgets(_five.length));
+        expect(find.textContaining('+'), findsNothing);
+      },
+    );
+
+    testWidgets('tap n\'importe où sur la ligne ouvre la feuille (un seul '
+        'geste)', (tester) async {
+      var taps = 0;
+      await _pump(
+        tester,
+        ConditionsScrollStrip(
+          conditions: const [ConditionType.blinded],
+          onTap: () => taps++,
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.chevron_right));
+      expect(taps, 1);
+    });
+
+    testWidgets('lecture seule (onTap null) : pastilles visibles, sans '
+        'chevron ni tap', (tester) async {
+      await _pump(
+        tester,
+        const ConditionsScrollStrip(conditions: [ConditionType.poisoned]),
+      );
+      expect(find.byType(ConditionChip), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('zone de tap >= 44dp quand éditable', (tester) async {
+      await _pump(
+        tester,
+        ConditionsScrollStrip(
+          conditions: const [ConditionType.blinded],
+          onTap: () {},
+        ),
+      );
+      final size = tester.getSize(find.byType(ConditionsScrollStrip));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
+  });
 }

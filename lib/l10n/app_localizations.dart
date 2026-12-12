@@ -2474,35 +2474,65 @@ abstract class AppLocalizations {
   /// **'Impossible d\'ajuster la Classe d\'Armure. Réessayez.'**
   String get characterDetailArmorClassAdjustErrorMessage;
 
-  /// Libellé du bouton unique "Repos" de `CharacterVitalsCard` (ouvre `RestSheet`).
+  /// Libellé du bouton unique "Repos" de l'onglet "Personnage" (ouvre `RestSheet`).
   ///
   /// In fr, this message translates to:
   /// **'Repos'**
   String get characterVitalsCardRestButton;
 
-  /// Libellé du bandeau PV, déjà en majuscules.
+  /// Libellé sémantique (lecteur d'écran) de la pastille PV du composite radial (`CharacterRadialVitalsHub`, ticket #340) — plus affiché visuellement depuis ce ticket, seulement en `Semantics.label`.
   ///
   /// In fr, this message translates to:
   /// **'POINTS DE VIE'**
   String get characterVitalsCardHpLabel;
 
-  /// Puce affichée sous la jauge PV quand `temporaryHp > 0`.
+  /// Puce affichée sous la pastille PV du composite radial quand `temporaryHp > 0`.
   ///
   /// In fr, this message translates to:
   /// **'+{amount} PV temp.'**
   String characterVitalsCardTemporaryHpChip(int amount);
 
-  /// Libellé d'état affiché sous la jauge PV quand les PV actuels valent exactement 0.
+  /// Libellé d'état affiché sous la pastille PV du composite radial quand les PV actuels valent exactement 0.
   ///
   /// In fr, this message translates to:
   /// **'À 0 PV'**
   String get characterVitalsCardZeroHpLabel;
 
-  /// Lien manuel "Monter de niveau" de `CharacterVitalsCard` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel.
+  /// Libellé du bouton "MONTER DE NIVEAU" de `showCharacterClassesSheet` — ticket #341 : plus de bandeau automatique par seuil XP, uniquement ce déclenchement manuel.
   ///
   /// In fr, this message translates to:
   /// **'Monter de niveau'**
   String get characterVitalsCardLevelUpLink;
+
+  /// Titre de la feuille "Classes & niveaux" (ticket #340), ouverte par un tap sur la bulle de niveau ou sur `CharacterClassPillsRow`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Classes & niveaux'**
+  String get characterClassesSheetTitle;
+
+  /// Badge affiché à côté du nom de la classe primaire dans la feuille "Classes & niveaux".
+  ///
+  /// In fr, this message translates to:
+  /// **'PRINCIPALE'**
+  String get characterClassesSheetPrimaryBadge;
+
+  /// Sous-ligne d'une classe dans la feuille "Classes & niveaux" (`classes.hit_die`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Dé de vie : d{hitDie}'**
+  String characterClassesSheetHitDieLabel(int hitDie);
+
+  /// Niveau affiché à droite d'une ligne de classe dans la feuille "Classes & niveaux".
+  ///
+  /// In fr, this message translates to:
+  /// **'Niveau {level}'**
+  String characterClassesSheetLevelLabel(int level);
+
+  /// Abréviation affichée dans la bulle de niveau du composite radial (ticket #340), au-dessus du numéro de niveau.
+  ///
+  /// In fr, this message translates to:
+  /// **'NIV.'**
+  String get characterLevelBubbleAbbreviation;
 
   /// Libellé de la tuile "Vitesse" de `CharacterStatPillsRow`, déjà en majuscules.
   ///
@@ -4314,6 +4344,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'ARMES ÉQUIPÉES'**
   String get characterEquippedWeaponsCardTitle;
+
+  /// Lien additif (ticket #340) à côté du titre de `CharacterEquippedWeaponsCard` sur l'onglet "Personnage" — navigue vers l'onglet "Inventaire".
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le sac ›'**
+  String get characterEquippedWeaponsCardViewBagLink;
 
   /// Titre de la sous-section "Set principal" de `CharacterEquippedWeaponsCard`.
   ///

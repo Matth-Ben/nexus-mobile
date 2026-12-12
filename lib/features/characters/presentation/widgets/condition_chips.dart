@@ -107,6 +107,122 @@ class ConditionsZone extends StatelessWidget {
   }
 }
 
+/// Variante "ligne unique défilante" de la zone d'état pour le composite
+/// radial de l'onglet "Personnage" (ticket Project #7 #340, spec visuelle
+/// direction-artistique section 4) — décision de Matthias du 12/12/2026 :
+/// garder [ConditionChip] tel quel (même pictogramme pixel art, même thème),
+/// seule la disposition change. Contrairement à [ConditionsZone] (`Wrap`
+/// plafonné + bouton d'édition séparé, rendu INCHANGÉ pour ses autres
+/// appelants — `shared_character_view_screen.dart`/
+/// `group_members_tab_body.dart`), toutes les pastilles défilent
+/// horizontalement sur une seule ligne, jamais plafonnées (pas de pastille
+/// « +N », le défilement absorbe n'importe quel nombre de conditions — même
+/// consolidation mono/multiclasse que `CharacterClassPillsRow`, qui réutilise
+/// le même patron visuel "ligne défilante + chevron d'affordance"), suivies
+/// d'un chevron fixe hors du défilement qui signale que toute la ligne est
+/// tappable EN UN SEUL geste — pas de bouton "+ État"/crayon d'édition
+/// séparé, contrairement à [ConditionsZone].
+class ConditionsScrollStrip extends StatelessWidget {
+  const ConditionsScrollStrip({
+    required this.conditions,
+    this.onTap,
+    super.key,
+  });
+
+  final List<ConditionType> conditions;
+
+  /// Ouvre `showConditionsSheet` — `null` pour une vue en lecture seule
+  /// (`SharedCharacterViewScreen`/membre de groupe ne passent jamais par ce
+  /// widget, seul `CharacterRadialVitalsHub` l'utilise à ce jour, mais le
+  /// même contrat `null` = lecture seule que [ConditionsZone] est conservé
+  /// par cohérence).
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sorted = sortConditionsForDisplay(conditions, l10n);
+    final tappable = onTap != null;
+
+    if (sorted.isEmpty && !tappable) {
+      return const SizedBox.shrink();
+    }
+
+    final scrollable = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: sorted.isEmpty
+            ? [
+                Text(
+                  l10n.conditionsAddButtonLabel,
+                  style: AppTypography.body(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ]
+            : [
+                for (final condition in sorted) ...[
+                  ConditionChip(condition: condition),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+              ],
+      ),
+    );
+
+    final row = Row(
+      children: [
+        Expanded(child: scrollable),
+        if (tappable) ...[
+          const SizedBox(width: AppSpacing.xs),
+          const Icon(
+            Icons.chevron_right,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
+        ],
+      ],
+    );
+
+    if (!tappable) {
+      return Semantics(
+        container: true,
+        label: l10n.conditionsZoneSemanticsLabel(
+          sorted.map((c) => c.label(l10n)).join(', '),
+        ),
+        child: row,
+      );
+    }
+
+    final label = sorted.isEmpty
+        ? l10n.conditionsAddSemanticsLabel
+        : l10n.conditionsZoneSemanticsLabel(
+            sorted.map((c) => c.label(l10n)).join(', '),
+          );
+
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(alignment: Alignment.centerLeft, child: row),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Pastille d'une condition : `PixelIcon` 16 dp `accent.brick` + libellé
 /// (jamais d'icône seule), fond `parchment.card-alt`, bordure 1 px
 /// `accent.brick`. Hauteur visuelle 28 (24 en [compact]), zone de tap 44 si

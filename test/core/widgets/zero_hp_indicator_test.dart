@@ -1,79 +1,48 @@
-// Tests de widget du signal "À 0 PV" de `CharacterVitalsCard` (décision du
-// 09/11/2026, proposition P5) : présent à PV = 0 exactement, absent à 1,
-// icône + libellé (jamais la couleur seule).
+// Tests de widget isolés de `ZeroHpIndicator` (décision du 09/11/2026,
+// proposition P5) : icône + libellé (jamais la couleur seule), jamais de
+// débordement même à grande échelle de police. Anciennement couverts via
+// `CharacterVitalsCard` dans `character_vitals_card_zero_hp_test.dart`
+// (retiré par le ticket Project #7 #340, `CharacterVitalsCard` supprimée —
+// son contenu PV vit désormais dans
+// `CharacterRadialVitalsHub`/`character_radial_vitals_hub_test.dart`, qui a
+// sa propre couverture de l'état "0 PV" intégré au composite). Ce fichier ne
+// couvre que le widget partagé lui-même, indépendamment de son appelant.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/zero_hp_indicator.dart';
-import 'package:personnages/features/characters/domain/character_detail.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_vitals_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 Future<void> _pump(
-  WidgetTester tester,
-  int currentHp, {
+  WidgetTester tester, {
   Locale locale = const Locale('fr'),
-  double textScale = 1,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: child!,
-      ),
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: CharacterVitalsCard(
-            detail: CharacterDetail(
-              id: '1',
-              name: 'Test',
-              classes: const [],
-              currentHp: currentHp,
-              maxHp: 8,
-              temporaryHp: 0,
-              abilityScores: const {},
-            ),
-            onTapAdjustHp: () {},
-            onTapLevelUp: () {},
-            onTapRest: () {},
-          ),
-        ),
-      ),
+      home: const Scaffold(body: ZeroHpIndicator()),
     ),
   );
 }
 
 void main() {
-  testWidgets('à 0 PV : libellé "À 0 PV" et icône visibles, valeur 0 / 8 '
-      'conservée', (tester) async {
-    await _pump(tester, 0);
+  testWidgets('libellé "À 0 PV" et icône visibles', (tester) async {
+    await _pump(tester);
 
     expect(find.text('À 0 PV'), findsOneWidget);
     expect(find.byIcon(Icons.heart_broken_outlined), findsOneWidget);
-    expect(find.text('0 / 8'), findsOneWidget);
-  });
-
-  testWidgets('à 1 PV : aucun signal', (tester) async {
-    await _pump(tester, 1);
-
-    expect(find.text('À 0 PV'), findsNothing);
-    expect(find.byIcon(Icons.heart_broken_outlined), findsNothing);
   });
 
   testWidgets('locale anglaise : "At 0 HP"', (tester) async {
-    await _pump(tester, 0, locale: const Locale('en'));
+    await _pump(tester, locale: const Locale('en'));
 
     expect(find.text('At 0 HP'), findsOneWidget);
   });
 
   testWidgets('largeur très étroite et texte x2 : le libellé passe à la ligne '
       'sans débordement (isolé, discrimine le Flexible)', (tester) async {
-    // Le signal est testé isolé : dans la carte, le libellé court ne déborde
-    // jamais et les autres rangées (hors périmètre) débordent déjà à x2.
     final reported = <String>[];
     final previous = FlutterError.onError;
     FlutterError.onError = (details) => reported.add(details.toString());
@@ -108,7 +77,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await _pump(tester, 0);
+    await _pump(tester);
 
     expect(find.bySemanticsLabel(RegExp('À 0 PV')), findsOneWidget);
     expect(

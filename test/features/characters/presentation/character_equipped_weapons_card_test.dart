@@ -49,6 +49,7 @@ Future<void> _pumpCard(
   int proficiencyBonus = 2,
   List<String> weaponProficiencyNames = const [],
   Locale locale = const Locale('fr'),
+  VoidCallback? onTapViewBag,
 }) => tester.pumpWidget(
   MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -61,6 +62,7 @@ Future<void> _pumpCard(
           abilityScores: abilityScores,
           proficiencyBonus: proficiencyBonus,
           weaponProficiencyNames: weaponProficiencyNames,
+          onTapViewBag: onTapViewBag,
         ),
       ),
     ),
@@ -301,6 +303,26 @@ void main() {
       expect(find.text('SECONDARY SET'), findsOneWidget);
       expect(find.text('No weapon in this set.'), findsOneWidget);
       expect(find.text('Attack'), findsOneWidget);
+    });
+  });
+
+  group('lien "Voir le sac ›" (ticket Project #7 #340, additif)', () {
+    testWidgets('onTapViewBag null (comportement historique) : aucun lien', (
+      tester,
+    ) async {
+      await _pumpCard(tester, const [_longbow]);
+
+      expect(find.text('Voir le sac ›'), findsNothing);
+    });
+
+    testWidgets('onTapViewBag renseigné : affiche le lien et l\'appelle au '
+        'tap', (tester) async {
+      var taps = 0;
+      await _pumpCard(tester, const [_longbow], onTapViewBag: () => taps++);
+
+      await tester.tap(find.text('Voir le sac ›'));
+
+      expect(taps, 1);
     });
   });
 }

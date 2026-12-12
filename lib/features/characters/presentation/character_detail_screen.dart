@@ -22,6 +22,7 @@ import '../data/character_repository.dart';
 import '../domain/armor_slot_rules.dart';
 import '../domain/character_class_feature.dart';
 import '../domain/character_detail.dart';
+import '../domain/character_identity_formatter.dart';
 import '../domain/character_failure.dart';
 import '../domain/character_inventory_item.dart';
 import '../domain/character_spell_entry.dart';
@@ -53,13 +54,14 @@ import '../domain/character_sheet_help.dart';
 import 'widgets/add_reward_sheet.dart';
 import 'widgets/armor_class_bonus_sheet.dart';
 import 'widgets/character_delete_confirmation.dart';
-import 'widgets/character_ability_score_grid.dart';
 import 'widgets/character_adventures_card.dart';
+import 'widgets/character_class_pills_row.dart';
+import 'widgets/character_classes_sheet.dart';
 import 'widgets/character_detail_tab_bar.dart';
 import 'widgets/character_equipped_weapons_card.dart';
-import 'widgets/character_identity_card.dart';
 import 'widgets/character_inventory_tab_body.dart';
 import 'widgets/character_pact_weapon_card.dart';
+import 'widgets/character_radial_vitals_hub.dart';
 import 'widgets/custom_item_form_sheet.dart';
 import 'widgets/character_saving_throws_card.dart';
 import 'widgets/character_stat_pills_row.dart';
@@ -68,7 +70,7 @@ import 'widgets/character_skills_tab_body.dart';
 import 'widgets/character_spells_tab_body.dart';
 import 'widgets/character_story_edit_sheet.dart';
 import 'widgets/character_story_tab_body.dart';
-import 'widgets/character_vitals_card.dart';
+import 'widgets/condition_chips.dart';
 import 'widgets/conditions_sheet.dart';
 import 'widgets/dice_roll_sheet.dart';
 import 'widgets/free_dice_roll_button.dart';
@@ -3109,7 +3111,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         ),
       ),
       CharacterDetailTab.character => _CharacterTabBody(
-        detail: detail,
         vitalsDetail: _effectiveDetail(detail),
         onTapPortrait: () => showPortraitUploadSheet(
           context,
@@ -3159,6 +3160,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         hpActionsDisabled: _isApplyingRest,
         onChangePactWeapon: () => _changePactWeapon(detail),
         pactWeaponActionsDisabled: _isWritingInventory,
+        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
       ),
     };
   }
@@ -3166,7 +3168,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
 
 class _CharacterTabBody extends StatelessWidget {
   const _CharacterTabBody({
-    required this.detail,
     required this.vitalsDetail,
     required this.onTapPortrait,
     required this.onTapAdjustHp,
@@ -3176,18 +3177,16 @@ class _CharacterTabBody extends StatelessWidget {
     required this.onTapAdjustArmorClass,
     required this.onTapRest,
     required this.hpActionsDisabled,
+    required this.onTapViewBag,
     this.onChangePactWeapon,
     this.pactWeaponActionsDisabled = false,
   });
 
-  final CharacterDetail detail;
-
-  /// [detail] avec l'état PV optimiste local déjà fusionné (voir
-  /// `_CharacterDetailScreenState._effectiveDetail`) — distinct de [detail]
-  /// pour que seul le bandeau PV (`CharacterVitalsCard`) réagisse
-  /// immédiatement à un ajustement PV, sans recalculer inutilement les
-  /// autres cartes (identité, caractéristiques, jets de sauvegarde), qui ne
-  /// dépendent pas des PV.
+  /// État PV/conditions optimiste local déjà fusionné (voir
+  /// `_CharacterDetailScreenState._effectiveDetail`) — utilisé pour TOUT le
+  /// contenu de cet onglet depuis le composite radial (ticket Project #7
+  /// #340), qui mêle désormais identité/PV/caractéristiques/états dans un
+  /// seul widget.
   final CharacterDetail vitalsDetail;
 
   final VoidCallback onTapPortrait;
@@ -3198,7 +3197,7 @@ class _CharacterTabBody extends StatelessWidget {
   /// `_CharacterDetailScreenState._toggleInspiration`.
   final VoidCallback onTapToggleInspiration;
 
-  /// Zone d'état (P6) — voir `CharacterVitalsCard.onTapConditions`.
+  /// Zone d'état (P6) — voir `ConditionsScrollStrip.onTap`.
   final VoidCallback onTapConditions;
 
   /// Tuile "CA" (`CharacterStatPillsRow`) — ouvre
@@ -3222,63 +3221,94 @@ class _CharacterTabBody extends StatelessWidget {
   /// pas un nouveau garde-fou dédié.
   final bool pactWeaponActionsDisabled;
 
+  /// Lien "Voir le sac ›" de `CharacterEquippedWeaponsCard` (ticket #340) —
+  /// bascule l'onglet actif sur "Inventaire", voir
+  /// `_CharacterDetailScreenState._tab`.
+  final VoidCallback onTapViewBag;
+
+  /// Ouvre la feuille "Classes & niveaux" (ticket Project #7 #340) — tap sur
+  /// la bulle de niveau du composite radial ou sur `CharacterClassPillsRow`,
+  /// mêmes données que le reste de cet onglet ([vitalsDetail]).
+  /// [onTapLevelUp] y est transmis tel quel : seul point d'entrée vers la
+  /// montée de niveau depuis cet onglet depuis ce ticket (plus de lien
+  /// direct hors de cette feuille).
+  void _openClassesSheet(BuildContext context) {
+    showCharacterClassesSheet(
+      context,
+      detail: vitalsDetail,
+      onTapLevelUp: onTapLevelUp,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final proficiencyBonus = ProficiencyBonusRules.forTotalLevel(
-      detail.totalLevel,
+      vitalsDetail.totalLevel,
     );
     final savingThrows = SavingThrowCalculator.computeAll(
-      abilityScores: detail.abilityScores,
-      proficientAbilities: detail.primarySavingThrowProficiencies,
+      abilityScores: vitalsDetail.abilityScores,
+      proficientAbilities: vitalsDetail.primarySavingThrowProficiencies,
       proficiencyBonus: proficiencyBonus,
     );
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        CharacterIdentityCard(detail: detail, onTapPortrait: onTapPortrait),
+        _CharacterHeader(detail: vitalsDetail),
         const SizedBox(height: AppSpacing.md),
+        if (vitalsDetail.classes.length > 1) ...[
+          CharacterClassPillsRow(
+            classes: vitalsDetail.classes,
+            onTap: () => _openClassesSheet(context),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         CharacterStatPillsRow(
-          speed: detail.speed,
-          armorClass: detail.armorClass,
-          armorClassBonus: detail.armorClassBonus,
-          initiative: detail.initiative,
-          inspiration: detail.inspiration,
+          speed: vitalsDetail.speed,
+          armorClass: vitalsDetail.armorClass,
+          armorClassBonus: vitalsDetail.armorClassBonus,
+          initiative: vitalsDetail.initiative,
+          inspiration: vitalsDetail.inspiration,
           onTapInspiration: onTapToggleInspiration,
           onTapInitiative: () => showDiceRollSheet(
             context,
             label: AppLocalizations.of(context)!.characterDetailInitiativeLabel,
-            modifier: detail.initiative,
+            modifier: vitalsDetail.initiative,
           ),
           onTapArmorClass: onTapAdjustArmorClass,
         ),
         const SizedBox(height: AppSpacing.md),
-        CharacterVitalsCard(
+        CharacterRadialVitalsHub(
           detail: vitalsDetail,
+          onTapPortrait: onTapPortrait,
           onTapAdjustHp: onTapAdjustHp,
-          onTapLevelUp: onTapLevelUp,
-          onTapRest: onTapRest,
+          onTapClasses: () => _openClassesSheet(context),
           hpActionsDisabled: hpActionsDisabled,
-          onTapConditions: onTapConditions,
         ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterAbilityScoreGrid(abilityScores: detail.abilityScores),
+        const SizedBox(height: AppSpacing.sm),
+        ConditionsScrollStrip(
+          conditions: vitalsDetail.conditions,
+          onTap: onTapConditions,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        _RestButton(onTap: hpActionsDisabled ? null : onTapRest),
         const SizedBox(height: AppSpacing.md),
         CharacterSavingThrowsCard(results: savingThrows),
         const SizedBox(height: AppSpacing.md),
         CharacterEquippedWeaponsCard(
-          weapons: detail.inventory
+          weapons: vitalsDetail.inventory
               .where((i) => i.isWeapon && i.equipped)
               .toList(),
-          abilityScores: detail.abilityScores,
+          abilityScores: vitalsDetail.abilityScores,
           proficiencyBonus: proficiencyBonus,
-          weaponProficiencyNames: detail.weaponProficiencyNames,
+          weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
+          onTapViewBag: onTapViewBag,
         ),
-        if (detail.hasBladePact) ...[
+        if (vitalsDetail.hasBladePact) ...[
           const SizedBox(height: AppSpacing.md),
           CharacterPactWeaponCard(
-            weapon: detail.pactWeapon,
-            hasCursedBlade: detail.hasCursedBladeSubclass,
+            weapon: vitalsDetail.pactWeapon,
+            hasCursedBlade: vitalsDetail.hasCursedBladeSubclass,
             onChangeForm: pactWeaponActionsDisabled ? null : onChangePactWeapon,
           ),
         ],
@@ -3289,11 +3319,86 @@ class _CharacterTabBody extends StatelessWidget {
         // `character_story_tab_body.dart`), pas perdue pour le propriétaire :
         // seul ce point d'insertion précis, propre à l'onglet "Personnage",
         // est retiré.
-        if (CharacterAdventuresCard.hasContent(detail)) ...[
+        if (CharacterAdventuresCard.hasContent(vitalsDetail)) ...[
           const SizedBox(height: AppSpacing.md),
-          CharacterAdventuresCard(detail: detail),
+          CharacterAdventuresCard(detail: vitalsDetail),
         ],
       ],
+    );
+  }
+}
+
+/// En-tête LOCAL de l'onglet "Personnage" (ticket Project #7 #340) : nom du
+/// personnage + sous-titre race/classe/historique — reprend TEL QUEL le
+/// contenu texte de l'ancienne `CharacterIdentityCard` (retirée, son seul
+/// appelant étant cet onglet ; le portrait qu'elle portait vit désormais
+/// dans `CharacterRadialVitalsHub`), via le même formateur
+/// `CharacterIdentityFormatter`. Ne touche PAS `WoodBackHeader` (bandeau
+/// bois partagé par les 4 onglets, affiche toujours "FICHE" pour celui-ci,
+/// voir `character_detail_screen.dart::build`) — décision explicite de
+/// Matthias du 12/12/2026, cet en-tête est dédié au contenu défilant de cet
+/// onglet uniquement.
+class _CharacterHeader extends StatelessWidget {
+  const _CharacterHeader({required this.detail});
+
+  final CharacterDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final line1 = CharacterIdentityFormatter.subtitleLine1(detail);
+    final line2 = CharacterIdentityFormatter.subtitleLine2(detail);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          detail.name,
+          textAlign: TextAlign.center,
+          style: AppTypography.body(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        if (line1.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            line1,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        if (line2 != null) ...[
+          const SizedBox(height: AppSpacing.xs / 2),
+          Text(
+            line2,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Bouton "Repos" unique de l'onglet "Personnage" — repris tel quel de
+/// l'ancienne `CharacterVitalsCard._RestButton` (retirée par ce ticket, son
+/// seul appelant étant cet onglet), même libellé/même garde (voir
+/// [_CharacterTabBody.hpActionsDisabled]).
+class _RestButton extends StatelessWidget {
+  const _RestButton({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SecondaryButton(
+      label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
+      surface: SecondaryButtonSurface.parchment,
+      onPressed: onTap,
     );
   }
 }
