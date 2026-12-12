@@ -33,6 +33,70 @@ const double _kLevelBubbleSize = 44;
 
 /// Côté d'un cercle de caractéristique (66×66, spec visuelle).
 const double _kAbilityCircleSize = 66;
+const double _kAbilityCircleHalf = _kAbilityCircleSize / 2;
+
+/// Offsets des 6 cercles de caractéristique relatifs au centre de l'anneau
+/// de PV — coordonnées exactes fournies par `direction-artistique` (ticket
+/// Project #7 #340, correctif disposition radiale), vérifiées identiques
+/// sur les 3 états de maquette (mono-classe PV haut, PV bas, multiclasse) :
+/// `FicheV2.dc.html.html:90-119`, `FicheV2Classes.dc.html.html:107-148`,
+/// `FicheV2PVBas.dc.html.html:90+`. Même disposition dans les 3 états, pas
+/// une variante par état. Valeurs en pixels de l'artboard source (390px de
+/// large) utilisées telles quelles, cohérent avec le reste de ce fichier
+/// (rayons d'anneaux, diamètre du portrait) qui ne redimensionne jamais ses
+/// constantes selon la largeur d'écran.
+const double _kAbilityOffsetXTopBottom = 112.5;
+const double _kAbilityOffsetYTopBottom = 81.7;
+const double _kAbilityOffsetXMiddle = 139;
+
+/// Offsets (dx, dy) des 6 cercles dans l'ordre [abilityScoreDefinitions] :
+/// les 3 premiers (FOR/DEX/CON) à gauche de haut en bas, les 3 derniers
+/// (INT/SAG/CHA) à droite de haut en bas — même ordre que l'ancienne
+/// disposition en colonnes, seule la géométrie change.
+const List<Offset> _kAbilityOffsets = [
+  Offset(-_kAbilityOffsetXTopBottom, -_kAbilityOffsetYTopBottom),
+  Offset(-_kAbilityOffsetXMiddle, 0),
+  Offset(-_kAbilityOffsetXTopBottom, _kAbilityOffsetYTopBottom),
+  Offset(_kAbilityOffsetXTopBottom, -_kAbilityOffsetYTopBottom),
+  Offset(_kAbilityOffsetXMiddle, 0),
+  Offset(_kAbilityOffsetXTopBottom, _kAbilityOffsetYTopBottom),
+];
+
+/// Largeur du canevas englobant (anneau + 6 cercles) : 2x la distance du
+/// centre de l'anneau au bord extérieur du cercle le plus éloigné
+/// (cercles du milieu, offset X le plus grand).
+const double _kHubCanvasWidth =
+    (_kAbilityOffsetXMiddle + _kAbilityCircleHalf) * 2;
+
+/// Marge au-dessus de l'anneau PV : les cercles du haut dépassent le bord
+/// supérieur de l'anneau (94,5r de piste + leur propre rayon), il faut donc
+/// un espace avant le canevas de l'anneau plutôt que de les laisser déborder
+/// du canevas englobant.
+const double _kRingCanvasTopPadding =
+    (_kAbilityOffsetYTopBottom + _kAbilityCircleHalf) - (_kRingCanvasSize / 2);
+
+/// Hauteur de la puce de modificateur + son espacement sous CHAQUE cercle de
+/// caractéristique ([_AbilityCircle]), à ajouter à la hauteur du canevas
+/// englobant pour que celle des cercles du bas (les plus bas, voir
+/// [_kHubCanvasHeight]) ne soit jamais rognée par le `Stack` (`clipBehavior`
+/// par défaut `Clip.hardEdge`). Majorée volontairement (texte 11px sans
+/// padding vertical + espaceur 2px) : un peu d'espace transparent en trop en
+/// bas du canevas est invisible, une puce rognée ne l'est pas.
+const double _kAbilityModifierExtraHeight = 28;
+
+/// Hauteur du canevas englobant : bas des cercles du bas (ce sont eux qui
+/// dépassent le plus, vérifié par le calcul : 112,5+81,7+33 > anneau 94,5r +
+/// marge) + la puce de modificateur qu'ils portent sous eux.
+const double _kHubCanvasHeight =
+    _kRingCanvasTopPadding +
+    (_kRingCanvasSize / 2) +
+    _kAbilityOffsetYTopBottom +
+    _kAbilityCircleHalf +
+    _kAbilityModifierExtraHeight;
+
+/// Centre de l'anneau PV dans le canevas englobant.
+const double _kRingCenterX = _kHubCanvasWidth / 2;
+const double _kRingCenterY = _kRingCanvasTopPadding + (_kRingCanvasSize / 2);
 
 /// Seuil de remplissage PV (vert/orange/rouge) — mêmes bornes que l'ancien
 /// `CharacterVitalsCard._HpGauge._gradientFor` (fichier retiré par ce
@@ -82,12 +146,11 @@ Color _solidColorFor(double ratio) => _gradientColorsFor(ratio).$2;
 /// `showCharacterClassesSheet` — seul point d'entrée vers la montée de
 /// niveau depuis cet onglet, y compris pour un personnage mono-classe) +
 /// pastille PV flottante (tap -> [onTapAdjustHp]). 6 cercles de
-/// caractéristiques, 3 de part et d'autre du centre (interprétation : la
-/// spec visuelle ne donne pas de coordonnées pixel exactes pour cette
-/// disposition "autour" du centre — ce choix en colonnes gauche/droite
-/// garantit l'absence de chevauchement à toute largeur d'écran, à valider
-/// par `direction-artistique` après implémentation comme prévu par le
-/// critère d'acceptation du ticket).
+/// caractéristiques disposés en `Stack` autour de l'anneau, aux offsets
+/// exacts fournis par `direction-artistique` (voir [_kAbilityOffsets] et
+/// consorts) — pas une colonne gauche/droite indépendante : la géométrie
+/// vient de la maquette, validée identique sur les 3 états (mono PV haut,
+/// PV bas, multiclasse).
 class CharacterRadialVitalsHub extends StatelessWidget {
   const CharacterRadialVitalsHub({
     required this.detail,
@@ -127,114 +190,124 @@ class CharacterRadialVitalsHub extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  abilityCards[0],
-                  const SizedBox(height: AppSpacing.sm),
-                  abilityCards[1],
-                  const SizedBox(height: AppSpacing.sm),
-                  abilityCards[2],
-                ],
+        SizedBox(
+          width: _kHubCanvasWidth,
+          height: _kHubCanvasHeight,
+          child: Stack(
+            children: [
+              Positioned(
+                top: _kRingCanvasTopPadding,
+                left: _kRingCenterX - (_kRingCanvasSize / 2),
+                child: _RingAndPortrait(
+                  detail: detail,
+                  onTapPortrait: onTapPortrait,
+                  onTapClasses: onTapClasses,
+                ),
               ),
-            ),
-            _CentralHub(
-              detail: detail,
-              onTapPortrait: onTapPortrait,
-              onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
-              onTapClasses: onTapClasses,
-            ),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  abilityCards[3],
-                  const SizedBox(height: AppSpacing.sm),
-                  abilityCards[4],
-                  const SizedBox(height: AppSpacing.sm),
-                  abilityCards[5],
-                ],
-              ),
-            ),
-          ],
+              for (var i = 0; i < abilityCards.length; i++)
+                Positioned(
+                  left:
+                      _kRingCenterX +
+                      _kAbilityOffsets[i].dx -
+                      _kAbilityCircleHalf,
+                  top:
+                      _kRingCenterY +
+                      _kAbilityOffsets[i].dy -
+                      _kAbilityCircleHalf,
+                  child: abilityCards[i],
+                ),
+            ],
+          ),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -14),
+          child: _HpPillArea(
+            detail: detail,
+            onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
+          ),
         ),
       ],
     );
   }
 }
 
-class _CentralHub extends StatelessWidget {
-  const _CentralHub({
+/// Anneau PV + portrait + bulle de niveau — géométrie fixe (200×200, voir
+/// [_kRingCanvasSize]), placée dans le canevas englobant de
+/// [CharacterRadialVitalsHub] via [_kRingCanvasTopPadding]/[_kRingCenterX].
+/// Ne porte plus la pastille PV ni ses puces (voir [_HpPillArea]) : ce
+/// découpage permet au canevas englobant (anneau + 6 cercles de
+/// caractéristiques) d'avoir une taille entièrement déterministe, pendant
+/// que la zone PV sous l'anneau reste dimensionnée dynamiquement par son
+/// propre contenu (puce PV temp., indicateur 0 PV), comme avant ce
+/// chantier.
+class _RingAndPortrait extends StatelessWidget {
+  const _RingAndPortrait({
     required this.detail,
     required this.onTapPortrait,
-    required this.onTapAdjustHp,
     required this.onTapClasses,
   });
 
   final CharacterDetail detail;
   final VoidCallback onTapPortrait;
-  final VoidCallback? onTapAdjustHp;
   final VoidCallback onTapClasses;
 
   @override
   Widget build(BuildContext context) {
     final ratio = detail.hpRatio;
 
+    return SizedBox(
+      width: _kRingCanvasSize,
+      height: _kRingCanvasSize,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size(_kRingCanvasSize, _kRingCanvasSize),
+            painter: _HpRingsPainter(ratio: ratio),
+          ),
+          GestureDetector(
+            key: const Key('characterPortraitTap'),
+            onTap: onTapPortrait,
+            child: PortraitFrame(
+              portraitUrl: detail.portraitUrl,
+              size: _kPortraitDiameter,
+              shape: BoxShape.circle,
+            ),
+          ),
+          Positioned(
+            top: 6,
+            right: 6,
+            child: _LevelBubble(level: detail.totalLevel, onTap: onTapClasses),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastille PV flottante + puces (PV temp., 0 PV) sous l'anneau — extrait de
+/// l'ancien `_CentralHub` (voir [_RingAndPortrait]) pour garder une hauteur
+/// dynamique indépendante du canevas englobant déterministe anneau/cercles.
+class _HpPillArea extends StatelessWidget {
+  const _HpPillArea({required this.detail, required this.onTapAdjustHp});
+
+  final CharacterDetail detail;
+  final VoidCallback? onTapAdjustHp;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: _kRingCanvasSize,
-          height: _kRingCanvasSize,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CustomPaint(
-                size: const Size(_kRingCanvasSize, _kRingCanvasSize),
-                painter: _HpRingsPainter(ratio: ratio),
-              ),
-              GestureDetector(
-                key: const Key('characterPortraitTap'),
-                onTap: onTapPortrait,
-                child: PortraitFrame(
-                  portraitUrl: detail.portraitUrl,
-                  size: _kPortraitDiameter,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              Positioned(
-                top: 6,
-                right: 6,
-                child: _LevelBubble(
-                  level: detail.totalLevel,
-                  onTap: onTapClasses,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _HpPill(detail: detail, onTap: onTapAdjustHp),
-              if (detail.temporaryHp > 0) ...[
-                const SizedBox(height: AppSpacing.xs),
-                _TemporaryHpChip(amount: detail.temporaryHp),
-              ],
-              if (detail.currentHp == 0) ...[
-                const SizedBox(height: AppSpacing.xs),
-                const ZeroHpIndicator(),
-              ],
-            ],
-          ),
-        ),
+        _HpPill(detail: detail, onTap: onTapAdjustHp),
+        if (detail.temporaryHp > 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          _TemporaryHpChip(amount: detail.temporaryHp),
+        ],
+        if (detail.currentHp == 0) ...[
+          const SizedBox(height: AppSpacing.xs),
+          const ZeroHpIndicator(),
+        ],
       ],
     );
   }
@@ -362,12 +435,15 @@ class _LevelBubble extends StatelessWidget {
 }
 
 /// Pastille PV flottante en pilule sous l'anneau — cœur coloré selon le
-/// seuil (voir [_solidColorFor], jamais le texte directement, même
-/// rationale de contraste que `character_inventory_stat_boxes_row.dart`) +
-/// valeur "{current} / {max}" — clé `Key('characterHpPill')` pour les tests
-/// de widget (le libellé visible "POINTS DE VIE" de l'ancien
-/// `CharacterVitalsCard` n'existe plus dans ce nouveau design, seulement en
-/// sémantique, voir [Semantics.label]).
+/// seuil (voir [_solidColorFor]) + valeur "{current} / {max}" — clé
+/// `Key('characterHpPill')` pour les tests de widget (le libellé visible
+/// "POINTS DE VIE" de l'ancien `CharacterVitalsCard` n'existe plus dans ce
+/// nouveau design, seulement en sémantique, voir [Semantics.label]). En
+/// seuil [HpVisualThreshold.critical] (spec visuelle, correctif
+/// direction-artistique ticket #340), le chiffre de PV actuel est AUSSI
+/// coloré en [AppColors.accentBrick] (pas seulement l'icône cœur) — fond
+/// `parchmentCard` sous-jacent inchangé, contraste déjà validé pour cette
+/// même couleur ailleurs (`ZeroHpIndicator`).
 class _HpPill extends StatelessWidget {
   const _HpPill({required this.detail, required this.onTap});
 
@@ -377,7 +453,9 @@ class _HpPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final color = _solidColorFor(detail.hpRatio);
+    final ratio = detail.hpRatio;
+    final color = _solidColorFor(ratio);
+    final isCritical = _thresholdFor(ratio) == HpVisualThreshold.critical;
 
     final content = Container(
       key: const Key('characterHpPill'),
@@ -407,6 +485,7 @@ class _HpPill extends StatelessWidget {
             style: AppTypography.body(
               fontSize: 14,
               fontWeight: FontWeight.w700,
+              color: isCritical ? AppColors.accentBrick : AppColors.textPrimary,
             ),
             textScaler: MediaQuery.textScalerOf(context)
                 .clamp(maxScaleFactor: AppTypography.maxVitalsValueScaleFactor),

@@ -10,6 +10,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/zero_hp_indicator.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -92,6 +93,9 @@ void main() {
       expect(find.text('−1'), findsOneWidget);
       expect(find.byType(ZeroHpIndicator), findsNothing);
       expect(find.textContaining('PV temp.'), findsNothing);
+
+      final style = tester.widget<Text>(find.text('24 / 30')).style;
+      expect(style?.color, isNot(AppColors.accentBrick));
     });
 
     testWidgets('tap sur un cercle de caractéristique ouvre le mini lancer '
@@ -170,6 +174,16 @@ void main() {
 
       expect(find.text('0 / 30'), findsOneWidget);
       expect(find.byType(ZeroHpIndicator), findsOneWidget);
+    });
+
+    testWidgets('colore le chiffre de PV actuel en accentBrick (pas seulement '
+        "l'icône cœur, correctif direction-artistique)", (tester) async {
+      // 6/30 ≈ 20 % < 25 % -> seuil critique.
+      await _pump(tester, detail: _baseDetail.copyWith(currentHp: 6));
+
+      final style = tester.widget<Text>(find.text('6 / 30')).style;
+
+      expect(style?.color, AppColors.accentBrick);
     });
   });
 
