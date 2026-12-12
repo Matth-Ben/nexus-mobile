@@ -1400,6 +1400,101 @@ void main() {
       expect((cached['row'] as Map)['armor_class_bonus'], isNull);
     });
 
+    // Reconstitue, avec le bonus de CA (second type d'écriture independant
+    // de la file depuis le retrait du suivi XP, ticket #341), les deux
+    // scenarios d'interleaving entre types ci-dessus qui portaient
+    // auparavant sur PV+XP (revue QA #341) : une synchro en cours sur un
+    // type ne doit jamais ecraser une ecriture en ligne plus recente d'un
+    // AUTRE type, et une entree encore en file au moment de son tour
+    // d'envoi doit partir dans sa derniere valeur, jamais une version
+    // perimee relevee au debut du passage de synchro.
+    test('synchro en vol sur la CA, puis ajustement des PV EN LIGNE qui '
+        "remplace l'entrée PV en file : la synchro n'envoie pas son relevé "
+        'périmée (7) par-dessus la valeur en ligne (4)', () async {
+      await openOnlineOnce();
+      goOffline();
+      await repository.setArmorClassBonus(characterId: _characterId, bonus: 2);
+      await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 7,
+        temporaryHp: 0,
+      );
+
+      // Réseau revenu : la synchro relève CA +2 et PV 7 — ordre déterministe
+      // (`_replayOrder`) : à horodatage de mise en file égal, `kind` trie
+      // `character_flags` avant `hp`. Elle envoie donc d'abord la CA, la
+      // réponse est retenue.
+      goOnline();
+      final gate = Completer<void>();
+      server.characterWriteGate = gate;
+      final syncing = syncer.sync();
+      await pumpEventQueue();
+      expect(server.patchBodies, [
+        {'armor_class_bonus': 2},
+      ]);
+
+      // Pendant ce temps, le joueur ajuste ses PV EN LIGNE (4, 7 affichés).
+      final outcome = await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 4,
+        temporaryHp: 0,
+      );
+      expect(outcome, WriteOutcome.synced);
+      expect(await pendingPayload(PendingCharacterWriteKind.hp), isNull);
+
+      gate.complete();
+      await syncing;
+
+      expect(
+        server.patchBodies.where((body) => body['current_hp'] == 7),
+        isEmpty,
+        reason: "l'entrée PV 7 a été retirée par l'écriture en ligne",
+      );
+      expect(server.characterRow['current_hp'], 4);
+      expect(server.characterRow['armor_class_bonus'], 2);
+      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+      final cached = await cache.get(_cacheKey) as Map<String, dynamic>;
+      expect((cached['row'] as Map)['current_hp'], 4);
+    });
+
+    test("synchro : une entrée remplacée entre le relevé et son tour d'envoi "
+        'part dans sa version la plus récente, puis est retirée', () async {
+      await openOnlineOnce();
+      goOffline();
+      await repository.setArmorClassBonus(characterId: _characterId, bonus: 2);
+      await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 7,
+        temporaryHp: 0,
+      );
+
+      goOnline();
+      final gate = Completer<void>();
+      server.characterWriteGate = gate;
+      final syncing = syncer.sync();
+      await pumpEventQueue();
+
+      // Le réseau retombe côté interface le temps d'un ajustement mis en
+      // file. `hp` (second de l'ordre déterministe) n'a pas encore été
+      // envoyé par ce passage de synchro.
+      connectivity.connected = false;
+      await repository.updateHp(
+        characterId: _characterId,
+        currentHp: 4,
+        temporaryHp: 0,
+      );
+      connectivity.connected = true;
+
+      gate.complete();
+      expect(await syncing, {_characterId});
+
+      expect(server.patchBodies, [
+        {'armor_class_bonus': 2},
+        {'current_hp': 4, 'temporary_hp': 0},
+      ]);
+      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+    });
+
     // Revue de code : ordre des suites locales d'une écriture confirmée.
     test("écriture en ligne : l'entrée périmée est retirée de la file AVANT "
         'le report dans le cache', () async {
@@ -1776,6 +1871,69 @@ void main() {
         expect(seen.map((d) => d.currentHp).toSet(), {5});
       });
     });
+
+    // Variante avec un second type d'écriture indépendant (bonus de CA,
+    // remplace PV+XP depuis le retrait du suivi XP, ticket #341) : vérifie
+    // que deux types distincts mis en file en même temps, à travers
+    // plusieurs fermetures/réouvertures hors ligne, se synchronisent
+    // ensemble au retour du réseau sans perte ni valeur intermédiaire.
+    test('PV et CA : ajustement hors ligne, fermeture, réouverture, second '
+        'ajustement, retour du réseau -> valeurs serveur correctes, file '
+        'vidée, aucune valeur intermédiaire affichée', () async {
+      container.read(characterWriteSyncCoordinatorProvider);
+      await pumpEventQueue();
+
+      await withOpenSheet((detail, seen) async {
+        expect(detail.currentHp, 10);
+        expect(detail.armorClassBonus, 0);
+        goOffline();
+        await repository.updateHp(
+          characterId: _characterId,
+          currentHp: detail.currentHp - 3,
+          temporaryHp: 0,
+        );
+        await repository.setArmorClassBonus(
+          characterId: _characterId,
+          bonus: detail.armorClassBonus + 2,
+        );
+      });
+
+      // Réouverture hors ligne : la fiche relue repart des valeurs en file.
+      await withOpenSheet((detail, seen) async {
+        expect(detail.currentHp, 7);
+        expect(detail.armorClassBonus, 2);
+        await repository.updateHp(
+          characterId: _characterId,
+          currentHp: detail.currentHp - 2,
+          temporaryHp: 0,
+        );
+        await repository.setArmorClassBonus(
+          characterId: _characterId,
+          bonus: detail.armorClassBonus + 3,
+        );
+      });
+
+      // Troisième ouverture, toujours hors ligne, puis le réseau revient
+      // pendant que la fiche est affichée.
+      await withOpenSheet((detail, seen) async {
+        expect(detail.currentHp, 5);
+        expect(detail.armorClassBonus, 5);
+
+        goOnline();
+        connectivity.emitRestored();
+        await pumpEventQueue();
+
+        expect(server.characterRow['current_hp'], 5);
+        expect(server.characterRow['armor_class_bonus'], 5);
+        expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+        // Au moins deux données livrées (avant et après l'invalidation du
+        // coordinateur), toutes identiques : aucun saut visible, pour les
+        // deux types indépendants.
+        expect(seen.length, greaterThanOrEqualTo(2));
+        expect(seen.map((d) => d.currentHp).toSet(), {5});
+        expect(seen.map((d) => d.armorClassBonus).toSet(), {5});
+      });
+    });
   });
 }
 
@@ -1926,6 +2084,15 @@ class _FakeServer {
           characterWriteGate = null;
           await gate.future;
         }
+        // Une ligne mise à jour : `.select('id')` (characterFlags/conditions/
+        // currency dans `PendingCharacterWriteSyncer._applyWrite`, et leur
+        // équivalent en ligne dans `character_repository.dart`) attend une
+        // représentation non vide pour ne pas lever `_noRowAffected`/42501 à
+        // tort — un tableau vide systématique ici simulerait un refus RLS sur
+        // CHAQUE écriture réussie, pas seulement celles qui en demandent une.
+        return _json(request, [
+          {'id': characterRow['id']},
+        ]);
       }
       return _json(request, const <Object>[]);
     }

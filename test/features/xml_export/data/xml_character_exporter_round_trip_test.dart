@@ -1081,6 +1081,13 @@ void main() {
         expect(data.alignmentId, isNull);
       });
 
+      test("<xp> jamais exporte depuis le retrait du suivi XP de l'app "
+          'mobile (ticket Project #7 #341) : `CharacterDetail` ne porte '
+          'plus ce champ', () {
+        final xml = XmlCharacterExporter.export(baseDetail());
+        expect(xml, isNot(contains('<xp>')));
+      });
+
       test(
         "hp_brut plancher à 1 (modificateur de Constitution élevé par rapport "
         "à des PV maximum très bas) : ne produit jamais un hp_brut négatif ou "

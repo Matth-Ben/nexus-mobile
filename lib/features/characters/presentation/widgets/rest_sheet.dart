@@ -74,17 +74,17 @@ class RestSheetResult {
 }
 
 /// Ouvre la feuille "Repos" (lien texte "Prendre un repos", en fin de
-/// `CharacterVitalsCard`) — sibling direct de `hp_adjustment_sheet.dart`/
-/// `add_xp_sheet.dart`, même patron (`showModalBottomSheet`, fond
-/// `parchment.card`, `isScrollControlled: true`).
+/// `CharacterVitalsCard`) — sibling direct de `hp_adjustment_sheet.dart`,
+/// même patron (`showModalBottomSheet`, fond `parchment.card`,
+/// `isScrollControlled: true`).
 ///
 /// [onApply] reçoit le [RestSheetResult] choisi par le joueur (un segment
 /// est toujours sélectionné, "Repos long" par défaut) : l'appelant
 /// (`character_detail_screen.dart`) est responsable d'écrire l'effet en
 /// base (`CharacterRepository.applyRest`), de rafraîchir la fiche et
 /// d'afficher la confirmation/erreur. La feuille se ferme immédiatement au
-/// tap "Appliquer" (fire-and-forget, même patron que `showHpAdjustmentSheet`/
-/// `showAddXpSheet`) — écart volontaire par rapport aux 2 feuilles sœurs :
+/// tap "Appliquer" (fire-and-forget, même patron que `showHpAdjustmentSheet`)
+/// — écart volontaire par rapport à la feuille sœur :
 /// l'appelant affiche ensuite un `SnackBar` de confirmation, nécessaire ici
 /// car l'effet d'un repos n'est pas toujours visible sur la fiche (repos
 /// court sans dé de vie dépensé, notamment).
