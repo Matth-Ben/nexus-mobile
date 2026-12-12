@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/zero_hp_indicator.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -242,5 +243,109 @@ void main() {
       // 3 + 2 + 2 + 1 + 1 = 9.
       expect(find.text('9'), findsOneWidget);
     });
+  });
+
+  group('écran 320dp (contrainte d\'écran minimal, correctif '
+      'direction-artistique ticket #340)', () {
+    // Reproduit le gabarit réel de `CharacterDetailScreen` : un `ListView`
+    // avec `padding: AppSpacing.lg` de chaque côté, largeur d'écran 320dp ->
+    // 276dp disponibles pour le canevas (344dp, voir `_kHubCanvasWidth`), le
+    // `FittedBox(scaleDown)` doit réduire l'ensemble anneau+6 cercles sans
+    // qu'aucun ne soit rogné par le `Stack`.
+    Future<void> pumpAt320(
+      WidgetTester tester, {
+      CharacterDetail? detail,
+    }) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                CharacterRadialVitalsHub(
+                  detail: detail ?? _baseDetail,
+                  onTapPortrait: () {},
+                  onTapAdjustHp: () {},
+                  onTapClasses: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('aucun débordement, le canevas est réduit proportionnellement '
+        'plutôt que rogné', (tester) async {
+      await pumpAt320(tester);
+
+      expect(tester.takeException(), isNull);
+      // Les 6 caractéristiques et la bulle de niveau restent visibles
+      // (aucune n'est rognée hors du `Stack`).
+      for (final abbreviation in ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA']) {
+        expect(find.text(abbreviation), findsOneWidget);
+      }
+      expect(find.byKey(const Key('characterLevelBubble')), findsOneWidget);
+    });
+
+    testWidgets('échelle attendue ≈ 276/344 (largeur disponible / largeur du '
+        'canevas)', (tester) async {
+      await pumpAt320(tester);
+
+      // Mesurée via un cercle de caractéristique (66dp à l'échelle 1) :
+      // `getSize` renvoie la taille non mise à l'échelle (propre au
+      // `RenderBox`), `getRect` (via `localToGlobal`) traverse la
+      // transformation du `RenderFittedBox` ancêtre et donne la taille
+      // réellement affichée/tapable à l'écran.
+      final abilityInkWell = find.ancestor(
+        of: find.text('FOR'),
+        matching: find.byType(InkWell),
+      );
+      final scale = tester.getRect(abilityInkWell).width / 66;
+
+      expect(scale, closeTo(276 / 344, 0.01));
+    });
+
+    testWidgets(
+      'zone de tap : les cercles de caractéristique et le portrait restent '
+      '≥44dp, mais la bulle de niveau descend sous ce plancher (compromis à '
+      'valider, voir docs/dette-technique.md) une fois réduite à l\'échelle',
+      (tester) async {
+        await pumpAt320(tester);
+
+        final abilityInkWell = find.ancestor(
+          of: find.text('FOR'),
+          matching: find.byType(InkWell),
+        );
+        final abilitySize = tester.getRect(abilityInkWell);
+        expect(abilitySize.width, greaterThanOrEqualTo(44));
+        expect(abilitySize.height, greaterThanOrEqualTo(44));
+
+        final portraitSize = tester.getRect(
+          find.byKey(const Key('characterPortraitTap')),
+        );
+        expect(portraitSize.width, greaterThanOrEqualTo(44));
+        expect(portraitSize.height, greaterThanOrEqualTo(44));
+
+        // Constat, pas une attente : la bulle de niveau (44dp à l'échelle 1)
+        // est le plus petit élément tapable du canevas, elle passe donc sous
+        // le plancher de 44dp une fois réduite à ~0,80 (276/344) — environ
+        // 35dp. Documenté dans le rapport de ce ticket plutôt que corrigé
+        // silencieusement (pas de solution évidente sans réduire
+        // `_kHubCanvasWidth` lui-même ou accepter le dépassement).
+        final levelBubbleSize = tester.getRect(
+          find.byKey(const Key('characterLevelBubble')),
+        );
+        expect(levelBubbleSize.width, lessThan(44));
+        expect(levelBubbleSize.height, lessThan(44));
+      },
+    );
   });
 }

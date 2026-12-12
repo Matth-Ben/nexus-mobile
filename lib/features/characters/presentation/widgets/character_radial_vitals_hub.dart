@@ -190,33 +190,46 @@ class CharacterRadialVitalsHub extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: _kHubCanvasWidth,
-          height: _kHubCanvasHeight,
-          child: Stack(
-            children: [
-              Positioned(
-                top: _kRingCanvasTopPadding,
-                left: _kRingCenterX - (_kRingCanvasSize / 2),
-                child: _RingAndPortrait(
-                  detail: detail,
-                  onTapPortrait: onTapPortrait,
-                  onTapClasses: onTapClasses,
-                ),
-              ),
-              for (var i = 0; i < abilityCards.length; i++)
+        // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
+        // largeur fixe (`_kHubCanvasWidth`, 344dp) qui excède la largeur
+        // disponible sur un écran 320dp (320 - 2x `AppSpacing.lg` = 276dp,
+        // contrainte d'écran minimal suivie partout ailleurs dans ce dépôt,
+        // voir `roll_damage_link_test.dart`) — sans ça, les contraintes
+        // tight du `ListView` englobant comprimeraient le `SizedBox` et les
+        // cercles déborderaient du `Stack` (rognés par son `clipBehavior`
+        // par défaut `Clip.hardEdge`), correctif direction-artistique
+        // (ticket #340). `scaleDown` ne réduit que si besoin (aucun effet
+        // au-delà de 344dp disponibles).
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: _kHubCanvasWidth,
+            height: _kHubCanvasHeight,
+            child: Stack(
+              children: [
                 Positioned(
-                  left:
-                      _kRingCenterX +
-                      _kAbilityOffsets[i].dx -
-                      _kAbilityCircleHalf,
-                  top:
-                      _kRingCenterY +
-                      _kAbilityOffsets[i].dy -
-                      _kAbilityCircleHalf,
-                  child: abilityCards[i],
+                  top: _kRingCanvasTopPadding,
+                  left: _kRingCenterX - (_kRingCanvasSize / 2),
+                  child: _RingAndPortrait(
+                    detail: detail,
+                    onTapPortrait: onTapPortrait,
+                    onTapClasses: onTapClasses,
+                  ),
                 ),
-            ],
+                for (var i = 0; i < abilityCards.length; i++)
+                  Positioned(
+                    left:
+                        _kRingCenterX +
+                        _kAbilityOffsets[i].dx -
+                        _kAbilityCircleHalf,
+                    top:
+                        _kRingCenterY +
+                        _kAbilityOffsets[i].dy -
+                        _kAbilityCircleHalf,
+                    child: abilityCards[i],
+                  ),
+              ],
+            ),
           ),
         ),
         Transform.translate(
