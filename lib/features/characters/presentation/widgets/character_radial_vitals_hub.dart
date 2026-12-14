@@ -40,7 +40,7 @@ const double _kLevelBubbleSize = 44;
 /// d'où le chevauchement qui masquait "NIV." derrière le cercle INT (peint
 /// après dans le `Stack`, voir `CharacterRadialVitalsHub.build`). Ce nouvel
 /// offset place la bulle au-dessus de l'anneau plutôt qu'à son bord — vérifié
-/// sans collision avec aucun cercle : distance à INT 70,8px, à DEX 139,8px
+/// sans collision avec aucun cercle : distance à INT 70,8px, à SAG 145,4px
 /// (tous deux > 55px). Calcul géométrique de non-collision, PAS une valeur
 /// réextraite pixel-exact d'une maquette (vérifié visuellement sur
 /// émulateur en complément, voir le rapport de ce correctif).
