@@ -15,6 +15,13 @@ void main() {
     expect(painter.shape, BoxShape.rectangle);
   });
 
+  // `borderRadius` — ticket Project #7 #346, point 7 : ajouté pour le
+  // bouton "Repos" en pilule (`RestPillButton`).
+  test('borderRadius par défaut : 0 (comportement historique inchangé)', () {
+    const painter = DashedBorderPainter(color: Colors.black);
+    expect(painter.borderRadius, 0);
+  });
+
   group('shouldRepaint', () {
     test('renvoie false quand rien ne change', () {
       const a = DashedBorderPainter(color: Colors.black);
@@ -36,6 +43,12 @@ void main() {
       const b = DashedBorderPainter(color: Colors.white);
       expect(a.shouldRepaint(b), isTrue);
     });
+
+    test('renvoie true quand borderRadius change', () {
+      const a = DashedBorderPainter(color: Colors.black);
+      const b = DashedBorderPainter(color: Colors.black, borderRadius: 999);
+      expect(a.shouldRepaint(b), isTrue);
+    });
   });
 
   testWidgets(
@@ -53,6 +66,34 @@ void main() {
                   painter: const DashedBorderPainter(
                     color: Colors.black,
                     shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CustomPaint), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'borderRadius: 999 sur un rectangle ne lève aucune exception (contour '
+    'en stade "pill", tracé via Path.addRRect)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 120,
+                height: 48,
+                child: CustomPaint(
+                  painter: const DashedBorderPainter(
+                    color: Colors.black,
+                    borderRadius: 999,
                   ),
                 ),
               ),

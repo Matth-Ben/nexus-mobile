@@ -443,12 +443,12 @@ void main() {
       await pump(tester);
       connectivity.goOffline();
       await healOneHp(tester);
-      expect(find.text('19 / 30'), findsOneWidget);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
 
       await invalidateDetail(tester);
 
-      expect(find.text('19 / 30'), findsOneWidget);
-      expect(find.text('18 / 30'), findsNothing);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
+      expect(find.text('18 / 30 PV'), findsNothing);
       await drain(tester);
     });
 
@@ -458,12 +458,12 @@ void main() {
       await pump(tester);
       connectivity.goOffline();
       await healOneHp(tester);
-      expect(find.text('19 / 30'), findsOneWidget);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
 
       await abandonAll(tester);
 
-      expect(find.text('18 / 30'), findsOneWidget);
-      expect(find.text('19 / 30'), findsNothing);
+      expect(find.text('18 / 30 PV'), findsOneWidget);
+      expect(find.text('19 / 30 PV'), findsNothing);
       await drain(tester);
     });
 
@@ -476,8 +476,8 @@ void main() {
       await syncAll(tester);
 
       expect(server.characterRow['current_hp'], 19);
-      expect(find.text('19 / 30'), findsOneWidget);
-      expect(find.text('18 / 30'), findsNothing);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
+      expect(find.text('18 / 30 PV'), findsNothing);
       await drain(tester);
     });
 
@@ -498,10 +498,10 @@ void main() {
         tester.element(find.byType(CharacterDetailScreen)),
       ).invalidate(characterDetailProvider('1'));
       await tester.pump();
-      expect(find.text('19 / 30'), findsOneWidget);
-      expect(find.text('18 / 30'), findsNothing);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
+      expect(find.text('18 / 30 PV'), findsNothing);
       await tester.pumpAndSettle();
-      expect(find.text('19 / 30'), findsOneWidget);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
       await drain(tester);
     });
 
@@ -511,11 +511,11 @@ void main() {
       connectivity.goOffline();
       await healOneHp(tester);
       await healOneHp(tester);
-      expect(find.text('20 / 30'), findsOneWidget);
+      expect(find.text('20 / 30 PV'), findsOneWidget);
 
       await abandonAll(tester);
 
-      expect(find.text('18 / 30'), findsOneWidget);
+      expect(find.text('18 / 30 PV'), findsOneWidget);
       await drain(tester);
     });
   });

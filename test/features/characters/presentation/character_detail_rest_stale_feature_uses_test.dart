@@ -535,7 +535,7 @@ void main() {
       // ouvre RestSheet, puis bascule vers le segment "Repos court".
       await tester.tap(find.text('PERSO'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('REPOS COURT'));
       await tester.pumpAndSettle();

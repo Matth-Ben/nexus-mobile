@@ -2486,6 +2486,12 @@ abstract class AppLocalizations {
   /// **'POINTS DE VIE'**
   String get characterVitalsCardHpLabel;
 
+  /// Valeur visible de la pastille PV du composite radial (`CharacterRadialVitalsHub`, ticket Project #7 #346, point 3) — ajoute le suffixe "PV" manquant par rapport à la maquette.
+  ///
+  /// In fr, this message translates to:
+  /// **'{current} / {max} PV'**
+  String characterRadialHubHpPillValue(int current, int max);
+
   /// Puce affichée sous la pastille PV du composite radial quand `temporaryHp > 0`.
   ///
   /// In fr, this message translates to:

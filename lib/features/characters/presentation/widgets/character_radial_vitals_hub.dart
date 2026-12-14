@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/portrait_frame.dart';
@@ -38,17 +39,27 @@ const double _kLevelBubbleSize = 44;
 /// cercle de caractéristique INT (dx=+112.5, dy=-81.7, rayon 33 — voir
 /// [_kAbilityOffsets]) : distance 41,7px < 55px (somme des rayons 22+33),
 /// d'où le chevauchement qui masquait "NIV." derrière le cercle INT (peint
-/// après dans le `Stack`, voir `CharacterRadialVitalsHub.build`). Ce nouvel
-/// offset place la bulle au-dessus de l'anneau plutôt qu'à son bord — vérifié
-/// sans collision avec aucun cercle : distance à INT 70,8px, à SAG 145,4px
-/// (tous deux > 55px). Calcul géométrique de non-collision, PAS une valeur
-/// réextraite pixel-exact d'une maquette (vérifié visuellement sur
-/// émulateur en complément, voir le rapport de ce correctif).
-const double _kLevelBubbleOffsetX = 50;
-const double _kLevelBubbleOffsetY = -115;
+/// après dans le `Stack`, voir `CharacterRadialVitalsHub.build`). Un 1er
+/// correctif (recettage #340, `dx=+50`/`dy=-115`) avait replacé la bulle
+/// au-dessus de l'anneau mais décalée côté INT — 2e correctif (ticket Project
+/// #7 #346, point 1, comparaison directe à la maquette "FicheV2Multi") :
+/// recentrée (`dx=0`) et rapprochée de l'anneau (`dy=-98`, contre -115). Sans
+/// collision avec aucun cercle de caractéristique : à dx=0, l'écart
+/// horizontal avec FOR/INT (dx=±112,5) reste 112,5px, largement au-dessus du
+/// seuil de collision 55px (somme des rayons 22+33) quel que soit dy — donc
+/// sûr même après l'agrandissement des cercles à 72×72 au point 2 (rayon 36,
+/// seuil porté à 58px, toujours < 112,5px). Ajustement directionnel validé
+/// par comparaison visuelle réelle sur émulateur (voir le rapport de ce
+/// correctif), pas une valeur réextraite pixel-exacte d'une maquette.
+const double _kLevelBubbleOffsetX = 0;
+const double _kLevelBubbleOffsetY = -98;
 
-/// Côté d'un cercle de caractéristique (66×66, spec visuelle).
-const double _kAbilityCircleSize = 66;
+/// Côté d'un cercle de caractéristique — 72×72 (ticket Project #7 #346,
+/// point 2 : comparaison directe à la maquette "FicheV2Multi", les cercles
+/// rendus à l'ancienne valeur (66×66, spec initiale du ticket #340)
+/// paraissaient trop petits). Ajustement directionnel validé visuellement
+/// sur émulateur, pas une extraction pixel-exacte.
+const double _kAbilityCircleSize = 72;
 const double _kAbilityCircleHalf = _kAbilityCircleSize / 2;
 
 /// Offsets des 6 cercles de caractéristique relatifs au centre de l'anneau
@@ -142,11 +153,12 @@ const double _kLevelBubbleCenterYInHub = _kRingCenterY + _kLevelBubbleOffsetY;
 /// visuel de la bulle ([_LevelBubble]), jamais sa zone de tap, qui reste
 /// fixe à 44×44 quel que soit le facteur d'échelle appliqué. Calculé pour
 /// superposer EXACTEMENT le centre de cette zone à celui de la bulle
-/// visuelle à l'échelle 1 (écrans offrant ≥344dp, `_kHubCanvasWidth`,
-/// cas standard sans réduction) via la même formule que
-/// `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo - taille
-/// enfant)`, résolue pour `a` à partir du centre visé. En dessous de 344dp
-/// disponibles (cas 320dp, voir le test dédié), un léger écart de
+/// visuelle à l'échelle 1 (écrans offrant ≥350dp, `_kHubCanvasWidth` —
+/// 344dp avant l'agrandissement des cercles de caractéristique au ticket
+/// Project #7 #346 point 2, cas standard sans réduction) via la même
+/// formule que `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo -
+/// taille enfant)`, résolue pour `a` à partir du centre visé. En dessous de
+/// 350dp disponibles (cas 320dp, voir le test dédié), un léger écart de
 /// superposition apparaît (la formule est calibrée pour l'échelle 1, pas
 /// pour toutes les échelles) mais reste largement couvert par les 44×44 de
 /// la zone de tap — vérifié par test aux deux largeurs plutôt que supposé.
@@ -263,8 +275,9 @@ class CharacterRadialVitalsHub extends StatelessWidget {
         Stack(
           children: [
             // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
-            // largeur fixe (`_kHubCanvasWidth`, 344dp) qui excède la
-            // largeur disponible sur un écran 320dp (320 - 2x
+            // largeur fixe (`_kHubCanvasWidth`, 350dp — 344dp avant
+            // l'agrandissement des cercles au ticket Project #7 #346 point 2)
+            // qui excède la largeur disponible sur un écran 320dp (320 - 2x
             // `AppSpacing.lg` = 276dp, contrainte d'écran minimal suivie
             // partout ailleurs dans ce dépôt, voir
             // `roll_damage_link_test.dart`) — sans ça, les contraintes
@@ -272,7 +285,7 @@ class CharacterRadialVitalsHub extends StatelessWidget {
             // les cercles déborderaient du `Stack` intérieur (rognés par
             // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
             // direction-artistique (ticket #340). `scaleDown` ne réduit que
-            // si besoin (aucun effet au-delà de 344dp disponibles).
+            // si besoin (aucun effet au-delà de 350dp disponibles).
             FittedBox(
               fit: BoxFit.scaleDown,
               child: SizedBox(
@@ -339,7 +352,10 @@ class CharacterRadialVitalsHub extends StatelessWidget {
           ],
         ),
         Transform.translate(
-          offset: const Offset(0, -14),
+          // -22 (contre -14) : rapproche la pastille PV du bord bas de
+          // l'anneau, comme en maquette "FicheV2Multi" — ticket Project #7
+          // #346, point 3.
+          offset: const Offset(0, -22),
           child: _HpPillArea(
             detail: detail,
             onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
@@ -405,6 +421,12 @@ class _RingAndPortrait extends StatelessWidget {
 /// Pastille PV flottante + puces (PV temp., 0 PV) sous l'anneau — extrait de
 /// l'ancien `_CentralHub` (voir [_RingAndPortrait]) pour garder une hauteur
 /// dynamique indépendante du canevas englobant déterministe anneau/cercles.
+///
+/// La puce PV temp. ([_TemporaryHpChip]) vit désormais À DROITE de la
+/// pastille PV, sur la même ligne (`Row`, ticket Project #7 #346, point 4 :
+/// la maquette "FicheV2Multi" la montre accolée, pas empilée dessous comme
+/// avant ce correctif) ; seul l'indicateur 0 PV reste sur sa propre ligne
+/// sous cette rangée.
 class _HpPillArea extends StatelessWidget {
   const _HpPillArea({required this.detail, required this.onTapAdjustHp});
 
@@ -416,11 +438,17 @@ class _HpPillArea extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _HpPill(detail: detail, onTap: onTapAdjustHp),
-        if (detail.temporaryHp > 0) ...[
-          const SizedBox(height: AppSpacing.xs),
-          _TemporaryHpChip(amount: detail.temporaryHp),
-        ],
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _HpPill(detail: detail, onTap: onTapAdjustHp),
+            if (detail.temporaryHp > 0) ...[
+              const SizedBox(width: AppSpacing.xs),
+              _TemporaryHpChip(amount: detail.temporaryHp),
+            ],
+          ],
+        ),
         if (detail.currentHp == 0) ...[
           const SizedBox(height: AppSpacing.xs),
           const ZeroHpIndicator(),
@@ -619,6 +647,8 @@ class _HpPill extends StatelessWidget {
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+        // `shadow.element-pop` (ticket Project #7 #346, point 11).
+        boxShadow: AppShadows.elementPop,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -633,7 +663,9 @@ class _HpPill extends StatelessWidget {
           // plafond un agrandissement extrême du texte système pourrait la
           // faire déborder de l'espace restant entre les colonnes.
           Text(
-            '${detail.currentHp} / ${detail.maxHp}',
+            // Suffixe "PV" (ticket Project #7 #346, point 3) — la maquette
+            // affiche "{current} / {max} PV", pas seulement le nombre.
+            l10n.characterRadialHubHpPillValue(detail.currentHp, detail.maxHp),
             style: AppTypography.body(
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -696,9 +728,9 @@ class _TemporaryHpChip extends StatelessWidget {
   }
 }
 
-/// Cercle de caractéristique (66×66, forme CIRCULAIRE partout — décision de
-/// Matthias du 12/12/2026, résout l'incohérence mono/multiclasse des
-/// maquettes) : réutilise tel quel le mapping icône/couleur de
+/// Cercle de caractéristique (voir [_kAbilityCircleSize], forme CIRCULAIRE
+/// partout — décision de Matthias du 12/12/2026, résout l'incohérence
+/// mono/multiclasse des maquettes) : réutilise tel quel le mapping icône/couleur de
 /// `ability_score_definitions.dart`. Modificateur en pastille flottante
 /// SOUS le cercle (plutôt qu'inline comme l'ancienne
 /// `CharacterAbilityScoreGrid`) — tap sur le cercle -> `showDiceRollSheet`,
@@ -739,6 +771,8 @@ class _AbilityCircle extends StatelessWidget {
                   color: AppColors.woodLight,
                   width: AppBorders.card,
                 ),
+                // `shadow.element-pop` (ticket Project #7 #346, point 11).
+                boxShadow: AppShadows.elementPop,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -762,7 +796,10 @@ class _AbilityCircle extends StatelessWidget {
                     child: Text(
                       '$score',
                       style: AppTypography.body(
-                        fontSize: 18,
+                        // 20 (contre 18, ticket #340) — comparaison directe
+                        // à la maquette "FicheV2Multi" : le chiffre paraissait
+                        // trop petit (ticket Project #7 #346, point 2).
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

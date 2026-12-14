@@ -791,7 +791,15 @@ void main() {
         Icons.backpack_outlined,
         Icons.description_outlined,
       ]) {
-        expect(find.byIcon(icon), findsOneWidget);
+        // Scopé au pied de fiche (`tabBarFinder`) : `Icons.person` (onglet
+        // "Personnage") apparaît aussi ailleurs sur cet écran depuis le
+        // ticket Project #7 #346, point 5 — placeholder "disque plein" du
+        // portrait vide du composite radial (`_baseDetail` n'a pas de
+        // portrait).
+        expect(
+          find.descendant(of: tabBarFinder, matching: find.byIcon(icon)),
+          findsOneWidget,
+        );
       }
 
       // Une seule pastille dorée (onglet "Personnage" actif par défaut).
@@ -1334,7 +1342,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('characterHpPill')), findsOneWidget);
-    expect(find.text('18 / 30'), findsOneWidget);
+    expect(find.text('18 / 30 PV'), findsOneWidget);
   });
 
   testWidgets('affiche la puce "+N PV temp." seulement si temporary_hp > 0', (
@@ -1404,7 +1412,7 @@ void main() {
       // La valeur optimiste (19) reste affichée : aucune raison de revenir
       // à la valeur serveur, l'écriture n'a jamais échoué, elle est
       // seulement en attente.
-      expect(find.text('19 / 30'), findsOneWidget);
+      expect(find.text('19 / 30 PV'), findsOneWidget);
     },
   );
 
@@ -2491,12 +2499,12 @@ void main() {
 
       await pumpDetail(tester);
       await tester.pumpAndSettle();
-      expect(find.text('15 / 30'), findsOneWidget);
+      expect(find.text('15 / 30 PV'), findsOneWidget);
 
       await healOneHpFromSheet(tester);
 
       expect(fakeRepository.lastUpdatedCurrentHp, 16);
-      expect(find.text('16 / 30'), findsOneWidget);
+      expect(find.text('16 / 30 PV'), findsOneWidget);
     });
 
     testWidgets(
@@ -2510,22 +2518,22 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
         await healOneHpFromSheet(tester);
-        expect(find.text('19 / 30'), findsOneWidget);
+        expect(find.text('19 / 30 PV'), findsOneWidget);
 
         fakeRepository.detailToReturn = _baseDetail.copyWith(currentHp: 19);
         fakeRepository.updateHpOutcomeToReturn = WriteOutcome.synced;
         invalidateDetail(tester);
         await tester.pump();
-        expect(find.text('19 / 30'), findsOneWidget);
-        expect(find.text('18 / 30'), findsNothing);
+        expect(find.text('19 / 30 PV'), findsOneWidget);
+        expect(find.text('18 / 30 PV'), findsNothing);
         await tester.pumpAndSettle();
-        expect(find.text('19 / 30'), findsOneWidget);
+        expect(find.text('19 / 30 PV'), findsOneWidget);
 
         fakeRepository.detailToReturn = _baseDetail.copyWith(currentHp: 20);
         await healOneHpFromSheet(tester);
 
         expect(fakeRepository.lastUpdatedCurrentHp, 20);
-        expect(find.text('20 / 30'), findsOneWidget);
+        expect(find.text('20 / 30 PV'), findsOneWidget);
       },
     );
 
@@ -2543,7 +2551,7 @@ void main() {
 
         expect(fakeRepository.updateHpCallCount, 2);
         expect(fakeRepository.lastUpdatedCurrentHp, 20);
-        expect(find.text('20 / 30'), findsOneWidget);
+        expect(find.text('20 / 30 PV'), findsOneWidget);
         expect(fakeRepository.fetchDetailCallCount, 1);
       },
     );
@@ -2560,10 +2568,13 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Repos'), findsOneWidget);
+      // 2 : le libellé du bouton "Repos" (ticket Project #7 #346, point 7 :
+      // `RestPillButton` n'affiche plus "REPOS" en majuscules) reste monté
+      // sous la feuille, en plus du titre "Repos" de `RestSheet` lui-même.
+      expect(find.text('Repos'), findsNWidgets(2));
       expect(find.text('PV actuels : 18 / 30'), findsOneWidget);
     });
 
@@ -2575,7 +2586,7 @@ void main() {
 
       await pumpDetail(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('APPLIQUER'));
       await tester.pumpAndSettle();
@@ -2591,7 +2602,7 @@ void main() {
       );
       expect(find.textContaining('effectué'), findsNothing);
       expect(
-        find.text('30 / 30'),
+        find.text('30 / 30 PV'),
         findsNothing,
         reason: 'PV optimistes du repos long annulés',
       );
@@ -2605,7 +2616,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('APPLIQUER'));
@@ -2622,7 +2633,7 @@ void main() {
       // Bascule optimiste immédiate du bandeau PV (résultat connu à
       // l'avance pour un repos long), avant même que le rafraîchissement
       // réseau ne confirme la même valeur.
-      expect(find.text('30 / 30'), findsOneWidget);
+      expect(find.text('30 / 30 PV'), findsOneWidget);
     });
 
     testWidgets('personnage multiclassé (Guerrier 5 / Magicien 3) : après un '
@@ -2702,7 +2713,7 @@ void main() {
 
       await tester.tap(find.text('PERSO'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('APPLIQUER'));
       await tester.pumpAndSettle();
@@ -2763,7 +2774,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('REPOS COURT'));
       await tester.pumpAndSettle();
@@ -2827,7 +2838,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
       // Niveau total 8 -> récupéré = max(1, 8 ~/ 2) = 4, insuffisant face
@@ -2873,7 +2884,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('CHANGER MES SORTS'));
       await tester.pumpAndSettle();
@@ -2923,7 +2934,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       expect(find.text('CHANGER MES SORTS'), findsNothing);
       expect(find.text('GARDER MA LISTE'), findsNothing);
@@ -2959,7 +2970,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('CHANGER MES SORTS'));
       await tester.pumpAndSettle();
@@ -3000,7 +3011,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       expect(find.text('GARDER MA LISTE'), findsOneWidget);
       await tester.tap(find.text('APPLIQUER'));
@@ -3019,7 +3030,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('REPOS COURT'));
@@ -3043,7 +3054,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('APPLIQUER'));
       await tester.pumpAndSettle();
@@ -3575,8 +3586,8 @@ void main() {
       // radial (ticket #340) — vérifié en sémantique, voir
       // `character_radial_vitals_hub_test.dart`.
       expect(find.byKey(const Key('characterHpPill')), findsOneWidget);
-      expect(find.text('18 / 30'), findsOneWidget);
-      expect(find.text('REST'), findsOneWidget);
+      expect(find.text('18 / 30 HP'), findsOneWidget);
+      expect(find.text('Rest'), findsOneWidget);
       expect(find.text('SAVING THROWS'), findsOneWidget);
       semanticsHandle.dispose();
     });

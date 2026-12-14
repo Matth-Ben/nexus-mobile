@@ -258,7 +258,7 @@ Future<void> _cast(
 Future<void> _rest(WidgetTester tester, {required bool long}) async {
   await tester.tap(find.text('PERSO'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('REPOS'));
+  await tester.tap(find.text('Repos'));
   await tester.pumpAndSettle();
   if (!long) {
     await tester.tap(find.text('REPOS COURT'));

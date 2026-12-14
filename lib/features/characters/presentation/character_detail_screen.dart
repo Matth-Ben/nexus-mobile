@@ -78,6 +78,7 @@ import 'widgets/hp_adjustment_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
 import 'widgets/prepare_spells_sheet.dart';
+import 'widgets/rest_pill_button.dart';
 import 'widgets/rest_sheet.dart';
 import 'widgets/spell_slot_correction_sheet.dart';
 import 'widgets/spell_slot_used_snack_bar.dart';
@@ -3385,11 +3386,17 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 /// #7, correctif visuel recettage #340) — remplace les deux anciens enfants
 /// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
 /// chacun sur sa propre ligne) par une seule `Row` : le bouton "Repos" épouse
-/// son contenu (pas d'`Expanded`, hauteur intrinsèque 48dp, voir
-/// `SecondaryButton`), la bande de conditions prend le reste de la largeur
-/// (`Expanded`, hauteur intrinsèque 44dp, reste centrée verticalement dans
-/// la ligne de 48dp). Mêmes callbacks qu'avant ce correctif, transmis tels
-/// quels.
+/// son contenu (pas d'`Expanded`, hauteur intrinsèque 48dp), la bande de
+/// conditions prend le reste de la largeur (`Expanded`, hauteur intrinsèque
+/// 44dp, reste centrée verticalement dans la ligne de 48dp). Mêmes
+/// callbacks qu'avant ce correctif, transmis tels quels.
+///
+/// Ticket Project #7 #346 (correctif visuel recettage #345), comparaison
+/// directe à la maquette "FicheV2Multi" : le bouton "Repos" est désormais
+/// [RestPillButton] (point 7, plus `SecondaryButton`) et un bouton carré "+"
+/// ([ConditionsAddSquareButton], point 8) s'intercale avant la bande de
+/// conditions — [onTapConditions] lui est transmis tel quel, même callback
+/// que [ConditionsScrollStrip].
 class _RestAndConditionsRow extends StatelessWidget {
   const _RestAndConditionsRow({
     required this.conditions,
@@ -3406,12 +3413,13 @@ class _RestAndConditionsRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SecondaryButton(
+        RestPillButton(
           label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
-          surface: SecondaryButtonSurface.parchment,
           onPressed: onTapRest,
         ),
         const SizedBox(width: AppSpacing.sm),
+        ConditionsAddSquareButton(onPressed: onTapConditions),
+        const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: ConditionsScrollStrip(
             conditions: conditions,
