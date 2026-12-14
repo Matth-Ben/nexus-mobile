@@ -2846,6 +2846,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           WoodBackHeader(
             title: _tab.headerTitle(l10n),
             onBack: _goBack,
+            titleContent:
+                _tab == CharacterDetailTab.character && currentDetail != null
+                ? _CharacterHeaderTitleContent(detail: currentDetail)
+                : null,
             trailing: currentDetail == null
                 ? null
                 : switch (_tab) {
@@ -3254,8 +3258,6 @@ class _CharacterTabBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        _CharacterHeader(detail: vitalsDetail),
-        const SizedBox(height: AppSpacing.md),
         if (vitalsDetail.classes.length > 1) ...[
           CharacterClassPillsRow(
             classes: vitalsDetail.classes,
@@ -3286,12 +3288,11 @@ class _CharacterTabBody extends StatelessWidget {
           hpActionsDisabled: hpActionsDisabled,
         ),
         const SizedBox(height: AppSpacing.sm),
-        ConditionsScrollStrip(
+        _RestAndConditionsRow(
           conditions: vitalsDetail.conditions,
-          onTap: onTapConditions,
+          onTapConditions: onTapConditions,
+          onTapRest: hpActionsDisabled ? null : onTapRest,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        _RestButton(onTap: hpActionsDisabled ? null : onTapRest),
         const SizedBox(height: AppSpacing.md),
         CharacterSavingThrowsCard(results: savingThrows),
         const SizedBox(height: AppSpacing.md),
@@ -3328,77 +3329,96 @@ class _CharacterTabBody extends StatelessWidget {
   }
 }
 
-/// En-tête LOCAL de l'onglet "Personnage" (ticket Project #7 #340) : nom du
-/// personnage + sous-titre race/classe/historique — reprend TEL QUEL le
-/// contenu texte de l'ancienne `CharacterIdentityCard` (retirée, son seul
-/// appelant étant cet onglet ; le portrait qu'elle portait vit désormais
-/// dans `CharacterRadialVitalsHub`), via le même formateur
-/// `CharacterIdentityFormatter`. Ne touche PAS `WoodBackHeader` (bandeau
-/// bois partagé par les 4 onglets, affiche toujours "FICHE" pour celui-ci,
-/// voir `character_detail_screen.dart::build`) — décision explicite de
-/// Matthias du 12/12/2026, cet en-tête est dédié au contenu défilant de cet
-/// onglet uniquement.
-class _CharacterHeader extends StatelessWidget {
-  const _CharacterHeader({required this.detail});
+/// Contenu du bandeau bois de l'onglet "Personnage" (ticket Project #7,
+/// correctif visuel recettage #340) : nom du personnage + sous-titre
+/// Race/Classe/Niveau, affichés DANS `WoodBackHeader` lui-même (via son
+/// paramètre `titleContent`) à la place du titre générique "FICHE" —
+/// décision de Matthias du 14/12/2026, remplace l'ancien `_CharacterHeader`
+/// (bloc séparé fond parchemin, centré, inséré en tête du corps défilant de
+/// cet onglet, retiré par ce correctif). Reprend le même formateur
+/// `CharacterIdentityFormatter` que l'ancien bloc pour le sous-titre, mais
+/// SEULEMENT sa 1ʳᵉ ligne (Race · Classe · Niveau) : la 2ᵉ ligne
+/// ("Historique : X · Alignement", [CharacterIdentityFormatter.subtitleLine2])
+/// n'a pas de place dans ce bandeau sur une seule ligne de hauteur fixe,
+/// contrairement à l'ancien bloc qui pouvait grandir librement dans le corps
+/// défilant — absente ici, écart signalé plutôt qu'improvisé (pas couverte
+/// par la spec visuelle de ce correctif).
+class _CharacterHeaderTitleContent extends StatelessWidget {
+  const _CharacterHeaderTitleContent({required this.detail});
 
   final CharacterDetail detail;
 
   @override
   Widget build(BuildContext context) {
-    final line1 = CharacterIdentityFormatter.subtitleLine1(detail);
-    final line2 = CharacterIdentityFormatter.subtitleLine2(detail);
+    final subtitle = CharacterIdentityFormatter.subtitleLine1(detail);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           detail.name,
-          textAlign: TextAlign.center,
-          style: AppTypography.body(fontSize: 18, fontWeight: FontWeight.w800),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.body(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textOnWood,
+          ),
         ),
-        if (line1.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
+        if (subtitle.isNotEmpty)
           Text(
-            line1,
-            textAlign: TextAlign.center,
+            subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTypography.body(
-              fontSize: 13,
-              color: AppColors.textSecondary,
+              fontSize: 11,
+              color: AppColors.textOnWoodMuted,
             ),
           ),
-        ],
-        if (line2 != null) ...[
-          const SizedBox(height: AppSpacing.xs / 2),
-          Text(
-            line2,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Bouton "Repos" unique de l'onglet "Personnage" — repris tel quel de
-/// l'ancienne `CharacterVitalsCard._RestButton` (retirée par ce ticket, son
-/// seul appelant étant cet onglet), même libellé/même garde (voir
-/// [_CharacterTabBody.hpActionsDisabled]).
-class _RestButton extends StatelessWidget {
-  const _RestButton({required this.onTap});
+/// Ligne unique "Repos" + "État" de l'onglet "Personnage" (ticket Project
+/// #7, correctif visuel recettage #340) — remplace les deux anciens enfants
+/// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
+/// chacun sur sa propre ligne) par une seule `Row` : le bouton "Repos" épouse
+/// son contenu (pas d'`Expanded`, hauteur intrinsèque 48dp, voir
+/// `SecondaryButton`), la bande de conditions prend le reste de la largeur
+/// (`Expanded`, hauteur intrinsèque 44dp, reste centrée verticalement dans
+/// la ligne de 48dp). Mêmes callbacks qu'avant ce correctif, transmis tels
+/// quels.
+class _RestAndConditionsRow extends StatelessWidget {
+  const _RestAndConditionsRow({
+    required this.conditions,
+    required this.onTapConditions,
+    required this.onTapRest,
+  });
 
-  final VoidCallback? onTap;
+  final List<ConditionType> conditions;
+  final VoidCallback onTapConditions;
+  final VoidCallback? onTapRest;
 
   @override
   Widget build(BuildContext context) {
-    return SecondaryButton(
-      label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
-      surface: SecondaryButtonSurface.parchment,
-      onPressed: onTap,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SecondaryButton(
+          label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
+          surface: SecondaryButtonSurface.parchment,
+          onPressed: onTapRest,
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: ConditionsScrollStrip(
+            conditions: conditions,
+            onTap: onTapConditions,
+          ),
+        ),
+      ],
     );
   }
 }

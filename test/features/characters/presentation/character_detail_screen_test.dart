@@ -962,19 +962,25 @@ void main() {
     expect(find.textContaining('Historique :'), findsNothing);
   });
 
-  testWidgets('affiche la ligne historique/alignement quand renseignée', (
-    tester,
-  ) async {
-    fakeRepository.detailToReturn = _baseDetail.copyWith(
-      backgroundName: 'Noble',
-      alignmentName: 'Loyal Bon',
-    );
+  testWidgets(
+    "n'affiche plus la ligne historique/alignement dans le bandeau bois "
+    "(correctif visuel ticket Project #7 : seule la 1ʳᵉ ligne "
+    '`CharacterIdentityFormatter.subtitleLine1` tient dans '
+    '`WoodBackHeader`, voir `character_identity_formatter_test.dart` pour '
+    'la couverture de `subtitleLine2` elle-même, toujours produite par le '
+    'formateur — écart signalé par ce correctif plutôt que corrigé)',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        backgroundName: 'Noble',
+        alignmentName: 'Loyal Bon',
+      );
 
-    await pumpDetail(tester);
-    await tester.pumpAndSettle();
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Historique : Noble · Loyal Bon'), findsOneWidget);
-  });
+      expect(find.text('Historique : Noble · Loyal Bon'), findsNothing);
+    },
+  );
 
   testWidgets(
     'format multiclasse : "{ClasseA} {niveauA} / {ClasseB} {niveauB}"',
@@ -2176,12 +2182,19 @@ void main() {
         ),
       ],
     );
+    final semanticsHandle = tester.ensureSemantics();
 
     await pumpDetail(tester);
     await tester.pumpAndSettle();
 
+    // Le titre générique "FICHE" n'est plus affiché visuellement sur
+    // l'onglet "Personnage" (remplacé dans `WoodBackHeader` par le nom +
+    // sous-titre du personnage, correctif visuel ticket Project #7) mais
+    // reste l'étiquette d'accessibilité du bandeau (voir
+    // `WoodBackHeader.titleContent`).
     expect(find.text('Halltesse Ambrelune'), findsOneWidget);
-    expect(find.text('FICHE'), findsOneWidget);
+    expect(find.text('FICHE'), findsNothing);
+    expect(find.bySemanticsLabel('FICHE'), findsOneWidget);
 
     await tester.tap(find.text('APT.'));
     await tester.pumpAndSettle();
@@ -2231,7 +2244,9 @@ void main() {
     await tester.tap(find.text('PERSO'));
     await tester.pumpAndSettle();
     expect(find.text('Halltesse Ambrelune'), findsOneWidget);
-    expect(find.text('FICHE'), findsOneWidget);
+    expect(find.text('FICHE'), findsNothing);
+    expect(find.bySemanticsLabel('FICHE'), findsOneWidget);
+    semanticsHandle.dispose();
   });
 
   group('icônes du bandeau bois par onglet (recettage direction-artistique '
@@ -3542,10 +3557,16 @@ void main() {
         'anglais', (tester) async {
       fakeRepository.detailToReturn = _baseDetail;
 
+      final semanticsHandle = tester.ensureSemantics();
       await pumpDetail(tester, locale: const Locale('en'));
       await tester.pumpAndSettle();
 
-      expect(find.text('SHEET'), findsOneWidget);
+      // "SHEET" n'est plus affiché visiblement sur l'onglet "Personnage"
+      // (remplacé dans `WoodBackHeader` par le nom + sous-titre du
+      // personnage, correctif visuel ticket Project #7) mais reste
+      // l'étiquette d'accessibilité du bandeau.
+      expect(find.text('SHEET'), findsNothing);
+      expect(find.bySemanticsLabel('SHEET'), findsOneWidget);
       expect(find.text('SPD.'), findsOneWidget);
       expect(find.text('AC'), findsOneWidget);
       expect(find.text('INIT.'), findsOneWidget);
@@ -3557,6 +3578,7 @@ void main() {
       expect(find.text('18 / 30'), findsOneWidget);
       expect(find.text('REST'), findsOneWidget);
       expect(find.text('SAVING THROWS'), findsOneWidget);
+      semanticsHandle.dispose();
     });
 
     testWidgets('menu "..." en anglais', (tester) async {

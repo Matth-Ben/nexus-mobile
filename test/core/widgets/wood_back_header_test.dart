@@ -45,4 +45,29 @@ void main() {
     await tester.tap(find.byTooltip('Ajouter une récompense'));
     expect(trailingTapped, isTrue);
   });
+
+  testWidgets(
+    'avec titleContent : remplace le titre par défaut à la même position, '
+    'title reste l\'étiquette d\'accessibilité du bandeau',
+    (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WoodBackHeader(
+              title: 'FICHE',
+              onBack: () {},
+              titleContent: const Text('Halltesse Ambrelune'),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Halltesse Ambrelune'), findsOneWidget);
+      expect(find.text('FICHE'), findsNothing);
+      expect(find.bySemanticsLabel('FICHE'), findsOneWidget);
+      semanticsHandle.dispose();
+    },
+  );
 }
