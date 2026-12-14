@@ -31,12 +31,21 @@ const double _kRingCanvasSize = 200;
 /// Côté de la bulle de niveau (44×44, spec visuelle).
 const double _kLevelBubbleSize = 44;
 
-/// Marge entre le bord de l'anneau et la bulle de niveau (son
-/// `Positioned(top/right)` dans [_RingAndPortrait]) — réutilisée pour
-/// calculer la position de sa zone de tap fixe (voir
-/// [_kLevelBubbleTapAlignX]/[_kLevelBubbleTapAlignY]), pour que les deux
-/// restent cohérentes avec une seule source de vérité.
-const double _kLevelBubbleEdgeInset = 6;
+/// Offset (dx, dy) du centre de la bulle de niveau par rapport au centre de
+/// l'anneau de PV — correctif direction-artistique (ticket Project #7,
+/// recettage #340) : l'ancien `Positioned(top: 6, right: 6)` dans
+/// [_RingAndPortrait] plaçait son centre à (dx=+72, dy=-72), trop proche du
+/// cercle de caractéristique INT (dx=+112.5, dy=-81.7, rayon 33 — voir
+/// [_kAbilityOffsets]) : distance 41,7px < 55px (somme des rayons 22+33),
+/// d'où le chevauchement qui masquait "NIV." derrière le cercle INT (peint
+/// après dans le `Stack`, voir `CharacterRadialVitalsHub.build`). Ce nouvel
+/// offset place la bulle au-dessus de l'anneau plutôt qu'à son bord — vérifié
+/// sans collision avec aucun cercle : distance à INT 70,8px, à DEX 139,8px
+/// (tous deux > 55px). Calcul géométrique de non-collision, PAS une valeur
+/// réextraite pixel-exact d'une maquette (vérifié visuellement sur
+/// émulateur en complément, voir le rapport de ce correctif).
+const double _kLevelBubbleOffsetX = 50;
+const double _kLevelBubbleOffsetY = -115;
 
 /// Côté d'un cercle de caractéristique (66×66, spec visuelle).
 const double _kAbilityCircleSize = 66;
@@ -75,12 +84,24 @@ const List<Offset> _kAbilityOffsets = [
 const double _kHubCanvasWidth =
     (_kAbilityOffsetXMiddle + _kAbilityCircleHalf) * 2;
 
+/// Espace supplémentaire au-dessus de la marge ci-dessus pour que le haut de
+/// la bulle de niveau (centre à [_kLevelBubbleOffsetY] du centre de l'anneau,
+/// moins son demi-côté) ne soit jamais rogné par le `Stack` intérieur
+/// (`Clip.hardEdge` par défaut) — correctif direction-artistique (ticket
+/// Project #7, recettage #340), même rationale que
+/// [_kAbilityModifierExtraHeight] pour les cercles du bas.
+const double _kLevelBubbleTopExtraPadding = 26;
+
 /// Marge au-dessus de l'anneau PV : les cercles du haut dépassent le bord
 /// supérieur de l'anneau (94,5r de piste + leur propre rayon), il faut donc
 /// un espace avant le canevas de l'anneau plutôt que de les laisser déborder
-/// du canevas englobant.
+/// du canevas englobant — et [_kLevelBubbleTopExtraPadding] en plus pour la
+/// bulle de niveau, désormais au-dessus de l'anneau plutôt qu'à son bord
+/// (voir [_kLevelBubbleOffsetY]).
 const double _kRingCanvasTopPadding =
-    (_kAbilityOffsetYTopBottom + _kAbilityCircleHalf) - (_kRingCanvasSize / 2);
+    (_kAbilityOffsetYTopBottom + _kAbilityCircleHalf) -
+    (_kRingCanvasSize / 2) +
+    _kLevelBubbleTopExtraPadding;
 
 /// Hauteur de la puce de modificateur + son espacement sous CHAQUE cercle de
 /// caractéristique ([_AbilityCircle]), à ajouter à la hauteur du canevas
@@ -106,16 +127,13 @@ const double _kRingCenterX = _kHubCanvasWidth / 2;
 const double _kRingCenterY = _kRingCanvasTopPadding + (_kRingCanvasSize / 2);
 
 /// Centre de la bulle de niveau dans le canevas englobant (coordonnées non
-/// mises à l'échelle) — dérivé de la position de son `Positioned(top:
-/// _kLevelBubbleEdgeInset, right: _kLevelBubbleEdgeInset)` dans
-/// [_RingAndPortrait], lui-même positionné dans le canevas englobant via
-/// [_kRingCenterX]/[_kRingCanvasTopPadding]. Sert uniquement au calcul de
-/// l'alignement de sa zone de tap fixe ci-dessous.
-const double _kLevelBubbleCenterXInHub =
-    (_kRingCenterX - (_kRingCanvasSize / 2)) +
-    (_kRingCanvasSize - _kLevelBubbleEdgeInset - (_kLevelBubbleSize / 2));
-const double _kLevelBubbleCenterYInHub =
-    _kRingCanvasTopPadding + _kLevelBubbleEdgeInset + (_kLevelBubbleSize / 2);
+/// mises à l'échelle) — dérivé directement de [_kLevelBubbleOffsetX]/
+/// [_kLevelBubbleOffsetY] relatifs au centre de l'anneau ([_kRingCenterX]/
+/// [_kRingCenterY]), même mécanique que le placement visuel de la bulle
+/// (voir la boucle `for` de `CharacterRadialVitalsHub.build`). Sert
+/// uniquement au calcul de l'alignement de sa zone de tap fixe ci-dessous.
+const double _kLevelBubbleCenterXInHub = _kRingCenterX + _kLevelBubbleOffsetX;
+const double _kLevelBubbleCenterYInHub = _kRingCenterY + _kLevelBubbleOffsetY;
 
 /// Alignement (`Alignment`, [-1,1]) de la zone de tap fixe (44×44,
 /// [_LevelBubbleTapTarget]) de la bulle de niveau à l'intérieur du canevas
@@ -282,6 +300,26 @@ class CharacterRadialVitalsHub extends StatelessWidget {
                             _kAbilityCircleHalf,
                         child: abilityCards[i],
                       ),
+                    // Bulle de niveau (visuel seul, voir [_LevelBubble]) :
+                    // positionnée ici, au même niveau que les 6 cercles de
+                    // caractéristiques ci-dessus (même mécanique
+                    // `Positioned`, mise à l'échelle par le même
+                    // `FittedBox` englobant) — correctif direction-
+                    // artistique (ticket Project #7, recettage #340) :
+                    // n'est plus un enfant de [_RingAndPortrait] (son ancien
+                    // `Positioned(top/right)` chevauchait le cercle INT, voir
+                    // [_kLevelBubbleOffsetX]).
+                    Positioned(
+                      left:
+                          _kRingCenterX +
+                          _kLevelBubbleOffsetX -
+                          (_kLevelBubbleSize / 2),
+                      top:
+                          _kRingCenterY +
+                          _kLevelBubbleOffsetY -
+                          (_kLevelBubbleSize / 2),
+                      child: _LevelBubble(level: detail.totalLevel),
+                    ),
                   ],
                 ),
               ),
@@ -312,7 +350,7 @@ class CharacterRadialVitalsHub extends StatelessWidget {
   }
 }
 
-/// Anneau PV + portrait + bulle de niveau — géométrie fixe (200×200, voir
+/// Anneau PV + portrait — géométrie fixe (200×200, voir
 /// [_kRingCanvasSize]), placée dans le canevas englobant de
 /// [CharacterRadialVitalsHub] via [_kRingCanvasTopPadding]/[_kRingCenterX].
 /// Ne porte plus la pastille PV ni ses puces (voir [_HpPillArea]) : ce
@@ -320,12 +358,15 @@ class CharacterRadialVitalsHub extends StatelessWidget {
 /// caractéristiques) d'avoir une taille entièrement déterministe, pendant
 /// que la zone PV sous l'anneau reste dimensionnée dynamiquement par son
 /// propre contenu (puce PV temp., indicateur 0 PV), comme avant ce
-/// chantier. Ne porte plus non plus le geste de tap de la bulle de niveau
-/// (purement visuelle ici, voir [_LevelBubble]) : il vit désormais dans
-/// [_LevelBubbleTapTarget], superposé par [CharacterRadialVitalsHub] en
-/// dehors du `FittedBox` pour garder une zone de tap fixe de 44×44dp
-/// indépendante de l'échelle visuelle (correctif direction-artistique,
-/// ticket #340, repli 320dp).
+/// chantier. Ne porte plus non plus la bulle de niveau ([_LevelBubble],
+/// visuel) ni son geste de tap ([_LevelBubbleTapTarget]) : la bulle
+/// chevauchait le cercle de caractéristique INT à cet emplacement
+/// (correctif direction-artistique, ticket Project #7, recettage #340) —
+/// son visuel vit désormais au même niveau que les 6 cercles dans le
+/// `Stack` de [CharacterRadialVitalsHub.build] (voir
+/// [_kLevelBubbleOffsetX]/[_kLevelBubbleOffsetY]), sa zone de tap fixe
+/// 44×44dp reste superposée en dehors du `FittedBox` comme avant (repli
+/// 320dp).
 class _RingAndPortrait extends StatelessWidget {
   const _RingAndPortrait({required this.detail, required this.onTapPortrait});
 
@@ -354,11 +395,6 @@ class _RingAndPortrait extends StatelessWidget {
               size: _kPortraitDiameter,
               shape: BoxShape.circle,
             ),
-          ),
-          Positioned(
-            top: _kLevelBubbleEdgeInset,
-            right: _kLevelBubbleEdgeInset,
-            child: _LevelBubble(level: detail.totalLevel),
           ),
         ],
       ),
@@ -439,8 +475,11 @@ class _HpRingsPainter extends CustomPainter {
       oldDelegate.ratio != ratio;
 }
 
-/// Bulle de niveau (44×44, dégradé gold existant) superposée en haut-droite
-/// du composite — purement visuelle : le geste de tap (->
+/// Bulle de niveau (44×44, dégradé gold existant) superposée au-dessus de
+/// l'anneau (voir [_kLevelBubbleOffsetX]/[_kLevelBubbleOffsetY], correctif
+/// direction-artistique ticket Project #7 recettage #340 : ne chevauche plus
+/// le cercle de caractéristique INT) — purement visuelle : le geste de tap
+/// (->
 /// `showCharacterClassesSheet`, seul point d'entrée vers la montée de
 /// niveau depuis cet onglet, y compris en mono-classe) et la sémantique
 /// d'accessibilité vivent désormais dans [_LevelBubbleTapTarget], superposé
