@@ -1345,16 +1345,31 @@ void main() {
     expect(find.text('18 / 30 PV'), findsOneWidget);
   });
 
-  testWidgets('affiche la puce "+N PV temp." seulement si temporary_hp > 0', (
-    tester,
-  ) async {
-    fakeRepository.detailToReturn = _baseDetail.copyWith(temporaryHp: 4);
+  testWidgets(
+    'affiche le badge "+N" fusionné dans la pastille PV (ticket Project #7 '
+    '#348, point 3) seulement si temporary_hp > 0',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(temporaryHp: 4);
 
-    await pumpDetail(tester);
-    await tester.pumpAndSettle();
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
 
-    expect(find.text('+4 PV temp.'), findsOneWidget);
-  });
+      // Visuellement "+4" seul (pas "+4 PV temp.", contre la pastille
+      // séparée du ticket #346 point 4) — scopé à la pastille PV
+      // (`characterHpPill`) : "+4" est aussi le modificateur affiché sous
+      // le cercle INT (int 18 -> +4) ailleurs dans ce composite. Voir
+      // `character_radial_vitals_hub_test.dart` pour la couverture complète
+      // (fusion dans la pastille, phrase complète en sémantique).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('characterHpPill')),
+          matching: find.text('+4'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('+4 PV temp.'), findsNothing);
+    },
+  );
 
   testWidgets(
     'tap sur le bandeau PV ouvre la feuille d\'ajustement ; "Soins" +1 '

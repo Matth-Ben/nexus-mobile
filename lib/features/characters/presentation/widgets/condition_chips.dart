@@ -268,16 +268,21 @@ class ConditionChip extends StatelessWidget {
   }
 }
 
-/// Pastille "point coloré" d'une condition (ticket Project #7 #346, point 8)
-/// — remplace le pictogramme pixel art de [ConditionChip] par un simple point
-/// de couleur ([ConditionTypeTexts.dotColor]) + le libellé texte, UNIQUEMENT
-/// pour [ConditionsScrollStrip] (voir sa documentation de classe pour le
-/// rationale de ce périmètre restreint, décision de Matthias du 15/12/2026
-/// qui annule celle du 12/12/2026). Même gabarit de pastille que
-/// [ConditionChip] (fond `parchment.card-alt`, `radius.circular(999)` plutôt
-/// que `radius.sm` : la maquette montre une pilule, pas un rectangle à
-/// coins arrondis) — sans [onTap] ici (la zone de tap vit sur TOUTE la ligne
-/// de [ConditionsScrollStrip], pas pastille par pastille).
+/// Pastille "point coloré" d'une condition (ticket Project #7 #346, point 8,
+/// corrigé au ticket #348 point 5) — remplace le pictogramme pixel art de
+/// [ConditionChip] par un simple point de couleur + le libellé texte,
+/// UNIQUEMENT pour [ConditionsScrollStrip] (voir sa documentation de classe
+/// pour le rationale de ce périmètre restreint, décision de Matthias du
+/// 15/12/2026 qui annule celle du 12/12/2026). Couleur UNIQUE pour tous les
+/// types de conditions (point/bordure [AppColors.accentViolet], texte
+/// [AppColors.accentVioletDark], fond [AppColors.conditionAccentBackground])
+/// — `ConditionTypeTexts.dotColor` (mapping par catégorie D&D introduit au
+/// ticket #346) retiré : la maquette montre la même couleur sur 4
+/// conditions de catégories différentes (`FicheV2Multi5
+/// .dc.html.html:166-186`), le mapping était une invention sans base
+/// réelle. Rectangle à coins arrondis `radius.md` (pas une pilule,
+/// contrairement au ticket #346) — sans [onTap] ici (la zone de tap vit sur
+/// TOUTE la ligne de [ConditionsScrollStrip], pas pastille par pastille).
 class ConditionDotChip extends StatelessWidget {
   const ConditionDotChip({required this.condition, super.key});
 
@@ -294,37 +299,31 @@ class ConditionDotChip extends StatelessWidget {
       ),
       excludeSemantics: true,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 28),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: 2,
-        ),
+        constraints: const BoxConstraints(minHeight: 30),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
-          color: AppColors.parchmentCardAlt,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
-          ),
+          color: AppColors.conditionAccentBackground,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.accentViolet, width: 1.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: condition.dotColor,
+                color: AppColors.accentViolet,
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: 6),
             Text(
               condition.label(l10n),
               style: AppTypography.body(
-                fontSize: 12,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: AppColors.accentVioletDark,
               ),
             ),
           ],
@@ -334,12 +333,19 @@ class ConditionDotChip extends StatelessWidget {
   }
 }
 
-/// Bouton carré "+" à bordure pointillée (ticket Project #7 #346, point 8) :
-/// visuel 32×32, zone de tap 44×44 (`SizedBox` englobant centré) — placé
-/// AVANT [ConditionsScrollStrip] par `character_detail_screen.dart`, pas
-/// dedans (cf. sa documentation de classe). Ouvre `showConditionsSheet`,
-/// exactement comme un tap sur la ligne défilante elle-même (même callback
-/// transmis aux deux par l'appelant).
+/// Bouton carré "+" à bordure pointillée (ticket Project #7 #346, point 8,
+/// corrigé au ticket #348 point 5) : visuel 32×30 (contre 32×32 — hauteur
+/// pixel-exacte de la maquette, `FicheV2Multi5.dc.html.html:164`), zone de
+/// tap 44×44 (`SizedBox` englobant centré) — placé AVANT
+/// [ConditionsScrollStrip] par `character_detail_screen.dart`, pas dedans
+/// (cf. sa documentation de classe). Bordure pointillée **violette**
+/// [AppColors.accentViolet] (contre `woodLight`, brun — le ticket #346
+/// l'avait teintée comme une bordure de carte ordinaire, sans rapport avec
+/// la maquette). Glyphe "+" en `Text` 15px/700
+/// [AppColors.accentVioletDark] (pas une `Icon` Material, dont la taille/le
+/// poids ne sont pas pilotables aussi précisément). Ouvre
+/// `showConditionsSheet`, exactement comme un tap sur la ligne défilante
+/// elle-même (même callback transmis aux deux par l'appelant).
 class ConditionsAddSquareButton extends StatelessWidget {
   const ConditionsAddSquareButton({required this.onPressed, super.key});
 
@@ -357,22 +363,29 @@ class ConditionsAddSquareButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: const SizedBox(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: SizedBox(
             width: 44,
             height: 44,
             child: Center(
               child: SizedBox(
-                key: Key('conditionsAddSquareButtonVisual'),
+                key: const Key('conditionsAddSquareButtonVisual'),
                 width: 32,
-                height: 32,
+                height: 30,
                 child: CustomPaint(
-                  painter: DashedBorderPainter(color: AppColors.woodLight),
+                  painter: const DashedBorderPainter(
+                    color: AppColors.accentViolet,
+                    borderRadius: AppRadius.md,
+                  ),
                   child: Center(
-                    child: Icon(
-                      Icons.add,
-                      size: 16,
-                      color: AppColors.textSecondary,
+                    child: Text(
+                      '+',
+                      style: AppTypography.body(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accentVioletDark,
+                        height: 1,
+                      ),
                     ),
                   ),
                 ),

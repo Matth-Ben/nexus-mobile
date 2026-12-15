@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -59,8 +58,10 @@ class CharacterSavingThrowsCard extends StatelessWidget {
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // `shadow.element-pop` (ticket Project #7 #346, point 11).
-        boxShadow: AppShadows.elementPop,
+        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
+        // porte pas de `box-shadow` sur cette carte — l'ancienne
+        // `shadow.element-pop` (ticket #346, point 11) lui avait été
+        // appliquée à tort, depuis une capture d'écran de la maquette.
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

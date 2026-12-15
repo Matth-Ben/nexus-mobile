@@ -78,7 +78,7 @@ import 'widgets/hp_adjustment_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
 import 'widgets/prepare_spells_sheet.dart';
-import 'widgets/rest_pill_button.dart';
+import 'widgets/rest_button.dart';
 import 'widgets/rest_sheet.dart';
 import 'widgets/spell_slot_correction_sheet.dart';
 import 'widgets/spell_slot_used_snack_bar.dart';
@@ -3385,18 +3385,16 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 /// Ligne unique "Repos" + "État" de l'onglet "Personnage" (ticket Project
 /// #7, correctif visuel recettage #340) — remplace les deux anciens enfants
 /// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
-/// chacun sur sa propre ligne) par une seule `Row` : le bouton "Repos" épouse
-/// son contenu (pas d'`Expanded`, hauteur intrinsèque 48dp), la bande de
-/// conditions prend le reste de la largeur (`Expanded`, hauteur intrinsèque
-/// 44dp, reste centrée verticalement dans la ligne de 48dp). Mêmes
-/// callbacks qu'avant ce correctif, transmis tels quels.
+/// chacun sur sa propre ligne) par une seule `Row`.
 ///
-/// Ticket Project #7 #346 (correctif visuel recettage #345), comparaison
-/// directe à la maquette "FicheV2Multi" : le bouton "Repos" est désormais
-/// [RestPillButton] (point 7, plus `SecondaryButton`) et un bouton carré "+"
-/// ([ConditionsAddSquareButton], point 8) s'intercale avant la bande de
-/// conditions — [onTapConditions] lui est transmis tel quel, même callback
-/// que [ConditionsScrollStrip].
+/// Largeur du bouton "Repos" (ticket Project #7 #348, point 4, fichier
+/// source de la maquette) : `Expanded` (flex:1, "égale à '+ État'",
+/// `FicheV2.dc.html.html:123-132`) tant qu'aucun état n'est actif ; largeur
+/// fixe 74dp + séparateur vertical 1dp [AppColors.dividerMuted] dès qu'au
+/// moins un état est actif (`FicheV2Multi5.dc.html.html:161-165`) — le
+/// bouton carré "+" ([ConditionsAddSquareButton], point 8 du ticket #346) et
+/// la bande de conditions ([ConditionsScrollStrip], qui affiche elle-même
+/// "+ État" en l'absence de condition) restent inchangés par ce correctif.
 class _RestAndConditionsRow extends StatelessWidget {
   const _RestAndConditionsRow({
     required this.conditions,
@@ -3410,13 +3408,26 @@ class _RestAndConditionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final restButton = RestButton(
+      label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
+      onPressed: onTapRest,
+    );
+    final hasActiveConditions = conditions.isNotEmpty;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        RestPillButton(
-          label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
-          onPressed: onTapRest,
-        ),
+        if (hasActiveConditions) ...[
+          SizedBox(width: 74, child: restButton),
+          const SizedBox(width: AppSpacing.xs),
+          Container(
+            width: 1,
+            height: 22,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            color: AppColors.dividerMuted,
+          ),
+        ] else
+          Expanded(child: restButton),
         const SizedBox(width: AppSpacing.sm),
         ConditionsAddSquareButton(onPressed: onTapConditions),
         const SizedBox(width: AppSpacing.xs),

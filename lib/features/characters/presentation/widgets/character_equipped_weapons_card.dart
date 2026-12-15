@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
@@ -94,8 +93,10 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // `shadow.element-pop` (ticket Project #7 #346, point 11).
-        boxShadow: AppShadows.elementPop,
+        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
+        // porte pas de `box-shadow` sur cette carte — l'ancienne
+        // `shadow.element-pop` (ticket #346, point 11) lui avait été
+        // appliquée à tort, depuis une capture d'écran de la maquette.
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +152,14 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
 }
 
 /// Lien "Voir le sac ›" — voir [CharacterEquippedWeaponsCard.onTapViewBag].
+/// Couleur [AppColors.textMuted] (ticket Project #7 #348, point 7) : `#8A5A34`
+/// pixel-exact (`FicheV2.dc.html.html:172`), contre `accentTeal` (teal
+/// accentué, ticket #346 — approximation depuis une capture d'écran). Même
+/// valeur hexadécimale qu'[AppColors.woodLight], mais [textMuted] est le
+/// token déjà réutilisé pour du texte secondaire/atténué dans ce même
+/// fichier (voir `_Weapon`/`_EmptyWeapons`), jamais [woodLight] (réservé aux
+/// bordures) — reprend donc le token sémantiquement le plus proche plutôt
+/// que d'en introduire un nouveau.
 class _ViewBagLink extends StatelessWidget {
   const _ViewBagLink({required this.onTap, required this.l10n});
 
@@ -174,7 +183,7 @@ class _ViewBagLink extends StatelessWidget {
             style: AppTypography.body(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: AppColors.accentTeal,
+              color: AppColors.textMuted,
             ),
           ),
         ),

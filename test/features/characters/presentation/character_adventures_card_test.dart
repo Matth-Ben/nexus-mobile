@@ -679,4 +679,38 @@ void main() {
       expect(CharacterAdventuresCard.hasContent(_detail()), isFalse);
     });
   });
+
+  testWidgets(
+    'aucune ombre portée sur la carte (ticket Project #7 #348, point 6 — '
+    'contre `shadow.element-pop` avant ce correctif)',
+    (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          adventures: const [
+            CharacterAdventure(
+              characterCampaignId: 'cc-1',
+              storyId: 'story-1',
+              storyTitle: 'Test',
+            ),
+          ],
+        ),
+        fakeRepository,
+      );
+
+      final decoration =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text('AVENTURES'),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.boxShadow, isNull);
+    },
+  );
 }

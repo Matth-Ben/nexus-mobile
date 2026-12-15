@@ -1,27 +1,42 @@
 import 'package:flutter/material.dart';
 
+import 'app_colors.dart';
+
 /// Ombres portées de "Nexus JDR — Personnages", tokens issus de
 /// `docs/cahier-des-charges/10-design-system.md` section 4.
 ///
 /// Ne jamais dupliquer une valeur de `BoxShadow` en dur dans un widget :
 /// passer par ces constantes.
 abstract final class AppShadows {
-  /// `shadow.element-pop` (ticket Project #7 #346, point 11 : "ombre portée
-  /// manquante partout" sur l'onglet "Personnage") — décision de Matthias du
-  /// 15/12/2026, codifie la mention jusqu'ici non chiffrée "ombre portée
-  /// diffuse" du design système (section 4, "Carte personnage"). Appliquée à
-  /// TOUT élément encadré "flottant" sur le parchemin (tuiles VIT/CA/INIT/
-  /// INSP, cercles de caractéristique, pastille PV, carte "Jets de
-  /// sauvegarde", cartes "Équipement"/"Aventures") — jamais sur un libellé de
-  /// section nu (ex. "ÉQUIPEMENT" seul, sans cadre).
-  static const List<BoxShadow> elementPop = [
-    BoxShadow(
-      // `wood.dark` à 25 % d'opacité (0x40 ≈ 25,1 % de 0xFF) — même famille
-      // de couleur que [AppColors.cardDiffuseShadow] (noir pur, lui réservé
-      // à la carte personnage de l'accueil), pas une nouvelle teinte.
-      color: Color(0x403E2415),
-      blurRadius: 4,
-      offset: Offset(0, 2),
-    ),
+  /// Ombre "à décalage net" (`box-shadow: 0 Npx 0 #couleur`, zéro flou),
+  /// façon relief pixel art — ticket Project #7 #348 (correction depuis le
+  /// fichier source exact de la maquette, qui n'utilise JAMAIS de flou).
+  /// Remplace l'ancien `elementPop` (ticket #346, `blurRadius: 4` à 25 %
+  /// d'opacité) : ce style avait été déduit d'une capture d'écran de la
+  /// maquette plutôt que de son fichier source, et ne correspond à AUCUN
+  /// `box-shadow` réel une fois celui-ci consulté — une erreur de
+  /// calibration, pas une codification à garder.
+  ///
+  /// [shadowColor] et [offsetY] viennent directement du fichier source pour
+  /// chaque appelant (voir leur documentation respective) : jamais une
+  /// nouvelle teinte inventée. Appliquée UNIQUEMENT aux cercles de
+  /// caractéristique, à la bulle de niveau et à la pastille PV — la maquette
+  /// ne porte aucune ombre sur les tuiles VIT/CA/INIT/INSP ni sur les cartes
+  /// "Jets de sauvegarde"/"Équipement"/"Aventures" (portée réduite par
+  /// rapport à `elementPop`, qui s'appliquait aussi à ces éléments-là).
+  static List<BoxShadow> hardPop(Color shadowColor, {double offsetY = 2}) => [
+    BoxShadow(color: shadowColor, offset: Offset(0, offsetY)),
   ];
+
+  /// Cercle de caractéristique (`_AbilityCircle`,
+  /// `character_radial_vitals_hub.dart`) — `0 2px 0 #d8c6a0`
+  /// (`FicheV2Multi5.dc.html.html:159`).
+  static final List<BoxShadow> abilityCircle = hardPop(
+    AppColors.abilityCircleShadow,
+  );
+
+  /// Bulle de niveau et pastille PV (`character_radial_vitals_hub.dart`) —
+  /// `0 2px 0 #3e2415` (`FicheV2.dc.html.html:78` et `:84`). Même couleur que
+  /// [AppColors.woodDark].
+  static final List<BoxShadow> levelAndHpPill = hardPop(AppColors.woodDark);
 }
