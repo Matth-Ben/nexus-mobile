@@ -287,10 +287,14 @@ void main() {
     scroll: false,
   );
 
-  // V3-2 : tuiles VIT./CA/INIT./INSP. (corps de texte, FittedBox) : libellés
-  // complets, sans « IN… » ni débordement (VIT. : 27 px à x3,0 sur 411 dp).
+  // V3-2, mots complets depuis le ticket Project #7 #350 (point 4, valeur
+  // pixel-exacte du fichier source de la maquette — contre les abréviations
+  // VIT./INIT./INSP. d'avant ce correctif) : tuiles VITESSE/CA/INITIATIVE/
+  // INSPIRATION (corps de texte, `FittedBox`), sans troncature ni débordement
+  // même à x3,0 sur 320 dp (le mot le plus long, "INITIATIVE"/"INSPIRATION",
+  // est le cas le plus à risque signalé par le ticket).
   displayScaleMatrix(
-    'tuiles VIT./CA/INIT./INSP. (V3-2)',
+    'tuiles VITESSE/CA/INITIATIVE/INSPIRATION (V3-2, #350 point 4)',
     () => const CharacterStatPillsRow(
       speed: 30,
       armorClass: 15,
@@ -301,7 +305,7 @@ void main() {
     minDisplayTexts: 0,
     widths: [320.0, 360.0, 411.0],
     afterPump: (tester) async {
-      for (final label in ['VIT.', 'CA', 'INIT.', 'INSP.']) {
+      for (final label in ['VITESSE', 'CA', 'INITIATIVE', 'INSPIRATION']) {
         final paragraph = tester.renderObject<RenderParagraph>(
           find.descendant(
             of: find.text(label),

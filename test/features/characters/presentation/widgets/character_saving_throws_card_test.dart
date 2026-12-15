@@ -1,6 +1,9 @@
-// Tests de widget de `CharacterSavingThrowsCard` (ticket Project #7 #346,
-// point 9) : légende "• maîtrisé" + pastille encadrée dorée autour du
-// jet maîtrisé (restyle "grille à 6 boîtes" de la maquette "FicheV2Multi").
+// Tests de widget de `CharacterSavingThrowsCard` : légende "• maîtrisé" +
+// grille à 6 colonnes égales, indicateur de maîtrise = fond/bordure de
+// toute la case + point doré avant le libellé (ticket Project #7 #350,
+// point 6, valeur exacte du fichier source de la maquette — contre la
+// pastille dorée encadrant seulement le bonus du ticket #346, point 9,
+// retirée par ce correctif).
 //
 // Comportement de base (tap ouvre la feuille de dés, bonus affiché) déjà
 // couvert par `dice_roll_sheet_modes_test.dart`, groupe "sauvegardes
@@ -47,30 +50,61 @@ void main() {
   });
 
   testWidgets(
-    'jet maîtrisé (For, +5) : le bonus est encadré d\'une bordure dorée',
+    'jet maîtrisé (For, +5) : toute la case (fond + bordure dorée) est '
+    'maîtrisée, un point doré précède le libellé "For"',
     (tester) async {
       await _pump(tester);
 
       final bonus = find.text('+5');
       expect(bonus, findsOneWidget);
 
+      // La case entière (ancêtre direct du libellé "For", pas seulement du
+      // bonus) porte le fond/la bordure de maîtrise — contre l'ancienne
+      // pastille autour du seul bonus (ticket #346 point 9, retirée).
       final decoration =
           tester
                   .widget<Container>(
                     find
-                        .ancestor(of: bonus, matching: find.byType(Container))
+                        .ancestor(
+                          of: find.text('For'),
+                          matching: find.byType(Container),
+                        )
                         .first,
                   )
                   .decoration!
               as BoxDecoration;
-      expect(decoration.border, isNotNull);
+      expect(decoration.color, AppColors.savingThrowProficientBackground);
       expect((decoration.border! as Border).top.color, AppColors.goldEnd);
-      expect((decoration.border! as Border).top.width, 3);
+      expect((decoration.border! as Border).top.width, 1.5);
+      expect(decoration.borderRadius, BorderRadius.circular(4));
+
+      // Aucune pastille autour du bonus lui-même (contre le ticket #346
+      // point 9) : son ancêtre `Container` direct est la case elle-même.
+      final bonusContainer = tester.widget<Container>(
+        find.ancestor(of: bonus, matching: find.byType(Container)).first,
+      );
+      expect(bonusContainer.decoration, decoration);
+
+      expect(find.byKey(const Key('savingThrowProficientDot')), findsWidgets);
+      final dot =
+          tester
+                  .widgetList<Container>(find.byType(Container))
+                  .firstWhere(
+                    (c) =>
+                        c.key == const Key('savingThrowProficientDot') &&
+                        c.constraints ==
+                            const BoxConstraints.tightFor(width: 5, height: 5),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(dot.shape, BoxShape.circle);
+      expect(dot.color, AppColors.goldEnd);
     },
   );
 
   testWidgets(
-    'jet non maîtrisé (Dex, +2) : pas de bordure dorée autour du bonus',
+    'jet non maîtrisé (Dex, +2) : fond transparent, bordure gaugeTrack, '
+    'aucun point doré',
     (tester) async {
       await _pump(tester);
 
@@ -86,11 +120,58 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
+      expect(decoration.color, Colors.transparent);
+      expect((decoration.border! as Border).top.color, AppColors.gaugeTrack);
+      expect((decoration.border! as Border).top.width, 1.5);
+
       expect(
-        decoration.border == null ||
-            (decoration.border! as Border).top.color != AppColors.goldEnd,
-        isTrue,
+        find.descendant(
+          of: find.ancestor(of: bonus, matching: find.byType(Column)).first,
+          matching: find.byKey(const Key('savingThrowProficientDot')),
+        ),
+        findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'grille à 6 colonnes de largeur égale (ticket Project #7 #350, point '
+    '6)',
+    (tester) async {
+      await _pump(tester);
+
+      // Pas `.last`/`.first` : plusieurs `Row` existent dans l'arbre (titre,
+      // grille, label de chaque case) — on cherche celle qui a exactement 6
+      // enfants `Expanded` (la grille elle-même), peu importe son ordre de
+      // traversée.
+      final rows = tester.widgetList<Row>(
+        find.descendant(
+          of: find.byType(CharacterSavingThrowsCard),
+          matching: find.byType(Row),
+        ),
+      );
+      final gridRow = rows.firstWhere(
+        (r) => r.children.whereType<Expanded>().length == 6,
+        orElse: () => throw StateError('Aucune Row à 6 Expanded trouvée'),
+      );
+      expect(gridRow.children.whereType<Expanded>().length, 6);
+
+      final widths = [
+        for (final abbreviation in ['For', 'Dex', 'Con', 'Int', 'Sag', 'Cha'])
+          tester
+              .getRect(
+                find
+                    .ancestor(
+                      of: find.text(abbreviation),
+                      matching: find.byType(InkWell),
+                    )
+                    .first,
+              )
+              .width,
+      ];
+      for (final width in widths.skip(1)) {
+        expect(width, closeTo(widths.first, 0.5));
+      }
     },
   );
 
@@ -103,6 +184,17 @@ void main() {
       expect(find.text(abbreviation), findsOneWidget);
     }
   });
+
+  testWidgets(
+    'tailles de police pixel-exactes (ticket Project #7 #350, point 6) : '
+    'libellé 8 (contre 11), bonus 13 (contre 14)',
+    (tester) async {
+      await _pump(tester);
+
+      expect(tester.widget<Text>(find.text('For')).style?.fontSize, 8);
+      expect(tester.widget<Text>(find.text('+5')).style?.fontSize, 13);
+    },
+  );
 
   testWidgets(
     'aucune ombre portée sur la carte (ticket Project #7 #348, point 6 — '

@@ -85,6 +85,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_c
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
+import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 
@@ -1931,7 +1932,7 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        expect(find.text('VIT.'), findsOneWidget);
+        expect(find.text('VITESSE'), findsOneWidget);
         expect(find.text('9 m'), findsOneWidget);
         expect(find.text('CA'), findsOneWidget);
         // dex 14 -> modificateur +2, aucune armure équipée -> 10 + 2 = 12.
@@ -1946,7 +1947,7 @@ void main() {
           findsOneWidget,
         );
         // Initiative = modificateur de Dextérité (dex 14 -> +2).
-        expect(find.text('INIT.'), findsOneWidget);
+        expect(find.text('INITIATIVE'), findsOneWidget);
         expect(
           find.descendant(
             of: find.byType(CharacterStatPillsRow),
@@ -1954,7 +1955,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('INSP.'), findsOneWidget);
+        expect(find.text('INSPIRATION'), findsOneWidget);
         expect(find.text('—'), findsOneWidget);
       },
     );
@@ -1968,7 +1969,7 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        expect(find.text('VIT.'), findsOneWidget);
+        expect(find.text('VITESSE'), findsOneWidget);
         // Deux "—" attendus ici : vitesse ET inspiration inactive.
         expect(find.text('—'), findsNWidgets(2));
       },
@@ -1992,7 +1993,7 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('INSP.'));
+        await tester.tap(find.text('INSPIRATION'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.setInspirationCallCount, 1);
@@ -2010,7 +2011,7 @@ void main() {
         await pumpDetail(tester);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('INSP.'));
+        await tester.tap(find.text('INSPIRATION'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2617,9 +2618,15 @@ void main() {
         );
       });
 
+      // Ticket Project #7 #350, point 5 : exactement 1 condition active a
+      // désormais SON PROPRE branchement, distinct de 0 et de 2+ — le
+      // bouton "Repos" y reste `Expanded` (comme à 0 condition), pas 74dp
+      // fixe (réservé à 2+ conditions, voir le groupe suivant).
       testWidgets(
-        'au moins une condition active : le bouton fait exactement 74dp, '
-        'un séparateur vertical dividerMuted apparaît',
+        'exactement 1 condition active : le bouton "Repos" reste Expanded '
+        '(pas 74dp), ConditionSoloChip (icône ×) et '
+        'ConditionsAddFixedButton (bouton + fixe 42dp, sans bordure '
+        'pointillée ni chevron) apparaissent, aucun séparateur vertical',
         (tester) async {
           fakeRepository.detailToReturn = _baseDetail.copyWith(
             conditions: const [ConditionType.poisoned],
@@ -2629,17 +2636,52 @@ void main() {
           await tester.pumpAndSettle();
 
           final width = tester.getSize(find.byType(RestButton)).width;
-          expect(width, 74);
-          final dividers = tester
-              .widgetList<Container>(find.byType(Container))
-              .where((c) => c.color == AppColors.dividerMuted);
-          expect(dividers, hasLength(1));
+          expect(width, greaterThan(100));
           expect(
-            dividers.single.constraints,
-            const BoxConstraints.tightFor(width: 1, height: 22),
+            tester
+                .widgetList<Container>(find.byType(Container))
+                .where((c) => c.color == AppColors.dividerMuted),
+            isEmpty,
           );
+          expect(find.byType(ConditionSoloChip), findsOneWidget);
+          expect(find.byType(ConditionsAddFixedButton), findsOneWidget);
+          expect(find.byType(ConditionsAddSquareButton), findsNothing);
+          expect(find.byType(ConditionsScrollStrip), findsNothing);
+          expect(
+            tester.getSize(
+              find.byKey(const Key('conditionsAddFixedButtonVisual')),
+            ),
+            const Size(42, 44),
+          );
+          expect(find.byIcon(Icons.chevron_right), findsNothing);
         },
       );
+
+      testWidgets('2+ conditions actives : le bouton fait exactement 74dp, un '
+          'séparateur vertical dividerMuted apparaît (ConditionsScrollStrip + '
+          'son chevron, inchangé par le ticket #350)', (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          conditions: const [ConditionType.poisoned, ConditionType.prone],
+        );
+
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+
+        final width = tester.getSize(find.byType(RestButton)).width;
+        expect(width, 74);
+        final dividers = tester
+            .widgetList<Container>(find.byType(Container))
+            .where((c) => c.color == AppColors.dividerMuted);
+        expect(dividers, hasLength(1));
+        expect(
+          dividers.single.constraints,
+          const BoxConstraints.tightFor(width: 1, height: 22),
+        );
+        expect(find.byType(ConditionSoloChip), findsNothing);
+        expect(find.byType(ConditionsAddFixedButton), findsNothing);
+        expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
+        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      });
     });
 
     testWidgets('D187 : un repos refusé car un repos est déjà en attente '
@@ -3642,10 +3684,10 @@ void main() {
       // l'étiquette d'accessibilité du bandeau.
       expect(find.text('SHEET'), findsNothing);
       expect(find.bySemanticsLabel('SHEET'), findsOneWidget);
-      expect(find.text('SPD.'), findsOneWidget);
+      expect(find.text('SPEED'), findsOneWidget);
       expect(find.text('AC'), findsOneWidget);
-      expect(find.text('INIT.'), findsOneWidget);
-      expect(find.text('INSP.'), findsOneWidget);
+      expect(find.text('INITIATIVE'), findsOneWidget);
+      expect(find.text('INSPIRATION'), findsOneWidget);
       // "HIT POINTS" n'est plus affiché visiblement depuis le composite
       // radial (ticket #340) — vérifié en sémantique, voir
       // `character_radial_vitals_hub_test.dart`.

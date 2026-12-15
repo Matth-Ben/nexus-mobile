@@ -1,4 +1,4 @@
-// Tests de widget de la rangée "VIT. / CA / INIT. / INSP."
+// Tests de widget de la rangée "VITESSE / CA / INITIATIVE / INSPIRATION"
 // (`CharacterStatPillsRow`), focalisés sur l'ajustement manuel de CA
 // (`armorClassBonus`) — voir la doc de classe de
 // `CharacterDetail.armorClassBonus`. Le reste du comportement de ce widget
@@ -194,7 +194,8 @@ void main() {
     // Même rationale que `character_card_test.dart` (chantier "traduction
     // de l'app" Phase B) : vérifie qu'un texte anglais s'affiche réellement.
     testWidgets(
-      'libellés des 4 tuiles ("SPD."/"AC"/"INIT."/"INSP.") en anglais',
+      'libellés des 4 tuiles ("SPEED"/"AC"/"INITIATIVE"/"INSPIRATION") en '
+      'anglais (mots complets, ticket Project #7 #350 point 4)',
       (tester) async {
         await _pump(
           tester,
@@ -203,10 +204,10 @@ void main() {
           locale: const Locale('en'),
         );
 
-        expect(find.text('SPD.'), findsOneWidget);
+        expect(find.text('SPEED'), findsOneWidget);
         expect(find.text('AC'), findsOneWidget);
-        expect(find.text('INIT.'), findsOneWidget);
-        expect(find.text('INSP.'), findsOneWidget);
+        expect(find.text('INITIATIVE'), findsOneWidget);
+        expect(find.text('INSPIRATION'), findsOneWidget);
         // Vitesse stockée en pieds (30), affichée en mètres (9) dans les deux
         // langues (voir `SpeedConverter`).
         expect(find.text('9 m'), findsOneWidget);

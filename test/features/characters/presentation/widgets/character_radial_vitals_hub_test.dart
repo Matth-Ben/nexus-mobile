@@ -7,8 +7,19 @@
 // `character_class_pills_row_test.dart`/`character_classes_sheet_test.dart`
 // pour le reste du composite) à l'échelle de CE widget : la couverture
 // multi-états bout en bout vit dans `character_detail_screen_test.dart`.
+//
+// Ticket Project #7 #350 ajoute 3 groupes : la pastille de bonus/malus en
+// pilule superposée (point 1), l'anneau PV en arc PROPORTIONNEL au ratio
+// (point 2 — vérifié par un échantillonnage de pixels réels sur l'image
+// rendue, pas seulement une lecture du code), et le repositionnement de la
+// pastille PV flottante DANS le canevas mis à l'échelle (point 3).
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_shadows.dart';
@@ -466,5 +477,260 @@ void main() {
         expect(taps, 1);
       },
     );
+  });
+
+  group('pastille de bonus/malus en pilule superposée (ticket Project #7 #350, '
+      'point 1)', () {
+    testWidgets(
+      'pilule (radius 9, hauteur 18) fond/bordure exacts de la maquette, '
+      'superposée au bas du cercle (bottom:-8, pas un élément de flux '
+      'séparé)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        final pills = tester.widgetList<Container>(
+          find.byKey(const Key('characterAbilityModifierPill')),
+        );
+        // Une par caractéristique.
+        expect(pills, hasLength(6));
+
+        for (final pill in pills) {
+          // `height: 18` direct (Container compose ses `constraints` à
+          // partir de `height` dans son constructeur).
+          expect(pill.constraints?.minHeight, 18);
+          expect(pill.constraints?.maxHeight, 18);
+          final decoration = pill.decoration! as BoxDecoration;
+          expect(decoration.borderRadius, BorderRadius.circular(9));
+          expect(decoration.color, AppColors.parchmentCardAlt);
+          final border = decoration.border! as Border;
+          expect(border.top.color, AppColors.gaugeTrackBorder);
+          expect(border.top.width, 1.5);
+        }
+
+        // dex 14 -> +2 (positif) : `abilityModifierPillText`.
+        final style = tester.widget<Text>(find.text('+2')).style;
+        expect(style?.fontSize, 10.5);
+        expect(style?.fontWeight, FontWeight.w800);
+        expect(style?.color, AppColors.abilityModifierPillText);
+      },
+    );
+
+    testWidgets('modificateur négatif : texte en accentBrick (inchangé, pas '
+        "remis en cause par le fichier source qui ne montre qu'un exemple "
+        'positif)', (tester) async {
+      await _pump(tester, detail: _baseDetail);
+
+      // str: 8 -> -1.
+      final style = tester.widget<Text>(find.text('−1')).style;
+      expect(style?.color, AppColors.accentBrick);
+      expect(style?.fontSize, 10.5);
+    });
+
+    testWidgets(
+      'la pilule chevauche le bas du cercle de 10px et dépasse de 8px '
+      'sous lui (superposée, pas empilée avec 2px d\'écart)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        final circleRect = tester.getRect(
+          find
+              .ancestor(of: find.text('INT'), matching: find.byType(InkWell))
+              .first,
+        );
+        final pillRect = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('+4'), // int 18 -> +4.
+                matching: find.byKey(const Key('characterAbilityModifierPill')),
+              )
+              .first,
+        );
+
+        // Bord haut de la pilule à l'intérieur du cercle (chevauchement).
+        expect(pillRect.top, lessThan(circleRect.bottom));
+        // Bord bas de la pilule 8px sous le bord bas du cercle.
+        expect(pillRect.bottom - circleRect.bottom, closeTo(8, 0.5));
+      },
+    );
+  });
+
+  group('pastille PV flottante repositionnée DANS le canevas mis à l\'échelle '
+      '(ticket Project #7 #350, point 3)', () {
+    testWidgets(
+      'bord haut de la pastille PV à 16px du bord bas de l\'anneau PV, '
+      'centrée horizontalement sur l\'anneau',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        final portraitRect = tester.getRect(
+          find.byKey(const Key('characterPortraitTap')),
+        );
+        final pillRect = tester.getRect(
+          find.byKey(const Key('characterHpPill')),
+        );
+
+        // Centre de l'anneau PV == centre du portrait (concentriques).
+        // Bord bas de l'anneau (rayon 87, voir `_kHpRingRadius`) = centre +
+        // 87 ; bord haut de la pastille PV = bord bas de l'anneau - 16
+        // (valeur exacte de la maquette). Formulé ici directement via le
+        // rayon du CANEVAS de l'anneau (100 = `_kRingCanvasSize / 2`, pas
+        // le rayon de l'anneau lui-même) puisque c'est la formule exacte
+        // du code de production (`_kRingCanvasTopPadding + _kRingCanvasSize
+        // - 16`, relatif au centre).
+        final ringCenterY = portraitRect.center.dy;
+        expect(pillRect.top, closeTo(ringCenterY + 100 - 16, 0.5));
+        expect(pillRect.center.dx, closeTo(portraitRect.center.dx, 0.5));
+      },
+    );
+
+    testWidgets('reste correctement positionnée même à 320dp (suit la mise à '
+        "l'échelle du `FittedBox`, contre l'ancien `Transform.translate` "
+        'fixe hors du `FittedBox`)', (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                CharacterRadialVitalsHub(
+                  detail: _baseDetail,
+                  onTapPortrait: () {},
+                  onTapAdjustHp: () {},
+                  onTapClasses: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final portraitRect = tester.getRect(
+        find.byKey(const Key('characterPortraitTap')),
+      );
+      final pillRect = tester.getRect(find.byKey(const Key('characterHpPill')));
+      final scale = portraitRect.width / 154;
+
+      expect(
+        pillRect.top,
+        closeTo(portraitRect.center.dy + (100 - 16) * scale, 0.5),
+      );
+      expect(pillRect.center.dx, closeTo(portraitRect.center.dx, 0.5));
+    });
+  });
+
+  group('anneau PV proportionnel (ticket Project #7 #350, point 2) — vérifié '
+      'par échantillonnage de pixels réels sur l\'image rendue, pas '
+      'seulement une lecture du code', () {
+    // Capture [detail] dans une image RGBA et renvoie une fonction qui
+    // teste si le pixel à l'angle [theta] (radians, horaire depuis midi)
+    // sur le rayon de l'anneau PV (87, voir `_kHpRingRadius`) est "vert"
+    // (dégradé `hpHealthyStart`/`hpHealthyEnd`, choisi pour les 2 ratios
+    // testés ci-dessous afin d'isoler la GÉOMÉTRIE de l'arc du seuil de
+    // couleur, inchangé par ce ticket).
+    Future<bool Function(double theta)> sampleRing(
+      WidgetTester tester,
+      CharacterDetail detail,
+    ) async {
+      final key = GlobalKey();
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Scaffold(
+            body: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: ColoredBox(
+                  color: Colors.white,
+                  child: CharacterRadialVitalsHub(
+                    detail: detail,
+                    onTapPortrait: () {},
+                    onTapAdjustHp: () {},
+                    onTapClasses: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final boundaryTopLeft = tester.getTopLeft(find.byKey(key));
+      final portraitRect = tester.getRect(
+        find.byKey(const Key('characterPortraitTap')),
+      );
+      final center = portraitRect.center - boundaryTopLeft;
+      const ringRadius = 87.0; // `_kHpRingRadius`, scale 1 (400dp dispo).
+
+      late ByteData bytes;
+      late int width;
+      await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage();
+        width = image.width;
+        bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      });
+
+      bool isGreenFilled(double theta) {
+        final dx = center.dx + ringRadius * math.sin(theta);
+        final dy = center.dy - ringRadius * math.cos(theta);
+        final x = dx.round();
+        final y = dy.round();
+        final offset = (y * width + x) * 4;
+        final r = bytes.getUint8(offset);
+        final g = bytes.getUint8(offset + 1);
+        final b = bytes.getUint8(offset + 2);
+        return (g - r) > 10 && (g - b) > 10;
+      }
+
+      return isGreenFilled;
+    }
+
+    testWidgets(
+      'à 60 % (ratio > 50 % : seuil "healthy", vert) : rempli près du '
+      'début, VIDE à 70 % (pas encore atteint)',
+      (tester) async {
+        final isFilled = await sampleRing(
+          tester,
+          _baseDetail.copyWith(currentHp: 60, maxHp: 100),
+        );
+
+        expect(isFilled(0.05 * 2 * math.pi), isTrue, reason: 'début rempli');
+        expect(
+          isFilled(0.7 * 2 * math.pi),
+          isFalse,
+          reason: '70 % pas encore atteint à ratio 60 %',
+        );
+      },
+    );
+
+    testWidgets('à 90 % (même seuil "healthy", même couleur) : rempli à 70 %, '
+        'contrairement au ratio 60 % — la longueur de l\'arc a bien changé '
+        'avec le ratio, pas seulement sa couleur', (tester) async {
+      final isFilled = await sampleRing(
+        tester,
+        _baseDetail.copyWith(currentHp: 90, maxHp: 100),
+      );
+
+      expect(isFilled(0.05 * 2 * math.pi), isTrue, reason: 'début rempli');
+      expect(
+        isFilled(0.7 * 2 * math.pi),
+        isTrue,
+        reason: '70 % déjà atteint à ratio 90 %',
+      );
+    });
   });
 }
