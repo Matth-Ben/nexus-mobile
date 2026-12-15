@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/destructive_button.dart';
@@ -59,6 +60,8 @@ class CharacterAdventuresCard extends ConsumerWidget {
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+        // `shadow.element-pop` (ticket Project #7 #346, point 11).
+        boxShadow: AppShadows.elementPop,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

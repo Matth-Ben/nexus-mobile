@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -145,9 +146,12 @@ class _StatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Container(
-      constraints: const BoxConstraints(minHeight: 44),
+      // 72 (contre 44, ticket Project #7 #346, point 6) — comparaison
+      // directe à la maquette "FicheV2Multi" : les tuiles paraissaient trop
+      // petites (typo + cadre).
+      constraints: const BoxConstraints(minHeight: 72),
       padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.sm,
+        vertical: AppSpacing.md,
         horizontal: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
@@ -157,6 +161,8 @@ class _StatPill extends StatelessWidget {
           color: emphasized ? AppColors.goldEnd : AppColors.woodLight,
           width: emphasized ? AppBorders.cardEmphasis : AppBorders.card,
         ),
+        // `shadow.element-pop` (point 11).
+        boxShadow: AppShadows.elementPop,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -191,7 +197,8 @@ class _StatPill extends StatelessWidget {
                 Text(
                   value,
                   style: AppTypography.body(
-                    fontSize: 18,
+                    // 24 (contre 18, point 6) — même comparaison maquette.
+                    fontSize: 24,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

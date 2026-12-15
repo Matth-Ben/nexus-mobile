@@ -81,7 +81,7 @@ void main() {
         'sans puce PV temp. ni indicateur 0 PV', (tester) async {
       await _pump(tester, detail: _baseDetail);
 
-      expect(find.text('24 / 30'), findsOneWidget);
+      expect(find.text('24 / 30 PV'), findsOneWidget);
       expect(find.text('NIV.'), findsOneWidget);
       expect(find.text('5'), findsOneWidget);
       for (final abbreviation in ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA']) {
@@ -95,7 +95,7 @@ void main() {
       expect(find.byType(ZeroHpIndicator), findsNothing);
       expect(find.textContaining('PV temp.'), findsNothing);
 
-      final style = tester.widget<Text>(find.text('24 / 30')).style;
+      final style = tester.widget<Text>(find.text('24 / 30 PV')).style;
       expect(style?.color, isNot(AppColors.accentBrick));
     });
 
@@ -168,7 +168,7 @@ void main() {
         detail: _baseDetail.copyWith(currentHp: 6, temporaryHp: 4),
       );
 
-      expect(find.text('6 / 30'), findsOneWidget);
+      expect(find.text('6 / 30 PV'), findsOneWidget);
       expect(find.text('+4 PV temp.'), findsOneWidget);
     });
 
@@ -177,7 +177,7 @@ void main() {
     ) async {
       await _pump(tester, detail: _baseDetail.copyWith(currentHp: 0));
 
-      expect(find.text('0 / 30'), findsOneWidget);
+      expect(find.text('0 / 30 PV'), findsOneWidget);
       expect(find.byType(ZeroHpIndicator), findsOneWidget);
     });
 
@@ -186,7 +186,7 @@ void main() {
       // 6/30 ≈ 20 % < 25 % -> seuil critique.
       await _pump(tester, detail: _baseDetail.copyWith(currentHp: 6));
 
-      final style = tester.widget<Text>(find.text('6 / 30')).style;
+      final style = tester.widget<Text>(find.text('6 / 30 PV')).style;
 
       expect(style?.color, AppColors.accentBrick);
     });
@@ -253,9 +253,10 @@ void main() {
       'direction-artistique ticket #340)', () {
     // Reproduit le gabarit réel de `CharacterDetailScreen` : un `ListView`
     // avec `padding: AppSpacing.lg` de chaque côté, largeur d'écran 320dp ->
-    // 276dp disponibles pour le canevas (344dp, voir `_kHubCanvasWidth`), le
-    // `FittedBox(scaleDown)` doit réduire l'ensemble anneau+6 cercles sans
-    // qu'aucun ne soit rogné par le `Stack`.
+    // 276dp disponibles pour le canevas (350dp, voir `_kHubCanvasWidth` —
+    // 344dp avant l'agrandissement des cercles de caractéristique au ticket
+    // Project #7 #346 point 2), le `FittedBox(scaleDown)` doit réduire
+    // l'ensemble anneau+6 cercles sans qu'aucun ne soit rogné par le `Stack`.
     Future<void> pumpAt320(
       WidgetTester tester, {
       CharacterDetail? detail,
@@ -300,22 +301,24 @@ void main() {
       expect(find.byKey(const Key('characterLevelBubble')), findsOneWidget);
     });
 
-    testWidgets('échelle attendue ≈ 276/344 (largeur disponible / largeur du '
+    testWidgets('échelle attendue ≈ 276/350 (largeur disponible / largeur du '
         'canevas)', (tester) async {
       await pumpAt320(tester);
 
-      // Mesurée via un cercle de caractéristique (66dp à l'échelle 1) :
-      // `getSize` renvoie la taille non mise à l'échelle (propre au
-      // `RenderBox`), `getRect` (via `localToGlobal`) traverse la
-      // transformation du `RenderFittedBox` ancêtre et donne la taille
-      // réellement affichée/tapable à l'écran.
+      // Mesurée via un cercle de caractéristique (72dp à l'échelle 1,
+      // 66dp avant le correctif direction-artistique du ticket #346,
+      // point 2 — le canevas englobant a grandi en conséquence, de 344dp à
+      // 350dp, voir `_kHubCanvasWidth`) : `getSize` renvoie la taille non
+      // mise à l'échelle (propre au `RenderBox`), `getRect` (via
+      // `localToGlobal`) traverse la transformation du `RenderFittedBox`
+      // ancêtre et donne la taille réellement affichée/tapable à l'écran.
       final abilityInkWell = find.ancestor(
         of: find.text('FOR'),
         matching: find.byType(InkWell),
       );
-      final scale = tester.getRect(abilityInkWell).width / 66;
+      final scale = tester.getRect(abilityInkWell).width / 72;
 
-      expect(scale, closeTo(276 / 344, 0.01));
+      expect(scale, closeTo(276 / 350, 0.01));
     });
 
     testWidgets(
@@ -343,7 +346,7 @@ void main() {
 
         // Le VISUEL de la bulle (44dp à l'échelle 1) reste proportionné au
         // canevas réduit, conforme à la maquette : il descend donc sous le
-        // plancher de 44dp une fois réduit à ~0,80 (276/344) — environ 35dp.
+        // plancher de 44dp une fois réduit à ~0,79 (276/350) — environ 35dp.
         final levelBubbleVisualSize = tester.getRect(
           find.byKey(const Key('characterLevelBubble')),
         );

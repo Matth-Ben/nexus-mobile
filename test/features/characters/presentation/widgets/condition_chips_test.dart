@@ -611,7 +611,7 @@ void main() {
           tester,
           ConditionsScrollStrip(conditions: _five, onTap: () {}),
         );
-        expect(find.byType(ConditionChip), findsNWidgets(_five.length));
+        expect(find.byType(ConditionDotChip), findsNWidgets(_five.length));
         expect(find.textContaining('+'), findsNothing);
       },
     );
@@ -636,7 +636,7 @@ void main() {
         tester,
         const ConditionsScrollStrip(conditions: [ConditionType.poisoned]),
       );
-      expect(find.byType(ConditionChip), findsOneWidget);
+      expect(find.byType(ConditionDotChip), findsOneWidget);
       expect(find.byIcon(Icons.chevron_right), findsNothing);
     });
 
@@ -650,6 +650,111 @@ void main() {
       );
       final size = tester.getSize(find.byType(ConditionsScrollStrip));
       expect(size.height, greaterThanOrEqualTo(44));
+    });
+  });
+
+  // `ConditionDotChip` — ticket Project #7 #346, point 8 : remplace le
+  // pictogramme pixel art de `ConditionChip` par un point coloré + libellé,
+  // UNIQUEMENT pour `ConditionsScrollStrip` (voir le groupe ci-dessus).
+  group('ConditionDotChip', () {
+    testWidgets('affiche le libellé, sans PixelIcon ni icône', (tester) async {
+      await _pump(
+        tester,
+        const ConditionDotChip(condition: ConditionType.charmed),
+      );
+      expect(find.text('Charmé'), findsOneWidget);
+      expect(find.byType(PixelIcon), findsNothing);
+    });
+
+    testWidgets('le point est coloré selon ConditionTypeTexts.dotColor', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const ConditionDotChip(condition: ConditionType.charmed),
+      );
+      final dot = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere(
+            (c) =>
+                c.constraints ==
+                const BoxConstraints.tightFor(width: 8, height: 8),
+          );
+      final decoration = dot.decoration! as BoxDecoration;
+      expect(decoration.shape, BoxShape.circle);
+      expect(decoration.color, ConditionType.charmed.dotColor);
+    });
+
+    testWidgets(
+      'mapping de couleur : une couleur par catégorie, tokens existants '
+      'uniquement',
+      (tester) async {
+        expect(ConditionType.blinded.dotColor, AppColors.accentViolet);
+        expect(ConditionType.deafened.dotColor, AppColors.accentViolet);
+        expect(ConditionType.invisible.dotColor, AppColors.accentViolet);
+        expect(ConditionType.grappled.dotColor, AppColors.accentBlue);
+        expect(ConditionType.restrained.dotColor, AppColors.accentBlue);
+        expect(ConditionType.prone.dotColor, AppColors.accentBlue);
+        expect(ConditionType.poisoned.dotColor, AppColors.accentTeal);
+        expect(ConditionType.charmed.dotColor, AppColors.accentBrick);
+        expect(ConditionType.frightened.dotColor, AppColors.accentBrick);
+        expect(ConditionType.incapacitated.dotColor, AppColors.accentBrick);
+        expect(ConditionType.paralyzed.dotColor, AppColors.accentBrick);
+        expect(ConditionType.petrified.dotColor, AppColors.accentBrick);
+        expect(ConditionType.stunned.dotColor, AppColors.accentBrick);
+        expect(ConditionType.unconscious.dotColor, AppColors.accentBrick);
+      },
+    );
+
+    testWidgets('sémantique : libellé + règle, pas de rôle de bouton', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        const ConditionDotChip(condition: ConditionType.prone),
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^À terre :')),
+      );
+      expect(node.flagsCollection.isButton, isFalse);
+      handle.dispose();
+    });
+  });
+
+  // `ConditionsAddSquareButton` — ticket Project #7 #346, point 8 : bouton
+  // carré "+" à bordure pointillée, placé avant `ConditionsScrollStrip` par
+  // `character_detail_screen.dart` (pas testé ici, voir
+  // `character_detail_screen_test.dart`).
+  group('ConditionsAddSquareButton', () {
+    testWidgets('visuel 32x32, zone de tap 44x44, tap appelle onPressed', (
+      tester,
+    ) async {
+      var taps = 0;
+      await _pump(tester, ConditionsAddSquareButton(onPressed: () => taps++));
+
+      expect(
+        tester.getSize(find.byType(ConditionsAddSquareButton)),
+        const Size(44, 44),
+      );
+      final visual = tester.getSize(
+        find.byKey(const Key('conditionsAddSquareButtonVisual')),
+      );
+      expect(visual, const Size(32, 32));
+      expect(find.byIcon(Icons.add), findsOneWidget);
+
+      await tester.tap(find.byType(ConditionsAddSquareButton));
+      expect(taps, 1);
+    });
+
+    testWidgets('sémantique : bouton "Ajouter un état"', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, ConditionsAddSquareButton(onPressed: () {}));
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Ajouter un état'),
+      );
+      expect(node.flagsCollection.isButton, isTrue);
+      handle.dispose();
     });
   });
 }

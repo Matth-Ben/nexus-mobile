@@ -94,9 +94,19 @@ class PortraitFrame extends StatelessWidget {
 
   Widget _buildEmptyPlaceholder() {
     final themeColor = classThemeColor;
-    return themeColor == null
-        ? _EmptyPortraitPlaceholder(icon: fallbackIcon)
-        : _ThemedPortraitPlaceholder(icon: fallbackIcon, color: themeColor);
+    if (themeColor != null) {
+      return _ThemedPortraitPlaceholder(icon: fallbackIcon, color: themeColor);
+    }
+    // `BoxShape.circle` (ticket Project #7 #346, point 5) : le portrait rond
+    // du composite radial (`CharacterRadialVitalsHub`) n'appelle jamais
+    // [classThemeColor] — sans lui, il tombait sur le même motif pointillé
+    // que le cadre rectangulaire, alors que la maquette "FicheV2Multi" montre
+    // un disque plein. `BoxShape.rectangle` garde le rendu pointillé
+    // inchangé pour tous les autres appelants (liste de personnages, carte
+    // "Aventures"...).
+    return shape == BoxShape.circle
+        ? _CircleEmptyPortraitPlaceholder(icon: fallbackIcon)
+        : _EmptyPortraitPlaceholder(icon: fallbackIcon);
   }
 }
 
@@ -112,6 +122,30 @@ class _EmptyPortraitPlaceholder extends StatelessWidget {
     return CustomPaint(
       painter: DashedBorderPainter(color: AppColors.textMuted),
       child: Center(child: Icon(icon, color: AppColors.textMuted)),
+    );
+  }
+}
+
+/// Placeholder "disque plein" pour le portrait rond (ticket Project #7 #346,
+/// point 5) : fond [AppColors.woodDark] uni + silhouette pleine (jamais le
+/// motif pointillé de [_EmptyPortraitPlaceholder], pensé pour le cadre
+/// rectangulaire). [icon] outline (`Icons.person_outline`, défaut de
+/// [PortraitFrame.fallbackIcon]) est remplacé par son équivalent plein
+/// (`Icons.person`) ; tout autre [icon] (ex. `Icons.auto_stories`, déjà
+/// plein) est conservé tel quel.
+class _CircleEmptyPortraitPlaceholder extends StatelessWidget {
+  const _CircleEmptyPortraitPlaceholder({required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedIcon = icon == Icons.person_outline ? Icons.person : icon;
+    return ColoredBox(
+      color: AppColors.woodDark,
+      child: Center(
+        child: Icon(resolvedIcon, color: AppColors.textOnWoodMuted),
+      ),
     );
   }
 }

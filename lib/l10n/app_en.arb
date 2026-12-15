@@ -436,6 +436,7 @@
   "characterDetailArmorClassAdjustErrorMessage": "Unable to adjust Armor Class. Please try again.",
 
   "characterVitalsCardRestButton": "Rest",
+  "characterRadialHubHpPillValue": "{current} / {max} HP",
   "characterVitalsCardHpLabel": "HIT POINTS",
   "characterVitalsCardTemporaryHpChip": "+{amount} temp. HP",
   "characterVitalsCardZeroHpLabel": "At 0 HP",

@@ -27,6 +27,7 @@ class DashedBorderPainter extends CustomPainter {
     this.dashLength = 4,
     this.gapLength = 3,
     this.shape = BoxShape.rectangle,
+    this.borderRadius = 0,
   });
 
   final Color color;
@@ -35,6 +36,15 @@ class DashedBorderPainter extends CustomPainter {
   final double gapLength;
   final BoxShape shape;
 
+  /// Rayon de coin appliqué en [BoxShape.rectangle] uniquement (ignoré en
+  /// [BoxShape.circle]) — ajouté pour le bouton "Repos" en pilule (ticket
+  /// Project #7 #346, point 7) : `999` (ou toute valeur ≥ la moitié de la
+  /// plus petite dimension) produit un contour en stade ("pill"), même
+  /// normalisation que `BorderRadius.circular` sur un `Container`. `0`
+  /// (défaut) reproduit EXACTEMENT le rectangle droit d'avant cet ajout —
+  /// aucun changement visuel pour tous les appelants existants.
+  final double borderRadius;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
@@ -42,9 +52,17 @@ class DashedBorderPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    final path = shape == BoxShape.circle
-        ? (Path()..addOval(Offset.zero & size))
-        : (Path()..addRect(Offset.zero & size));
+    final path = switch (shape) {
+      BoxShape.circle => Path()..addOval(Offset.zero & size),
+      BoxShape.rectangle when borderRadius > 0 =>
+        Path()..addRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(borderRadius),
+          ),
+        ),
+      BoxShape.rectangle => Path()..addRect(Offset.zero & size),
+    };
     for (final metric in path.computeMetrics()) {
       var distance = 0.0;
       while (distance < metric.length) {
@@ -61,5 +79,6 @@ class DashedBorderPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.dashLength != dashLength ||
       oldDelegate.gapLength != gapLength ||
-      oldDelegate.shape != shape;
+      oldDelegate.shape != shape ||
+      oldDelegate.borderRadius != borderRadius;
 }

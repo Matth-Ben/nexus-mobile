@@ -218,7 +218,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester);
-    expect(find.byType(ConditionChip), findsNothing);
+    expect(find.byType(ConditionDotChip), findsNothing);
 
     await _openSelector(tester);
 
@@ -240,7 +240,7 @@ void main() {
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.fetchCount, greaterThan(fetchesBefore));
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.text('Charmé'), findsOneWidget);
   });
 
@@ -266,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.calls.single.$2, isEmpty);
-    expect(find.byType(ConditionChip), findsNothing);
+    expect(find.byType(ConditionDotChip), findsNothing);
     expect(find.text('État'), findsOneWidget);
   });
 
@@ -281,13 +281,13 @@ void main() {
     await tester.pump();
 
     // Écriture en vol : la fiche (derrière la feuille) montre déjà l'état.
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.text('ÉTATS'), findsOneWidget);
 
     repo.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
   });
 
   testWidgets('erreur d\'écriture : retour arrière sur la fiche, message dans '
@@ -304,7 +304,7 @@ void main() {
     expect(find.text('Boom serveur.'), findsOneWidget);
     expect(find.text('ÉTATS'), findsOneWidget);
     // Retour arrière : aucune pastille sur la fiche.
-    expect(find.byType(ConditionChip), findsNothing);
+    expect(find.byType(ConditionDotChip), findsNothing);
     // Sélection conservée dans la feuille.
     expect(
       tester
@@ -320,7 +320,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last.$2, [ConditionType.charmed]);
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
   });
 
   testWidgets('hors-ligne (mise en file) : feuille fermée comme un succès, '
@@ -341,7 +341,7 @@ void main() {
     );
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.current.conditions, isEmpty, reason: 'rien côté serveur');
   });
@@ -401,7 +401,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
     expect(server.requests.where((r) => r.isWrite), isEmpty);

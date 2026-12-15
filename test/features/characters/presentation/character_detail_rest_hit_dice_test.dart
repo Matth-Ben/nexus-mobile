@@ -169,8 +169,12 @@ class _Labels {
   final String average;
 }
 
-const _fr = _Labels('REPOS', 'REPOS COURT', 'APPLIQUER', 'VALEUR MOYENNE');
-const _en = _Labels('REST', 'SHORT REST', 'APPLY', 'AVERAGE VALUE');
+// Bouton "Repos" : 'Repos'/'Rest' (pas 'REPOS'/'REST'), ticket Project #7
+// #346, point 7 — `RestPillButton` n'uppercase plus son libellé, contrairement
+// à l'ancien `SecondaryButton`. Les autres libellés (feuille `RestSheet`,
+// inchangée par ce ticket) restent en majuscules.
+const _fr = _Labels('Repos', 'REPOS COURT', 'APPLIQUER', 'VALEUR MOYENNE');
+const _en = _Labels('Rest', 'SHORT REST', 'APPLY', 'AVERAGE VALUE');
 
 Future<void> _openRest(WidgetTester tester, _Labels l) async {
   await tester.tap(find.text(l.rest));
@@ -214,7 +218,7 @@ void main() {
         expect(repo.spent, 2);
 
         // Tentative d'ouvrir un repos long pendant le refetch.
-        await tester.tap(find.text('REPOS'), warnIfMissed: false);
+        await tester.tap(find.text('Repos'), warnIfMissed: false);
         await tester.pumpAndSettle();
         if (find.text('APPLIQUER').evaluate().isNotEmpty) {
           await tester.tap(find.text('APPLIQUER'));
@@ -269,7 +273,7 @@ void main() {
       await _shortRest(tester, _fr, 1);
 
       Finder restButton() =>
-          find.ancestor(of: find.text('REPOS'), matching: find.byType(InkWell));
+          find.ancestor(of: find.text('Repos'), matching: find.byType(InkWell));
       expect(
         tester.widget<InkWell>(restButton().first).onTap,
         isNull,

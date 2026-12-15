@@ -1700,6 +1700,18 @@
   "@characterVitalsCardHpLabel": {
     "description": "Libellé sémantique (lecteur d'écran) de la pastille PV du composite radial (`CharacterRadialVitalsHub`, ticket #340) — plus affiché visuellement depuis ce ticket, seulement en `Semantics.label`."
   },
+  "characterRadialHubHpPillValue": "{current} / {max} PV",
+  "@characterRadialHubHpPillValue": {
+    "description": "Valeur visible de la pastille PV du composite radial (`CharacterRadialVitalsHub`, ticket Project #7 #346, point 3) — ajoute le suffixe \"PV\" manquant par rapport à la maquette.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "characterVitalsCardTemporaryHpChip": "+{amount} PV temp.",
   "@characterVitalsCardTemporaryHpChip": {
     "description": "Puce affichée sous la pastille PV du composite radial quand `temporaryHp > 0`.",

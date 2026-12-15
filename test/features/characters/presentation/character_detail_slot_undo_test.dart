@@ -336,7 +336,7 @@ void main() {
 
       await tester.tap(find.text('PERSO'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('APPLIQUER'));
       await tester.pumpAndSettle();

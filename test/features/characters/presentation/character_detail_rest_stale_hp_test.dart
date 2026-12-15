@@ -550,7 +550,7 @@ void main() {
       await tester.tap(find.text("SOIGNER"));
       await tester.pump();
 
-      await tester.tap(find.text("REPOS"));
+      await tester.tap(find.text("Repos"));
       await tester.pumpAndSettle();
       await tester.tap(find.text("APPLIQUER"));
       await tester.pumpAndSettle();
@@ -569,7 +569,7 @@ void main() {
             "au lieu de 30.",
       );
       expect(
-        find.text("30 / 30"),
+        find.text("30 / 30 PV"),
         findsWidgets,
         reason:
             "L ecran doit afficher 30/30 (resultat du repos long), pas la "
@@ -604,7 +604,7 @@ void main() {
 
       // Bouton "Repos" unique du bandeau PV : ouvre RestSheet (présélection
       // par défaut "Repos long"), puis bascule vers le segment "Repos court".
-      await tester.tap(find.text("REPOS"));
+      await tester.tap(find.text("Repos"));
       await tester.pumpAndSettle();
       await tester.tap(find.text("REPOS COURT"));
       await tester.pumpAndSettle();
@@ -644,7 +644,7 @@ void main() {
             "de 24.",
       );
       expect(
-        find.text("24 / 30"),
+        find.text("24 / 30 PV"),
         findsWidgets,
         reason:
             "L ecran doit afficher 24/30 (soin rapide + repos court "
@@ -661,7 +661,7 @@ void main() {
       final repository = await pumpDetail(tester);
       repository.applyRestGate = Completer<void>();
 
-      await tester.tap(find.text("REPOS"));
+      await tester.tap(find.text("Repos"));
       await tester.pumpAndSettle();
       // "Repos long" est le segment sélectionné par défaut (spec DA).
       await tester.tap(find.text("APPLIQUER"));
@@ -702,7 +702,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.current.currentHp, 30);
-      expect(find.text("30 / 30"), findsWidgets);
+      expect(find.text("30 / 30 PV"), findsWidgets);
 
       final hpSectionInkWellAfter = tester.widget<InkWell>(
         find.ancestor(

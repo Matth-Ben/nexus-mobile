@@ -111,4 +111,18 @@ void main() {
     final size = tester.getSize(find.byType(CharacterClassPillsRow));
     expect(size.height, greaterThanOrEqualTo(44));
   });
+
+  // Ticket Project #7 #346, point 10 : pastilles agrandies (comparaison
+  // directe à la maquette "FicheV2Multi", variante multiclasse 3 classes) —
+  // non vérifiable visuellement avec le personnage de test mono-classe de
+  // l'émulateur, couvert ici par un test de widget dédié à la place.
+  testWidgets('fontSize 14 (contre 12 avant ce correctif), sur les 3 '
+      'pastilles d\'une fiche multiclasse', (tester) async {
+    await _pump(tester, [_guerrier, _magicien, _clerc]);
+
+    for (final label in ['Guerrier 5', 'Magicien 3', 'Clerc 1']) {
+      final style = tester.widget<Text>(find.text(label)).style;
+      expect(style?.fontSize, 14, reason: label);
+    }
+  });
 }

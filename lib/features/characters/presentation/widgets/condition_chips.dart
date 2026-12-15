@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/dashed_border_painter.dart';
 import '../../../../core/widgets/pixel_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/condition_type.dart';
@@ -109,19 +110,27 @@ class ConditionsZone extends StatelessWidget {
 
 /// Variante "ligne unique défilante" de la zone d'état pour le composite
 /// radial de l'onglet "Personnage" (ticket Project #7 #340, spec visuelle
-/// direction-artistique section 4) — décision de Matthias du 12/12/2026 :
-/// garder [ConditionChip] tel quel (même pictogramme pixel art, même thème),
-/// seule la disposition change. Contrairement à [ConditionsZone] (`Wrap`
-/// plafonné + bouton d'édition séparé, rendu INCHANGÉ pour ses autres
-/// appelants — `shared_character_view_screen.dart`/
-/// `group_members_tab_body.dart`), toutes les pastilles défilent
-/// horizontalement sur une seule ligne, jamais plafonnées (pas de pastille
-/// « +N », le défilement absorbe n'importe quel nombre de conditions — même
-/// consolidation mono/multiclasse que `CharacterClassPillsRow`, qui réutilise
-/// le même patron visuel "ligne défilante + chevron d'affordance"), suivies
-/// d'un chevron fixe hors du défilement qui signale que toute la ligne est
-/// tappable EN UN SEUL geste — pas de bouton "+ État"/crayon d'édition
-/// séparé, contrairement à [ConditionsZone].
+/// direction-artistique section 4). Une 1re décision de Matthias (12/12/2026)
+/// avait gardé [ConditionChip] tel quel (pictogramme pixel art) ici, seule la
+/// disposition changeant — **décision annulée** par celle du 15/12/2026
+/// (ticket #346, point 8, comparaison directe à la maquette "FicheV2Multi") :
+/// cette ligne affiche désormais [ConditionDotChip] (style "point coloré"
+/// simplifié), PAS [ConditionChip]. Ce changement de style reste scopé à CE
+/// widget : [ConditionChip] (pictogramme pixel art) continue d'habiller
+/// [ConditionsZone] exactement comme avant, pour tous ses autres appelants
+/// (`shared_character_view_screen.dart`/`group_members_tab_body.dart`),
+/// hors périmètre du ticket #346 (qui ne couvre que l'onglet "Personnage").
+/// Contrairement à [ConditionsZone] (`Wrap` plafonné + bouton d'édition
+/// séparé), toutes les pastilles défilent horizontalement sur une seule
+/// ligne, jamais plafonnées (pas de pastille « +N », le défilement absorbe
+/// n'importe quel nombre de conditions — même consolidation mono/multiclasse
+/// que `CharacterClassPillsRow`, qui réutilise le même patron visuel "ligne
+/// défilante + chevron d'affordance"), suivies d'un chevron fixe hors du
+/// défilement qui signale que toute la ligne est tappable EN UN SEUL geste —
+/// pas de bouton "+ État"/crayon d'édition séparé ici (voir plutôt
+/// [ConditionsAddSquareButton], sibling séparé de ce widget dans
+/// `character_detail_screen.dart`, contrairement à [ConditionsZone] qui porte
+/// son propre bouton d'édition intégré).
 class ConditionsScrollStrip extends StatelessWidget {
   const ConditionsScrollStrip({
     required this.conditions,
@@ -165,7 +174,7 @@ class ConditionsScrollStrip extends StatelessWidget {
               ]
             : [
                 for (final condition in sorted) ...[
-                  ConditionChip(condition: condition),
+                  ConditionDotChip(condition: condition),
                   const SizedBox(width: AppSpacing.xs),
                 ],
               ],
@@ -255,6 +264,123 @@ class ConditionChip extends StatelessWidget {
         color: AppColors.accentBrick,
       ),
       label: condition.label(l10n),
+    );
+  }
+}
+
+/// Pastille "point coloré" d'une condition (ticket Project #7 #346, point 8)
+/// — remplace le pictogramme pixel art de [ConditionChip] par un simple point
+/// de couleur ([ConditionTypeTexts.dotColor]) + le libellé texte, UNIQUEMENT
+/// pour [ConditionsScrollStrip] (voir sa documentation de classe pour le
+/// rationale de ce périmètre restreint, décision de Matthias du 15/12/2026
+/// qui annule celle du 12/12/2026). Même gabarit de pastille que
+/// [ConditionChip] (fond `parchment.card-alt`, `radius.circular(999)` plutôt
+/// que `radius.sm` : la maquette montre une pilule, pas un rectangle à
+/// coins arrondis) — sans [onTap] ici (la zone de tap vit sur TOUTE la ligne
+/// de [ConditionsScrollStrip], pas pastille par pastille).
+class ConditionDotChip extends StatelessWidget {
+  const ConditionDotChip({required this.condition, super.key});
+
+  final ConditionType condition;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      container: true,
+      label: l10n.conditionChipSemanticsLabel(
+        condition.label(l10n),
+        condition.rule(l10n),
+      ),
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 28),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: 2,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.parchmentCardAlt,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: AppColors.woodLight,
+            width: AppBorders.card,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: condition.dotColor,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              condition.label(l10n),
+              style: AppTypography.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton carré "+" à bordure pointillée (ticket Project #7 #346, point 8) :
+/// visuel 32×32, zone de tap 44×44 (`SizedBox` englobant centré) — placé
+/// AVANT [ConditionsScrollStrip] par `character_detail_screen.dart`, pas
+/// dedans (cf. sa documentation de classe). Ouvre `showConditionsSheet`,
+/// exactement comme un tap sur la ligne défilante elle-même (même callback
+/// transmis aux deux par l'appelant).
+class ConditionsAddSquareButton extends StatelessWidget {
+  const ConditionsAddSquareButton({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      button: true,
+      label: l10n.conditionsAddSemanticsLabel,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: const SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: SizedBox(
+                key: Key('conditionsAddSquareButtonVisual'),
+                width: 32,
+                height: 32,
+                child: CustomPaint(
+                  painter: DashedBorderPainter(color: AppColors.woodLight),
+                  child: Center(
+                    child: Icon(
+                      Icons.add,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -540,7 +540,7 @@ void main() {
       // precedent est toujours en vol.
       await tester.tap(find.text('PERSO'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
       await tester.pumpAndSettle();
@@ -585,7 +585,7 @@ void main() {
       await tester.pumpAndSettle();
       // Bouton "Repos" unique du bandeau PV : ouvre RestSheet, puis bascule
       // vers le segment "Repos court".
-      await tester.tap(find.text('REPOS'));
+      await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('REPOS COURT'));
       await tester.pumpAndSettle();

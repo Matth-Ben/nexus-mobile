@@ -1408,6 +1408,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterVitalsCardHpLabel => 'HIT POINTS';
 
   @override
+  String characterRadialHubHpPillValue(int current, int max) {
+    return '$current / $max HP';
+  }
+
+  @override
   String characterVitalsCardTemporaryHpChip(int amount) {
     return '+$amount temp. HP';
   }

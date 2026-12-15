@@ -134,6 +134,36 @@ void main() {
     expect(find.text('7.5 m'), findsOneWidget);
   });
 
+  // Ticket Project #7 #346, point 6 : tuiles agrandies (comparaison directe
+  // à la maquette "FicheV2Multi").
+  group('taille des tuiles (ticket #346, point 6)', () {
+    testWidgets('hauteur minimale >= 72dp (contre 44dp avant ce correctif)', (
+      tester,
+    ) async {
+      await _pump(tester, armorClass: 15, armorClassBonus: 0);
+
+      final tileHeight = tester.getSize(find.text('CA')).height;
+      // La tuile elle-même (pas seulement son libellé) mesure au moins 72 :
+      // on vérifie via la hauteur du `Container` contraint, pas du texte.
+      final container = tester
+          .widgetList<Container>(find.byType(Container))
+          .firstWhere(
+            (c) => c.constraints?.minHeight == 72,
+            orElse: () => throw StateError('Aucune tuile à minHeight 72'),
+          );
+      expect(container.constraints!.minHeight, 72);
+      expect(tileHeight, greaterThan(0));
+    });
+
+    testWidgets('valeur affichée en fontSize 24 (contre 18 avant ce '
+        'correctif)', (tester) async {
+      await _pump(tester, armorClass: 15, armorClassBonus: 0);
+
+      final style = tester.widget<Text>(find.text('15')).style;
+      expect(style?.fontSize, 24);
+    });
+  });
+
   group('locale anglaise', () {
     // Même rationale que `character_card_test.dart` (chantier "traduction
     // de l'app" Phase B) : vérifie qu'un texte anglais s'affiche réellement.

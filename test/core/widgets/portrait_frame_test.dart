@@ -217,5 +217,75 @@ void main() {
 
       expect(tester.getSize(find.byType(PortraitFrame)), const Size(154, 154));
     });
+
+    // Ticket Project #7 #346, point 5 : le placeholder "vide" du portrait
+    // rond (composite radial) est un disque plein (pas le motif pointillé
+    // pensé pour le cadre rectangulaire).
+    testWidgets(
+      'BoxShape.circle, sans portraitUrl ni classThemeColor : disque plein '
+      '`woodDark` + silhouette pleine, sans motif pointillé',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrap(const PortraitFrame(portraitUrl: null, shape: BoxShape.circle)),
+        );
+
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint && widget.painter is DashedBorderPainter,
+          ),
+          findsNothing,
+        );
+        expect(find.byIcon(Icons.person), findsOneWidget);
+        expect(find.byIcon(Icons.person_outline), findsNothing);
+
+        final colored = tester.widget<ColoredBox>(
+          find.descendant(
+            of: find.byType(PortraitFrame),
+            matching: find.byType(ColoredBox),
+          ),
+        );
+        expect(colored.color, AppColors.woodDark);
+        final icon = tester.widget<Icon>(find.byIcon(Icons.person));
+        expect(icon.color, AppColors.textOnWoodMuted);
+      },
+    );
+
+    testWidgets(
+      'BoxShape.circle, fallbackIcon non outline (ex. auto_stories) : '
+      'conservé tel quel, pas remplacé',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const PortraitFrame(
+              portraitUrl: null,
+              shape: BoxShape.circle,
+              fallbackIcon: Icons.auto_stories,
+            ),
+          ),
+        );
+
+        expect(find.byIcon(Icons.auto_stories), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'BoxShape.circle avec classThemeColor : garde le placeholder thématique '
+      '(pas le disque plein neutre)',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            const PortraitFrame(
+              portraitUrl: null,
+              shape: BoxShape.circle,
+              classThemeColor: AppColors.accentTeal,
+            ),
+          ),
+        );
+
+        expect(find.byIcon(Icons.person_outline), findsOneWidget);
+        expect(find.byIcon(Icons.person), findsNothing);
+      },
+    );
   });
 }

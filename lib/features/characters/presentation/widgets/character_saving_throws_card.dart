@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -51,23 +52,43 @@ class CharacterSavingThrowsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+        // `shadow.element-pop` (ticket Project #7 #346, point 11).
+        boxShadow: AppShadows.elementPop,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            AppLocalizations.of(context)!.characterSavingThrowsCardTitle,
-            style: AppTypography.body(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.characterSavingThrowsCardTitle,
+                  style: AppTypography.body(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              // Légende "• maîtrisé" (ticket Project #7 #346, point 9) —
+              // comparaison directe à la maquette "FicheV2Multi", absente
+              // avant ce correctif.
+              Text(
+                '• ${l10n.characterSavingThrowProficient}',
+                style: AppTypography.body(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
@@ -99,14 +120,50 @@ class _SavingThrowItem extends StatelessWidget {
         ? l10n.characterSavingThrowProficient
         : l10n.characterSavingThrowNotProficient;
 
-    // Ligne tappable (comme les tuiles de caractéristique) : ouvre la feuille
-    // de dés avec le bonus déjà calculé par `SavingThrowCalculator`, maîtrise
-    // comprise. Zone de tap >= 44.
+    // Valeur du bonus — pastille encadrée dorée si maîtrisé (ticket Project
+    // #7 #346, point 9 : remplace l'ancien point 8px + texte plat par une
+    // pastille `goldEnd`/`cardEmphasis`, comparaison directe à la maquette
+    // "FicheV2Multi"), texte nu sinon.
+    final bonusText = Text(
+      SignedModifierFormatter.format(result.bonus),
+      style: AppTypography.body(
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
+        // `textPrimary` (pas `textSecondary`) : aligné sur
+        // `character_skills_card.dart::_SkillRow`, même rôle visuel (bonus
+        // final en gras) — incohérence entre les deux cartes signalée en
+        // revue direction-artistique.
+        color: result.bonus < 0 ? AppColors.accentBrick : AppColors.textPrimary,
+      ),
+    );
+    final bonusValue = result.isProficient
+        ? Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: 1,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.parchmentCardAlt,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(
+                color: AppColors.goldEnd,
+                width: AppBorders.cardEmphasis,
+              ),
+            ),
+            child: bonusText,
+          )
+        : bonusText;
+
+    // Chaque caractéristique dans sa propre case (point 9, "esprit de la
+    // grille à 6 boîtes" de la maquette) — ligne tappable (comme les tuiles
+    // de caractéristique) : ouvre la feuille de dés avec le bonus déjà
+    // calculé par `SavingThrowCalculator`, maîtrise comprise. Zone de
+    // tap >= 44.
     return Semantics(
       button: true,
       label: label,
       // Bonus signé et état de maîtrise : sans `value`, `excludeSemantics`
-      // masquerait « For +5 » et le point doré/vide aux lecteurs d'écran.
+      // masquerait « For +5 » et l'état de maîtrise aux lecteurs d'écran.
       value: '$bonusPhrase, $stateLabel',
       excludeSemantics: true,
       onTap: () => _roll(context, label),
@@ -115,40 +172,35 @@ class _SavingThrowItem extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.sm),
           onTap: () => _roll(context, label),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _ProficiencyDot(isProficient: result.isProficient),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    _abilityAbbreviations(l10n)[result.abilityKey] ??
-                        result.abilityKey,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs / 2),
-                  Text(
-                    SignedModifierFormatter.format(result.bonus),
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      // `textPrimary` (pas `textSecondary`) : aligné sur
-                      // `character_skills_card.dart::_SkillRow`, même rôle
-                      // visuel (bonus final en gras) — incohérence entre les
-                      // deux cartes signalée en revue direction-artistique.
-                      color: result.bonus < 0
-                          ? AppColors.accentBrick
-                          : AppColors.textPrimary,
-                    ),
-                  ),
-                ],
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 52),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xs,
+              vertical: AppSpacing.xs,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.parchmentCardAlt,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: Border.all(
+                color: AppColors.woodLight,
+                width: AppBorders.card,
               ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _abilityAbbreviations(l10n)[result.abilityKey] ??
+                      result.abilityKey,
+                  style: AppTypography.body(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                bonusValue,
+              ],
             ),
           ),
         ),
@@ -158,26 +210,5 @@ class _SavingThrowItem extends StatelessWidget {
 
   void _roll(BuildContext context, String label) {
     showDiceRollSheet(context, label: label, modifier: result.bonus);
-  }
-}
-
-class _ProficiencyDot extends StatelessWidget {
-  const _ProficiencyDot({required this.isProficient});
-
-  final bool isProficient;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: isProficient ? AppColors.goldEnd : Colors.transparent,
-        border: isProficient
-            ? null
-            : Border.all(color: AppColors.woodLight, width: 1.5),
-      ),
-    );
   }
 }

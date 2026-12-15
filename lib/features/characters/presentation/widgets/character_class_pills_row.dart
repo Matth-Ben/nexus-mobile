@@ -107,8 +107,11 @@ class _ClassPill extends StatelessWidget {
         : row.className;
 
     return Container(
+      // Horizontal `AppSpacing.md` (contre `sm`, ticket Project #7 #346,
+      // point 10) — comparaison directe à la maquette "FicheV2Multi" (variante
+      // multiclasse) : les pastilles paraissaient trop petites.
       padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
+        horizontal: AppSpacing.md,
         vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
@@ -122,7 +125,8 @@ class _ClassPill extends StatelessWidget {
       child: Text(
         '$label ${row.level}',
         style: AppTypography.body(
-          fontSize: 12,
+          // 14 (contre 12, point 10) — même comparaison maquette.
+          fontSize: 14,
           fontWeight: FontWeight.w700,
           color: AppColors.woodDark,
         ),
