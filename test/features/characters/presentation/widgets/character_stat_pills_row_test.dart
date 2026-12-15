@@ -164,14 +164,16 @@ void main() {
       expect(style?.fontSize, 15);
     });
 
-    testWidgets('libellé en fontSize 8 (contre 11 avant ce correctif)', (
-      tester,
-    ) async {
-      await _pump(tester, armorClass: 15, armorClassBonus: 0);
+    testWidgets(
+      'libellé en fontSize 8/letterSpacing 0,3 (contre 11/0 avant ce correctif)',
+      (tester) async {
+        await _pump(tester, armorClass: 15, armorClassBonus: 0);
 
-      final style = tester.widget<Text>(find.text('CA')).style;
-      expect(style?.fontSize, 8);
-    });
+        final style = tester.widget<Text>(find.text('CA')).style;
+        expect(style?.fontSize, 8);
+        expect(style?.letterSpacing, 0.3);
+      },
+    );
 
     testWidgets('aucune ombre portée sur la tuile (ticket #348, point 6)', (
       tester,
