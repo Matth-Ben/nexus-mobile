@@ -398,6 +398,126 @@ class ConditionsAddSquareButton extends StatelessWidget {
   }
 }
 
+/// Pastille d'une UNIQUE condition active dans la ligne Repos/États de
+/// l'onglet "Personnage" (`_RestAndConditionsRow`,
+/// `character_detail_screen.dart`) — ticket Project #7 #350, point 5 : 3e
+/// branchement (exactement 1 condition active, contre 0/2+ avant ce
+/// correctif) de cette ligne, valeur exacte du fichier source de la
+/// maquette (`FicheV2PVBas.dc.html.html:122-138`, condition "Empoisonnée").
+/// Même fond/bordure que [ConditionDotChip]
+/// ([AppColors.conditionAccentBackground]/[AppColors.accentViolet]) mais
+/// avec une icône × (fermeture) APRÈS le libellé, PAS le point coloré
+/// AVANT : la maquette ne montre jamais les deux pastilles (point OU croix)
+/// en même temps, selon qu'il y a exactement 1 ou 2+ conditions actives.
+/// Purement visuel (comme [ConditionDotChip]) : la zone de tap vit sur TOUTE
+/// la ligne [_RestAndConditionsRow] (même `onTapConditions` que le reste de
+/// la ligne), pas sur cette pastille seule — le × n'est donc pas un bouton
+/// de suppression séparé, juste une affordance visuelle reprise de la
+/// maquette.
+class ConditionSoloChip extends StatelessWidget {
+  const ConditionSoloChip({required this.condition, super.key});
+
+  final ConditionType condition;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      container: true,
+      label: l10n.conditionChipSemanticsLabel(
+        condition.label(l10n),
+        condition.rule(l10n),
+      ),
+      excludeSemantics: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 30),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: AppColors.conditionAccentBackground,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.accentViolet, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: Text(
+                condition.label(l10n),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.body(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.accentVioletDark,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.close,
+              size: 14,
+              color: AppColors.accentVioletDark,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton "+" fixe (42dp de large, contre le carré 32×30 à bordure
+/// pointillée de [ConditionsAddSquareButton]) affiché à côté de
+/// [ConditionSoloChip] quand exactement 1 condition est active — ticket
+/// Project #7 #350, point 5, même fichier source : fond
+/// [AppColors.parchmentCardAlt]/bordure [AppColors.gaugeTrackBorder], même
+/// style que `RestButton` (PAS de bordure pointillée violette, PAS de
+/// chevron, contrairement au bouton + utilisé pour 0/2+ conditions). Ouvre
+/// `showConditionsSheet`, même callback que le reste de la ligne.
+class ConditionsAddFixedButton extends StatelessWidget {
+  const ConditionsAddFixedButton({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      button: true,
+      label: l10n.conditionsAddSemanticsLabel,
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            key: const Key('conditionsAddFixedButtonVisual'),
+            width: 42,
+            constraints: const BoxConstraints(minHeight: 44),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.parchmentCardAlt,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: AppColors.gaugeTrackBorder, width: 1.5),
+            ),
+            child: Text(
+              '+',
+              style: AppTypography.body(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+                height: 1,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MoreChip extends StatelessWidget {
   const _MoreChip({
     required this.hidden,

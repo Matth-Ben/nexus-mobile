@@ -1443,16 +1443,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterLevelBubbleAbbreviation => 'LVL';
 
   @override
-  String get characterStatPillsSpeedLabel => 'SPD.';
+  String get characterStatPillsSpeedLabel => 'SPEED';
 
   @override
   String get characterStatPillsArmorClassLabel => 'AC';
 
   @override
-  String get characterStatPillsInitiativeLabel => 'INIT.';
+  String get characterStatPillsInitiativeLabel => 'INITIATIVE';
 
   @override
-  String get characterStatPillsInspirationLabel => 'INSP.';
+  String get characterStatPillsInspirationLabel => 'INSPIRATION';
 
   @override
   String characterStatPillsSpeedValue(double speed) {

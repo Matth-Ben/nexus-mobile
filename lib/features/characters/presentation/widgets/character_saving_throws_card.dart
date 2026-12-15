@@ -92,11 +92,18 @@ class CharacterSavingThrowsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
+          // Grille à 6 colonnes ÉGALES (`Row` de `Expanded`, `gap:6px`) —
+          // ticket Project #7 #350, point 6 : valeur exacte du fichier
+          // source de la maquette (`FicheV2.dc.html.html:140-165` :
+          // `grid-template-columns:repeat(6,1fr)`), contre le `Wrap` d'avant
+          // ce correctif (colonnes de largeur variable selon le contenu,
+          // jamais alignées en grille).
+          Row(
             children: [
-              for (final result in results) _SavingThrowItem(result: result),
+              for (var i = 0; i < results.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(child: _SavingThrowItem(result: results[i])),
+              ],
             ],
           ),
         ],
@@ -120,46 +127,21 @@ class _SavingThrowItem extends StatelessWidget {
     final stateLabel = result.isProficient
         ? l10n.characterSavingThrowProficient
         : l10n.characterSavingThrowNotProficient;
+    final isProficient = result.isProficient;
 
-    // Valeur du bonus — pastille encadrée dorée si maîtrisé (ticket Project
-    // #7 #346, point 9 : remplace l'ancien point 8px + texte plat par une
-    // pastille `goldEnd`/`cardEmphasis`, comparaison directe à la maquette
-    // "FicheV2Multi"), texte nu sinon.
-    final bonusText = Text(
-      SignedModifierFormatter.format(result.bonus),
-      style: AppTypography.body(
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-        // `textPrimary` (pas `textSecondary`) : aligné sur
-        // `character_skills_card.dart::_SkillRow`, même rôle visuel (bonus
-        // final en gras) — incohérence entre les deux cartes signalée en
-        // revue direction-artistique.
-        color: result.bonus < 0 ? AppColors.accentBrick : AppColors.textPrimary,
-      ),
-    );
-    final bonusValue = result.isProficient
-        ? Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: 1,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCardAlt,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: AppColors.goldEnd,
-                width: AppBorders.cardEmphasis,
-              ),
-            ),
-            child: bonusText,
-          )
-        : bonusText;
-
-    // Chaque caractéristique dans sa propre case (point 9, "esprit de la
-    // grille à 6 boîtes" de la maquette) — ligne tappable (comme les tuiles
-    // de caractéristique) : ouvre la feuille de dés avec le bonus déjà
-    // calculé par `SavingThrowCalculator`, maîtrise comprise. Zone de
+    // Chaque caractéristique dans sa propre case d'une grille à 6 colonnes
+    // (voir `CharacterSavingThrowsCard.build`) — ligne tappable (comme les
+    // tuiles de caractéristique) : ouvre la feuille de dés avec le bonus
+    // déjà calculé par `SavingThrowCalculator`, maîtrise comprise. Zone de
     // tap >= 44.
+    //
+    // Indicateur de maîtrise (ticket Project #7 #350, point 6, valeur
+    // exacte du fichier source de la maquette) : fond + bordure de TOUTE LA
+    // CASE ([AppColors.savingThrowProficientBackground]/[AppColors.goldEnd])
+    // + un point 5×5 [AppColors.goldEnd] AVANT le libellé — contre l'ancienne
+    // pastille dorée encadrant seulement le bonus (ticket #346, point 9),
+    // qui ne correspond à aucun style réel de la maquette une fois son
+    // fichier source consulté.
     return Semantics(
       button: true,
       label: label,
@@ -171,36 +153,67 @@ class _SavingThrowItem extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(4),
           onTap: () => _roll(context, label),
           child: Container(
-            constraints: const BoxConstraints(minHeight: 44, minWidth: 52),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.xs,
-            ),
+            constraints: const BoxConstraints(minHeight: 44),
+            // `padding:4px 0 3px` (`FicheV2.dc.html.html:142`) : vertical
+            // asymétrique (4 en haut, 3 en bas), AUCUN padding horizontal —
+            // la case elle-même (`Expanded`, 1/6 de la largeur de la carte)
+            // fixe la largeur, pas ce padding.
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 3),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.parchmentCardAlt,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+              color: isProficient
+                  ? AppColors.savingThrowProficientBackground
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(4),
               border: Border.all(
-                color: AppColors.woodLight,
-                width: AppBorders.card,
+                color: isProficient ? AppColors.goldEnd : AppColors.gaugeTrack,
+                width: 1.5,
               ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  _abilityAbbreviations(l10n)[result.abilityKey] ??
-                      result.abilityKey,
-                  style: AppTypography.body(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isProficient) ...[
+                      Container(
+                        key: const Key('savingThrowProficientDot'),
+                        width: 5,
+                        height: 5,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.goldEnd,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                    ],
+                    Text(
+                      _abilityAbbreviations(l10n)[result.abilityKey] ??
+                          result.abilityKey,
+                      style: AppTypography.body(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 2),
-                bonusValue,
+                Text(
+                  SignedModifierFormatter.format(result.bonus),
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: result.bonus < 0
+                        ? AppColors.accentBrick
+                        : AppColors.textPrimary,
+                    height: 1.2,
+                  ),
+                ),
               ],
             ),
           ),
