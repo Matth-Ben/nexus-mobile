@@ -16,12 +16,11 @@ import '../../../../core/theme/app_typography.dart';
 /// caractéristiques ("pilule", "pointillée") n'est correcte.
 ///
 /// La largeur n'est PAS fixée ici (contrairement à l'ancien `RestPillButton`,
-/// qui imposait une hauteur minimale 48dp en pilule) : la maquette donne une
-/// largeur `flex:1` (sans autre état actif) OU fixe 74px (avec au moins un
-/// état actif, séparateur vertical en plus) — ce choix dépend du contenu du
-/// reste de la ligne, donc reste à la charge de l'appelant
-/// (`_RestAndConditionsRow`, `character_detail_screen.dart`) via
-/// `Expanded`/`SizedBox`.
+/// qui imposait une hauteur minimale 48dp en pilule) : TOUJOURS 74px, quel
+/// que soit le nombre de conditions actives (0, 1, 2+ — ticket Project #7
+/// #358, qui retire la variante `Expanded`/flex:1 réservée jusque-là au cas
+/// 0/1 condition, incohérente selon Matthias) — fixée par l'appelant
+/// (`_RestAndConditionsRow`, `character_detail_screen.dart`) via `SizedBox`.
 class RestButton extends StatelessWidget {
   const RestButton({required this.label, required this.onPressed, super.key});
 

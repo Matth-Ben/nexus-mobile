@@ -3387,34 +3387,44 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 /// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
 /// chacun sur sa propre ligne) par une seule `Row`.
 ///
-/// 3 branchements selon le nombre de conditions actives (ticket Project #7
-/// #350, point 5 : la maquette source montre 3 agencements différents, pas
-/// 2 comme avant ce correctif) :
-/// - **0 condition** (`FicheV2.dc.html.html:122-132`) : `Expanded` (flex:1,
-///   "égale à '+ État'") pour le bouton "Repos" ; [ConditionsAddSquareButton]
-///   + [ConditionsScrollStrip] (qui affiche lui-même "+ État" vide) à droite
-///   — inchangé par ce correctif.
-/// - **Exactement 1 condition** (`FicheV2PVBas.dc.html.html:122-138`,
-///   "Empoisonnée") : `Expanded` pour "Repos", `Expanded` pour le chip de la
-///   condition ([ConditionSoloChip], icône × — PAS le point coloré de
-///   [ConditionDotChip]), puis un bouton "+" ([ConditionsAddFixedButton],
-///   fond/bordure façon "Repos" — PAS la bordure pointillée violette de
-///   [ConditionsAddSquareButton], PAS de chevron) dont le visuel fait 42dp
-///   de large mais dont la zone de tap réserve 44dp sur cette ligne (ticket
-///   Project #7 #352, point 2 — même compromis déjà accepté pour
-///   [ConditionsAddSquareButton], 44dp réservé pour un visuel de 32). Chip
-///   puis bouton "+" : déjà cet ordre avant le ticket #354 — aucun fichier
-///   maquette dédié à ce cas dans l'export retravaillé de ce ticket (ancien
-///   `FicheV2PVBas.dc.html.html` retiré), l'ordre reste une extrapolation
-///   assumée de la règle du cas 2+ ci-dessous, pas une valeur réextraite.
-/// - **2+ conditions** (`FicheV2Multi5.dc.html.html:159-192`, maquette
-///   retravaillée du ticket Project #7 #354) : largeur fixe 74dp +
-///   séparateur vertical 1dp [AppColors.dividerMuted] pour "Repos", PUIS
-///   [ConditionsScrollStrip] (bande défilante + chevron) PUIS
-///   [ConditionsAddSquareButton] (bordure pointillée violette) — ordre
-///   inversé par le ticket #354 (le bouton "+" vivait avant la bande avant
-///   ce correctif, contre l'export de maquette retravaillé qui le place
-///   après elle).
+/// Comportement UNIFIÉ, IDENTIQUE quel que soit le nombre de conditions
+/// actives (0, 1, 2+) — ticket Project #7 #358 (demande de Matthias du
+/// 16/12/2026), qui annule les 3 branchements introduits aux tickets
+/// #340/#350/#354 : la largeur de "Repos" changeait visuellement selon le
+/// nombre de conditions (`Expanded` à 0/1 condition, 74dp fixe à 2+), et le
+/// cas "exactement 1 condition" avait son propre style de chip/bouton "+"
+/// ([ConditionSoloChip]/[ConditionsAddFixedButton], retirés par ce ticket,
+/// plus aucun appelant) — deux incohérences que Matthias a signalées
+/// explicitement, aucune maquette retravaillée ne les justifiant :
+/// - "Repos" ([RestButton]) : TOUJOURS largeur fixe 74dp, suivi du
+///   séparateur vertical 1dp [AppColors.dividerMuted].
+/// - États actifs : TOUJOURS [ConditionsScrollStrip] (bande défilante de
+///   [ConditionDotChip], chevron conditionnel — voir sa documentation de
+///   classe) dans un `Flexible` (PAS `Expanded`, voir plus bas).
+/// - Bouton "+" : TOUJOURS [ConditionsAddSquareButton] (bordure pointillée
+///   violette), placé APRÈS la bande.
+///
+/// `Flexible` (PAS `Expanded`) sur [ConditionsScrollStrip] : c'est LE
+/// changement qui résout la demande de Matthias ("le bouton + doit rester
+/// collé aux états et pas rester à droite") — `Expanded` (équivalent CSS
+/// `flex:1`) étire TOUJOURS son enfant à toute la largeur restante, ce qui
+/// plaquait systématiquement le bouton "+" (placé juste après dans cette
+/// `Row`) contre le bord droit de la carte, peu importe le nombre de
+/// conditions. `Flexible` (par défaut `FlexFit.loose`, équivalent CSS
+/// `flex:0 1 auto`) laisse la bande épouser sa largeur naturelle quand il y
+/// a de la place : le bouton "+" se retrouve alors juste après le dernier
+/// état visible, l'espace libre restant après lui (jamais avant) — la bande
+/// ne se laisse comprimer, avec chevron de débordement, que si le total
+/// (Repos + bande + bouton) dépasse la largeur disponible.
+///
+/// Cas 0 condition : décision de Matthias (16/12/2026) qui annule celle du
+/// 12/12/2026 (largeur `Expanded` réservée à ce cas) — aucune maquette
+/// actuelle ne le montre plus différemment du cas 2+. [ConditionsScrollStrip]
+/// n'affiche plus rien (ni pastille ni texte "+ État") quand la liste est
+/// vide : décision assumée par `dev-flutter` faute de maquette dédiée à ce
+/// cas précis (voir sa documentation de classe), pour éviter le doublon
+/// visuel avec [ConditionsAddSquareButton], seul porteur de l'affordance
+/// d'ajout désormais.
 class _RestAndConditionsRow extends StatelessWidget {
   const _RestAndConditionsRow({
     required this.conditions,
@@ -3433,37 +3443,19 @@ class _RestAndConditionsRow extends StatelessWidget {
       onPressed: onTapRest,
     );
 
-    if (conditions.length == 1) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(child: restButton),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: ConditionSoloChip(condition: conditions.single)),
-          const SizedBox(width: AppSpacing.sm),
-          ConditionsAddFixedButton(onPressed: onTapConditions),
-        ],
-      );
-    }
-
-    final hasActiveConditions = conditions.isNotEmpty;
-
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (hasActiveConditions) ...[
-          SizedBox(width: 74, child: restButton),
-          const SizedBox(width: AppSpacing.xs),
-          Container(
-            width: 1,
-            height: 22,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            color: AppColors.dividerMuted,
-          ),
-        ] else
-          Expanded(child: restButton),
+        SizedBox(width: 74, child: restButton),
+        const SizedBox(width: AppSpacing.xs),
+        Container(
+          width: 1,
+          height: 22,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          color: AppColors.dividerMuted,
+        ),
         const SizedBox(width: AppSpacing.sm),
-        Expanded(
+        Flexible(
           child: ConditionsScrollStrip(
             conditions: conditions,
             onTap: onTapConditions,
