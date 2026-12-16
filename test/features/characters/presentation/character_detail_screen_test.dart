@@ -2647,12 +2647,24 @@ void main() {
           expect(find.byType(ConditionsAddFixedButton), findsOneWidget);
           expect(find.byType(ConditionsAddSquareButton), findsNothing);
           expect(find.byType(ConditionsScrollStrip), findsNothing);
+          // Visuel pixel-exact 42×30 (ticket Project #7 #352, point 2 :
+          // zone de tap/visuel séparés, le visuel n'a plus `minHeight: 44`)
+          // ; la zone de tap qui l'englobe reste ≥44×44 (plancher
+          // d'accessibilité, cf. `ConditionsAddSquareButton`).
           expect(
             tester.getSize(
               find.byKey(const Key('conditionsAddFixedButtonVisual')),
             ),
-            const Size(42, 44),
+            const Size(42, 30),
           );
+          final tapTargetSize = tester.getSize(
+            find.ancestor(
+              of: find.byKey(const Key('conditionsAddFixedButtonVisual')),
+              matching: find.byType(InkWell),
+            ),
+          );
+          expect(tapTargetSize.width, greaterThanOrEqualTo(44));
+          expect(tapTargetSize.height, greaterThanOrEqualTo(44));
           expect(find.byIcon(Icons.chevron_right), findsNothing);
         },
       );
