@@ -1021,6 +1021,12 @@ du carnet de notes de groupe de la section précédente.
 |---|---|---|---|---|
 | D314 | Relevé le 16/12/2026 par `direction-artistique` (revue post-implémentation de la PR Nexus #353, ticket #352) : le titre "JETS DE SAUVEGARDE" (`character_saving_throws_card.dart`, ~ligne 74) utilise `AppColors.textSecondary` (#6B4226), alors que la maquette (`FicheV2.dc.html.html:137`) montre `color:#4a3120` — qui correspond exactement au token déjà existant `AppColors.abilityModifierPillText` (#4A3120). Écart préexistant, non introduit par cette PR (ligne non touchée par le diff), repéré en vérifiant un point voisin (la légende "• maîtrisé" juste à côté) | basse (teinte légèrement plus claire qu'attendu, pas de donnée/sécurité en jeu) | Remplacer `AppColors.textSecondary` par `AppColors.abilityModifierPillText` sur le `Text` du titre, `character_saving_throws_card.dart` ligne ~74 | Ouvert, non traité |
 
+## Ajout lié à la comparaison directe émulateur/maquette du ticket #354 (16/12/2026)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D315 | Relevé le 16/12/2026 par le chef de projet en comparant une capture d'écran de l'émulateur à un rendu navigateur réel de `FicheV2Multi5.dc.html.html` : l'icône "Dague" de la carte "Armes équipées" (`character_equipped_weapons_card.dart`) s'affiche sur un carré de fond rouge/brique dans l'app, alors que la maquette montre un fond marron foncé `#6b4226` (même couleur que "Bâton ferré"). Écart non demandé par Matthias dans les tickets #348/#350/#352/#354, hors périmètre de chacun | basse (teinte d'une icône, pas de donnée/sécurité en jeu) | Vérifier le mapping couleur par type d'arme dans `character_equipped_weapons_card.dart` et aligner la couleur de fond de l'icône "Dague" sur `#6b4226` (ou le token équivalent), sauf si une distinction de couleur par type d'arme est une décision produit assumée à confirmer avec Matthias avant de corriger | Ouvert, non traité |
+
 ## Ce que l'audit n'a pas couvert
 
 - **Comportement réel.** Aucun test ni build lancé pendant l'audit. D02, D09 et D10 sont
