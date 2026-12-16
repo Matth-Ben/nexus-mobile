@@ -80,14 +80,33 @@ class CharacterSavingThrowsCard extends StatelessWidget {
               ),
               // Légende "• maîtrisé" (ticket Project #7 #346, point 9) —
               // comparaison directe à la maquette "FicheV2Multi", absente
-              // avant ce correctif.
-              Text(
-                '• ${l10n.characterSavingThrowProficient}',
-                style: AppTypography.body(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
+              // avant ce correctif. Point rond doré SÉPARÉ + texte brun
+              // feutré (ticket Project #7 #352, point 4 : le "•" était un
+              // simple caractère texte `textSecondary`, jugé « déjà
+              // correct » à tort au ticket #350 — valeur exacte de
+              // `FicheV2.dc.html.html:138`, même patron que le point devant
+              // chaque libellé de caractéristique maîtrisée dans la grille).
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.goldEnd,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    l10n.characterSavingThrowProficient,
+                    style: AppTypography.body(
+                      fontSize: 9,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

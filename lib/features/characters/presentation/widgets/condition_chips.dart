@@ -375,7 +375,7 @@ class ConditionsAddSquareButton extends StatelessWidget {
                 child: CustomPaint(
                   painter: const DashedBorderPainter(
                     color: AppColors.accentViolet,
-                    borderRadius: AppRadius.md,
+                    borderRadius: AppRadius.conditionsAddButton,
                   ),
                   child: Center(
                     child: Text(
@@ -474,6 +474,17 @@ class ConditionSoloChip extends StatelessWidget {
 /// style que `RestButton` (PAS de bordure pointillée violette, PAS de
 /// chevron, contrairement au bouton + utilisé pour 0/2+ conditions). Ouvre
 /// `showConditionsSheet`, même callback que le reste de la ligne.
+///
+/// Zone de tap/visuel séparés (correctif ticket Project #7 #352, point 2) :
+/// avant ce correctif, `constraints: BoxConstraints(minHeight: 44)` posée
+/// directement sur le `Container` visuel le rendait 44dp de haut au lieu de
+/// 30 (incohérent avec [RestButton]/[ConditionSoloChip], tous deux à 30dp
+/// sur la même ligne `_RestAndConditionsRow`). Même patron que
+/// [ConditionsAddSquareButton]/`_LevelBubbleTapTarget`
+/// (`character_radial_vitals_hub.dart`) : l'extérieur (zone de tap
+/// `minWidth`/`minHeight` 44) devient l'enfant réel de la `Row`, l'intérieur
+/// (le `Container` visuel, clé `conditionsAddFixedButtonVisual`) est fixé à
+/// 42×30 exactement — pas une hauteur minimale.
 class ConditionsAddFixedButton extends StatelessWidget {
   const ConditionsAddFixedButton({required this.onPressed, super.key});
 
@@ -491,24 +502,34 @@ class ConditionsAddFixedButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Container(
-            key: const Key('conditionsAddFixedButtonVisual'),
-            width: 42,
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCardAlt,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: AppColors.gaugeTrackBorder, width: 1.5),
-            ),
-            child: Text(
-              '+',
-              style: AppTypography.body(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-                height: 1,
+          borderRadius: BorderRadius.circular(AppRadius.conditionsAddButton),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Center(
+              child: Container(
+                key: const Key('conditionsAddFixedButtonVisual'),
+                width: 42,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.parchmentCardAlt,
+                  borderRadius: BorderRadius.circular(
+                    AppRadius.conditionsAddButton,
+                  ),
+                  border: Border.all(
+                    color: AppColors.gaugeTrackBorder,
+                    width: 1.5,
+                  ),
+                ),
+                child: Text(
+                  '+',
+                  style: AppTypography.body(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                    height: 1,
+                  ),
+                ),
               ),
             ),
           ),

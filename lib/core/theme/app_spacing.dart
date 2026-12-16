@@ -10,6 +10,15 @@ abstract final class AppSpacing {
 abstract final class AppRadius {
   static const double sm = 3;
   static const double md = 5;
+
+  /// Rayon de coin dédié aux boutons "+" d'ajout de condition
+  /// ([ConditionsAddSquareButton]/[ConditionsAddFixedButton], ticket
+  /// Project #7 #352, point 3) : valeur pixel-exacte de la maquette
+  /// (`FicheV2Multi5.dc.html.html:166` et `FicheV2PVBas.dc.html.html:136` :
+  /// `border-radius:4px`), distincte de [md] = 5 (aucun changement du
+  /// token partagé, utilisé dans 106 fichiers du dépôt). N'utiliser CE
+  /// token que pour ces 2 widgets.
+  static const double conditionsAddButton = 4;
 }
 
 /// Épaisseurs de bordure ("border.card"/"border.card-emphasis" du design

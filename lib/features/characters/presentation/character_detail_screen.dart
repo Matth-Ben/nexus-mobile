@@ -3397,10 +3397,12 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 /// - **Exactement 1 condition** (`FicheV2PVBas.dc.html.html:122-138`,
 ///   "Empoisonnée") : `Expanded` pour "Repos", `Expanded` pour le chip de la
 ///   condition ([ConditionSoloChip], icône × — PAS le point coloré de
-///   [ConditionDotChip]), puis un bouton "+" fixe 42dp
-///   ([ConditionsAddFixedButton], fond/bordure façon "Repos" — PAS la
-///   bordure pointillée violette de [ConditionsAddSquareButton], PAS de
-///   chevron).
+///   [ConditionDotChip]), puis un bouton "+" ([ConditionsAddFixedButton],
+///   fond/bordure façon "Repos" — PAS la bordure pointillée violette de
+///   [ConditionsAddSquareButton], PAS de chevron) dont le visuel fait 42dp
+///   de large mais dont la zone de tap réserve 44dp sur cette ligne (ticket
+///   Project #7 #352, point 2 — même compromis déjà accepté pour
+///   [ConditionsAddSquareButton], 44dp réservé pour un visuel de 32).
 /// - **2+ conditions** (`FicheV2Multi5.dc.html.html:159-192`) : largeur fixe
 ///   74dp + séparateur vertical 1dp [AppColors.dividerMuted] pour "Repos",
 ///   [ConditionsAddSquareButton] (bordure pointillée violette) puis
