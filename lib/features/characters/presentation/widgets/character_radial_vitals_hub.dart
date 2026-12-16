@@ -316,7 +316,29 @@ class CharacterRadialVitalsHub extends StatelessWidget {
     // englobant) depuis le ticket Project #7 #350 point 3 : la pastille PV
     // flottante vit désormais DANS ce `Stack` (voir plus bas), elle n'est
     // plus un 2e enfant de flux séparé après lui.
+    //
+    // `alignment: Alignment.topCenter` — correctif ticket Project #7 #354,
+    // point 1 : ce widget est utilisé dans un `ListView`
+    // (`character_detail_screen.dart`) qui impose une largeur TIGHT au
+    // `Stack` (voir `RenderStack.performLayout`, le `width` final retient
+    // `constraints.minWidth`, pas seulement la taille du plus grand enfant
+    // non positionné). Le `FittedBox` ci-dessous, lui, ne s'étire jamais
+    // au-delà de sa largeur naturelle `_kHubCanvasWidth` (344dp, voir
+    // `RenderFittedBox.performLayout` : sa taille est `constraints.
+    // constrain(child.size)`, pas `constraints.biggest`) — sans alignement
+    // explicite (défaut `AlignmentDirectional.topStart`), il restait donc
+    // collé à gauche dès que la largeur disponible dépasse 344dp (la
+    // quasi-totalité des écrans, le repli 320dp mis à part : en dessous de
+    // 344dp disponibles, le `FittedBox` est de toute façon réduit à la
+    // largeur disponible exacte par son `scaleDown`, d'où l'absence de ce
+    // bug sur l'ancien test 320dp). Seul le centrage HORIZONTAL compte ici
+    // (le vertical n'a aucun effet : toutes les positions verticales sont
+    // déjà fixées via `Positioned`/`Transform` à l'intérieur du
+    // `FittedBox`) ; le `Positioned.fill` de la zone de tap de la bulle de
+    // niveau n'est pas affecté par cet alignement (il ne s'applique jamais
+    // aux enfants pleinement positionnés, voir `RenderStack`).
     return Stack(
+      alignment: Alignment.topCenter,
       children: [
         // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
         // largeur fixe (`_kHubCanvasWidth`, 344dp — passée

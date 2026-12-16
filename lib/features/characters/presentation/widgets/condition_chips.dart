@@ -336,9 +336,10 @@ class ConditionDotChip extends StatelessWidget {
 /// Bouton carré "+" à bordure pointillée (ticket Project #7 #346, point 8,
 /// corrigé au ticket #348 point 5) : visuel 32×30 (contre 32×32 — hauteur
 /// pixel-exacte de la maquette, `FicheV2Multi5.dc.html.html:164`), zone de
-/// tap 44×44 (`SizedBox` englobant centré) — placé AVANT
-/// [ConditionsScrollStrip] par `character_detail_screen.dart`, pas dedans
-/// (cf. sa documentation de classe). Bordure pointillée **violette**
+/// tap 44×44 (`SizedBox` englobant centré) — placé APRÈS
+/// [ConditionsScrollStrip] par `character_detail_screen.dart` (ordre inversé
+/// par le ticket #354, maquette retravaillée — placé AVANT elle jusque-là),
+/// pas dedans (cf. sa documentation de classe). Bordure pointillée **violette**
 /// [AppColors.accentViolet] (contre `woodLight`, brun — le ticket #346
 /// l'avait teintée comme une bordure de carte ordinaire, sans rapport avec
 /// la maquette). Glyphe "+" en `Text` 15px/700

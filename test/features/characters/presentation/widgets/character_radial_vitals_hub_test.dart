@@ -427,6 +427,87 @@ void main() {
     });
   });
 
+  group('centrage horizontal dans un `ListView` à largeur tight (ticket '
+      'Project #7 #354, point 1)', () {
+    // Reproduit le gabarit réel de `CharacterDetailScreen` (ListView,
+    // `padding: AppSpacing.lg` de chaque côté — 22dp, voir `AppSpacing.lg`)
+    // à plusieurs largeurs d'écran. Mesure la position X RÉELLE du centre du
+    // portrait (concentrique avec l'anneau de PV et donc avec tout le
+    // canevas, voir `_RingAndPortrait`) et la compare au centre de la
+    // largeur réellement occupée par `CharacterRadialVitalsHub` dans le
+    // `ListView` (son `Rect` entier, pas celui de son `FittedBox` interne).
+    Future<Rect> pumpAndGetHubRect(
+      WidgetTester tester, {
+      required double screenWidth,
+    }) async {
+      tester.view.physicalSize = Size(screenWidth, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Scaffold(
+            body: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                CharacterRadialVitalsHub(
+                  detail: _baseDetail,
+                  onTapPortrait: () {},
+                  onTapAdjustHp: () {},
+                  onTapClasses: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester.getRect(find.byType(CharacterRadialVitalsHub));
+    }
+
+    // 390dp/411dp (demandés explicitement par le ticket, gabarits d'écrans
+    // réels type iPhone/Android courants) : largeur disponible (346dp/367dp,
+    // une fois `AppSpacing.lg` déduit des deux côtés) supérieure à la
+    // largeur naturelle du canevas (`_kHubCanvasWidth`, 344dp) — c'est
+    // exactement le cas où le bug se manifestait (le `FittedBox` interne ne
+    // s'étire jamais au-delà de 344dp, voir le commentaire du correctif),
+    // contrairement au repli 320dp testé plus bas où le canevas est de toute
+    // façon réduit (`scaleDown`) à la largeur disponible exacte.
+    for (final screenWidth in [390.0, 411.0]) {
+      testWidgets('à ${screenWidth}dp : le centre du portrait (donc de tout le '
+          'canevas) correspond au centre de la largeur disponible', (
+        tester,
+      ) async {
+        final hubRect = await pumpAndGetHubRect(
+          tester,
+          screenWidth: screenWidth,
+        );
+        final portraitRect = tester.getRect(
+          find.byKey(const Key('characterPortraitTap')),
+        );
+
+        expect(portraitRect.center.dx, closeTo(hubRect.center.dx, 0.5));
+      });
+    }
+
+    testWidgets(
+      'à 320dp (repli d\'écran minimal) : déjà centré avant ce correctif '
+      '(le canevas occupe alors toute la largeur disponible via '
+      '`scaleDown`, aucun espace horizontal ne reste à répartir) — non-'
+      'régression',
+      (tester) async {
+        final hubRect = await pumpAndGetHubRect(tester, screenWidth: 320);
+        final portraitRect = tester.getRect(
+          find.byKey(const Key('characterPortraitTap')),
+        );
+
+        expect(portraitRect.center.dx, closeTo(hubRect.center.dx, 0.5));
+      },
+    );
+  });
+
   group('écran 320dp (contrainte d\'écran minimal, correctif '
       'direction-artistique ticket #340)', () {
     // Reproduit le gabarit réel de `CharacterDetailScreen` : un `ListView`
