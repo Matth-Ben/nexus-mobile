@@ -1015,6 +1015,12 @@ du carnet de notes de groupe de la section précédente.
 |---|---|---|---|---|
 | D313 | Relevé le 16/12/2026 par `qa-testeur` (relecture de la PR Nexus #351, ticket #350, point 2 « anneau de PV en arc proportionnel ») : les tests du nouveau `canvas.drawArc` (`_HpRingsPainter`) échantillonnent des pixels réels à 2 ratios (60 % et 90 %) et prouvent que la longueur de l'arc varie, mais aucun test ne couvre les bornes (ratio 0 %, PV à 0, ni ratio ≥100 %, au-dessus du max via des PV temporaires) — comportement visuel à ces bornes non verrouillé par un test | basse (couverture de test, pas de donnée/sécurité en jeu ; le rendu visuel aux bornes n'a montré aucun problème en vérification manuelle) | Ajouter 2 tests de bornes (ratio 0 et ratio ≥1) dans `character_radial_vitals_hub_test.dart`, même technique d'échantillonnage de pixels que les 2 tests existants | Ouvert, non traité |
 
+## Ajout lié aux 4 derniers écarts de design de la fiche radiale (ticket #352, PR #353, 16/12/2026)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D314 | Relevé le 16/12/2026 par `direction-artistique` (revue post-implémentation de la PR Nexus #353, ticket #352) : le titre "JETS DE SAUVEGARDE" (`character_saving_throws_card.dart`, ~ligne 74) utilise `AppColors.textSecondary` (#6B4226), alors que la maquette (`FicheV2.dc.html.html:137`) montre `color:#4a3120` — qui correspond exactement au token déjà existant `AppColors.abilityModifierPillText` (#4A3120). Écart préexistant, non introduit par cette PR (ligne non touchée par le diff), repéré en vérifiant un point voisin (la légende "• maîtrisé" juste à côté) | basse (teinte légèrement plus claire qu'attendu, pas de donnée/sécurité en jeu) | Remplacer `AppColors.textSecondary` par `AppColors.abilityModifierPillText` sur le `Text` du titre, `character_saving_throws_card.dart` ligne ~74 | Ouvert, non traité |
+
 ## Ce que l'audit n'a pas couvert
 
 - **Comportement réel.** Aucun test ni build lancé pendant l'audit. D02, D09 et D10 sont
