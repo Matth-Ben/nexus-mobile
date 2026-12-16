@@ -720,6 +720,77 @@ void main() {
     );
   });
 
+  // Régression ticket Project #7 #358 : un widget déjà monté dont les
+  // conditions changent en direct (synchro distante, MJ qui modifie l'état
+  // d'un joueur, retour d'une feuille d'édition sans démonter l'écran) ne
+  // doit jamais afficher, à la frame qui suit immédiatement ce changement,
+  // la largeur naturelle PÉRIMÉE de l'ancien contenu SANS le chevron qui
+  // signalerait le débordement réel du nouveau contenu.
+  group('ConditionsScrollStrip : conditions qui changent sur widget monté '
+      '(régression #358)', () {
+    testWidgets(
+      'passage de 1 à 14 conditions (284dp utiles) : chevron présent dès '
+      'le pump qui suit immédiatement le changement, pas seulement après '
+      'pumpAndSettle',
+      (tester) async {
+        var conditions = const [ConditionType.poisoned];
+        late StateSetter setConditions;
+        await _pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setter) {
+              setConditions = setter;
+              return ConditionsScrollStrip(
+                conditions: conditions,
+                onTap: () {},
+              );
+            },
+          ),
+        );
+        // Laisse la mesure post-frame se stabiliser pour le contenu
+        // initial (1 condition, tient largement) : pas de chevron.
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.chevron_right), findsNothing);
+
+        setConditions(() => conditions = ConditionType.values);
+        // Une seule frame après le changement — surtout pas
+        // `pumpAndSettle()`, qui laisserait le `postFrameCallback` de la
+        // nouvelle mesure s'exécuter et masquerait le bug.
+        await tester.pump();
+
+        final chevronPresent = find
+            .byIcon(Icons.chevron_right)
+            .evaluate()
+            .isNotEmpty;
+        final stripWidth = tester
+            .widget<SizedBox>(
+              find
+                  .descendant(
+                    of: find.byType(ConditionsScrollStrip),
+                    matching: find.byWidgetPredicate(
+                      (w) => w is SizedBox && w.child is SingleChildScrollView,
+                    ),
+                  )
+                  .first,
+            )
+            .width!;
+        // Jamais simultanément : largeur de bande périmée (celle de
+        // l'unique ancienne condition, tient largement dans 284dp) ET
+        // aucun chevron — alors que les 14 nouvelles pastilles débordent
+        // réellement.
+        final staleWidthWithoutChevron = !chevronPresent && stripWidth < 284;
+        expect(
+          staleWidthWithoutChevron,
+          isFalse,
+          reason:
+              'largeur périmée ($stripWidth) sans chevron alors que 14 '
+              'conditions débordent réellement',
+        );
+        expect(chevronPresent, isTrue);
+      },
+    );
+  });
+
   // `ConditionDotChip` — ticket Project #7 #346, point 8, corrigé au ticket
   // #348 point 5 : remplace le pictogramme pixel art de `ConditionChip` par
   // un point coloré + libellé, UNIQUEMENT pour `ConditionsScrollStrip` (voir

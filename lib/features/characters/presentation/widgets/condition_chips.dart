@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -201,6 +202,21 @@ class _ConditionsScrollStripState extends State<ConditionsScrollStrip> {
   @override
   void didUpdateWidget(covariant ConditionsScrollStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Si la liste de conditions a réellement changé (comparaison de
+    // contenu, pas d'identité de référence), la largeur naturelle mesurée
+    // pour l'ANCIEN contenu ne dit plus rien du NOUVEAU : la remettre à
+    // `null` AVANT de replanifier la mesure, pour que le `build()` qui
+    // s'exécute juste après ce changement (avant que la nouvelle mesure
+    // post-frame soit disponible) reparte sur l'hypothèse pessimiste
+    // (défilant + chevron) plutôt que de réutiliser une largeur périmée
+    // comme si elle restait valide pour un contenu différent (ticket
+    // Project #7 #358, bug confirmé par qa-testeur : passage de 1 à 14
+    // conditions sur un widget déjà monté affichait encore la largeur de
+    // l'ancienne pastille unique, sans chevron, alors que le nouveau
+    // contenu débordait réellement).
+    if (!listEquals(oldWidget.conditions, widget.conditions)) {
+      _naturalWidth = null;
+    }
     // Toujours reprogrammée (pas seulement si `conditions` diffère) : un
     // changement d'échelle de police ou de largeur d'écran peut changer la
     // largeur naturelle sans changer la liste elle-même.
