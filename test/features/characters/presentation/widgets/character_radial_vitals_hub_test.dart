@@ -236,6 +236,86 @@ void main() {
     });
   });
 
+  group('bulle de niveau (ticket Project #7 #352, point 1)', () {
+    testWidgets(
+      '"NIV." en fontSize 7 inconditionnel (annule le plancher 11px du '
+      '12/12/2026 pour ce libellé précis)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        final style = tester.widget<Text>(find.text('NIV.')).style;
+        expect(style?.fontSize, 7);
+        expect(style?.fontWeight, FontWeight.w700);
+      },
+    );
+
+    testWidgets(
+      'chiffre de niveau à 1 chiffre : fontSize 17, couleur textPrimary',
+      (tester) async {
+        // `_baseDetail` : niveau total 5 (1 chiffre).
+        await _pump(tester, detail: _baseDetail);
+
+        final style = tester.widget<Text>(find.text('5')).style;
+        expect(style?.fontSize, 17);
+        expect(style?.fontWeight, FontWeight.w800);
+        expect(style?.color, AppColors.textPrimary);
+      },
+    );
+
+    testWidgets('chiffre de niveau à 2 chiffres : fontSize 15 (contre 17 à 1 '
+        'chiffre)', (tester) async {
+      await _pump(
+        tester,
+        detail: _baseDetail.copyWith(
+          classes: const [
+            CharacterDetailClassRow(
+              classId: 1,
+              hitDie: 8,
+              className: 'Magicienne',
+              level: 12,
+              isPrimary: true,
+              savingThrowProficiencies: ['int', 'wis'],
+            ),
+          ],
+        ),
+      );
+
+      // Scopé à la bulle de niveau : "12" est aussi le score de CON de
+      // `_baseDetail`, affiché par ailleurs dans le composite.
+      final style = tester
+          .widget<Text>(
+            find.descendant(
+              of: find.byKey(const Key('characterLevelBubble')),
+              matching: find.text('12'),
+            ),
+          )
+          .style;
+      expect(style?.fontSize, 15);
+      expect(style?.fontWeight, FontWeight.w800);
+      expect(style?.color, AppColors.textPrimary);
+    });
+
+    testWidgets(
+      'bordure du cercle : woodDark, épaisseur 2.5 (contre woodLight/1.5 '
+      'avant ce correctif)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        final decoration =
+            tester
+                    .widget<Container>(
+                      find.byKey(const Key('characterLevelBubble')),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(
+          decoration.border,
+          Border.all(color: AppColors.woodDark, width: 2.5),
+        );
+      },
+    );
+  });
+
   group('PV bas/critique (ratio < 25 %), PV temp.', () {
     testWidgets(
       'affiche le badge "+N" FUSIONNÉ dans la pastille PV (ticket Project '

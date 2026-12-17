@@ -41,13 +41,43 @@ Future<void> _pump(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('affiche la légende "• maîtrisé" en tête de carte', (
-    tester,
-  ) async {
-    await _pump(tester);
+  testWidgets(
+    'affiche la légende "maîtrisé" en tête de carte, précédée d\'un point '
+    'rond doré SÉPARÉ (ticket Project #7 #352, point 4 : contre un simple '
+    'caractère "•" dans le flux de texte, jugé « déjà correct » à tort au '
+    'ticket #350)',
+    (tester) async {
+      await _pump(tester);
 
-    expect(find.text('• maîtrisé'), findsOneWidget);
-  });
+      expect(find.text('• maîtrisé'), findsNothing);
+      final labelFinder = find.text('maîtrisé');
+      expect(labelFinder, findsOneWidget);
+
+      final labelStyle = tester.widget<Text>(labelFinder).style;
+      expect(labelStyle?.fontSize, 9);
+      expect(labelStyle?.color, AppColors.textMuted);
+      // Aucun poids déclaré dans la maquette -> défaut `w400` de
+      // `AppTypography.body()`.
+      expect(labelStyle?.fontWeight, FontWeight.w400);
+
+      // La `Row` immédiate contenant "maîtrisé" porte aussi son point doré
+      // séparé (ne pas confondre avec les points `savingThrowProficientDot`
+      // de la grille, mêmes couleur/forme mais ailleurs dans l'arbre).
+      final legendRow = find
+          .ancestor(of: labelFinder, matching: find.byType(Row))
+          .first;
+      final dot = tester.widget<Container>(
+        find.descendant(of: legendRow, matching: find.byType(Container)).first,
+      );
+      final dotDecoration = dot.decoration! as BoxDecoration;
+      expect(
+        dot.constraints,
+        const BoxConstraints.tightFor(width: 5, height: 5),
+      );
+      expect(dotDecoration.shape, BoxShape.circle);
+      expect(dotDecoration.color, AppColors.goldEnd);
+    },
+  );
 
   testWidgets(
     'jet maîtrisé (For, +5) : toute la case (fond + bordure dorée) est '

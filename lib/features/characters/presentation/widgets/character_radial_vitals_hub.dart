@@ -581,8 +581,12 @@ class _HpRingsPainter extends CustomPainter {
 /// évite que ses `Text` ("NIV.", la valeur) soient annoncés séparément par
 /// un lecteur d'écran, en plus du nœud sémantique de
 /// [_LevelBubbleTapTarget]. "NIV." en police body (pas display) — décision
-/// de Matthias du 12/12/2026, plancher 11px — valeur en body 800 avec
-/// `FittedBox` pour tenir sur 2 chiffres sans déborder de la bulle.
+/// de Matthias du 12/12/2026 (plancher 11px), **annulée pour ce libellé
+/// précis** par le ticket Project #7 #352 (point 1, spec direction-
+/// artistique sourcée sur `FicheV2.dc.html.html:79` : `font-size:7px`) :
+/// "NIV." revient à 7px, valeur pixel-exacte de la maquette. Le chiffre de
+/// niveau est en body 800 avec `FittedBox` pour tenir sur 2 chiffres sans
+/// déborder de la bulle.
 class _LevelBubble extends StatelessWidget {
   const _LevelBubble({required this.level});
 
@@ -600,7 +604,7 @@ class _LevelBubble extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: AppColors.primaryButtonGradient,
-          border: Border.all(color: AppColors.woodLight, width: 1.5),
+          border: Border.all(color: AppColors.woodDark, width: 2.5),
           // Ombre "à décalage net" (ticket Project #7 #348, point 6 —
           // `FicheV2.dc.html.html:78` : `box-shadow:0 2px 0 #3e2415`) :
           // absente avant ce correctif, alors que la maquette source en
@@ -608,12 +612,12 @@ class _LevelBubble extends StatelessWidget {
           // PV (voir [_HpPill]).
           boxShadow: AppShadows.levelAndHpPill,
         ),
-        // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) : avec
-        // la métrique réelle de `WorkSans`, "NIV." (11px) + le numéro
-        // (16px) dépassent légèrement les ~41dp disponibles dans la bulle
-        // (44dp - bordure) — débordement vertical constaté en test de
-        // widget. `BoxFit.scaleDown` ne réduit que si besoin, aucun
-        // changement visuel au-delà de ce qui déborderait sinon.
+        // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) : gardé
+        // par précaution après le retour de "NIV." à 7px (ticket #352,
+        // point 1) même si la colonne ne devrait plus avoir à être réduite
+        // d'une mesure significative pour tenir dans les ~41dp disponibles
+        // (44dp - bordure) — `BoxFit.scaleDown` ne réduit que si besoin,
+        // aucun changement visuel au-delà de ce qui déborderait sinon.
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Column(
@@ -623,7 +627,7 @@ class _LevelBubble extends StatelessWidget {
               Text(
                 l10n.characterLevelBubbleAbbreviation,
                 style: AppTypography.body(
-                  fontSize: 11,
+                  fontSize: 7,
                   fontWeight: FontWeight.w700,
                   color: AppColors.woodDark,
                 ),
@@ -631,9 +635,9 @@ class _LevelBubble extends StatelessWidget {
               Text(
                 '$level',
                 style: AppTypography.body(
-                  fontSize: 16,
+                  fontSize: level.toString().length >= 2 ? 15 : 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.woodDark,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],

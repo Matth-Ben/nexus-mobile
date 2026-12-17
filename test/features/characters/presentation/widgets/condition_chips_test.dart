@@ -801,7 +801,9 @@ void main() {
                     .painter!
                 as DashedBorderPainter;
         expect(painter.color, AppColors.accentViolet);
-        expect(painter.borderRadius, AppRadius.md);
+        // Rayon dédié (ticket Project #7 #352, point 3) : pixel-exact de la
+        // maquette (4), distinct du token partagé `AppRadius.md` (5).
+        expect(painter.borderRadius, AppRadius.conditionsAddButton);
 
         final text = tester.widget<Text>(find.text('+'));
         expect(text.style?.color, AppColors.accentVioletDark);
@@ -898,6 +900,50 @@ void main() {
       await tester.tap(find.byType(ConditionsAddFixedButton));
       expect(taps, 1);
     });
+
+    testWidgets(
+      'visuel 42×30 EXACT (pas minHeight), zone de tap ≥44×44 séparée '
+      '(ticket Project #7 #352, point 2 : avant ce correctif, '
+      '`minHeight: 44` posée sur le visuel le rendait 44dp de haut, '
+      'incohérent avec `RestButton`/`ConditionSoloChip`, tous deux à 30dp)',
+      (tester) async {
+        await _pump(tester, ConditionsAddFixedButton(onPressed: () {}));
+
+        final visual = tester.getSize(
+          find.byKey(const Key('conditionsAddFixedButtonVisual')),
+        );
+        expect(visual, const Size(42, 30));
+
+        final tapTarget = tester.getSize(
+          find.ancestor(
+            of: find.byKey(const Key('conditionsAddFixedButtonVisual')),
+            matching: find.byType(InkWell),
+          ),
+        );
+        expect(tapTarget.width, greaterThanOrEqualTo(44));
+        expect(tapTarget.height, greaterThanOrEqualTo(44));
+      },
+    );
+
+    testWidgets(
+      'rayon dédié `AppRadius.conditionsAddButton` (4), distinct du token '
+      'partagé `AppRadius.md` (5) — ticket Project #7 #352, point 3',
+      (tester) async {
+        await _pump(tester, ConditionsAddFixedButton(onPressed: () {}));
+
+        final decoration =
+            tester
+                    .widget<Container>(
+                      find.byKey(const Key('conditionsAddFixedButtonVisual')),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(
+          decoration.borderRadius,
+          BorderRadius.circular(AppRadius.conditionsAddButton),
+        );
+      },
+    );
 
     testWidgets(
       'fond/bordure façon "Repos" (parchmentCardAlt/gaugeTrackBorder), pas '
