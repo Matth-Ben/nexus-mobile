@@ -3402,13 +3402,19 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 ///   [ConditionsAddSquareButton], PAS de chevron) dont le visuel fait 42dp
 ///   de large mais dont la zone de tap réserve 44dp sur cette ligne (ticket
 ///   Project #7 #352, point 2 — même compromis déjà accepté pour
-///   [ConditionsAddSquareButton], 44dp réservé pour un visuel de 32).
-/// - **2+ conditions** (`FicheV2Multi5.dc.html.html:159-192`) : largeur fixe
-///   74dp + séparateur vertical 1dp [AppColors.dividerMuted] pour "Repos",
-///   [ConditionsAddSquareButton] (bordure pointillée violette) puis
-///   [ConditionsScrollStrip] (bande défilante + chevron) — inchangé par ce
-///   correctif (c'était déjà l'unique branchement "au moins une condition"
-///   avant lui).
+///   [ConditionsAddSquareButton], 44dp réservé pour un visuel de 32). Chip
+///   puis bouton "+" : déjà cet ordre avant le ticket #354 — aucun fichier
+///   maquette dédié à ce cas dans l'export retravaillé de ce ticket (ancien
+///   `FicheV2PVBas.dc.html.html` retiré), l'ordre reste une extrapolation
+///   assumée de la règle du cas 2+ ci-dessous, pas une valeur réextraite.
+/// - **2+ conditions** (`FicheV2Multi5.dc.html.html:159-192`, maquette
+///   retravaillée du ticket Project #7 #354) : largeur fixe 74dp +
+///   séparateur vertical 1dp [AppColors.dividerMuted] pour "Repos", PUIS
+///   [ConditionsScrollStrip] (bande défilante + chevron) PUIS
+///   [ConditionsAddSquareButton] (bordure pointillée violette) — ordre
+///   inversé par le ticket #354 (le bouton "+" vivait avant la bande avant
+///   ce correctif, contre l'export de maquette retravaillé qui le place
+///   après elle).
 class _RestAndConditionsRow extends StatelessWidget {
   const _RestAndConditionsRow({
     required this.conditions,
@@ -3457,14 +3463,14 @@ class _RestAndConditionsRow extends StatelessWidget {
         ] else
           Expanded(child: restButton),
         const SizedBox(width: AppSpacing.sm),
-        ConditionsAddSquareButton(onPressed: onTapConditions),
-        const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: ConditionsScrollStrip(
             conditions: conditions,
             onTap: onTapConditions,
           ),
         ),
+        const SizedBox(width: AppSpacing.xs),
+        ConditionsAddSquareButton(onPressed: onTapConditions),
       ],
     );
   }

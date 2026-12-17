@@ -2694,6 +2694,62 @@ void main() {
         expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
         expect(find.byIcon(Icons.chevron_right), findsOneWidget);
       });
+
+      testWidgets(
+        '2+ conditions actives : le bouton "+" (ConditionsAddSquareButton) '
+        'vient APRÈS la bande défilante (ConditionsScrollStrip), pas avant '
+        '— ticket Project #7 #354, point 2 (maquettes retravaillées '
+        '`FicheV2Multi`/`FicheV2Multi5`/`FicheV2Classes`, ordre inversé)',
+        (tester) async {
+          fakeRepository.detailToReturn = _baseDetail.copyWith(
+            conditions: const [ConditionType.poisoned, ConditionType.prone],
+          );
+
+          await pumpDetail(tester);
+          await tester.pumpAndSettle();
+
+          final stripLeft = tester
+              .getRect(find.byType(ConditionsScrollStrip))
+              .left;
+          final buttonLeft = tester
+              .getRect(find.byType(ConditionsAddSquareButton))
+              .left;
+
+          expect(
+            stripLeft,
+            lessThan(buttonLeft),
+            reason:
+                'la bande défilante doit être placée avant le bouton "+" '
+                'dans la ligne, pas après',
+          );
+        },
+      );
+
+      testWidgets('exactement 1 condition active : le bouton "+" '
+          '(ConditionsAddFixedButton) vient APRÈS le chip (ConditionSoloChip) '
+          '— ticket Project #7 #354, point 2, extrapolation assumée (pas de '
+          'fichier maquette dédié à ce cas dans ce nouvel export) — déjà cet '
+          'ordre avant ce ticket, non-régression', (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          conditions: const [ConditionType.poisoned],
+        );
+
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+
+        final chipLeft = tester.getRect(find.byType(ConditionSoloChip)).left;
+        final buttonLeft = tester
+            .getRect(find.byType(ConditionsAddFixedButton))
+            .left;
+
+        expect(
+          chipLeft,
+          lessThan(buttonLeft),
+          reason:
+              'le chip doit être placé avant le bouton "+" dans la '
+              'ligne, pas après',
+        );
+      });
     });
 
     testWidgets('D187 : un repos refusé car un repos est déjà en attente '
