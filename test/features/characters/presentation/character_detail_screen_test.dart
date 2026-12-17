@@ -2596,110 +2596,63 @@ void main() {
       expect(find.text('PV actuels : 18 / 30'), findsOneWidget);
     });
 
-    group('largeur du bouton "Repos" selon les conditions actives (ticket '
-        'Project #7 #348, point 4)', () {
-      testWidgets('sans condition active : le bouton occupe toute la largeur '
-          'disponible (Expanded), aucun séparateur vertical', (tester) async {
-        fakeRepository.detailToReturn = _baseDetail;
+    // Ticket Project #7 #358 (demande de Matthias du 16/12/2026) : annule
+    // les 3 branchements des tickets #340/#350/#354 (largeur de "Repos"
+    // variable, styles de chip/bouton "+" différents pour 1 condition) —
+    // comportement UNIQUE quel que soit le nombre de conditions actives.
+    group('ligne "Repos" + "État" unifiée, quel que soit le nombre de '
+        'conditions actives (ticket Project #7 #358)', () {
+      // Boucle à l'EXTÉRIEUR de `testWidgets` (une invocation par cas, même
+      // patron que le groupe "V3-4" de `condition_chips_test.dart`) : enchaîner
+      // plusieurs `pumpDetail` DANS un seul test n'est pas un patron déjà
+      // éprouvé dans ce fichier et s'est avéré peu fiable en pratique (le
+      // second `pumpDetail` ne relit pas toujours la nouvelle fiche posée sur
+      // `fakeRepository.detailToReturn`) — une invocation par cas l'évite.
+      for (final entry in const <String, List<ConditionType>>{
+        '0 condition': [],
+        '1 condition': [ConditionType.poisoned],
+        '2 conditions': [ConditionType.poisoned, ConditionType.prone],
+      }.entries) {
+        testWidgets(
+          '${entry.key} : le bouton "Repos" fait TOUJOURS exactement 74dp, '
+          'le séparateur vertical dividerMuted est TOUJOURS présent, '
+          'toujours `ConditionDotChip` + `ConditionsAddSquareButton` — plus '
+          'jamais `ConditionSoloChip`/`ConditionsAddFixedButton` (retirés, '
+          'aucun appelant restant)',
+          (tester) async {
+            fakeRepository.detailToReturn = _baseDetail.copyWith(
+              conditions: entry.value,
+            );
 
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
+            await pumpDetail(tester);
+            await tester.pumpAndSettle();
 
-        final width = tester.getSize(find.byType(RestButton)).width;
-        // Écran de test 800dp large (voir `pumpDetail`) : `Expanded`
-        // laisse largement plus de 74dp au bouton une fois le bouton
-        // carré "+" et la bande de conditions déduits.
-        expect(width, greaterThan(100));
-        expect(
-          tester
-              .widgetList<Container>(find.byType(Container))
-              .where((c) => c.color == AppColors.dividerMuted),
-          isEmpty,
-        );
-      });
-
-      // Ticket Project #7 #350, point 5 : exactement 1 condition active a
-      // désormais SON PROPRE branchement, distinct de 0 et de 2+ — le
-      // bouton "Repos" y reste `Expanded` (comme à 0 condition), pas 74dp
-      // fixe (réservé à 2+ conditions, voir le groupe suivant).
-      testWidgets(
-        'exactement 1 condition active : le bouton "Repos" reste Expanded '
-        '(pas 74dp), ConditionSoloChip (icône ×) et '
-        'ConditionsAddFixedButton (bouton + fixe 42dp, sans bordure '
-        'pointillée ni chevron) apparaissent, aucun séparateur vertical',
-        (tester) async {
-          fakeRepository.detailToReturn = _baseDetail.copyWith(
-            conditions: const [ConditionType.poisoned],
-          );
-
-          await pumpDetail(tester);
-          await tester.pumpAndSettle();
-
-          final width = tester.getSize(find.byType(RestButton)).width;
-          expect(width, greaterThan(100));
-          expect(
-            tester
+            final width = tester.getSize(find.byType(RestButton)).width;
+            expect(width, 74);
+            final dividers = tester
                 .widgetList<Container>(find.byType(Container))
-                .where((c) => c.color == AppColors.dividerMuted),
-            isEmpty,
-          );
-          expect(find.byType(ConditionSoloChip), findsOneWidget);
-          expect(find.byType(ConditionsAddFixedButton), findsOneWidget);
-          expect(find.byType(ConditionsAddSquareButton), findsNothing);
-          expect(find.byType(ConditionsScrollStrip), findsNothing);
-          // Visuel pixel-exact 42×30 (ticket Project #7 #352, point 2 :
-          // zone de tap/visuel séparés, le visuel n'a plus `minHeight: 44`)
-          // ; la zone de tap qui l'englobe reste ≥44×44 (plancher
-          // d'accessibilité, cf. `ConditionsAddSquareButton`).
-          expect(
-            tester.getSize(
-              find.byKey(const Key('conditionsAddFixedButtonVisual')),
-            ),
-            const Size(42, 30),
-          );
-          final tapTargetSize = tester.getSize(
-            find.ancestor(
-              of: find.byKey(const Key('conditionsAddFixedButtonVisual')),
-              matching: find.byType(InkWell),
-            ),
-          );
-          expect(tapTargetSize.width, greaterThanOrEqualTo(44));
-          expect(tapTargetSize.height, greaterThanOrEqualTo(44));
-          expect(find.byIcon(Icons.chevron_right), findsNothing);
-        },
-      );
-
-      testWidgets('2+ conditions actives : le bouton fait exactement 74dp, un '
-          'séparateur vertical dividerMuted apparaît (ConditionsScrollStrip + '
-          'son chevron, inchangé par le ticket #350)', (tester) async {
-        fakeRepository.detailToReturn = _baseDetail.copyWith(
-          conditions: const [ConditionType.poisoned, ConditionType.prone],
+                .where((c) => c.color == AppColors.dividerMuted);
+            expect(dividers, hasLength(1));
+            expect(
+              dividers.single.constraints,
+              const BoxConstraints.tightFor(width: 1, height: 22),
+            );
+            expect(
+              find.byType(ConditionDotChip),
+              findsNWidgets(entry.value.length),
+            );
+            expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
+            expect(find.byType(ConditionsScrollStrip), findsOneWidget);
+          },
         );
-
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
-
-        final width = tester.getSize(find.byType(RestButton)).width;
-        expect(width, 74);
-        final dividers = tester
-            .widgetList<Container>(find.byType(Container))
-            .where((c) => c.color == AppColors.dividerMuted);
-        expect(dividers, hasLength(1));
-        expect(
-          dividers.single.constraints,
-          const BoxConstraints.tightFor(width: 1, height: 22),
-        );
-        expect(find.byType(ConditionSoloChip), findsNothing);
-        expect(find.byType(ConditionsAddFixedButton), findsNothing);
-        expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
-        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-      });
+      }
 
       testWidgets(
-        '2+ conditions actives : le bouton "+" (ConditionsAddSquareButton) '
-        'vient APRÈS la bande défilante (ConditionsScrollStrip), pas avant '
-        '— ticket Project #7 #354, point 2 (maquettes retravaillées '
-        '`FicheV2Multi`/`FicheV2Multi5`/`FicheV2Classes`, ordre inversé)',
+        'peu de conditions (2, tient largement dans la largeur dispo) : le '
+        'bouton "+" vient APRÈS la bande, collé à elle (espace AppSpacing.xs '
+        'exact), de la place libre reste à droite du bouton — jamais de '
+        'chevron (ticket Project #7 #358, points 3 et 4 : `Flexible`, pas '
+        '`Expanded`, sur `ConditionsScrollStrip`)',
         (tester) async {
           fakeRepository.detailToReturn = _baseDetail.copyWith(
             conditions: const [ConditionType.poisoned, ConditionType.prone],
@@ -2708,48 +2661,58 @@ void main() {
           await pumpDetail(tester);
           await tester.pumpAndSettle();
 
-          final stripLeft = tester
-              .getRect(find.byType(ConditionsScrollStrip))
-              .left;
-          final buttonLeft = tester
-              .getRect(find.byType(ConditionsAddSquareButton))
-              .left;
+          final stripRect = tester.getRect(find.byType(ConditionsScrollStrip));
+          final buttonRect = tester.getRect(
+            find.byType(ConditionsAddSquareButton),
+          );
 
           expect(
-            stripLeft,
-            lessThan(buttonLeft),
+            stripRect.left,
+            lessThan(buttonRect.left),
             reason:
                 'la bande défilante doit être placée avant le bouton "+" '
                 'dans la ligne, pas après',
           );
+          // Collé : l'espacement entre la bande et le bouton est EXACTEMENT
+          // le `SizedBox(width: AppSpacing.xs)` de `_RestAndConditionsRow`,
+          // pas un grand espace vide.
+          expect(buttonRect.left - stripRect.right, 4);
+          // Écran de test 800dp large (voir `pumpDetail`), padding de page
+          // `AppSpacing.lg` (22dp) : il reste largement plus de 50dp libres
+          // après le bouton, la bande n'ayant pas été étirée pour le
+          // repousser au bord droit de la carte (régression visée par ce
+          // ticket, cf. `Expanded` avant correctif).
+          expect(800 - 22 - buttonRect.right, greaterThan(50));
+          expect(find.byIcon(Icons.chevron_right), findsNothing);
         },
       );
 
-      testWidgets('exactement 1 condition active : le bouton "+" '
-          '(ConditionsAddFixedButton) vient APRÈS le chip (ConditionSoloChip) '
-          '— ticket Project #7 #354, point 2, extrapolation assumée (pas de '
-          'fichier maquette dédié à ce cas dans ce nouvel export) — déjà cet '
-          'ordre avant ce ticket, non-régression', (tester) async {
-        fakeRepository.detailToReturn = _baseDetail.copyWith(
-          conditions: const [ConditionType.poisoned],
-        );
+      testWidgets(
+        'beaucoup de conditions (les 14, ne tiennent pas dans la largeur '
+        'dispo) : chevron affiché, le bouton "+" reste collé au bord droit '
+        'de la carte (la bande a dû rétrécir sous sa largeur naturelle pour '
+        'lui laisser la place, ticket Project #7 #358, point 4)',
+        (tester) async {
+          fakeRepository.detailToReturn = _baseDetail.copyWith(
+            conditions: ConditionType.values,
+          );
 
-        await pumpDetail(tester);
-        await tester.pumpAndSettle();
+          await pumpDetail(tester);
+          await tester.pumpAndSettle();
 
-        final chipLeft = tester.getRect(find.byType(ConditionSoloChip)).left;
-        final buttonLeft = tester
-            .getRect(find.byType(ConditionsAddFixedButton))
-            .left;
-
-        expect(
-          chipLeft,
-          lessThan(buttonLeft),
-          reason:
-              'le chip doit être placé avant le bouton "+" dans la '
-              'ligne, pas après',
-        );
-      });
+          expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+          expect(
+            find.byType(ConditionDotChip),
+            findsNWidgets(ConditionType.values.length),
+          );
+          final buttonRect = tester.getRect(
+            find.byType(ConditionsAddSquareButton),
+          );
+          // Plus d'espace libre notable après le bouton : le total
+          // (Repos + bande + bouton) occupe toute la largeur disponible.
+          expect(800 - 22 - buttonRect.right, lessThan(5));
+        },
+      );
     });
 
     testWidgets('D187 : un repos refusé car un repos est déjà en attente '
