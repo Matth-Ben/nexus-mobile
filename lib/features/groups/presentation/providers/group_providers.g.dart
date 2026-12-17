@@ -277,8 +277,9 @@ final class GroupTreasureFamily extends $Family
 }
 
 /// Entrées du carnet de notes personnel d'un membre pour un groupe — onglet
-/// "Notes", famille par [groupId]. `autoDispose`, `retry: null` : mêmes
-/// rationales que [myGroups].
+/// "Notes", triées par `sort_order` (voir
+/// `GroupRepository.fetchGroupNoteEntries`), famille par [groupId].
+/// `autoDispose`, `retry: null` : mêmes rationales que [myGroups].
 ///
 /// Remplace l'ancien `groupNoteProvider` (une unique note par membre) —
 /// voir `GroupRepository.fetchGroupNoteEntries` : la RLS filtre déjà par
@@ -291,8 +292,9 @@ final class GroupTreasureFamily extends $Family
 final groupNoteEntriesProvider = GroupNoteEntriesFamily._();
 
 /// Entrées du carnet de notes personnel d'un membre pour un groupe — onglet
-/// "Notes", famille par [groupId]. `autoDispose`, `retry: null` : mêmes
-/// rationales que [myGroups].
+/// "Notes", triées par `sort_order` (voir
+/// `GroupRepository.fetchGroupNoteEntries`), famille par [groupId].
+/// `autoDispose`, `retry: null` : mêmes rationales que [myGroups].
 ///
 /// Remplace l'ancien `groupNoteProvider` (une unique note par membre) —
 /// voir `GroupRepository.fetchGroupNoteEntries` : la RLS filtre déjà par
@@ -312,8 +314,9 @@ final class GroupNoteEntriesProvider
         $FutureModifier<List<GroupNoteEntry>>,
         $FutureProvider<List<GroupNoteEntry>> {
   /// Entrées du carnet de notes personnel d'un membre pour un groupe — onglet
-  /// "Notes", famille par [groupId]. `autoDispose`, `retry: null` : mêmes
-  /// rationales que [myGroups].
+  /// "Notes", triées par `sort_order` (voir
+  /// `GroupRepository.fetchGroupNoteEntries`), famille par [groupId].
+  /// `autoDispose`, `retry: null` : mêmes rationales que [myGroups].
   ///
   /// Remplace l'ancien `groupNoteProvider` (une unique note par membre) —
   /// voir `GroupRepository.fetchGroupNoteEntries` : la RLS filtre déjà par
@@ -368,8 +371,9 @@ final class GroupNoteEntriesProvider
 String _$groupNoteEntriesHash() => r'caae6f6824738bea4e956baf0ad30241bc24954e';
 
 /// Entrées du carnet de notes personnel d'un membre pour un groupe — onglet
-/// "Notes", famille par [groupId]. `autoDispose`, `retry: null` : mêmes
-/// rationales que [myGroups].
+/// "Notes", triées par `sort_order` (voir
+/// `GroupRepository.fetchGroupNoteEntries`), famille par [groupId].
+/// `autoDispose`, `retry: null` : mêmes rationales que [myGroups].
 ///
 /// Remplace l'ancien `groupNoteProvider` (une unique note par membre) —
 /// voir `GroupRepository.fetchGroupNoteEntries` : la RLS filtre déjà par
@@ -390,8 +394,9 @@ final class GroupNoteEntriesFamily extends $Family
       );
 
   /// Entrées du carnet de notes personnel d'un membre pour un groupe — onglet
-  /// "Notes", famille par [groupId]. `autoDispose`, `retry: null` : mêmes
-  /// rationales que [myGroups].
+  /// "Notes", triées par `sort_order` (voir
+  /// `GroupRepository.fetchGroupNoteEntries`), famille par [groupId].
+  /// `autoDispose`, `retry: null` : mêmes rationales que [myGroups].
   ///
   /// Remplace l'ancien `groupNoteProvider` (une unique note par membre) —
   /// voir `GroupRepository.fetchGroupNoteEntries` : la RLS filtre déjà par
