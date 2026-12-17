@@ -31,11 +31,40 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ## [Non publié]
 
-### Modifié
+---
+
+## [1.0.12] — 2026-12-17 (build 13)
+
+### Notes de version (stores)
+
+```
+<fr-FR>
+Nouveautés :
+• Liste de groupe : les vrais portraits des joueurs remplacent les pastilles de couleur
+Améliorations :
+• Fiche personnage : portrait et barre de vie recentrés, caractéristiques et jets de sauvegarde retravaillés pour plus de lisibilité
+• Les bottom sheets à champ de texte ne sont plus recouvertes par le clavier
+</fr-FR>
+```
+
+### Ajouté
 - Liste de groupe : les pastilles de couleur sous chaque groupe sont
   remplacées par les vrais portraits des joueurs (MJ exclu, borné à 6 avec
   un badge « +N » au-delà) et le texte « X membres » devient « X joueurs »
   (exclut désormais le MJ et la ligne en attente d'un personnage) (#331).
+
+### Modifié
+- Onglet Personnage (fiche radiale, ticket #340 et suite) : nombreux
+  ajustements visuels issus de la comparaison directe avec le fichier
+  source de la maquette plutôt que des captures d'écran — portrait et
+  anneau de points de vie recentrés horizontalement, anneau reflétant
+  désormais le ratio PV actuels/max (au lieu d'un cercle plein), pastille
+  de bonus/malus et bulle de niveau redimensionnées, libellés complets
+  (Vitesse/CA/Initiative/Inspiration), grille de jets de sauvegarde à 6
+  cases avec indication de maîtrise, ligne Repos/États unifiée quel que
+  soit le nombre d'états actifs (bouton d'ajout toujours collé aux états,
+  indicateur de défilement affiché seulement en cas de débordement réel)
+  (#345, #347, #349, #351, #353, #355, #357, #359).
 
 ### Corrigé
 - Les bottom sheets à champ de texte (notes, histoire, objets, signalement
