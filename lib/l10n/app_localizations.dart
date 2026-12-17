@@ -2540,10 +2540,10 @@ abstract class AppLocalizations {
   /// **'NIV.'**
   String get characterLevelBubbleAbbreviation;
 
-  /// Libellé de la tuile "Vitesse" de `CharacterStatPillsRow`, déjà en majuscules.
+  /// Libellé de la tuile "Vitesse" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4 : valeur pixel-exacte du fichier source de la maquette, `FicheV2.dc.html.html:41`), contre l'abréviation "VIT." introduite par erreur au ticket #340 et jamais corrigée depuis.
   ///
   /// In fr, this message translates to:
-  /// **'VIT.'**
+  /// **'VITESSE'**
   String get characterStatPillsSpeedLabel;
 
   /// Libellé de la tuile "Classe d'Armure" de `CharacterStatPillsRow`, déjà en majuscules.
@@ -2552,16 +2552,16 @@ abstract class AppLocalizations {
   /// **'CA'**
   String get characterStatPillsArmorClassLabel;
 
-  /// Libellé de la tuile "Initiative" de `CharacterStatPillsRow`, déjà en majuscules.
+  /// Libellé de la tuile "Initiative" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4, même source que `characterStatPillsSpeedLabel`), contre l'abréviation "INIT.".
   ///
   /// In fr, this message translates to:
-  /// **'INIT.'**
+  /// **'INITIATIVE'**
   String get characterStatPillsInitiativeLabel;
 
-  /// Libellé de la tuile "Inspiration" de `CharacterStatPillsRow`, déjà en majuscules.
+  /// Libellé de la tuile "Inspiration" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4, même source que `characterStatPillsSpeedLabel`), contre l'abréviation "INSP.".
   ///
   /// In fr, this message translates to:
-  /// **'INSP.'**
+  /// **'INSPIRATION'**
   String get characterStatPillsInspirationLabel;
 
   /// Valeur de la tuile "Vitesse" quand `speed` est résolu — unité métrique (mètres) volontairement gardée telle quelle en anglais aussi (même unité conservée dans app_en.arb, qui ne porte pas sa propre description de clé : ce fichier app_fr.arb est le template) : `speed` est reçu DÉJÀ converti en mètres (`SpeedConverter.feetToMetres`, la base `races.speed` reste en pieds), formaté selon la locale (7,5 en français, 7.5 en anglais).

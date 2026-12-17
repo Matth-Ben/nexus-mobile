@@ -1760,21 +1760,21 @@
     "description": "Abréviation affichée dans la bulle de niveau du composite radial (ticket #340), au-dessus du numéro de niveau."
   },
 
-  "characterStatPillsSpeedLabel": "VIT.",
+  "characterStatPillsSpeedLabel": "VITESSE",
   "@characterStatPillsSpeedLabel": {
-    "description": "Libellé de la tuile \"Vitesse\" de `CharacterStatPillsRow`, déjà en majuscules."
+    "description": "Libellé de la tuile \"Vitesse\" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4 : valeur pixel-exacte du fichier source de la maquette, `FicheV2.dc.html.html:41`), contre l'abréviation \"VIT.\" introduite par erreur au ticket #340 et jamais corrigée depuis."
   },
   "characterStatPillsArmorClassLabel": "CA",
   "@characterStatPillsArmorClassLabel": {
     "description": "Libellé de la tuile \"Classe d'Armure\" de `CharacterStatPillsRow`, déjà en majuscules."
   },
-  "characterStatPillsInitiativeLabel": "INIT.",
+  "characterStatPillsInitiativeLabel": "INITIATIVE",
   "@characterStatPillsInitiativeLabel": {
-    "description": "Libellé de la tuile \"Initiative\" de `CharacterStatPillsRow`, déjà en majuscules."
+    "description": "Libellé de la tuile \"Initiative\" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4, même source que `characterStatPillsSpeedLabel`), contre l'abréviation \"INIT.\"."
   },
-  "characterStatPillsInspirationLabel": "INSP.",
+  "characterStatPillsInspirationLabel": "INSPIRATION",
   "@characterStatPillsInspirationLabel": {
-    "description": "Libellé de la tuile \"Inspiration\" de `CharacterStatPillsRow`, déjà en majuscules."
+    "description": "Libellé de la tuile \"Inspiration\" de `CharacterStatPillsRow`, déjà en majuscules — mot complet (ticket Project #7 #350, point 4, même source que `characterStatPillsSpeedLabel`), contre l'abréviation \"INSP.\"."
   },
   "characterStatPillsSpeedValue": "{speed} m",
   "@characterStatPillsSpeedValue": {

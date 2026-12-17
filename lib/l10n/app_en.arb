@@ -447,10 +447,10 @@
   "characterClassesSheetLevelLabel": "Level {level}",
   "characterLevelBubbleAbbreviation": "LVL",
 
-  "characterStatPillsSpeedLabel": "SPD.",
+  "characterStatPillsSpeedLabel": "SPEED",
   "characterStatPillsArmorClassLabel": "AC",
-  "characterStatPillsInitiativeLabel": "INIT.",
-  "characterStatPillsInspirationLabel": "INSP.",
+  "characterStatPillsInitiativeLabel": "INITIATIVE",
+  "characterStatPillsInspirationLabel": "INSPIRATION",
   "characterStatPillsSpeedValue": "{speed} m",
 
   "characterAbilityAbbreviationStr": "Str",

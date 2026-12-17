@@ -3387,14 +3387,26 @@ class _CharacterHeaderTitleContent extends StatelessWidget {
 /// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
 /// chacun sur sa propre ligne) par une seule `Row`.
 ///
-/// Largeur du bouton "Repos" (ticket Project #7 #348, point 4, fichier
-/// source de la maquette) : `Expanded` (flex:1, "égale à '+ État'",
-/// `FicheV2.dc.html.html:123-132`) tant qu'aucun état n'est actif ; largeur
-/// fixe 74dp + séparateur vertical 1dp [AppColors.dividerMuted] dès qu'au
-/// moins un état est actif (`FicheV2Multi5.dc.html.html:161-165`) — le
-/// bouton carré "+" ([ConditionsAddSquareButton], point 8 du ticket #346) et
-/// la bande de conditions ([ConditionsScrollStrip], qui affiche elle-même
-/// "+ État" en l'absence de condition) restent inchangés par ce correctif.
+/// 3 branchements selon le nombre de conditions actives (ticket Project #7
+/// #350, point 5 : la maquette source montre 3 agencements différents, pas
+/// 2 comme avant ce correctif) :
+/// - **0 condition** (`FicheV2.dc.html.html:122-132`) : `Expanded` (flex:1,
+///   "égale à '+ État'") pour le bouton "Repos" ; [ConditionsAddSquareButton]
+///   + [ConditionsScrollStrip] (qui affiche lui-même "+ État" vide) à droite
+///   — inchangé par ce correctif.
+/// - **Exactement 1 condition** (`FicheV2PVBas.dc.html.html:122-138`,
+///   "Empoisonnée") : `Expanded` pour "Repos", `Expanded` pour le chip de la
+///   condition ([ConditionSoloChip], icône × — PAS le point coloré de
+///   [ConditionDotChip]), puis un bouton "+" fixe 42dp
+///   ([ConditionsAddFixedButton], fond/bordure façon "Repos" — PAS la
+///   bordure pointillée violette de [ConditionsAddSquareButton], PAS de
+///   chevron).
+/// - **2+ conditions** (`FicheV2Multi5.dc.html.html:159-192`) : largeur fixe
+///   74dp + séparateur vertical 1dp [AppColors.dividerMuted] pour "Repos",
+///   [ConditionsAddSquareButton] (bordure pointillée violette) puis
+///   [ConditionsScrollStrip] (bande défilante + chevron) — inchangé par ce
+///   correctif (c'était déjà l'unique branchement "au moins une condition"
+///   avant lui).
 class _RestAndConditionsRow extends StatelessWidget {
   const _RestAndConditionsRow({
     required this.conditions,
@@ -3412,6 +3424,20 @@ class _RestAndConditionsRow extends StatelessWidget {
       label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
       onPressed: onTapRest,
     );
+
+    if (conditions.length == 1) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: restButton),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: ConditionSoloChip(condition: conditions.single)),
+          const SizedBox(width: AppSpacing.sm),
+          ConditionsAddFixedButton(onPressed: onTapConditions),
+        ],
+      );
+    }
+
     final hasActiveConditions = conditions.isNotEmpty;
 
     return Row(

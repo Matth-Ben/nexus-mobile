@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -102,7 +104,7 @@ const double _kHubCanvasWidth =
 /// moins son demi-côté) ne soit jamais rogné par le `Stack` intérieur
 /// (`Clip.hardEdge` par défaut) — correctif direction-artistique (ticket
 /// Project #7, recettage #340), même rationale que
-/// [_kAbilityModifierExtraHeight] pour les cercles du bas.
+/// [_kAbilityModifierOverlapExtraHeight] pour les cercles du bas.
 const double _kLevelBubbleTopExtraPadding = 26;
 
 /// Marge au-dessus de l'anneau PV : les cercles du haut dépassent le bord
@@ -116,24 +118,62 @@ const double _kRingCanvasTopPadding =
     (_kRingCanvasSize / 2) +
     _kLevelBubbleTopExtraPadding;
 
-/// Hauteur de la puce de modificateur + son espacement sous CHAQUE cercle de
-/// caractéristique ([_AbilityCircle]), à ajouter à la hauteur du canevas
-/// englobant pour que celle des cercles du bas (les plus bas, voir
-/// [_kHubCanvasHeight]) ne soit jamais rognée par le `Stack` (`clipBehavior`
-/// par défaut `Clip.hardEdge`). Majorée volontairement (texte 11px sans
-/// padding vertical + espaceur 2px) : un peu d'espace transparent en trop en
-/// bas du canevas est invisible, une puce rognée ne l'est pas.
-const double _kAbilityModifierExtraHeight = 28;
+/// Dépassement de la pastille de bonus/malus sous le bord bas de CHAQUE
+/// cercle de caractéristique ([_AbilityCircle]) — ticket Project #7 #350,
+/// point 1 : la pastille est désormais SUPERPOSÉE au cercle (`Positioned`
+/// dans un `Stack` interne à [_AbilityCircle], `bottom: -8`, voir ce
+/// widget), pas un élément de flux séparé comme avant ce correctif (d'où
+/// l'ancien `_kAbilityModifierExtraHeight` de 28, retiré par ce correctif —
+/// taillé pour un `SizedBox` + une puce en flux normal, bien plus haut que
+/// ce simple dépassement de 8px). À ajouter à la hauteur du canevas
+/// englobant pour que celle des
+/// cercles du bas (les plus bas, voir [_kHubCanvasHeight]) ne soit jamais
+/// rognée par le `Stack` englobant (`clipBehavior` par défaut
+/// `Clip.hardEdge`) — la pastille elle-même n'est jamais rognée par SON
+/// propre `Stack` interne (`Clip.none`), seul le canevas englobant compte
+/// ici.
+const double _kAbilityModifierOverlapExtraHeight = 8;
 
-/// Hauteur du canevas englobant : bas des cercles du bas (ce sont eux qui
-/// dépassent le plus, vérifié par le calcul : 112,5+81,7+33 > anneau 94,5r +
-/// marge) + la puce de modificateur qu'ils portent sous eux.
-const double _kHubCanvasHeight =
+/// Bas des cercles de caractéristique du bas (ce sont eux qui dépassent le
+/// plus, vérifié par le calcul : 112,5+81,7+33 > anneau 94,5r + marge) + le
+/// dépassement de leur pastille de bonus/malus.
+const double _kAbilityCirclesBottomExtent =
     _kRingCanvasTopPadding +
     (_kRingCanvasSize / 2) +
     _kAbilityOffsetYTopBottom +
     _kAbilityCircleHalf +
-    _kAbilityModifierExtraHeight;
+    _kAbilityModifierOverlapExtraHeight;
+
+/// Marge de sécurité sous le bas de la pastille PV flottante ([_HpPillArea],
+/// voir [_kHpPillAreaBottomExtent]) — même rationale que
+/// [_kAbilityModifierOverlapExtraHeight] : un peu d'espace transparent en
+/// trop en bas du canevas est invisible, une pastille rognée ne l'est pas.
+/// Généreuse à dessein car ce contenu reste dynamique (icône + valeur PV +
+/// badge PV temp. optionnel + [ZeroHpIndicator] optionnel sous la pastille,
+/// voir [_HpPillArea.build]), contrairement aux cercles de caractéristique
+/// (contenu fixe).
+const double _kHpPillAreaExtraHeight = 56;
+
+/// Bas de la pastille PV flottante dans le canevas englobant — ticket
+/// Project #7 #350, point 3 : repositionnée en `Positioned` DANS ce canevas
+/// (voir [CharacterRadialVitalsHub.build]), à `top: _kRingCanvasTopPadding +
+/// _kRingCanvasSize - 16` (chevauchement de 16px avec le bas de l'anneau PV,
+/// valeur exacte du fichier source de la maquette — voir la documentation
+/// de ce ticket), donc ce bas = ce même `top` + la marge de sécurité
+/// ci-dessus.
+const double _kHpPillAreaBottomExtent =
+    _kRingCanvasTopPadding + _kRingCanvasSize - 16 + _kHpPillAreaExtraHeight;
+
+/// Hauteur du canevas englobant : le plus grand des deux dépassements sous
+/// le centre de l'anneau PV — les cercles de caractéristique du bas (voir
+/// [_kAbilityCirclesBottomExtent]) OU la pastille PV flottante (voir
+/// [_kHpPillAreaBottomExtent], désormais DANS ce même canevas depuis le
+/// ticket Project #7 #350 point 3, contre un `Transform.translate` fixe
+/// hors canevas avant ce correctif).
+const double _kHubCanvasHeight =
+    _kAbilityCirclesBottomExtent > _kHpPillAreaBottomExtent
+    ? _kAbilityCirclesBottomExtent
+    : _kHpPillAreaBottomExtent;
 
 /// Centre de l'anneau PV dans le canevas englobant.
 const double _kRingCenterX = _kHubCanvasWidth / 2;
@@ -266,104 +306,114 @@ class CharacterRadialVitalsHub extends StatelessWidget {
         ),
     ];
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    // `Stack` englobant le `FittedBox` (non-positionné, détermine seul la
+    // taille du `Stack` — un `Positioned.fill` n'y participe jamais, voir
+    // `RenderStack`) + la zone de tap fixe de la bulle de niveau
+    // (`Positioned.fill` + `Align`, voir [_kLevelBubbleTapAlignX]) :
+    // correctif direction-artistique (ticket #340, repli 320dp) pour que
+    // cette zone garde 44×44dp indépendamment de l'échelle que le
+    // `FittedBox` applique au visuel. Simple `Stack` (pas de `Column`
+    // englobant) depuis le ticket Project #7 #350 point 3 : la pastille PV
+    // flottante vit désormais DANS ce `Stack` (voir plus bas), elle n'est
+    // plus un 2e enfant de flux séparé après lui.
+    return Stack(
       children: [
-        // `Stack` englobant le `FittedBox` (non-positionné, détermine seul
-        // la taille du `Stack` — un `Positioned.fill` n'y participe jamais,
-        // voir `RenderStack`) + la zone de tap fixe de la bulle de niveau
-        // (`Positioned.fill` + `Align`, voir [_kLevelBubbleTapAlignX]) :
-        // correctif direction-artistique (ticket #340, repli 320dp) pour
-        // que cette zone garde 44×44dp indépendamment de l'échelle que le
-        // `FittedBox` applique au visuel.
-        Stack(
-          children: [
-            // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
-            // largeur fixe (`_kHubCanvasWidth`, 344dp — passée
-            // transitoirement à 350dp pendant l'agrandissement des cercles au
-            // ticket Project #7 #346 point 2, revenue à 344dp au ticket #348
-            // point 1) qui excède la largeur disponible sur un écran 320dp
-            // (320 - 2x `AppSpacing.lg` = 276dp, contrainte d'écran minimal
-            // suivie partout ailleurs dans ce dépôt, voir
-            // `roll_damage_link_test.dart`) — sans ça, les contraintes
-            // tight du `ListView` englobant comprimeraient le `SizedBox` et
-            // les cercles déborderaient du `Stack` intérieur (rognés par
-            // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
-            // direction-artistique (ticket #340). `scaleDown` ne réduit que
-            // si besoin (aucun effet au-delà de 344dp disponibles).
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: _kHubCanvasWidth,
-                height: _kHubCanvasHeight,
-                child: Stack(
-                  children: [
-                    Positioned(
-                      top: _kRingCanvasTopPadding,
-                      left: _kRingCenterX - (_kRingCanvasSize / 2),
-                      child: _RingAndPortrait(
-                        detail: detail,
-                        onTapPortrait: onTapPortrait,
-                      ),
+        // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
+        // largeur fixe (`_kHubCanvasWidth`, 344dp — passée
+        // transitoirement à 350dp pendant l'agrandissement des cercles au
+        // ticket Project #7 #346 point 2, revenue à 344dp au ticket #348
+        // point 1) qui excède la largeur disponible sur un écran 320dp
+        // (320 - 2x `AppSpacing.lg` = 276dp, contrainte d'écran minimal
+        // suivie partout ailleurs dans ce dépôt, voir
+        // `roll_damage_link_test.dart`) — sans ça, les contraintes
+        // tight du `ListView` englobant comprimeraient le `SizedBox` et
+        // les cercles déborderaient du `Stack` intérieur (rognés par
+        // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
+        // direction-artistique (ticket #340). `scaleDown` ne réduit que
+        // si besoin (aucun effet au-delà de 344dp disponibles).
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(
+            width: _kHubCanvasWidth,
+            height: _kHubCanvasHeight,
+            child: Stack(
+              children: [
+                Positioned(
+                  top: _kRingCanvasTopPadding,
+                  left: _kRingCenterX - (_kRingCanvasSize / 2),
+                  child: _RingAndPortrait(
+                    detail: detail,
+                    onTapPortrait: onTapPortrait,
+                  ),
+                ),
+                for (var i = 0; i < abilityCards.length; i++)
+                  Positioned(
+                    left:
+                        _kRingCenterX +
+                        _kAbilityOffsets[i].dx -
+                        _kAbilityCircleHalf,
+                    top:
+                        _kRingCenterY +
+                        _kAbilityOffsets[i].dy -
+                        _kAbilityCircleHalf,
+                    child: abilityCards[i],
+                  ),
+                // Bulle de niveau (visuel seul, voir [_LevelBubble]) :
+                // positionnée ici, au même niveau que les 6 cercles de
+                // caractéristiques ci-dessus (même mécanique
+                // `Positioned`, mise à l'échelle par le même
+                // `FittedBox` englobant) — correctif direction-
+                // artistique (ticket Project #7, recettage #340) :
+                // n'est plus un enfant de [_RingAndPortrait] (son ancien
+                // `Positioned(top/right)` chevauchait le cercle INT, voir
+                // [_kLevelBubbleOffsetX]).
+                Positioned(
+                  left:
+                      _kRingCenterX +
+                      _kLevelBubbleOffsetX -
+                      (_kLevelBubbleSize / 2),
+                  top:
+                      _kRingCenterY +
+                      _kLevelBubbleOffsetY -
+                      (_kLevelBubbleSize / 2),
+                  child: _LevelBubble(level: detail.totalLevel),
+                ),
+                // Pastille PV flottante (+ PV temp., + indicateur 0 PV)
+                // — ticket Project #7 #350, point 3 : repositionnée ICI,
+                // DANS ce même `Stack`/`FittedBox` (comme les 6 cercles
+                // et la bulle de niveau ci-dessus), avec un `top` dérivé
+                // de la géométrie réelle de l'anneau PV plutôt qu'un
+                // `Transform.translate` fixe appliqué hors du
+                // `FittedBox` (voir [_kHpPillAreaBottomExtent] pour le
+                // calcul, qui garantit que [_kHubCanvasHeight] ne la
+                // rogne jamais) — elle suit désormais exactement la même
+                // mise à l'échelle que l'anneau à toutes les largeurs
+                // d'écran, y compris sous 344dp (repli 320dp).
+                Positioned(
+                  top: _kRingCanvasTopPadding + _kRingCanvasSize - 16,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: _HpPillArea(
+                      detail: detail,
+                      onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
                     ),
-                    for (var i = 0; i < abilityCards.length; i++)
-                      Positioned(
-                        left:
-                            _kRingCenterX +
-                            _kAbilityOffsets[i].dx -
-                            _kAbilityCircleHalf,
-                        top:
-                            _kRingCenterY +
-                            _kAbilityOffsets[i].dy -
-                            _kAbilityCircleHalf,
-                        child: abilityCards[i],
-                      ),
-                    // Bulle de niveau (visuel seul, voir [_LevelBubble]) :
-                    // positionnée ici, au même niveau que les 6 cercles de
-                    // caractéristiques ci-dessus (même mécanique
-                    // `Positioned`, mise à l'échelle par le même
-                    // `FittedBox` englobant) — correctif direction-
-                    // artistique (ticket Project #7, recettage #340) :
-                    // n'est plus un enfant de [_RingAndPortrait] (son ancien
-                    // `Positioned(top/right)` chevauchait le cercle INT, voir
-                    // [_kLevelBubbleOffsetX]).
-                    Positioned(
-                      left:
-                          _kRingCenterX +
-                          _kLevelBubbleOffsetX -
-                          (_kLevelBubbleSize / 2),
-                      top:
-                          _kRingCenterY +
-                          _kLevelBubbleOffsetY -
-                          (_kLevelBubbleSize / 2),
-                      child: _LevelBubble(level: detail.totalLevel),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-            Positioned.fill(
-              child: Align(
-                alignment: const Alignment(
-                  _kLevelBubbleTapAlignX,
-                  _kLevelBubbleTapAlignY,
-                ),
-                child: _LevelBubbleTapTarget(
-                  level: detail.totalLevel,
-                  onTap: onTapClasses,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-        Transform.translate(
-          // -22 (contre -14) : rapproche la pastille PV du bord bas de
-          // l'anneau, comme en maquette "FicheV2Multi" — ticket Project #7
-          // #346, point 3.
-          offset: const Offset(0, -22),
-          child: _HpPillArea(
-            detail: detail,
-            onTapAdjustHp: hpActionsDisabled ? null : onTapAdjustHp,
+        Positioned.fill(
+          child: Align(
+            alignment: const Alignment(
+              _kLevelBubbleTapAlignX,
+              _kLevelBubbleTapAlignY,
+            ),
+            child: _LevelBubbleTapTarget(
+              level: detail.totalLevel,
+              onTap: onTapClasses,
+            ),
           ),
         ),
       ],
@@ -454,6 +504,20 @@ class _HpPillArea extends StatelessWidget {
   }
 }
 
+/// Peintre des 3 anneaux concentriques (piste de fond, anneau PV, cadre
+/// bois) — voir [_kTrackRadius]/[_kHpRingRadius]/[_kFrameRadius].
+///
+/// L'anneau PV (voir [_kHpRingRadius]) est un ARC proportionnel à [ratio]
+/// (ticket Project #7 #350, point 2 — recoupement de 3 fichiers source de
+/// la maquette, PV hauts/bas/multiclasse : dans les 3 cas,
+/// `arc_rempli / circonférence_totale ≈ ratio`, à l'arrondi près), PAS un
+/// cercle complet recoloré selon le seuil comme avant ce correctif (qui ne
+/// reflétait donc jamais la proportion réelle de PV restants, seulement leur
+/// seuil de couleur). Démarre à midi (`-pi/2`, `transform="rotate(-90 96
+/// 96)"` dans le fichier source) et tourne dans le sens horaire (`sweepAngle`
+/// positif — convention de `Canvas.drawArc`, axe des Y vers le bas). La
+/// piste de fond ([_kTrackRadius]) et le cadre bois ([_kFrameRadius]) restent
+/// des cercles complets, inchangés par ce correctif.
 class _HpRingsPainter extends CustomPainter {
   const _HpRingsPainter({required this.ratio});
 
@@ -474,9 +538,12 @@ class _HpRingsPainter extends CustomPainter {
 
     final (start, end) = _gradientColorsFor(ratio);
     final ringRect = Rect.fromCircle(center: center, radius: _kHpRingRadius);
-    canvas.drawCircle(
-      center,
-      _kHpRingRadius,
+    final clampedRatio = ratio.clamp(0, 1).toDouble();
+    canvas.drawArc(
+      ringRect,
+      -math.pi / 2,
+      2 * math.pi * clampedRatio,
+      false,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = _kHpRingStroke
@@ -769,12 +836,22 @@ class _TemporaryHpBadge extends StatelessWidget {
 /// Cercle de caractéristique (voir [_kAbilityCircleSize], forme CIRCULAIRE
 /// partout — décision de Matthias du 12/12/2026, résout l'incohérence
 /// mono/multiclasse des maquettes) : réutilise tel quel le mapping icône/couleur de
-/// `ability_score_definitions.dart`. Modificateur en pastille flottante
-/// SOUS le cercle (plutôt qu'inline comme l'ancienne
-/// `CharacterAbilityScoreGrid`) — tap sur le cercle -> `showDiceRollSheet`,
-/// comportement inchangé (voir la documentation de classe de
+/// `ability_score_definitions.dart`. Modificateur en pastille PILULE
+/// superposée (`Positioned` dans un `Stack` interne, `bottom: -8`) au bas du
+/// cercle — ticket Project #7 #350, point 1 : valeur pixel-exacte du
+/// fichier source de la maquette (`FicheV2Multi5.dc.html.html:120`,
+/// répétée pour chaque caractéristique) : `height:18px; border-radius:9px`
+/// (une vraie pilule, radius = moitié de la hauteur), chevauchant le bas du
+/// cercle de 10px et dépassant de 8px sous lui — contre l'ancien `Container`
+/// à peine arrondi (`AppRadius.sm` = 3, quasiment des coins carrés sur 18px
+/// de haut) empilé en flux normal SOUS le cercle (2px d'écart, pas de
+/// superposition), erreur du ticket #340 jamais corrigée depuis. Tap sur le
+/// cercle -> `showDiceRollSheet`, comportement inchangé (voir la
+/// documentation de classe de
 /// `character_ability_score_grid.dart::_AbilityScoreCard` pour le
-/// rationale de ce jet toujours disponible, sans bonus de maîtrise).
+/// rationale de ce jet toujours disponible, sans bonus de maîtrise) — la
+/// pastille de modificateur n'a elle-même aucun geste propre, comme avant ce
+/// correctif.
 class _AbilityCircle extends StatelessWidget {
   const _AbilityCircle({required this.definition, required this.score});
 
@@ -785,8 +862,15 @@ class _AbilityCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     final modifier = AbilityScoreRules.abilityModifier(score);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    // `Clip.none` : la pastille de modificateur (`Positioned(bottom: -8)`
+    // ci-dessous) dépasse volontairement du cercle (66×66, voir
+    // [_kAbilityCircleSize]) — le `Stack` englobant de
+    // `CharacterRadialVitalsHub.build` compense ce dépassement via
+    // [_kAbilityModifierOverlapExtraHeight], jamais ce `Stack`-ci qui ne
+    // doit surtout pas la rogner lui-même.
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
       children: [
         Material(
           color: Colors.transparent,
@@ -869,22 +953,34 @@ class _AbilityCircle extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 2),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          decoration: BoxDecoration(
-            color: AppColors.parchmentCardAlt,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            border: Border.all(color: AppColors.woodLight),
-          ),
-          child: Text(
-            SignedModifierFormatter.format(modifier),
-            style: AppTypography.body(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: modifier < 0
-                  ? AppColors.accentBrick
-                  : AppColors.textSecondary,
+        Positioned(
+          bottom: -8,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              key: const Key('characterAbilityModifierPill'),
+              height: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.parchmentCardAlt,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(
+                  color: AppColors.gaugeTrackBorder,
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                SignedModifierFormatter.format(modifier),
+                style: AppTypography.body(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: modifier < 0
+                      ? AppColors.accentBrick
+                      : AppColors.abilityModifierPillText,
+                ),
+              ),
             ),
           ),
         ),

@@ -89,6 +89,23 @@ abstract final class AppColors {
   /// `box-shadow: 0 2px 0 #d8c6a0`). Voir `AppShadows.hardPop`.
   static const Color abilityCircleShadow = Color(0xFFD8C6A0);
 
+  /// Fond d'une case maîtrisée de la grille "Jets de sauvegarde" (ticket
+  /// Project #7 #350, point 6 — `FicheV2.dc.html.html:140-165` :
+  /// `background:#fdf0cf`). Aucun token existant ne correspond (plus clair
+  /// que [statusUnconsciousBackground]/[alertBannerBackground], même
+  /// famille de tons or/ambre que [goldEnd], sa bordure associée).
+  static const Color savingThrowProficientBackground = Color(0xFFFDF0CF);
+
+  /// Texte des pastilles de bonus/malus de caractéristique (ticket Project
+  /// #7 #350, point 1 — `FicheV2Multi5.dc.html.html:120` : `color:#4a3120`),
+  /// pour un modificateur positif ou nul. Distincte de [textSecondary]
+  /// (`#6B4226`, utilisée par erreur avant ce correctif) et de [textPrimary]
+  /// (`#2B1A10`) : aucun token existant ne correspond exactement à cette
+  /// teinte. Le modificateur négatif reste en [accentBrick] (nuance
+  /// distinctive déjà en place avant ce ticket, non remise en cause par le
+  /// fichier source — qui ne montre qu'un exemple positif).
+  static const Color abilityModifierPillText = Color(0xFF4A3120);
+
   /// Fond du "Bandeau d'alerte inline" (design système section 4) : "Utilisé
   /// pour signaler un champ d'import XML non reconnu ou une erreur de
   /// saisie". Premier usage à l'étape 7/9 "Équipement de départ" de

@@ -819,4 +819,115 @@ void main() {
       handle.dispose();
     });
   });
+
+  // `ConditionSoloChip` — ticket Project #7 #350, point 5 : pastille d'une
+  // UNIQUE condition active dans `_RestAndConditionsRow`
+  // (`character_detail_screen.dart`), icône × (contre le point coloré de
+  // `ConditionDotChip`).
+  group('ConditionSoloChip', () {
+    testWidgets('affiche le libellé + une icône × (pas le point coloré de '
+        '`ConditionDotChip`), même fond/bordure violets', (tester) async {
+      await _pump(
+        tester,
+        const ConditionSoloChip(condition: ConditionType.poisoned),
+      );
+
+      expect(find.text('Empoisonné'), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsOneWidget);
+
+      final decoration =
+          tester
+                  .widget<Container>(
+                    find
+                        .descendant(
+                          of: find.byType(ConditionSoloChip),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.color, AppColors.conditionAccentBackground);
+      expect((decoration.border! as Border).top.color, AppColors.accentViolet);
+
+      final label = tester.widget<Text>(find.text('Empoisonné'));
+      expect(label.style?.color, AppColors.accentVioletDark);
+      final icon = tester.widget<Icon>(find.byIcon(Icons.close));
+      expect(icon.color, AppColors.accentVioletDark);
+    });
+
+    testWidgets('sémantique : libellé + règle, pas de rôle de bouton (purement '
+        'visuel, la zone de tap vit sur toute la ligne englobante)', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        const ConditionSoloChip(condition: ConditionType.poisoned),
+      );
+      final node = tester.getSemantics(
+        find.bySemanticsLabel(RegExp('^Empoisonné :')),
+      );
+      expect(node.flagsCollection.isButton, isFalse);
+      handle.dispose();
+    });
+  });
+
+  // `ConditionsAddFixedButton` — ticket Project #7 #350, point 5 : bouton
+  // "+" fixe 42dp façon "Repos" (contre `ConditionsAddSquareButton`, bordure
+  // pointillée violette, réservé à 0/2+ conditions).
+  group('ConditionsAddFixedButton', () {
+    testWidgets('visuel 42dp de large, pas de bordure pointillée, tap appelle '
+        'onPressed', (tester) async {
+      var taps = 0;
+      await _pump(tester, ConditionsAddFixedButton(onPressed: () => taps++));
+
+      final visual = tester.getSize(
+        find.byKey(const Key('conditionsAddFixedButtonVisual')),
+      );
+      expect(visual.width, 42);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('conditionsAddFixedButtonVisual')),
+          matching: find.byType(CustomPaint),
+        ),
+        findsNothing,
+      );
+      expect(find.text('+'), findsOneWidget);
+
+      await tester.tap(find.byType(ConditionsAddFixedButton));
+      expect(taps, 1);
+    });
+
+    testWidgets(
+      'fond/bordure façon "Repos" (parchmentCardAlt/gaugeTrackBorder), pas '
+      'la bordure violette de `ConditionsAddSquareButton`',
+      (tester) async {
+        await _pump(tester, ConditionsAddFixedButton(onPressed: () {}));
+
+        final decoration =
+            tester
+                    .widget<Container>(
+                      find.byKey(const Key('conditionsAddFixedButtonVisual')),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(decoration.color, AppColors.parchmentCardAlt);
+        expect(
+          (decoration.border! as Border).top.color,
+          AppColors.gaugeTrackBorder,
+        );
+      },
+    );
+
+    testWidgets('sémantique : bouton "Ajouter un état"', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester, ConditionsAddFixedButton(onPressed: () {}));
+      final node = tester.getSemantics(
+        find.bySemanticsLabel('Ajouter un état'),
+      );
+      expect(node.flagsCollection.isButton, isTrue);
+      handle.dispose();
+    });
+  });
 }

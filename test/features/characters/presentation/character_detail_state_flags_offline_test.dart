@@ -204,7 +204,7 @@ void main() {
     await tester.pump();
     expect(find.text('✓'), findsNothing);
 
-    await tester.tap(find.text('INSP.'));
+    await tester.tap(find.text('INSPIRATION'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 300));

@@ -20,6 +20,16 @@ import '../../domain/speed_converter.dart';
 /// Réutilisée telle quelle par `SharedCharacterViewScreen` (vue en lecture
 /// seule) avec [onTapInspiration]/[onTapArmorClass] à `null` — voir leur
 /// documentation respective.
+///
+/// Libellés en mots complets ("VITESSE"/"CA"/"INITIATIVE"/"INSPIRATION",
+/// ticket Project #7 #350, point 4 : valeur pixel-exacte du fichier source
+/// de la maquette, `FicheV2.dc.html.html:41/45/49/53`) — contre les
+/// abréviations ("VIT."/"INIT."/"INSP.") introduites par erreur au ticket
+/// #340 (demande utilisateur du 2026-09-24, elle-même fondée sur une
+/// lecture erronée de la maquette, jamais son fichier source) et jamais
+/// corrigées depuis. Voir [_StatPill] pour le filet de sécurité `FittedBox`
+/// qui absorbe le risque de débordement à grande échelle de police que ce
+/// changement (mots plus longs) ne peut qu'aggraver.
 class CharacterStatPillsRow extends StatelessWidget {
   const CharacterStatPillsRow({
     required this.speed,
@@ -173,10 +183,15 @@ class _StatPill extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // `FittedBox` (V3-2) : à grande taille de police, le libellé complet
-          // (« INIT. », « INSP. ») est réduit pour tenir sur la largeur de la
-          // tuile au lieu d'être tronqué en « IN… ». Il n'est réduit que s'il
-          // déborde (rendu inchangé sinon).
+          // `FittedBox` (V3-2) : à grande taille de police, le libellé
+          // (« INITIATIVE », « INSPIRATION », mots complets depuis le ticket
+          // Project #7 #350 point 4 — contre les abréviations « INIT. »/
+          // « INSP. » d'avant ce correctif, déjà couvertes par ce filet) est
+          // réduit pour tenir sur la largeur de la tuile au lieu d'être
+          // tronqué en « INITIA… ». Il n'est réduit que s'il déborde (rendu
+          // inchangé sinon) — vérifié aux échelles d'accessibilité x2,0/x3,0
+          // par `character_stat_pills_row_test.dart` avec les mots complets,
+          // pas seulement les abréviations d'avant ce correctif.
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

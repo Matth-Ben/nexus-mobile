@@ -180,10 +180,12 @@ void main() {
       unknownConditionKeys: const ['futur_etat'],
     );
 
-    // Tap sur la zone d'état (`ConditionsScrollStrip`, ticket Project #7
-    // #340 — remplace le bouton crayon dédié de l'ancienne `ConditionsZone`
-    // par un chevron d'affordance, toute la ligne étant désormais tappable).
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    // Exactement 1 condition active (`[ConditionType.blinded]`) : le 3e
+    // branchement de `_RestAndConditionsRow` (ticket Project #7 #350, point
+    // 5) affiche `ConditionSoloChip` (purement visuel, pas de chevron) +
+    // `ConditionsAddFixedButton` — c'est ce bouton qui ouvre le sélecteur,
+    // pas un chevron (réservé à 2+ conditions, `ConditionsScrollStrip`).
+    await tester.tap(find.byType(ConditionsAddFixedButton));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
@@ -240,7 +242,10 @@ void main() {
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.fetchCount, greaterThan(fetchesBefore));
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    // Exactement 1 condition résultante ("Charmé") : `ConditionSoloChip`
+    // (ticket Project #7 #350, point 5), pas `ConditionDotChip` (réservé à
+    // 2+ conditions).
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
     expect(find.text('Charmé'), findsOneWidget);
   });
 
@@ -252,8 +257,9 @@ void main() {
     );
     expect(find.text('Aveuglé'), findsOneWidget);
 
-    // Voir le commentaire du test précédent (`ConditionsScrollStrip`).
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    // Voir le commentaire du test précédent (`ConditionsAddFixedButton`,
+    // exactement 1 condition active).
+    await tester.tap(find.byType(ConditionsAddFixedButton));
     await tester.pumpAndSettle();
     final checked = tester
         .widgetList<SelectionCheckbox>(find.byType(SelectionCheckbox))
@@ -280,14 +286,15 @@ void main() {
     await tester.tap(find.text('ENREGISTRER'));
     await tester.pump();
 
-    // Écriture en vol : la fiche (derrière la feuille) montre déjà l'état.
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    // Écriture en vol : la fiche (derrière la feuille) montre déjà l'état
+    // (exactement 1 condition -> `ConditionSoloChip`, ticket #350 point 5).
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
     expect(find.text('ÉTATS'), findsOneWidget);
 
     repo.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
   });
 
   testWidgets('erreur d\'écriture : retour arrière sur la fiche, message dans '
@@ -320,7 +327,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last.$2, [ConditionType.charmed]);
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
   });
 
   testWidgets('hors-ligne (mise en file) : feuille fermée comme un succès, '
@@ -341,7 +348,7 @@ void main() {
     );
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.current.conditions, isEmpty, reason: 'rien côté serveur');
   });
@@ -401,7 +408,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionDotChip), findsOneWidget);
+    expect(find.byType(ConditionSoloChip), findsOneWidget);
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
     expect(server.requests.where((r) => r.isWrite), isEmpty);
