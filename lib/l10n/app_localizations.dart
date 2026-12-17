@@ -7333,6 +7333,12 @@ abstract class AppLocalizations {
   /// **'Réessayer'**
   String get characterShareRetryButton;
 
+  /// `InfoBanner` en tête de l'onglet « Personnage » de `shared_character_view_screen.dart` (ticket Project #7 #361) — remplace l'ancien libellé « Vue en lecture seule », qui laissait croire que rien n'était actif alors que le jet de dé (cercles de caractéristiques, jets de sauvegarde) reste fonctionnel sur cette vue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture seule — les jets de dé restent disponibles'**
+  String get sharedCharacterViewReadOnlyBannerMessage;
+
   /// SnackBar affiché après l'archivage d'un personnage depuis la liste (P18).
   ///
   /// In fr, this message translates to:

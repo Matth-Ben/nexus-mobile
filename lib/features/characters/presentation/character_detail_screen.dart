@@ -22,7 +22,6 @@ import '../data/character_repository.dart';
 import '../domain/armor_slot_rules.dart';
 import '../domain/character_class_feature.dart';
 import '../domain/character_detail.dart';
-import '../domain/character_identity_formatter.dart';
 import '../domain/character_failure.dart';
 import '../domain/character_inventory_item.dart';
 import '../domain/character_spell_entry.dart';
@@ -36,10 +35,8 @@ import '../domain/hit_dice_pool.dart';
 import '../domain/hp_adjustment.dart';
 import '../domain/innate_spell_usage.dart';
 import '../domain/inventory_catalog_item.dart';
-import '../domain/proficiency_bonus.dart';
 import '../domain/rest_type.dart';
 import '../domain/reward_item_draft.dart';
-import '../domain/saving_throw_calculator.dart';
 import '../domain/weapon_slot.dart';
 import '../domain/weapon_slot_rules.dart';
 import '../domain/write_outcome.dart';
@@ -54,31 +51,22 @@ import '../domain/character_sheet_help.dart';
 import 'widgets/add_reward_sheet.dart';
 import 'widgets/armor_class_bonus_sheet.dart';
 import 'widgets/character_delete_confirmation.dart';
-import 'widgets/character_adventures_card.dart';
-import 'widgets/character_class_pills_row.dart';
-import 'widgets/character_classes_sheet.dart';
 import 'widgets/character_detail_tab_bar.dart';
-import 'widgets/character_equipped_weapons_card.dart';
+import 'widgets/character_header_title_content.dart';
 import 'widgets/character_inventory_tab_body.dart';
-import 'widgets/character_pact_weapon_card.dart';
-import 'widgets/character_radial_vitals_hub.dart';
+import 'widgets/character_personnage_tab_body.dart';
 import 'widgets/custom_item_form_sheet.dart';
-import 'widgets/character_saving_throws_card.dart';
-import 'widgets/character_stat_pills_row.dart';
 import 'widgets/character_sticky_banners.dart';
 import 'widgets/character_skills_tab_body.dart';
 import 'widgets/character_spells_tab_body.dart';
 import 'widgets/character_story_edit_sheet.dart';
 import 'widgets/character_story_tab_body.dart';
-import 'widgets/condition_chips.dart';
 import 'widgets/conditions_sheet.dart';
-import 'widgets/dice_roll_sheet.dart';
 import 'widgets/free_dice_roll_button.dart';
 import 'widgets/hp_adjustment_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
 import 'widgets/prepare_spells_sheet.dart';
-import 'widgets/rest_button.dart';
 import 'widgets/rest_sheet.dart';
 import 'widgets/spell_slot_correction_sheet.dart';
 import 'widgets/spell_slot_used_snack_bar.dart';
@@ -2849,7 +2837,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             onBack: _goBack,
             titleContent:
                 _tab == CharacterDetailTab.character && currentDetail != null
-                ? _CharacterHeaderTitleContent(detail: currentDetail)
+                ? CharacterHeaderTitleContent(detail: currentDetail)
                 : null,
             trailing: currentDetail == null
                 ? null
@@ -3115,7 +3103,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           detail: detail,
         ),
       ),
-      CharacterDetailTab.character => _CharacterTabBody(
+      CharacterDetailTab.character => CharacterPersonnageTabBody(
         vitalsDetail: _effectiveDetail(detail),
         onTapPortrait: () => showPortraitUploadSheet(
           context,
@@ -3168,303 +3156,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
       ),
     };
-  }
-}
-
-class _CharacterTabBody extends StatelessWidget {
-  const _CharacterTabBody({
-    required this.vitalsDetail,
-    required this.onTapPortrait,
-    required this.onTapAdjustHp,
-    required this.onTapLevelUp,
-    required this.onTapToggleInspiration,
-    required this.onTapConditions,
-    required this.onTapAdjustArmorClass,
-    required this.onTapRest,
-    required this.hpActionsDisabled,
-    required this.onTapViewBag,
-    this.onChangePactWeapon,
-    this.pactWeaponActionsDisabled = false,
-  });
-
-  /// État PV/conditions optimiste local déjà fusionné (voir
-  /// `_CharacterDetailScreenState._effectiveDetail`) — utilisé pour TOUT le
-  /// contenu de cet onglet depuis le composite radial (ticket Project #7
-  /// #340), qui mêle désormais identité/PV/caractéristiques/états dans un
-  /// seul widget.
-  final CharacterDetail vitalsDetail;
-
-  final VoidCallback onTapPortrait;
-  final VoidCallback onTapAdjustHp;
-  final VoidCallback onTapLevelUp;
-
-  /// Tuile "Inspiration" (`CharacterStatPillsRow`) — voir
-  /// `_CharacterDetailScreenState._toggleInspiration`.
-  final VoidCallback onTapToggleInspiration;
-
-  /// Zone d'état (P6) — voir `ConditionsScrollStrip.onTap`.
-  final VoidCallback onTapConditions;
-
-  /// Tuile "CA" (`CharacterStatPillsRow`) — ouvre
-  /// `armor_class_bonus_sheet.dart`, voir
-  /// `_CharacterDetailScreenState._adjustArmorClassBonus`.
-  final VoidCallback onTapAdjustArmorClass;
-  final VoidCallback onTapRest;
-
-  /// Voir `_CharacterDetailScreenState._isApplyingRest`.
-  final bool hpActionsDisabled;
-
-  /// Ouvre la feuille de choix de la forme de l'arme de pacte (Pacte de la
-  /// lame) — voir `_CharacterDetailScreenState._changePactWeapon`. `null`
-  /// laisse `CharacterPactWeaponCard.onChangeForm` verrouillé (ne devrait pas
-  /// arriver en pratique, cet onglet étant toujours monté avec un callback
-  /// non nul).
-  final VoidCallback? onChangePactWeapon;
-
-  /// Voir `_CharacterDetailScreenState._isWritingInventory` — même verrou
-  /// que l'onglet "Inventaire" (dont la carte « Arme de pacte » est issue),
-  /// pas un nouveau garde-fou dédié.
-  final bool pactWeaponActionsDisabled;
-
-  /// Lien "Voir le sac ›" de `CharacterEquippedWeaponsCard` (ticket #340) —
-  /// bascule l'onglet actif sur "Inventaire", voir
-  /// `_CharacterDetailScreenState._tab`.
-  final VoidCallback onTapViewBag;
-
-  /// Ouvre la feuille "Classes & niveaux" (ticket Project #7 #340) — tap sur
-  /// la bulle de niveau du composite radial ou sur `CharacterClassPillsRow`,
-  /// mêmes données que le reste de cet onglet ([vitalsDetail]).
-  /// [onTapLevelUp] y est transmis tel quel : seul point d'entrée vers la
-  /// montée de niveau depuis cet onglet depuis ce ticket (plus de lien
-  /// direct hors de cette feuille).
-  void _openClassesSheet(BuildContext context) {
-    showCharacterClassesSheet(
-      context,
-      detail: vitalsDetail,
-      onTapLevelUp: onTapLevelUp,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final proficiencyBonus = ProficiencyBonusRules.forTotalLevel(
-      vitalsDetail.totalLevel,
-    );
-    final savingThrows = SavingThrowCalculator.computeAll(
-      abilityScores: vitalsDetail.abilityScores,
-      proficientAbilities: vitalsDetail.primarySavingThrowProficiencies,
-      proficiencyBonus: proficiencyBonus,
-    );
-
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        if (vitalsDetail.classes.length > 1) ...[
-          CharacterClassPillsRow(
-            classes: vitalsDetail.classes,
-            onTap: () => _openClassesSheet(context),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        CharacterStatPillsRow(
-          speed: vitalsDetail.speed,
-          armorClass: vitalsDetail.armorClass,
-          armorClassBonus: vitalsDetail.armorClassBonus,
-          initiative: vitalsDetail.initiative,
-          inspiration: vitalsDetail.inspiration,
-          onTapInspiration: onTapToggleInspiration,
-          onTapInitiative: () => showDiceRollSheet(
-            context,
-            label: AppLocalizations.of(context)!.characterDetailInitiativeLabel,
-            modifier: vitalsDetail.initiative,
-          ),
-          onTapArmorClass: onTapAdjustArmorClass,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterRadialVitalsHub(
-          detail: vitalsDetail,
-          onTapPortrait: onTapPortrait,
-          onTapAdjustHp: onTapAdjustHp,
-          onTapClasses: () => _openClassesSheet(context),
-          hpActionsDisabled: hpActionsDisabled,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _RestAndConditionsRow(
-          conditions: vitalsDetail.conditions,
-          onTapConditions: onTapConditions,
-          onTapRest: hpActionsDisabled ? null : onTapRest,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterSavingThrowsCard(results: savingThrows),
-        const SizedBox(height: AppSpacing.md),
-        CharacterEquippedWeaponsCard(
-          weapons: vitalsDetail.inventory
-              .where((i) => i.isWeapon && i.equipped)
-              .toList(),
-          abilityScores: vitalsDetail.abilityScores,
-          proficiencyBonus: proficiencyBonus,
-          weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
-          onTapViewBag: onTapViewBag,
-        ),
-        if (vitalsDetail.hasBladePact) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterPactWeaponCard(
-            weapon: vitalsDetail.pactWeapon,
-            hasCursedBlade: vitalsDetail.hasCursedBladeSubclass,
-            onChangeForm: pactWeaponActionsDisabled ? null : onChangePactWeapon,
-          ),
-        ],
-        // `CharacterAppearanceCard` (7 champs Sexe/Âge/Taille/Poids/Yeux/
-        // Peau/Cheveux) n'est plus insérée ici depuis le recettage
-        // direction-artistique du 13/09 — absente de la maquette actuelle de
-        // cet onglet. Réintégrée dans l'onglet "Histoire" à la place (voir
-        // `character_story_tab_body.dart`), pas perdue pour le propriétaire :
-        // seul ce point d'insertion précis, propre à l'onglet "Personnage",
-        // est retiré.
-        if (CharacterAdventuresCard.hasContent(vitalsDetail)) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterAdventuresCard(detail: vitalsDetail),
-        ],
-      ],
-    );
-  }
-}
-
-/// Contenu du bandeau bois de l'onglet "Personnage" (ticket Project #7,
-/// correctif visuel recettage #340) : nom du personnage + sous-titre
-/// Race/Classe/Niveau, affichés DANS `WoodBackHeader` lui-même (via son
-/// paramètre `titleContent`) à la place du titre générique "FICHE" —
-/// décision de Matthias du 14/12/2026, remplace l'ancien `_CharacterHeader`
-/// (bloc séparé fond parchemin, centré, inséré en tête du corps défilant de
-/// cet onglet, retiré par ce correctif). Reprend le même formateur
-/// `CharacterIdentityFormatter` que l'ancien bloc pour le sous-titre, mais
-/// SEULEMENT sa 1ʳᵉ ligne (Race · Classe · Niveau) : la 2ᵉ ligne
-/// ("Historique : X · Alignement", [CharacterIdentityFormatter.subtitleLine2])
-/// n'a pas de place dans ce bandeau sur une seule ligne de hauteur fixe,
-/// contrairement à l'ancien bloc qui pouvait grandir librement dans le corps
-/// défilant — absente ici, écart signalé plutôt qu'improvisé (pas couverte
-/// par la spec visuelle de ce correctif).
-class _CharacterHeaderTitleContent extends StatelessWidget {
-  const _CharacterHeaderTitleContent({required this.detail});
-
-  final CharacterDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final subtitle = CharacterIdentityFormatter.subtitleLine1(detail);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          detail.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textOnWood,
-          ),
-        ),
-        if (subtitle.isNotEmpty)
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(
-              fontSize: 11,
-              color: AppColors.textOnWoodMuted,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Ligne unique "Repos" + "État" de l'onglet "Personnage" (ticket Project
-/// #7, correctif visuel recettage #340) — remplace les deux anciens enfants
-/// pleine largeur du `ListView` (`ConditionsScrollStrip` puis `_RestButton`,
-/// chacun sur sa propre ligne) par une seule `Row`.
-///
-/// Comportement UNIFIÉ, IDENTIQUE quel que soit le nombre de conditions
-/// actives (0, 1, 2+) — ticket Project #7 #358 (demande de Matthias du
-/// 16/12/2026), qui annule les 3 branchements introduits aux tickets
-/// #340/#350/#354 : la largeur de "Repos" changeait visuellement selon le
-/// nombre de conditions (`Expanded` à 0/1 condition, 74dp fixe à 2+), et le
-/// cas "exactement 1 condition" avait son propre style de chip/bouton "+"
-/// ([ConditionSoloChip]/[ConditionsAddFixedButton], retirés par ce ticket,
-/// plus aucun appelant) — deux incohérences que Matthias a signalées
-/// explicitement, aucune maquette retravaillée ne les justifiant :
-/// - "Repos" ([RestButton]) : TOUJOURS largeur fixe 74dp, suivi du
-///   séparateur vertical 1dp [AppColors.dividerMuted].
-/// - États actifs : TOUJOURS [ConditionsScrollStrip] (bande défilante de
-///   [ConditionDotChip], chevron conditionnel — voir sa documentation de
-///   classe) dans un `Flexible` (PAS `Expanded`, voir plus bas).
-/// - Bouton "+" : TOUJOURS [ConditionsAddSquareButton] (bordure pointillée
-///   violette), placé APRÈS la bande.
-///
-/// `Flexible` (PAS `Expanded`) sur [ConditionsScrollStrip] : c'est LE
-/// changement qui résout la demande de Matthias ("le bouton + doit rester
-/// collé aux états et pas rester à droite") — `Expanded` (équivalent CSS
-/// `flex:1`) étire TOUJOURS son enfant à toute la largeur restante, ce qui
-/// plaquait systématiquement le bouton "+" (placé juste après dans cette
-/// `Row`) contre le bord droit de la carte, peu importe le nombre de
-/// conditions. `Flexible` (par défaut `FlexFit.loose`, équivalent CSS
-/// `flex:0 1 auto`) laisse la bande épouser sa largeur naturelle quand il y
-/// a de la place : le bouton "+" se retrouve alors juste après le dernier
-/// état visible, l'espace libre restant après lui (jamais avant) — la bande
-/// ne se laisse comprimer, avec chevron de débordement, que si le total
-/// (Repos + bande + bouton) dépasse la largeur disponible.
-///
-/// Cas 0 condition : décision de Matthias (16/12/2026) qui annule celle du
-/// 12/12/2026 (largeur `Expanded` réservée à ce cas) — aucune maquette
-/// actuelle ne le montre plus différemment du cas 2+. [ConditionsScrollStrip]
-/// n'affiche plus rien (ni pastille ni texte "+ État") quand la liste est
-/// vide : décision assumée par `dev-flutter` faute de maquette dédiée à ce
-/// cas précis (voir sa documentation de classe), pour éviter le doublon
-/// visuel avec [ConditionsAddSquareButton], seul porteur de l'affordance
-/// d'ajout désormais.
-class _RestAndConditionsRow extends StatelessWidget {
-  const _RestAndConditionsRow({
-    required this.conditions,
-    required this.onTapConditions,
-    required this.onTapRest,
-  });
-
-  final List<ConditionType> conditions;
-  final VoidCallback onTapConditions;
-  final VoidCallback? onTapRest;
-
-  @override
-  Widget build(BuildContext context) {
-    final restButton = RestButton(
-      label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
-      onPressed: onTapRest,
-    );
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SizedBox(width: 74, child: restButton),
-        const SizedBox(width: AppSpacing.xs),
-        Container(
-          width: 1,
-          height: 22,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          color: AppColors.dividerMuted,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Flexible(
-          child: ConditionsScrollStrip(
-            conditions: conditions,
-            onTap: onTapConditions,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        ConditionsAddSquareButton(onPressed: onTapConditions),
-      ],
-    );
   }
 }
 

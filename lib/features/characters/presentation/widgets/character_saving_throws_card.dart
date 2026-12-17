@@ -203,42 +203,58 @@ class _SavingThrowItem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isProficient) ...[
-                      Container(
-                        key: const Key('savingThrowProficientDot'),
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.goldEnd,
+                // `FittedBox` (bug confirmé en revue de code, ticket Project
+                // #7 #361 : ce contenu n'avait jamais été exercé à une
+                // échelle de police extrême avant que cette carte ne soit
+                // réutilisée sur `shared_character_view_screen.dart`, seul
+                // écran à la fois sous `displayScaleFactors`/
+                // `displayScaleWidths` ET à monter cette carte — débordement
+                // horizontal réel au-delà d'environ x2,0 sur 320dp, la case
+                // étant 1/6 de la largeur de la carte) : même traitement que
+                // `_StatPill`/`_AbilityCircle` (filet de sécurité, ne réduit
+                // que si le contenu déborde, rendu inchangé sinon).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isProficient) ...[
+                        Container(
+                          key: const Key('savingThrowProficientDot'),
+                          width: 5,
+                          height: 5,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.goldEnd,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Text(
+                        _abilityAbbreviations(l10n)[result.abilityKey] ??
+                            result.abilityKey,
+                        style: AppTypography.body(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(width: 3),
                     ],
-                    Text(
-                      _abilityAbbreviations(l10n)[result.abilityKey] ??
-                          result.abilityKey,
-                      style: AppTypography.body(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  SignedModifierFormatter.format(result.bonus),
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: result.bonus < 0
-                        ? AppColors.accentBrick
-                        : AppColors.textPrimary,
-                    height: 1.2,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    SignedModifierFormatter.format(result.bonus),
+                    style: AppTypography.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: result.bonus < 0
+                          ? AppColors.accentBrick
+                          : AppColors.textPrimary,
+                      height: 1.2,
+                    ),
                   ),
                 ),
               ],

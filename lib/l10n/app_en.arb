@@ -1406,6 +1406,7 @@
   "characterShareGenericError": "Something went wrong. Please try again.",
   "characterShareLoadError": "Unable to load this character. Please try again.",
   "characterShareRetryButton": "Try again",
+  "sharedCharacterViewReadOnlyBannerMessage": "Read-only — dice rolls remain available",
   "characterListArchivedSnackBarMessage": "{name} archived",
   "characterListArchivedSnackBarAnnouncement": "{name} archived. Undo button available.",
   "characterCardHpValue": "HP {current}/{max}",
