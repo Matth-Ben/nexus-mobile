@@ -102,7 +102,15 @@ class CharacterSavingThrowsCard extends StatelessWidget {
                   Text(
                     l10n.characterSavingThrowProficient,
                     style: AppTypography.body(
-                      fontSize: 9,
+                      // 10 (ticket Project #7 #356, point 2) — DÉROGATION
+                      // VOULUE à la valeur source de la maquette (9px),
+                      // demandée explicitement par Matthias le 16/12/2026
+                      // pour la lisibilité (pas un écart à corriger vers
+                      // la maquette). Alignée sur le titre voisin "JETS DE
+                      // SAUVEGARDE", déjà à 10px dans la même ligne. Un
+                      // futur ticket de fidélité maquette ne doit PAS la
+                      // ramener à 9px sans relire cette décision.
+                      fontSize: 10,
                       color: AppColors.textMuted,
                     ),
                   ),

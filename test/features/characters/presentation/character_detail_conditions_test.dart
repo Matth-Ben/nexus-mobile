@@ -160,8 +160,13 @@ Future<(_FakeCharacterRepository, _FakeConditionsRepository)> _pump(
   return (characters, conditionsRepository);
 }
 
+/// Ouvre `showConditionsSheet` en tapant sur `ConditionsAddSquareButton` —
+/// depuis le ticket Project #7 #358, ce bouton est TOUJOURS affiché, quel
+/// que soit le nombre de conditions actives (0, 1, 2+), et porte seul
+/// l'affordance d'ajout (`ConditionsScrollStrip` n'affiche plus de texte
+/// "+ État" quand la liste est vide, voir sa documentation de classe).
 Future<void> _openSelector(WidgetTester tester) async {
-  await tester.tap(find.text('État'));
+  await tester.tap(find.byType(ConditionsAddSquareButton));
   await tester.pumpAndSettle();
 }
 
@@ -180,12 +185,10 @@ void main() {
       unknownConditionKeys: const ['futur_etat'],
     );
 
-    // Exactement 1 condition active (`[ConditionType.blinded]`) : le 3e
-    // branchement de `_RestAndConditionsRow` (ticket Project #7 #350, point
-    // 5) affiche `ConditionSoloChip` (purement visuel, pas de chevron) +
-    // `ConditionsAddFixedButton` — c'est ce bouton qui ouvre le sélecteur,
-    // pas un chevron (réservé à 2+ conditions, `ConditionsScrollStrip`).
-    await tester.tap(find.byType(ConditionsAddFixedButton));
+    // `ConditionsAddSquareButton` (voir `_openSelector`) ouvre le sélecteur,
+    // quel que soit le nombre de conditions actives (ticket Project #7
+    // #358).
+    await tester.tap(find.byType(ConditionsAddSquareButton));
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
@@ -216,16 +219,20 @@ void main() {
     expect(find.text("Vous n'avez pas accès à ce personnage."), findsOneWidget);
   });
 
-  testWidgets('sans condition : « + État », le sélecteur s\'ouvre', (
-    tester,
-  ) async {
-    await _pump(tester);
-    expect(find.byType(ConditionDotChip), findsNothing);
+  testWidgets(
+    'sans condition : aucune pastille, le bouton "+" ouvre le sélecteur '
+    '(ticket Project #7 #358 : `ConditionsScrollStrip` n\'affiche plus '
+    'de texte "+ État")',
+    (tester) async {
+      await _pump(tester);
+      expect(find.byType(ConditionDotChip), findsNothing);
+      expect(find.text('État'), findsNothing);
 
-    await _openSelector(tester);
+      await _openSelector(tester);
 
-    expect(find.text('ÉTATS'), findsOneWidget);
-  });
+      expect(find.text('ÉTATS'), findsOneWidget);
+    },
+  );
 
   testWidgets('enregistrer : écriture (remplacement complet), fiche relue, '
       'pastille affichée, feuille fermée', (tester) async {
@@ -242,10 +249,10 @@ void main() {
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.fetchCount, greaterThan(fetchesBefore));
     expect(find.text('ÉTATS'), findsNothing);
-    // Exactement 1 condition résultante ("Charmé") : `ConditionSoloChip`
-    // (ticket Project #7 #350, point 5), pas `ConditionDotChip` (réservé à
-    // 2+ conditions).
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    // Exactement 1 condition résultante ("Charmé") : `ConditionDotChip`,
+    // même style quel que soit le nombre de conditions (ticket Project #7
+    // #358, qui retire `ConditionSoloChip`, réservé jusque-là à ce cas).
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.text('Charmé'), findsOneWidget);
   });
 
@@ -257,9 +264,7 @@ void main() {
     );
     expect(find.text('Aveuglé'), findsOneWidget);
 
-    // Voir le commentaire du test précédent (`ConditionsAddFixedButton`,
-    // exactement 1 condition active).
-    await tester.tap(find.byType(ConditionsAddFixedButton));
+    await tester.tap(find.byType(ConditionsAddSquareButton));
     await tester.pumpAndSettle();
     final checked = tester
         .widgetList<SelectionCheckbox>(find.byType(SelectionCheckbox))
@@ -273,7 +278,11 @@ void main() {
 
     expect(repo.calls.single.$2, isEmpty);
     expect(find.byType(ConditionDotChip), findsNothing);
-    expect(find.text('État'), findsOneWidget);
+    // Retour à 0 condition : `ConditionsScrollStrip` n'affiche plus de
+    // texte "+ État" (ticket Project #7 #358) ; `ConditionsAddSquareButton`
+    // (toujours présent) porte seul l'affordance d'ajout.
+    expect(find.text('État'), findsNothing);
+    expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
   });
 
   testWidgets('affichage optimiste : la pastille apparaît sur la fiche '
@@ -286,15 +295,14 @@ void main() {
     await tester.tap(find.text('ENREGISTRER'));
     await tester.pump();
 
-    // Écriture en vol : la fiche (derrière la feuille) montre déjà l'état
-    // (exactement 1 condition -> `ConditionSoloChip`, ticket #350 point 5).
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    // Écriture en vol : la fiche (derrière la feuille) montre déjà l'état.
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.text('ÉTATS'), findsOneWidget);
 
     repo.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
   });
 
   testWidgets('erreur d\'écriture : retour arrière sur la fiche, message dans '
@@ -327,7 +335,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls.last.$2, [ConditionType.charmed]);
     expect(find.text('ÉTATS'), findsNothing);
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
   });
 
   testWidgets('hors-ligne (mise en file) : feuille fermée comme un succès, '
@@ -348,7 +356,7 @@ void main() {
     );
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(repo.calls.single.$2, [ConditionType.charmed]);
     expect(characters.current.conditions, isEmpty, reason: 'rien côté serveur');
   });
@@ -408,7 +416,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('ÉTATS'), findsNothing, reason: 'feuille fermée');
-    expect(find.byType(ConditionSoloChip), findsOneWidget);
+    expect(find.byType(ConditionDotChip), findsOneWidget);
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
     expect(server.requests.where((r) => r.isWrite), isEmpty);

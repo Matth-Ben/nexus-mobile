@@ -54,7 +54,11 @@ void main() {
       expect(labelFinder, findsOneWidget);
 
       final labelStyle = tester.widget<Text>(labelFinder).style;
-      expect(labelStyle?.fontSize, 9);
+      // 10 (ticket Project #7 #356, point 2) — dérogation voulue à la
+      // valeur source de la maquette (9px), demandée par Matthias le
+      // 16/12/2026 pour la lisibilité, alignée sur le titre voisin "JETS
+      // DE SAUVEGARDE" (déjà à 10px).
+      expect(labelStyle?.fontSize, 10);
       expect(labelStyle?.color, AppColors.textMuted);
       // Aucun poids déclaré dans la maquette -> défaut `w400` de
       // `AppTypography.body()`.

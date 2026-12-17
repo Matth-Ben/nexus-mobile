@@ -676,6 +676,38 @@ void main() {
       },
     );
 
+    testWidgets(
+      'la pilule se contracte sur texte+padding, nettement plus étroite '
+      'que le cercle (ratio ≈0,61, pas ≈1 — ticket Project #7 #356, '
+      "point 1 : `Container` SANS `width:` mais avec `alignment:` "
+      "s'étirait pour remplir toute la largeur finie (66dp) héritée du "
+      '`Positioned(left:0,right:0)` englobant)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
+
+        const circleWidth = 66.0;
+        // Mesurée sur 3 modificateurs distincts (+4, +2, −1) : même
+        // largeur (40.5dp, ratio 0,61) car le texte à 2 caractères
+        // domine le padding fixe (8dp de chaque côté). Avant ce
+        // correctif (cycle rouge confirmé), chacune mesurait 66.0dp
+        // (ratio 1 — la pilule occupait toute la largeur du cercle).
+        for (final text in ['+4', '+2', '−1']) {
+          final pillRect = tester.getRect(
+            find
+                .ancestor(
+                  of: find.text(text),
+                  matching: find.byKey(
+                    const Key('characterAbilityModifierPill'),
+                  ),
+                )
+                .first,
+          );
+          expect(pillRect.width, lessThan(circleWidth * 0.7));
+          expect(pillRect.width, closeTo(40.5, 0.5));
+        }
+      },
+    );
+
     testWidgets('modificateur négatif : texte en accentBrick (inchangé, pas '
         "remis en cause par le fichier source qui ne montre qu'un exemple "
         'positif)', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -125,13 +126,50 @@ class ConditionsZone extends StatelessWidget {
 /// ligne, jamais plafonnées (pas de pastille « +N », le défilement absorbe
 /// n'importe quel nombre de conditions — même consolidation mono/multiclasse
 /// que `CharacterClassPillsRow`, qui réutilise le même patron visuel "ligne
-/// défilante + chevron d'affordance"), suivies d'un chevron fixe hors du
-/// défilement qui signale que toute la ligne est tappable EN UN SEUL geste —
+/// défilante + chevron d'affordance" — à UNE différence près depuis le
+/// ticket Project #7 #358 : CE chevron n'est plus permanent, voir plus bas),
 /// pas de bouton "+ État"/crayon d'édition séparé ici (voir plutôt
 /// [ConditionsAddSquareButton], sibling séparé de ce widget dans
 /// `character_detail_screen.dart`, contrairement à [ConditionsZone] qui porte
 /// son propre bouton d'édition intégré).
-class ConditionsScrollStrip extends StatelessWidget {
+///
+/// Ticket Project #7 #358 (demande de Matthias du 16/12/2026, "le > doit
+/// uniquement être utilisé si... les éléments sortent de l'écran avec le
+/// bouton +") change 2 comportements :
+/// - **Liste vide** : n'affiche plus rien (ni pastille ni texte
+///   "+ État") — [ConditionsAddSquareButton], toujours affiché juste après
+///   dans `_RestAndConditionsRow`, porte déjà seul l'affordance d'ajout ;
+///   garder le texte ici aurait fait doublon. Un lecteur d'écran atteint
+///   directement ce bouton (`l10n.conditionsAddSemanticsLabel`), aucune
+///   perte d'information.
+/// - **Chevron conditionnel, pas permanent** : affiché UNIQUEMENT quand la
+///   largeur naturelle des pastilles dépasse la place laissée par le
+///   `Flexible` englobant (`_RestAndConditionsRow`) — PAS à chaque fois que
+///   [onTap] est fourni (différence avec `CharacterClassPillsRow`, hors
+///   périmètre de ce ticket, qui garde son chevron permanent).
+///
+/// Mesure de la largeur naturelle : `SingleChildScrollView` (et plus
+/// généralement tout widget à base de viewport) occupe TOUJOURS la largeur
+/// maximale que lui donnent ses contraintes, quelle que soit la taille
+/// réelle de son contenu (c'est voulu quand il est seul dans un `Expanded` —
+/// comportement non fiable en intrinsèque, `IntrinsicWidth` ne le fait pas
+/// épouser son contenu). Cette bande mesure donc sa largeur naturelle
+/// elle-même, via une copie invisible de ses pastilles
+/// (`Offstage` + `UnconstrainedBox`, qui donne des contraintes infinies à
+/// cette copie pour lire sa taille "voulue" sans affecter la mise en page
+/// visible) posée en `GlobalKey` et relue après coup
+/// (`addPostFrameCallback`) ; comparée à la largeur disponible (captée par
+/// un `LayoutBuilder` à la racine, avant tout habillage Material/Semantics
+/// qui ne doit jamais la modifier) :
+/// - tant qu'elle tient dans l'espace disponible, la bande visible (dans un
+///   `SizedBox` explicitement fixé à cette largeur mesurée) l'épouse — même
+///   sémantique `flex:0 1 auto` que le `Flexible` externe.
+/// - sinon (ou tant qu'aucune mesure n'est encore disponible, 1re frame),
+///   hypothèse pessimiste : la bande visible occupe toute la largeur
+///   disponible et devient défilable, chevron affiché — seule option qui ne
+///   force jamais un dépassement visible (`SingleChildScrollView` remplit
+///   sa largeur sans jamais planter, quel que soit son contenu réel).
+class ConditionsScrollStrip extends StatefulWidget {
   const ConditionsScrollStrip({
     required this.conditions,
     this.onTap,
@@ -148,86 +186,171 @@ class ConditionsScrollStrip extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<ConditionsScrollStrip> createState() => _ConditionsScrollStripState();
+}
+
+class _ConditionsScrollStripState extends State<ConditionsScrollStrip> {
+  final GlobalKey _measureKey = GlobalKey();
+  double? _naturalWidth;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleMeasure();
+  }
+
+  @override
+  void didUpdateWidget(covariant ConditionsScrollStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Si la liste de conditions a réellement changé (comparaison de
+    // contenu, pas d'identité de référence), la largeur naturelle mesurée
+    // pour l'ANCIEN contenu ne dit plus rien du NOUVEAU : la remettre à
+    // `null` AVANT de replanifier la mesure, pour que le `build()` qui
+    // s'exécute juste après ce changement (avant que la nouvelle mesure
+    // post-frame soit disponible) reparte sur l'hypothèse pessimiste
+    // (défilant + chevron) plutôt que de réutiliser une largeur périmée
+    // comme si elle restait valide pour un contenu différent (ticket
+    // Project #7 #358, bug confirmé par qa-testeur : passage de 1 à 14
+    // conditions sur un widget déjà monté affichait encore la largeur de
+    // l'ancienne pastille unique, sans chevron, alors que le nouveau
+    // contenu débordait réellement).
+    if (!listEquals(oldWidget.conditions, widget.conditions)) {
+      _naturalWidth = null;
+    }
+    // Toujours reprogrammée (pas seulement si `conditions` diffère) : un
+    // changement d'échelle de police ou de largeur d'écran peut changer la
+    // largeur naturelle sans changer la liste elle-même.
+    _scheduleMeasure();
+  }
+
+  /// Planifié en post-frame (jamais pendant un `build`) : la copie invisible
+  /// (voir la documentation de classe) vient d'être posée en layout par CE
+  /// frame, sa taille réelle n'est lisible qu'une fois celui-ci terminé.
+  void _scheduleMeasure() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = _measureKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      final width = box.size.width;
+      if (width != _naturalWidth) {
+        setState(() => _naturalWidth = width);
+      }
+    });
+  }
+
+  Widget _chips(List<ConditionType> sorted) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final condition in sorted) ...[
+        ConditionDotChip(condition: condition),
+        const SizedBox(width: AppSpacing.xs),
+      ],
+    ],
+  );
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final sorted = sortConditionsForDisplay(conditions, l10n);
-    final tappable = onTap != null;
+    final sorted = sortConditionsForDisplay(widget.conditions, l10n);
+    final tappable = widget.onTap != null;
 
-    if (sorted.isEmpty && !tappable) {
+    if (sorted.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final scrollable = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: sorted.isEmpty
-            ? [
-                Text(
-                  l10n.conditionsAddButtonLabel,
-                  style: AppTypography.body(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ]
-            : [
-                for (final condition in sorted) ...[
-                  ConditionDotChip(condition: condition),
-                  const SizedBox(width: AppSpacing.xs),
-                ],
-              ],
-      ),
-    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : (_naturalWidth ?? 0);
+        final natural = _naturalWidth;
+        final overflowing = natural == null || natural > available;
+        final showChevron = tappable && overflowing;
+        // Le chevron (s'il est affiché) vit dans LE MÊME budget `available`
+        // que la bande défilante — sans cette réservation, la `Row` ci-
+        // dessous (largeur = `displayWidth` + chevron) dépasserait son
+        // propre `available` dès que le chevron apparaît, provoquant un
+        // débordement `RenderFlex` réel (constaté en test).
+        final chevronReserve = showChevron ? AppSpacing.xs + 18 : 0.0;
+        final displayWidth = overflowing
+            ? (available - chevronReserve).clamp(0.0, available)
+            : natural;
 
-    final row = Row(
-      children: [
-        Expanded(child: scrollable),
-        if (tappable) ...[
-          const SizedBox(width: AppSpacing.xs),
-          const Icon(
-            Icons.chevron_right,
-            size: 18,
-            color: AppColors.textSecondary,
-          ),
-        ],
-      ],
-    );
+        final row = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: displayWidth,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: _chips(sorted),
+              ),
+            ),
+            if (showChevron) ...[
+              const SizedBox(width: AppSpacing.xs),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+            ],
+            // Copie invisible, jamais peinte/tappable (voir la documentation
+            // de classe) : mesure la largeur naturelle sans jamais
+            // l'influencer, ni pour l'utilisateur ni pour la mise en page
+            // visible (taille réduite à `Size.zero` dans ce `Row`).
+            Offstage(
+              child: UnconstrainedBox(
+                child: KeyedSubtree(key: _measureKey, child: _chips(sorted)),
+              ),
+            ),
+          ],
+        );
 
-    if (!tappable) {
-      return Semantics(
-        container: true,
-        label: l10n.conditionsZoneSemanticsLabel(
-          sorted.map((c) => c.label(l10n)).join(', '),
-        ),
-        child: row,
-      );
-    }
-
-    final label = sorted.isEmpty
-        ? l10n.conditionsAddSemanticsLabel
-        : l10n.conditionsZoneSemanticsLabel(
-            sorted.map((c) => c.label(l10n)).join(', '),
+        if (!tappable) {
+          return Semantics(
+            container: true,
+            label: l10n.conditionsZoneSemanticsLabel(
+              sorted.map((c) => c.label(l10n)).join(', '),
+            ),
+            child: row,
           );
+        }
 
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Align(alignment: Alignment.centerLeft, child: row),
+        return Semantics(
+          container: true,
+          button: true,
+          label: l10n.conditionsZoneSemanticsLabel(
+            sorted.map((c) => c.label(l10n)).join(', '),
           ),
-        ),
-      ),
+          excludeSemantics: true,
+          onTap: widget.onTap,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onTap,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                // `widthFactor: 1` (jamais `Align` seul, dont le
+                // comportement par défaut sans facteur REMPLIT toute la
+                // largeur disponible — même piège déjà documenté dans
+                // `RestButton`) : sans lui, cet `Align` annulerait l'effet
+                // de `SizedBox(width: displayWidth)` ci-dessus en
+                // réétirant tout à la largeur max disponible, repoussant
+                // `ConditionsAddSquareButton` au bord droit de la carte
+                // peu importe le nombre de conditions (régression visée
+                // par ce ticket).
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: row,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -388,147 +511,6 @@ class ConditionsAddSquareButton extends StatelessWidget {
                         height: 1,
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pastille d'une UNIQUE condition active dans la ligne Repos/États de
-/// l'onglet "Personnage" (`_RestAndConditionsRow`,
-/// `character_detail_screen.dart`) — ticket Project #7 #350, point 5 : 3e
-/// branchement (exactement 1 condition active, contre 0/2+ avant ce
-/// correctif) de cette ligne, valeur exacte du fichier source de la
-/// maquette (`FicheV2PVBas.dc.html.html:122-138`, condition "Empoisonnée").
-/// Même fond/bordure que [ConditionDotChip]
-/// ([AppColors.conditionAccentBackground]/[AppColors.accentViolet]) mais
-/// avec une icône × (fermeture) APRÈS le libellé, PAS le point coloré
-/// AVANT : la maquette ne montre jamais les deux pastilles (point OU croix)
-/// en même temps, selon qu'il y a exactement 1 ou 2+ conditions actives.
-/// Purement visuel (comme [ConditionDotChip]) : la zone de tap vit sur TOUTE
-/// la ligne [_RestAndConditionsRow] (même `onTapConditions` que le reste de
-/// la ligne), pas sur cette pastille seule — le × n'est donc pas un bouton
-/// de suppression séparé, juste une affordance visuelle reprise de la
-/// maquette.
-class ConditionSoloChip extends StatelessWidget {
-  const ConditionSoloChip({required this.condition, super.key});
-
-  final ConditionType condition;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      container: true,
-      label: l10n.conditionChipSemanticsLabel(
-        condition.label(l10n),
-        condition.rule(l10n),
-      ),
-      excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 30),
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        decoration: BoxDecoration(
-          color: AppColors.conditionAccentBackground,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.accentViolet, width: 1.5),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Flexible(
-              child: Text(
-                condition.label(l10n),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentVioletDark,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.close,
-              size: 14,
-              color: AppColors.accentVioletDark,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Bouton "+" fixe (42dp de large, contre le carré 32×30 à bordure
-/// pointillée de [ConditionsAddSquareButton]) affiché à côté de
-/// [ConditionSoloChip] quand exactement 1 condition est active — ticket
-/// Project #7 #350, point 5, même fichier source : fond
-/// [AppColors.parchmentCardAlt]/bordure [AppColors.gaugeTrackBorder], même
-/// style que `RestButton` (PAS de bordure pointillée violette, PAS de
-/// chevron, contrairement au bouton + utilisé pour 0/2+ conditions). Ouvre
-/// `showConditionsSheet`, même callback que le reste de la ligne.
-///
-/// Zone de tap/visuel séparés (correctif ticket Project #7 #352, point 2) :
-/// avant ce correctif, `constraints: BoxConstraints(minHeight: 44)` posée
-/// directement sur le `Container` visuel le rendait 44dp de haut au lieu de
-/// 30 (incohérent avec [RestButton]/[ConditionSoloChip], tous deux à 30dp
-/// sur la même ligne `_RestAndConditionsRow`). Même patron que
-/// [ConditionsAddSquareButton]/`_LevelBubbleTapTarget`
-/// (`character_radial_vitals_hub.dart`) : l'extérieur (zone de tap
-/// `minWidth`/`minHeight` 44) devient l'enfant réel de la `Row`, l'intérieur
-/// (le `Container` visuel, clé `conditionsAddFixedButtonVisual`) est fixé à
-/// 42×30 exactement — pas une hauteur minimale.
-class ConditionsAddFixedButton extends StatelessWidget {
-  const ConditionsAddFixedButton({required this.onPressed, super.key});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
-      label: l10n.conditionsAddSemanticsLabel,
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(AppRadius.conditionsAddButton),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            child: Center(
-              child: Container(
-                key: const Key('conditionsAddFixedButtonVisual'),
-                width: 42,
-                height: 30,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: AppColors.parchmentCardAlt,
-                  borderRadius: BorderRadius.circular(
-                    AppRadius.conditionsAddButton,
-                  ),
-                  border: Border.all(
-                    color: AppColors.gaugeTrackBorder,
-                    width: 1.5,
-                  ),
-                ),
-                child: Text(
-                  '+',
-                  style: AppTypography.body(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                    height: 1,
                   ),
                 ),
               ),

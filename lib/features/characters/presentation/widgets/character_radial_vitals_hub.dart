@@ -988,7 +988,15 @@ class _AbilityCircle extends StatelessWidget {
               key: const Key('characterAbilityModifierPill'),
               height: 18,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              alignment: Alignment.center,
+              // Pas d'`alignment:` ici (ticket Project #7 #356, point 1) :
+              // avec un seul enfant `Text` et sans `width:` explicite, un
+              // `Container` sans `alignment` se contracte directement sur
+              // texte+padding. Un `alignment` non-null forcerait ce
+              // `Container` à s'envelopper dans un `Align` interne qui
+              // s'étire pour remplir toute la largeur finie (66dp) héritée
+              // du `Positioned(left:0,right:0)` + `Center` englobants —
+              // c'était la cause de la pastille trop large (≈66dp mesurés,
+              // contre ≈30dp/ratio 0,46 attendu sur la maquette).
               decoration: BoxDecoration(
                 color: AppColors.parchmentCardAlt,
                 borderRadius: BorderRadius.circular(9),
