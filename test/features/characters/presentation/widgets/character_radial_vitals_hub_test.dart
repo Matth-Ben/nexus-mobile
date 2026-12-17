@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_shadows.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/zero_hp_indicator.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -161,16 +162,102 @@ void main() {
     });
   });
 
-  group('PV bas/critique (ratio < 25 %), PV temp.', () {
-    testWidgets('affiche la puce "+N PV temp."', (tester) async {
-      await _pump(
-        tester,
-        detail: _baseDetail.copyWith(currentHp: 6, temporaryHp: 4),
-      );
+  group('valeurs pixel-exactes (ticket Project #7 #348)', () {
+    testWidgets(
+      'cercle de caractéristique : 66×66 (point 1), ombre nette sans flou '
+      '(point 6)',
+      (tester) async {
+        await _pump(tester, detail: _baseDetail);
 
-      expect(find.text('6 / 30 PV'), findsOneWidget);
-      expect(find.text('+4 PV temp.'), findsOneWidget);
+        final abilityContainer = tester
+            .widgetList<Container>(find.byType(Container))
+            .firstWhere(
+              (c) =>
+                  c.decoration is BoxDecoration &&
+                  (c.decoration! as BoxDecoration).shape == BoxShape.circle &&
+                  c.constraints ==
+                      const BoxConstraints.tightFor(width: 66, height: 66),
+            );
+        final decoration = abilityContainer.decoration! as BoxDecoration;
+        expect(decoration.boxShadow, AppShadows.abilityCircle);
+        expect(decoration.boxShadow!.single.blurRadius, 0);
+        expect(decoration.boxShadow!.single.offset, const Offset(0, 2));
+      },
+    );
+
+    testWidgets('score de caractéristique en fontSize 21 (point 1)', (
+      tester,
+    ) async {
+      await _pump(tester, detail: _baseDetail);
+
+      final style = tester.widget<Text>(find.text('18')).style;
+      expect(style?.fontSize, 21);
     });
+
+    testWidgets('pastille PV : ombre nette sans flou (point 6)', (
+      tester,
+    ) async {
+      await _pump(tester, detail: _baseDetail);
+
+      final decoration =
+          tester
+                  .widget<Container>(find.byKey(const Key('characterHpPill')))
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.boxShadow, AppShadows.levelAndHpPill);
+      expect(decoration.boxShadow!.single.blurRadius, 0);
+    });
+
+    testWidgets('bulle de niveau : ombre nette sans flou (point 6)', (
+      tester,
+    ) async {
+      await _pump(tester, detail: _baseDetail);
+
+      final decoration =
+          tester
+                  .widget<Container>(
+                    find.byKey(const Key('characterLevelBubble')),
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.boxShadow, AppShadows.levelAndHpPill);
+      expect(decoration.boxShadow!.single.blurRadius, 0);
+    });
+  });
+
+  group('PV bas/critique (ratio < 25 %), PV temp.', () {
+    testWidgets(
+      'affiche le badge "+N" FUSIONNÉ dans la pastille PV (ticket Project '
+      '#7 #348, point 3 : une seule pastille, pas deux chips séparées)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pump(
+          tester,
+          detail: _baseDetail.copyWith(currentHp: 6, temporaryHp: 4),
+        );
+
+        expect(find.text('6 / 30 PV'), findsOneWidget);
+        // Visuellement "+4" seul dans la pastille PV (pas "+4 PV temp.",
+        // contre la pastille séparée du ticket #346 point 4) — la phrase
+        // complète reste disponible en sémantique. Scopé à la pastille PV
+        // (`characterHpPill`) : "+4" est aussi le modificateur affiché sous
+        // le cercle INT (int 18 -> +4) ailleurs dans ce composite.
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('characterHpPill')),
+            matching: find.text('+4'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('+4 PV temp.'), findsNothing);
+        expect(
+          find.bySemanticsLabel(RegExp(r'\+4 PV temp\.$')),
+          findsOneWidget,
+          reason: 'la phrase complète reste accessible aux lecteurs d\'écran',
+        );
+        handle.dispose();
+      },
+    );
 
     testWidgets('à 0 PV : affiche ZeroHpIndicator sous la pastille', (
       tester,
@@ -253,9 +340,10 @@ void main() {
       'direction-artistique ticket #340)', () {
     // Reproduit le gabarit réel de `CharacterDetailScreen` : un `ListView`
     // avec `padding: AppSpacing.lg` de chaque côté, largeur d'écran 320dp ->
-    // 276dp disponibles pour le canevas (350dp, voir `_kHubCanvasWidth` —
-    // 344dp avant l'agrandissement des cercles de caractéristique au ticket
-    // Project #7 #346 point 2), le `FittedBox(scaleDown)` doit réduire
+    // 276dp disponibles pour le canevas (344dp, voir `_kHubCanvasWidth` —
+    // passé transitoirement à 350dp pendant l'agrandissement des cercles de
+    // caractéristique au ticket Project #7 #346 point 2, revenu à 344dp au
+    // ticket #348 point 1), le `FittedBox(scaleDown)` doit réduire
     // l'ensemble anneau+6 cercles sans qu'aucun ne soit rogné par le `Stack`.
     Future<void> pumpAt320(
       WidgetTester tester, {
@@ -301,24 +389,25 @@ void main() {
       expect(find.byKey(const Key('characterLevelBubble')), findsOneWidget);
     });
 
-    testWidgets('échelle attendue ≈ 276/350 (largeur disponible / largeur du '
+    testWidgets('échelle attendue ≈ 276/344 (largeur disponible / largeur du '
         'canevas)', (tester) async {
       await pumpAt320(tester);
 
-      // Mesurée via un cercle de caractéristique (72dp à l'échelle 1,
-      // 66dp avant le correctif direction-artistique du ticket #346,
-      // point 2 — le canevas englobant a grandi en conséquence, de 344dp à
-      // 350dp, voir `_kHubCanvasWidth`) : `getSize` renvoie la taille non
-      // mise à l'échelle (propre au `RenderBox`), `getRect` (via
+      // Mesurée via un cercle de caractéristique (66dp à l'échelle 1, valeur
+      // pixel-exacte depuis le ticket #348 point 1 — était passée
+      // transitoirement à 72dp au ticket #346 point 2, le canevas englobant
+      // avait grandi en conséquence de 344dp à 350dp, voir
+      // `_kHubCanvasWidth`, revenu à 344dp) : `getSize` renvoie la taille
+      // non mise à l'échelle (propre au `RenderBox`), `getRect` (via
       // `localToGlobal`) traverse la transformation du `RenderFittedBox`
       // ancêtre et donne la taille réellement affichée/tapable à l'écran.
       final abilityInkWell = find.ancestor(
         of: find.text('FOR'),
         matching: find.byType(InkWell),
       );
-      final scale = tester.getRect(abilityInkWell).width / 72;
+      final scale = tester.getRect(abilityInkWell).width / 66;
 
-      expect(scale, closeTo(276 / 350, 0.01));
+      expect(scale, closeTo(276 / 344, 0.01));
     });
 
     testWidgets(
@@ -346,7 +435,7 @@ void main() {
 
         // Le VISUEL de la bulle (44dp à l'échelle 1) reste proportionné au
         // canevas réduit, conforme à la maquette : il descend donc sous le
-        // plancher de 44dp une fois réduit à ~0,79 (276/350) — environ 35dp.
+        // plancher de 44dp une fois réduit à ~0,80 (276/344) — environ 35dp.
         final levelBubbleVisualSize = tester.getRect(
           find.byKey(const Key('characterLevelBubble')),
         );

@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
@@ -324,5 +325,38 @@ void main() {
 
       expect(taps, 1);
     });
+
+    testWidgets(
+      'couleur textMuted (#8A5A34, ticket Project #7 #348 point 7 — contre '
+      'accentTeal avant ce correctif)',
+      (tester) async {
+        await _pumpCard(tester, const [_longbow], onTapViewBag: () {});
+
+        final style = tester.widget<Text>(find.text('Voir le sac ›')).style;
+        expect(style?.color, AppColors.textMuted);
+      },
+    );
   });
+
+  testWidgets(
+    'aucune ombre portée sur la carte (ticket Project #7 #348, point 6 — '
+    'contre `shadow.element-pop` avant ce correctif)',
+    (tester) async {
+      await _pumpCard(tester, const [_longbow]);
+
+      final decoration =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text('ARMES ÉQUIPÉES'),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.boxShadow, isNull);
+    },
+  );
 }

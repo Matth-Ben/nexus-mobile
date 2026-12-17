@@ -170,9 +170,10 @@ class _Labels {
 }
 
 // Bouton "Repos" : 'Repos'/'Rest' (pas 'REPOS'/'REST'), ticket Project #7
-// #346, point 7 — `RestPillButton` n'uppercase plus son libellé, contrairement
-// à l'ancien `SecondaryButton`. Les autres libellés (feuille `RestSheet`,
-// inchangée par ce ticket) restent en majuscules.
+// #346, point 7 (composant renommé `RestButton` au ticket #348, point 4) —
+// n'uppercase pas son libellé, contrairement à l'ancien `SecondaryButton`.
+// Les autres libellés (feuille `RestSheet`, inchangée par ce ticket) restent
+// en majuscules.
 const _fr = _Labels('Repos', 'REPOS COURT', 'APPLIQUER', 'VALEUR MOYENNE');
 const _en = _Labels('Rest', 'SHORT REST', 'APPLY', 'AVERAGE VALUE');
 

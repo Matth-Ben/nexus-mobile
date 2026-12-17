@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_shadows.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -146,12 +145,16 @@ class _StatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Container(
-      // 72 (contre 44, ticket Project #7 #346, point 6) — comparaison
-      // directe à la maquette "FicheV2Multi" : les tuiles paraissaient trop
-      // petites (typo + cadre).
-      constraints: const BoxConstraints(minHeight: 72),
+      // 46 (contre 72, ticket Project #7 #348, point 2) — valeur
+      // pixel-exacte extraite du fichier source de la maquette
+      // (`FicheV2.dc.html.html:40-55` : `height:46px`) : le passage à 72 au
+      // ticket #346 (point 6) était une sur-correction basée sur une
+      // capture d'écran approximative, dans le sens inverse de l'erreur du
+      // ticket #340 (44, contre la vraie valeur 46 — déjà proche, pas la
+      // cause de la sur-correction).
+      constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.symmetric(
-        vertical: AppSpacing.md,
+        vertical: AppSpacing.sm,
         horizontal: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
@@ -161,8 +164,11 @@ class _StatPill extends StatelessWidget {
           color: emphasized ? AppColors.goldEnd : AppColors.woodLight,
           width: emphasized ? AppBorders.cardEmphasis : AppBorders.card,
         ),
-        // `shadow.element-pop` (point 11).
-        boxShadow: AppShadows.elementPop,
+        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
+        // porte pas de `box-shadow` sur ces tuiles — l'ancienne
+        // `shadow.element-pop` (ombre diffuse floutée, ticket #346 point 11)
+        // leur avait été appliquée à tort, depuis une capture d'écran qui ne
+        // montrait pas la différence entre élément ombré et non ombré.
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -177,11 +183,17 @@ class _StatPill extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               maxLines: 1,
+              // 8 (contre 11, ticket Project #7 #348, point 2) — valeur
+              // pixel-exacte de la maquette (`FicheV2.dc.html.html:41` :
+              // `font-size:8px; font-weight:700; letter-spacing:0.3px`),
+              // contre 11 au ticket #340 (approximation initiale, jamais
+              // corrigée par le ticket #346 qui n'avait touché que la
+              // valeur, pas le libellé).
               style: AppTypography.body(
-                fontSize: 11,
+                fontSize: 8,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textSecondary,
-              ),
+              ).copyWith(letterSpacing: 0.3),
             ),
           ),
           const SizedBox(height: 2),
@@ -197,8 +209,13 @@ class _StatPill extends StatelessWidget {
                 Text(
                   value,
                   style: AppTypography.body(
-                    // 24 (contre 18, point 6) — même comparaison maquette.
-                    fontSize: 24,
+                    // 15 (contre 24, ticket Project #7 #348, point 2) —
+                    // valeur pixel-exacte extraite du fichier source de la
+                    // maquette (`FicheV2.dc.html.html:42` : `font-size:
+                    // 15px`) : le passage à 24 au ticket #346 (point 6)
+                    // était une sur-correction basée sur une capture
+                    // d'écran approximative.
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

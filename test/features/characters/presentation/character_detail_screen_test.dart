@@ -45,6 +45,7 @@ import 'package:personnages/features/characters/domain/character_inventory_item.
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
+import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
 import 'package:personnages/features/characters/domain/level_up_apply_result.dart';
@@ -85,6 +86,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_e
 import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
+import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
 
@@ -1345,16 +1347,31 @@ void main() {
     expect(find.text('18 / 30 PV'), findsOneWidget);
   });
 
-  testWidgets('affiche la puce "+N PV temp." seulement si temporary_hp > 0', (
-    tester,
-  ) async {
-    fakeRepository.detailToReturn = _baseDetail.copyWith(temporaryHp: 4);
+  testWidgets(
+    'affiche le badge "+N" fusionné dans la pastille PV (ticket Project #7 '
+    '#348, point 3) seulement si temporary_hp > 0',
+    (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(temporaryHp: 4);
 
-    await pumpDetail(tester);
-    await tester.pumpAndSettle();
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
 
-    expect(find.text('+4 PV temp.'), findsOneWidget);
-  });
+      // Visuellement "+4" seul (pas "+4 PV temp.", contre la pastille
+      // séparée du ticket #346 point 4) — scopé à la pastille PV
+      // (`characterHpPill`) : "+4" est aussi le modificateur affiché sous
+      // le cercle INT (int 18 -> +4) ailleurs dans ce composite. Voir
+      // `character_radial_vitals_hub_test.dart` pour la couverture complète
+      // (fusion dans la pastille, phrase complète en sémantique).
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('characterHpPill')),
+          matching: find.text('+4'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('+4 PV temp.'), findsNothing);
+    },
+  );
 
   testWidgets(
     'tap sur le bandeau PV ouvre la feuille d\'ajustement ; "Soins" +1 '
@@ -2576,6 +2593,53 @@ void main() {
       // sous la feuille, en plus du titre "Repos" de `RestSheet` lui-même.
       expect(find.text('Repos'), findsNWidgets(2));
       expect(find.text('PV actuels : 18 / 30'), findsOneWidget);
+    });
+
+    group('largeur du bouton "Repos" selon les conditions actives (ticket '
+        'Project #7 #348, point 4)', () {
+      testWidgets('sans condition active : le bouton occupe toute la largeur '
+          'disponible (Expanded), aucun séparateur vertical', (tester) async {
+        fakeRepository.detailToReturn = _baseDetail;
+
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+
+        final width = tester.getSize(find.byType(RestButton)).width;
+        // Écran de test 800dp large (voir `pumpDetail`) : `Expanded`
+        // laisse largement plus de 74dp au bouton une fois le bouton
+        // carré "+" et la bande de conditions déduits.
+        expect(width, greaterThan(100));
+        expect(
+          tester
+              .widgetList<Container>(find.byType(Container))
+              .where((c) => c.color == AppColors.dividerMuted),
+          isEmpty,
+        );
+      });
+
+      testWidgets(
+        'au moins une condition active : le bouton fait exactement 74dp, '
+        'un séparateur vertical dividerMuted apparaît',
+        (tester) async {
+          fakeRepository.detailToReturn = _baseDetail.copyWith(
+            conditions: const [ConditionType.poisoned],
+          );
+
+          await pumpDetail(tester);
+          await tester.pumpAndSettle();
+
+          final width = tester.getSize(find.byType(RestButton)).width;
+          expect(width, 74);
+          final dividers = tester
+              .widgetList<Container>(find.byType(Container))
+              .where((c) => c.color == AppColors.dividerMuted);
+          expect(dividers, hasLength(1));
+          expect(
+            dividers.single.constraints,
+            const BoxConstraints.tightFor(width: 1, height: 22),
+          );
+        },
+      );
     });
 
     testWidgets('D187 : un repos refusé car un repos est déjà en attente '

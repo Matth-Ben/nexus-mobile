@@ -27,6 +27,20 @@ abstract final class AppColors {
   static const Color accentBlue = Color(0xFF5A7FA1);
   static const Color accentViolet = Color(0xFF7A6CA8);
 
+  /// Texte/valeurs sur fond teinté violet (ticket Project #7 #348, point 5 :
+  /// pastille d'état et bouton "+ état", valeur `#4F4379` extraite du fichier
+  /// source de la maquette — `FicheV2Multi5.dc.html.html:161-186`). Distincte
+  /// d'[accentViolet] (la bordure/le point, plus clairs) : la maquette
+  /// n'utilise JAMAIS [accentViolet] pour du texte directement (contraste
+  /// insuffisant sur [conditionAccentBackground]).
+  static const Color accentVioletDark = Color(0xFF4F4379);
+
+  /// Fond des pastilles d'état et de leur bouton d'ajout (ticket Project #7
+  /// #348, point 5, même source) — UNE SEULE couleur pour tous les types de
+  /// conditions (le mapping par catégorie D&D introduit au ticket #346 était
+  /// une invention sans base dans la maquette, retiré par ce correctif).
+  static const Color conditionAccentBackground = Color(0xFFEFE6F6);
+
   /// Accent "consommable" (ticket Project #7 "Icônes par catégorie d'objet +
   /// catégories manquantes", 11/12/2026) — badge de catégorie d'un objet
   /// personnalisé de type `consommable`
@@ -60,6 +74,20 @@ abstract final class AppColors {
   // jauge PV).
   static const Color gaugeTrack = Color(0xFFE0D2AB);
   static const Color gaugeTrackBorder = Color(0xFFA08862);
+
+  /// Séparateur vertical entre le bouton "Repos" et le reste de la ligne
+  /// d'états (ticket Project #7 #348, point 4 — `FicheV2Multi5
+  /// .dc.html.html:163`) : couleur sans équivalent exact parmi les tokens
+  /// déjà définis ci-dessus (plus claire que [gaugeTrackBorder]/[woodLight],
+  /// qui partagent tous deux une teinte plus sombre) — pas une approximation,
+  /// la seule autre occurrence de cette teinte dans la maquette (bordure des
+  /// cartes/tuiles) reste hors périmètre de ce ticket.
+  static const Color dividerMuted = Color(0xFFC9B28A);
+
+  /// Ombre portée nette (zéro flou) des cercles de caractéristique (ticket
+  /// Project #7 #348, point 6 — `FicheV2Multi5.dc.html.html:159` :
+  /// `box-shadow: 0 2px 0 #d8c6a0`). Voir `AppShadows.hardPop`.
+  static const Color abilityCircleShadow = Color(0xFFD8C6A0);
 
   /// Fond du "Bandeau d'alerte inline" (design système section 4) : "Utilisé
   /// pour signaler un champ d'import XML non reconnu ou une erreur de

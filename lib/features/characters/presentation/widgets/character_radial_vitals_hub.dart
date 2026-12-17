@@ -46,20 +46,22 @@ const double _kLevelBubbleSize = 44;
 /// recentrée (`dx=0`) et rapprochée de l'anneau (`dy=-98`, contre -115). Sans
 /// collision avec aucun cercle de caractéristique : à dx=0, l'écart
 /// horizontal avec FOR/INT (dx=±112,5) reste 112,5px, largement au-dessus du
-/// seuil de collision 55px (somme des rayons 22+33) quel que soit dy — donc
-/// sûr même après l'agrandissement des cercles à 72×72 au point 2 (rayon 36,
-/// seuil porté à 58px, toujours < 112,5px). Ajustement directionnel validé
-/// par comparaison visuelle réelle sur émulateur (voir le rapport de ce
-/// correctif), pas une valeur réextraite pixel-exacte d'une maquette.
+/// seuil de collision 55px (somme des rayons 22+33) quel que soit dy — y
+/// compris après le ticket #348 (point 1) qui ramène [_kAbilityCircleSize]
+/// à sa valeur pixel-exacte de 66×66 (rayon 33, comme ci-dessus), après le
+/// passage transitoire à 72×72 au ticket #346. Ajustement directionnel
+/// validé par comparaison visuelle réelle sur émulateur (voir le rapport de
+/// ce correctif), pas une valeur réextraite pixel-exacte d'une maquette.
 const double _kLevelBubbleOffsetX = 0;
 const double _kLevelBubbleOffsetY = -98;
 
-/// Côté d'un cercle de caractéristique — 72×72 (ticket Project #7 #346,
-/// point 2 : comparaison directe à la maquette "FicheV2Multi", les cercles
-/// rendus à l'ancienne valeur (66×66, spec initiale du ticket #340)
-/// paraissaient trop petits). Ajustement directionnel validé visuellement
-/// sur émulateur, pas une extraction pixel-exacte.
-const double _kAbilityCircleSize = 72;
+/// Côté d'un cercle de caractéristique — 66×66 (ticket Project #7 #348,
+/// point 1 : valeur pixel-exacte extraite du fichier source de la maquette,
+/// `FicheV2Multi5.dc.html.html:159` : `width:66px; height:66px`). Le
+/// passage à 72×72 au ticket #346 (point 2) était une sur-correction basée
+/// sur une capture d'écran approximative — 66px est la valeur réelle de la
+/// maquette, pas une régression à corriger à nouveau plus tard.
+const double _kAbilityCircleSize = 66;
 const double _kAbilityCircleHalf = _kAbilityCircleSize / 2;
 
 /// Offsets des 6 cercles de caractéristique relatifs au centre de l'anneau
@@ -153,12 +155,14 @@ const double _kLevelBubbleCenterYInHub = _kRingCenterY + _kLevelBubbleOffsetY;
 /// visuel de la bulle ([_LevelBubble]), jamais sa zone de tap, qui reste
 /// fixe à 44×44 quel que soit le facteur d'échelle appliqué. Calculé pour
 /// superposer EXACTEMENT le centre de cette zone à celui de la bulle
-/// visuelle à l'échelle 1 (écrans offrant ≥350dp, `_kHubCanvasWidth` —
-/// 344dp avant l'agrandissement des cercles de caractéristique au ticket
-/// Project #7 #346 point 2, cas standard sans réduction) via la même
-/// formule que `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo -
-/// taille enfant)`, résolue pour `a` à partir du centre visé. En dessous de
-/// 350dp disponibles (cas 320dp, voir le test dédié), un léger écart de
+/// visuelle à l'échelle 1 (écrans offrant ≥344dp, `_kHubCanvasWidth` — passé
+/// transitoirement à 350dp pendant l'agrandissement des cercles de
+/// caractéristique au ticket Project #7 #346 point 2, revenu à 344dp au
+/// ticket #348 point 1 qui ramène les cercles à leur taille pixel-exacte,
+/// cas standard sans réduction) via la même formule que
+/// `RenderPositionedBox` (`Align`) : `(1+a)/2 * (taille dispo - taille
+/// enfant)`, résolue pour `a` à partir du centre visé. En dessous de
+/// 344dp disponibles (cas 320dp, voir le test dédié), un léger écart de
 /// superposition apparaît (la formule est calibrée pour l'échelle 1, pas
 /// pour toutes les échelles) mais reste largement couvert par les 44×44 de
 /// la zone de tap — vérifié par test aux deux largeurs plutôt que supposé.
@@ -275,17 +279,18 @@ class CharacterRadialVitalsHub extends StatelessWidget {
         Stack(
           children: [
             // `FittedBox(scaleDown)` : le canevas (anneau + 6 cercles) a une
-            // largeur fixe (`_kHubCanvasWidth`, 350dp — 344dp avant
-            // l'agrandissement des cercles au ticket Project #7 #346 point 2)
-            // qui excède la largeur disponible sur un écran 320dp (320 - 2x
-            // `AppSpacing.lg` = 276dp, contrainte d'écran minimal suivie
-            // partout ailleurs dans ce dépôt, voir
+            // largeur fixe (`_kHubCanvasWidth`, 344dp — passée
+            // transitoirement à 350dp pendant l'agrandissement des cercles au
+            // ticket Project #7 #346 point 2, revenue à 344dp au ticket #348
+            // point 1) qui excède la largeur disponible sur un écran 320dp
+            // (320 - 2x `AppSpacing.lg` = 276dp, contrainte d'écran minimal
+            // suivie partout ailleurs dans ce dépôt, voir
             // `roll_damage_link_test.dart`) — sans ça, les contraintes
             // tight du `ListView` englobant comprimeraient le `SizedBox` et
             // les cercles déborderaient du `Stack` intérieur (rognés par
             // son `clipBehavior` par défaut `Clip.hardEdge`), correctif
             // direction-artistique (ticket #340). `scaleDown` ne réduit que
-            // si besoin (aucun effet au-delà de 350dp disponibles).
+            // si besoin (aucun effet au-delà de 344dp disponibles).
             FittedBox(
               fit: BoxFit.scaleDown,
               child: SizedBox(
@@ -418,15 +423,16 @@ class _RingAndPortrait extends StatelessWidget {
   }
 }
 
-/// Pastille PV flottante + puces (PV temp., 0 PV) sous l'anneau — extrait de
+/// Pastille PV flottante + indicateur 0 PV sous l'anneau — extrait de
 /// l'ancien `_CentralHub` (voir [_RingAndPortrait]) pour garder une hauteur
 /// dynamique indépendante du canevas englobant déterministe anneau/cercles.
 ///
-/// La puce PV temp. ([_TemporaryHpChip]) vit désormais À DROITE de la
-/// pastille PV, sur la même ligne (`Row`, ticket Project #7 #346, point 4 :
-/// la maquette "FicheV2Multi" la montre accolée, pas empilée dessous comme
-/// avant ce correctif) ; seul l'indicateur 0 PV reste sur sa propre ligne
-/// sous cette rangée.
+/// Le badge PV temp. vit désormais DANS la pastille PV elle-même (voir
+/// [_HpPill]/[_TemporaryHpBadge], ticket Project #7 #348 point 3 : le
+/// fichier source de la maquette, `FicheV2.dc.html.html:84-88`, montre une
+/// seule pastille contenant cœur + valeur + badge, jamais deux pastilles
+/// séparées côte à côte comme l'avait introduit le ticket #346 point 4) ;
+/// seul l'indicateur 0 PV reste sur sa propre ligne sous cette pastille.
 class _HpPillArea extends StatelessWidget {
   const _HpPillArea({required this.detail, required this.onTapAdjustHp});
 
@@ -438,17 +444,7 @@ class _HpPillArea extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            _HpPill(detail: detail, onTap: onTapAdjustHp),
-            if (detail.temporaryHp > 0) ...[
-              const SizedBox(width: AppSpacing.xs),
-              _TemporaryHpChip(amount: detail.temporaryHp),
-            ],
-          ],
-        ),
+        _HpPill(detail: detail, onTap: onTapAdjustHp),
         if (detail.currentHp == 0) ...[
           const SizedBox(height: AppSpacing.xs),
           const ZeroHpIndicator(),
@@ -538,6 +534,12 @@ class _LevelBubble extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: AppColors.primaryButtonGradient,
           border: Border.all(color: AppColors.woodLight, width: 1.5),
+          // Ombre "à décalage net" (ticket Project #7 #348, point 6 —
+          // `FicheV2.dc.html.html:78` : `box-shadow:0 2px 0 #3e2415`) :
+          // absente avant ce correctif, alors que la maquette source en
+          // porte une sur la bulle de niveau au même titre que la pastille
+          // PV (voir [_HpPill]).
+          boxShadow: AppShadows.levelAndHpPill,
         ),
         // `FittedBox` sur TOUTE la colonne (pas seulement le numéro) : avec
         // la métrique réelle de `WorkSans`, "NIV." (11px) + le numéro
@@ -615,13 +617,19 @@ class _LevelBubbleTapTarget extends StatelessWidget {
 }
 
 /// Pastille PV flottante en pilule sous l'anneau — cœur coloré selon le
-/// seuil (voir [_solidColorFor]) + valeur "{current} / {max}" — clé
-/// `Key('characterHpPill')` pour les tests de widget (le libellé visible
-/// "POINTS DE VIE" de l'ancien `CharacterVitalsCard` n'existe plus dans ce
-/// nouveau design, seulement en sémantique, voir [Semantics.label]). En
-/// seuil [HpVisualThreshold.critical] (spec visuelle, correctif
-/// direction-artistique ticket #340), le chiffre de PV actuel est AUSSI
-/// coloré en [AppColors.accentBrick] (pas seulement l'icône cœur) — fond
+/// seuil (voir [_solidColorFor]) + valeur "{current} / {max}" + badge PV
+/// temp. ([_TemporaryHpBadge], uniquement si `temporaryHp > 0`), tous les
+/// trois DANS le même conteneur (ticket Project #7 #348, point 3 : le
+/// fichier source de la maquette, `FicheV2.dc.html.html:84-88`, montre une
+/// pastille fusionnée — le ticket #346 point 4 l'avait scindée en 2
+/// pastilles côte à côte, ce qui ne correspond à aucun `box-shadow`/cadre
+/// réel de la maquette) — clé `Key('characterHpPill')` pour les tests de
+/// widget (le libellé visible "POINTS DE VIE" de l'ancien
+/// `CharacterVitalsCard` n'existe plus dans ce nouveau design, seulement en
+/// sémantique, voir [Semantics.label]). En seuil
+/// [HpVisualThreshold.critical] (spec visuelle, correctif direction-
+/// artistique ticket #340), le chiffre de PV actuel est AUSSI coloré en
+/// [AppColors.accentBrick] (pas seulement l'icône cœur) — fond
 /// `parchmentCard` sous-jacent inchangé, contraste déjà validé pour cette
 /// même couleur ailleurs (`ZeroHpIndicator`).
 class _HpPill extends StatelessWidget {
@@ -647,14 +655,20 @@ class _HpPill extends StatelessWidget {
         color: AppColors.parchmentCard,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // `shadow.element-pop` (ticket Project #7 #346, point 11).
-        boxShadow: AppShadows.elementPop,
+        // Ombre "à décalage net" (ticket Project #7 #348, point 6) — pas
+        // l'ancienne `shadow.element-pop` (ombre diffuse floutée, retirée).
+        boxShadow: AppShadows.levelAndHpPill,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.favorite, size: 16, color: color),
-          const SizedBox(width: AppSpacing.xs),
+          // 12 (contre 16, ticket Project #7 #348, point 3) — taille exacte
+          // de l'icône cœur dans la maquette fusionnée.
+          Icon(Icons.favorite, size: 12, color: color),
+          // 6 (contre `AppSpacing.xs`, 4) — écart exact de la maquette entre
+          // chaque élément de la pastille fusionnée (`gap:6px`,
+          // `FicheV2.dc.html.html:84`).
+          const SizedBox(width: 6),
           // Plafonné à x1,6 (`AppTypography.maxVitalsValueScaleFactor`,
           // décision du 10/11/2026) — même borne que l'ancienne
           // `CharacterVitalsCard._VitalsValueText` : la pastille n'est pas
@@ -674,16 +688,35 @@ class _HpPill extends StatelessWidget {
             textScaler: MediaQuery.textScalerOf(context)
                 .clamp(maxScaleFactor: AppTypography.maxVitalsValueScaleFactor),
           ),
+          if (detail.temporaryHp > 0) ...[
+            const SizedBox(width: 6),
+            _TemporaryHpBadge(amount: detail.temporaryHp),
+          ],
         ],
       ),
     );
 
+    // Phrase complète du badge PV temp. ajoutée au label de LA PASTILLE
+    // ENTIÈRE (pas sur un `Semantics` imbriqué dans [_TemporaryHpBadge]) :
+    // `excludeSemantics: true` ci-dessous supprime le sous-arbre sémantique
+    // de TOUS ses descendants, y compris un `Semantics` qu'on y nicherait
+    // (vérifié en test de widget — `find.bySemanticsLabel` ne le trouvait
+    // plus) — même clé `.arb` que l'ancienne pastille séparée
+    // ([AppLocalizations.characterVitalsCardTemporaryHpChip]).
+    final label = StringBuffer(
+      '${l10n.characterVitalsCardHpLabel} : '
+      '${detail.currentHp} / ${detail.maxHp}',
+    );
+    if (detail.temporaryHp > 0) {
+      label.write(
+        '. ${l10n.characterVitalsCardTemporaryHpChip(detail.temporaryHp)}',
+      );
+    }
+
     return Semantics(
       container: true,
       button: onTap != null,
-      label:
-          '${l10n.characterVitalsCardHpLabel} : '
-          '${detail.currentHp} / ${detail.maxHp}',
+      label: label.toString(),
       excludeSemantics: true,
       onTap: onTap,
       child: Material(
@@ -698,30 +731,35 @@ class _HpPill extends StatelessWidget {
   }
 }
 
-class _TemporaryHpChip extends StatelessWidget {
-  const _TemporaryHpChip({required this.amount});
+/// Badge "+N" de PV temporaires, à l'intérieur de [_HpPill] (voir sa
+/// documentation de classe) — fond `#5a7fa1`
+/// ([AppColors.accentBlue]), texte clair ([AppColors.textOnWood]), radius
+/// 8, padding `1px 6px` (`FicheV2.dc.html.html:87`). Affiche seulement
+/// "+N" (pas "+N PV temp.") pour tenir dans le gabarit compact de la
+/// maquette : la phrase complète reste portée en sémantique, mais sur le
+/// label de [_HpPill] (voir sa documentation), PAS ici (purement visuel,
+/// sans `Semantics` propre).
+class _TemporaryHpBadge extends StatelessWidget {
+  const _TemporaryHpBadge({required this.amount});
 
   final int amount;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCardAlt,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.accentTeal, width: 1),
-      ),
-      child: Text(
-        AppLocalizations.of(context)!
-            .characterVitalsCardTemporaryHpChip(amount),
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.accentTeal,
+    return ExcludeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          color: AppColors.accentBlue,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          '+$amount',
+          style: AppTypography.body(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textOnWood,
+          ),
         ),
       ),
     );
@@ -771,35 +809,57 @@ class _AbilityCircle extends StatelessWidget {
                   color: AppColors.woodLight,
                   width: AppBorders.card,
                 ),
-                // `shadow.element-pop` (ticket Project #7 #346, point 11).
-                boxShadow: AppShadows.elementPop,
+                // Ombre "à décalage net" (ticket Project #7 #348, point 6)
+                // — pas l'ancienne `shadow.element-pop` (ombre diffuse
+                // floutée, retirée).
+                boxShadow: AppShadows.abilityCircle,
               ),
+              // Icône + abréviation CÔTE À CÔTE (`Row`), puis le score —
+              // contre l'empilement vertical des 3 d'avant ce correctif
+              // (icône seule, 18dp, au-dessus de l'abréviation) : à 66×66
+              // (point 1), cet empilement déborde de ~2dp (3 lignes de
+              // texte/icône ne tiennent plus dans les ~62dp intérieurs,
+              // bordure déduite) — la maquette source elle-même met icône
+              // (10dp) et abréviation (8,5px) sur la MÊME ligne
+              // (`FicheV2Multi5.dc.html.html:160` : `gap:3px`), ce qui
+              // tient largement et correspond pixel pour pixel à l'exemple
+              // de cercle 66×66 qui a servi à fixer [_kAbilityCircleSize].
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    definition.icon,
-                    size: 18,
-                    color: definition.accentColor,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        definition.icon,
+                        size: 10,
+                        color: definition.accentColor,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        definition.abbreviation.toUpperCase(),
+                        style: AppTypography.body(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    definition.abbreviation.toUpperCase(),
-                    style: AppTypography.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
+                  const SizedBox(height: 2),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       '$score',
                       style: AppTypography.body(
-                        // 20 (contre 18, ticket #340) — comparaison directe
-                        // à la maquette "FicheV2Multi" : le chiffre paraissait
-                        // trop petit (ticket Project #7 #346, point 2).
-                        fontSize: 20,
+                        // 21 (ticket Project #7 #348, point 1) — valeur
+                        // pixel-exacte extraite du fichier source de la
+                        // maquette (`FicheV2Multi5.dc.html.html:159` :
+                        // `font-size:21px; font-weight:800`), contre 20 au
+                        // ticket #346 point 2 (comparaison depuis une
+                        // capture d'écran) et 18 au ticket #340.
+                        fontSize: 21,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

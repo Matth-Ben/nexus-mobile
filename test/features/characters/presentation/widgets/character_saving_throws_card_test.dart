@@ -103,4 +103,26 @@ void main() {
       expect(find.text(abbreviation), findsOneWidget);
     }
   });
+
+  testWidgets(
+    'aucune ombre portée sur la carte (ticket Project #7 #348, point 6 — '
+    'contre `shadow.element-pop` avant ce correctif)',
+    (tester) async {
+      await _pump(tester);
+
+      final decoration =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text('JETS DE SAUVEGARDE'),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(decoration.boxShadow, isNull);
+    },
+  );
 }

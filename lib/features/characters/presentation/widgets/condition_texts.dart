@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/french_text_normalizer.dart';
 import '../../../../core/widgets/pixel_icons/condition_pixel_icons.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -48,39 +45,6 @@ extension ConditionTypeTexts on ConditionType {
 
   /// Matrice 16×16 de l'icône pixel de cette condition.
   List<String> get pixelMatrix => kConditionPixelMatrices[storageKey]!;
-
-  /// Couleur du point de la pastille "point coloré" ([ConditionDotChip],
-  /// ticket Project #7 #346, point 8) — mapping simple par catégorie D&D
-  /// 5e, proposé faute de mapping couleur existant par type de condition
-  /// ailleurs dans ce dépôt (seul [pixelMatrix] catégorise les conditions, et
-  /// par pictogramme, pas par couleur), réutilisant les tokens d'accent déjà
-  /// définis plutôt que d'en introduire de nouveaux :
-  /// - [AppColors.accentViolet] : conditions "sensorielles" (perception
-  ///   altérée ou dissimulée) — [blinded], [deafened], [invisible] ;
-  /// - [AppColors.accentBlue] : conditions "de mobilité" (empêchent de se
-  ///   déplacer normalement) — [grappled], [restrained], [prone] ;
-  /// - [AppColors.accentTeal] : condition "de détérioration" progressive —
-  ///   [poisoned] (seule condition de cette catégorie à ce jour) ;
-  /// - [AppColors.accentBrick] : conditions "de contrôle" (perte de contrôle
-  ///   des actions, incapacité à agir, ou auto-échec de jets) — le reste
-  ///   ([charmed], [frightened], [incapacitated], [paralyzed], [petrified],
-  ///   [stunned], [unconscious]).
-  Color get dotColor => switch (this) {
-    ConditionType.blinded ||
-    ConditionType.deafened ||
-    ConditionType.invisible => AppColors.accentViolet,
-    ConditionType.grappled ||
-    ConditionType.restrained ||
-    ConditionType.prone => AppColors.accentBlue,
-    ConditionType.poisoned => AppColors.accentTeal,
-    ConditionType.charmed ||
-    ConditionType.frightened ||
-    ConditionType.incapacitated ||
-    ConditionType.paralyzed ||
-    ConditionType.petrified ||
-    ConditionType.stunned ||
-    ConditionType.unconscious => AppColors.accentBrick,
-  };
 }
 
 /// [conditions] triées par ordre alphabétique du **libellé localisé** de la
