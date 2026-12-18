@@ -4519,6 +4519,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterShareRetryButton => 'Try again';
 
   @override
+  String get sharedCharacterViewReadOnlyBannerMessage =>
+      'Read-only — dice rolls remain available';
+
+  @override
   String characterListArchivedSnackBarMessage(String name) {
     return '$name archived';
   }

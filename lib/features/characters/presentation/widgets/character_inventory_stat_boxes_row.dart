@@ -187,7 +187,7 @@ class _StatBox extends StatelessWidget {
             box.unit,
             style: AppTypography.body(
               // Plancher d'accessibilité strict du design système (section
-              // 7), même règle que `character_ability_score_grid.dart`.
+              // 7), même règle que `character_radial_vitals_hub.dart`.
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,

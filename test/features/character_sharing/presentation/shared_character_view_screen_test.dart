@@ -21,6 +21,7 @@ import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
 import 'package:personnages/features/character_sharing/presentation/shared_character_view_screen.dart';
+import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -36,6 +37,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_p
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
+import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -190,7 +192,14 @@ void main() {
     await pumpSharedView(tester);
     await tester.pumpAndSettle();
 
-    expect(find.text('Vue en lecture seule'), findsOneWidget);
+    // Nouveau libellé (ticket Project #7 #361) : remplace "Vue en lecture
+    // seule" seul, qui laissait croire que RIEN n'est actif — le jet de dé
+    // (cercles de caractéristiques, jets de sauvegarde) reste fonctionnel
+    // sur cette vue (voir le groupe de tests dédié plus bas).
+    expect(
+      find.text('Lecture seule — les jets de dé restent disponibles'),
+      findsOneWidget,
+    );
     expect(find.text('Halltesse Ambrelune'), findsOneWidget);
     expect(find.text('Elfe · Magicienne · Niveau 5'), findsOneWidget);
     expect(find.text('PERSO'), findsOneWidget);
@@ -313,9 +322,22 @@ void main() {
     expect(suffixFinder, findsOneWidget);
   });
 
-  group('conditions (P6) : zone d\'état en lecture seule', () {
-    testWidgets('toutes les pastilles, sans « +N », sans bouton d\'édition ni '
-        '« + État » (T6)', (tester) async {
+  // Ticket Project #7 #361 : `ConditionsZone`/`ConditionChip` (ancien
+  // pictogramme, maquette "Partage — Vue en lecture seule" du 13/09) ne sont
+  // plus montés par cet écran — unification avec la composition radiale de
+  // l'onglet "Personnage" (`CharacterRestAndConditionsRow`, même composant
+  // que `character_detail_screen.dart`), qui affiche [ConditionDotChip] via
+  // [ConditionsScrollStrip]. `onTapRest`/`onTapConditions` tous deux `null`
+  // en lecture seule : `RestButton` visuellement désactivé (jamais de tap),
+  // `ConditionsScrollStrip` sans chevron ni zone de tap,
+  // `ConditionsAddSquareButton` absent du widget tree (pas un no-op, voir sa
+  // documentation de classe).
+  group('conditions (P6) : ligne Repos/États en lecture seule '
+      '(CharacterRestAndConditionsRow, même composant que la fiche '
+      'authentifiée)', () {
+    testWidgets('toutes les pastilles (ConditionDotChip), RestButton '
+        'désactivé, ConditionsAddSquareButton absent, aucun chevron ni zone '
+        'de tap', (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         conditions: ConditionType.values.take(6).toList(),
       );
@@ -323,28 +345,25 @@ void main() {
       await pumpSharedView(tester);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ConditionChip), findsNWidgets(6));
+      expect(find.byType(ConditionDotChip), findsNWidgets(6));
+      expect(find.byType(ConditionsAddSquareButton), findsNothing);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      // `RestButton` reste affiché (pour la cohérence visuelle avec la
+      // fiche authentifiée), mais désactivé : `onPressed` nul.
+      final restButton = tester.widget<RestButton>(find.byType(RestButton));
+      expect(restButton.onPressed, isNull);
+      // Lecture seule : aucune zone de tap sur la bande de pastilles.
       expect(
         find.descendant(
-          of: find.byType(ConditionsZone),
-          matching: find.textContaining('+'),
-        ),
-        findsNothing,
-      );
-      expect(find.byIcon(Icons.edit_outlined), findsNothing);
-      expect(find.byIcon(Icons.add), findsNothing);
-      expect(find.text('État'), findsNothing);
-      // Lecture seule : aucune zone de tap sur les pastilles.
-      expect(
-        find.descendant(
-          of: find.byType(ConditionsZone),
+          of: find.byType(ConditionsScrollStrip),
           matching: find.byType(InkWell),
         ),
         findsNothing,
       );
     });
 
-    testWidgets('sans condition : aucune zone du tout (rien d\'éditable)', (
+    testWidgets('sans condition : la bande ne montre rien, '
+        'ConditionsAddSquareButton reste absent (rien d\'éditable)', (
       tester,
     ) async {
       fakeRepository.detailToReturn = _baseDetail;
@@ -352,8 +371,105 @@ void main() {
       await pumpSharedView(tester);
       await tester.pumpAndSettle();
 
-      expect(find.byType(ConditionsZone), findsNothing);
-      expect(find.text('État'), findsNothing);
+      expect(find.byType(ConditionDotChip), findsNothing);
+      expect(find.byType(ConditionsAddSquareButton), findsNothing);
+      final restButton = tester.widget<RestButton>(find.byType(RestButton));
+      expect(restButton.onPressed, isNull);
+    });
+  });
+
+  group('actions d\'écriture inaccessibles depuis la vue partagée/MJ (ticket '
+      'Project #7 #361) — PV, montée de niveau, portrait, quitter une '
+      'histoire', () {
+    testWidgets('pastille PV sans effet (onTapAdjustHp no-op, '
+        'hpActionsDisabled)', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      // `warnIfMissed: false` : `hpActionsDisabled: true` laisse
+      // `onTap: null` sur l'`InkWell` de la pastille (voir
+      // `_HpPillArea`/`_HpPill`), qui n'enregistre alors aucun geste —
+      // c'est précisément ce que ce test vérifie.
+      await tester.tap(
+        find.byKey(const Key('characterHpPill')),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+
+      // Aucune feuille d'ajustement PV ouverte : la fiche reste affichée
+      // telle quelle, aucun nouveau `Scaffold`/sheet par-dessus.
+      expect(find.text('Halltesse Ambrelune'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('bulle de niveau : ouvre la feuille "Classes & niveaux" (pure '
+        'consultation) mais SANS le bouton "MONTER DE NIVEAU"', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('characterLevelBubbleTapTarget')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Classes & niveaux'), findsOneWidget);
+      expect(find.text('Magicienne'), findsOneWidget);
+      expect(find.textContaining('MONTER DE NIVEAU'), findsNothing);
+    });
+
+    testWidgets('portrait sans effet (onTapPortrait no-op) : aucune feuille '
+        'd\'upload', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('characterPortraitTap')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+
+    testWidgets('carte "Aventures" en lecture seule : aucun bouton "Quitter" '
+        '(CharacterAdventuresCard.readOnly)', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        adventures: const [
+          CharacterAdventure(
+            characterCampaignId: 'cc-1',
+            storyId: 'story-1',
+            storyTitle: 'La Malédiction du Nord',
+          ),
+        ],
+      );
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('AVENTURES'), findsOneWidget);
+      expect(find.text('La Malédiction du Nord'), findsOneWidget);
+      expect(find.byIcon(Icons.logout), findsNothing);
+    });
+  });
+
+  group('jet de dé toujours actif en vue partagée/MJ (ticket Project #7 #361, '
+      'décision de Matthias du 17/12/2026)', () {
+    testWidgets('tap sur un cercle de caractéristique ouvre '
+        'showDiceRollSheet', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+
+      final abilityInkWell = find.ancestor(
+        of: find.text('FOR'),
+        matching: find.byType(InkWell),
+      );
+      await tester.tap(abilityInkWell);
+      await tester.pumpAndSettle();
+
+      expect(find.text('FORCE'), findsOneWidget);
     });
   });
 
@@ -886,7 +1002,11 @@ void main() {
 
           expect(fakeRepository.lastGroupMember?.groupId, 'g-1');
           expect(fakeRepository.lastGroupMember?.characterId, 'c-9');
-          expect(find.text('Vue en lecture seule'), findsOneWidget);
+          expect(
+            find.text('Lecture seule — les jets de dé restent disponibles'),
+            findsOneWidget,
+          );
+          expect(find.text('Halltesse Ambrelune'), findsOneWidget);
           expect(find.text('PERSO'), findsOneWidget);
         },
       );
@@ -907,13 +1027,65 @@ void main() {
   // Plafond de la police pixel (D192, PR 2) : x2,0 et x3,0 sur 320/360 dp,
   // sans débordement, mot coupé ni display sous 11 px (voir
   // `display_scale_helpers.dart`).
+  //
+  // Fixture avec Pacte de la lame (même détail que le groupe "ARME DE
+  // PACTE" ci-dessus) plutôt que `_baseDetail` nu (ticket Project #7 #361) :
+  // depuis l'unification avec la composition radiale de l'onglet
+  // "Personnage" (`CharacterPersonnageTabBody`), le nom/sous-titre du
+  // personnage vivent dans `WoodBackHeader.titleContent` (police `body`, PAS
+  // `display`) et aucune des autres cartes de cet onglet (statistiques, PV,
+  // caractéristiques, jets de sauvegarde, armes équipées) n'utilise la
+  // police pixel — seule `CharacterPactWeaponCard` ("ARME DE PACTE") le fait
+  // encore sur cet onglet, d'où ce détail dédié pour que ce test continue de
+  // prouver quelque chose (`expectDisplayTextSane` > 0, voir sa doc) plutôt
+  // que de devenir vacueux.
   group('grande police : fiche partagée', () {
+    final detailWithDisplayText = _baseDetail.copyWith(
+      classes: const [
+        CharacterDetailClassRow(
+          classId: 1,
+          className: 'Occultiste',
+          level: 3,
+          isPrimary: true,
+          savingThrowProficiencies: [],
+          hitDie: 8,
+        ),
+      ],
+      classChoices: const [
+        CharacterClassChoice(
+          featureName: 'Faveur de pacte',
+          chosenValue: 'lame',
+        ),
+      ],
+      pactWeapon: const PactWeaponOption(
+        id: 1,
+        name: 'Rapière',
+        damageDice: '1d8',
+        damageType: 'perforant',
+        properties: ['finesse'],
+      ),
+    );
     for (final scale in displayScaleFactors) {
       for (final width in displayScaleWidths) {
         testWidgets('x$scale sur ${width.toInt()} dp', (tester) async {
           await useScaledView(tester, scale: scale, width: width, height: 2000);
-          fakeRepository.detailToReturn = _baseDetail;
+          fakeRepository.detailToReturn = detailWithDisplayText;
           await tester.pumpWidget(buildTestWidget());
+          await tester.pumpAndSettle();
+          // `CharacterPactWeaponCard` ("ARME DE PACTE", seule source de
+          // texte en police pixel de l'onglet "Personnage" depuis ce
+          // ticket, voir le commentaire de ce groupe) est en fin de liste :
+          // aux échelles/largeurs les plus extrêmes (ex. x3,0/320dp), la
+          // hauteur totale du contenu dépasse le `cacheExtent` par défaut du
+          // `ListView` et cette carte n'est alors pas construite tant
+          // qu'elle n'a jamais été rendue visible — `scrollUntilVisible` la
+          // fait apparaître avant la vérification, sans quoi ce test
+          // deviendrait vacueux (0 texte display trouvé) à ces
+          // combinaisons précises plutôt que de prouver quoi que ce soit.
+          await tester.scrollUntilVisible(
+            find.byType(CharacterPactWeaponCard),
+            500,
+          );
           await tester.pumpAndSettle();
           expect(expectDisplayTextSane(tester), greaterThan(0));
         });

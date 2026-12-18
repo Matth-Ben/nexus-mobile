@@ -254,11 +254,13 @@ Color _solidColorFor(double ratio) => _gradientColorsFor(ratio).$2;
 /// Composite radial de l'onglet "Personnage" (ticket Project #7 #340) :
 /// remplace `CharacterIdentityCard` (portrait) + la partie
 /// portrait/PV/caractéristiques de `CharacterVitalsCard`/
-/// `CharacterAbilityScoreGrid` (tous deux encore utilisés tels quels par
-/// `SharedCharacterViewScreen`, non touché par ce ticket — seul
-/// `CharacterAbilityScoreGrid` y est réutilisé, `CharacterIdentityCard` et
-/// `CharacterVitalsCard` ont été retirés, leur seul appelant étant cet
-/// onglet).
+/// `CharacterAbilityScoreGrid` (ces 3 widgets ont été retirés, leur seul
+/// appelant étant cet onglet). Depuis le ticket Project #7 #361, ce composite
+/// est aussi réutilisé À L'IDENTIQUE par `SharedCharacterViewScreen` (vue
+/// partagée/MJ en lecture seule d'un AUTRE joueur, via
+/// `CharacterPersonnageTabBody`) — `CharacterAbilityScoreGrid` (grille de
+/// caractéristiques séparée, pas les cercles radiaux) a été supprimée à
+/// cette occasion, n'ayant alors plus aucun appelant.
 ///
 /// Centre : portrait rond + anneau PV (3 seuils, voir [_gradientColorsFor])
 /// + cadre bois + bulle de niveau superposée (tap -> [onTapClasses], ouvre
@@ -873,11 +875,10 @@ class _TemporaryHpBadge extends StatelessWidget {
 /// de haut) empilé en flux normal SOUS le cercle (2px d'écart, pas de
 /// superposition), erreur du ticket #340 jamais corrigée depuis. Tap sur le
 /// cercle -> `showDiceRollSheet`, comportement inchangé (voir la
-/// documentation de classe de
-/// `character_ability_score_grid.dart::_AbilityScoreCard` pour le
-/// rationale de ce jet toujours disponible, sans bonus de maîtrise) — la
-/// pastille de modificateur n'a elle-même aucun geste propre, comme avant ce
-/// correctif.
+/// documentation de classe de `CharacterSkillsCard` pour le même choix et
+/// son rationale : jamais désactivé, un jet de caractéristique brut sans
+/// bonus de maîtrise) — la pastille de modificateur n'a elle-même aucun
+/// geste propre, comme avant ce correctif.
 class _AbilityCircle extends StatelessWidget {
   const _AbilityCircle({required this.definition, required this.score});
 
@@ -934,33 +935,53 @@ class _AbilityCircle extends StatelessWidget {
               // (`FicheV2Multi5.dc.html.html:160` : `gap:3px`), ce qui
               // tient largement et correspond pixel pour pixel à l'exemple
               // de cercle 66×66 qui a servi à fixer [_kAbilityCircleSize].
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        definition.icon,
-                        size: 10,
-                        color: definition.accentColor,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        definition.abbreviation.toUpperCase(),
-                        style: AppTypography.body(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
+              //
+              // `FittedBox` englobant TOUTE la colonne (bug confirmé en
+              // revue de code, ticket Project #7 #361 : ce cercle n'avait
+              // jamais été exercé à une échelle de police extrême avant que
+              // ce composite ne soit réutilisé sur
+              // `shared_character_view_screen.dart`, seul écran à la fois
+              // sous `displayScaleFactors`/`displayScaleWidths` ET à monter
+              // `CharacterRadialVitalsHub`) — même patron que [_LevelBubble]
+              // ci-dessus : un `FittedBox` posé seulement sur la `Row`
+              // interne ne suffit PAS, le `Container` ne lui donnant que des
+              // contraintes LÂCHES (`Align`/`Center` internes à `Container`,
+              // jamais tight) le long de l'axe principal du `Column` — sans
+              // borne haute réelle à respecter, `RenderFittedBox` ne réduit
+              // alors rien (facteur d'échelle 1), et seule la somme des
+              // tailles naturelles de TOUS les enfants du `Column` peut
+              // déborder le `Container` 66×66 qui, lui, est bien borné.
+              // Envelopper tout le `Column` dans un seul `FittedBox` force sa
+              // taille naturelle totale (calculée sans contrainte) à être
+              // comparée — et réduite si besoin — à la taille réellement
+              // disponible transmise par ce `Container`.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          definition.icon,
+                          size: 10,
+                          color: definition.accentColor,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
+                        const SizedBox(width: 3),
+                        Text(
+                          definition.abbreviation.toUpperCase(),
+                          style: AppTypography.body(
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
                       '$score',
                       style: AppTypography.body(
                         // 21 (ticket Project #7 #348, point 1) — valeur
@@ -973,8 +994,8 @@ class _AbilityCircle extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

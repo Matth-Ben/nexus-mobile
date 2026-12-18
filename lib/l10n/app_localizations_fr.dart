@@ -4559,6 +4559,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterShareRetryButton => 'Réessayer';
 
   @override
+  String get sharedCharacterViewReadOnlyBannerMessage =>
+      'Lecture seule — les jets de dé restent disponibles';
+
+  @override
   String characterListArchivedSnackBarMessage(String name) {
     return '$name archivé';
   }

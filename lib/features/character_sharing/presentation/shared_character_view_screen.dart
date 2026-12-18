@@ -9,23 +9,17 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/info_banner.dart';
-import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
-import '../../characters/domain/character_identity_formatter.dart';
-import '../../characters/domain/proficiency_bonus.dart';
-import '../../characters/presentation/widgets/character_ability_score_grid.dart';
 import '../../characters/presentation/widgets/character_detail_tab_bar.dart';
-import '../../characters/presentation/widgets/character_equipped_weapons_card.dart';
+import '../../characters/presentation/widgets/character_header_title_content.dart';
 import '../../characters/presentation/widgets/character_inventory_tab_body.dart';
-import '../../characters/presentation/widgets/character_pact_weapon_card.dart';
+import '../../characters/presentation/widgets/character_personnage_tab_body.dart';
 import '../../characters/presentation/widgets/character_skills_tab_body.dart';
 import '../../characters/presentation/widgets/character_spells_tab_body.dart';
-import '../../characters/presentation/widgets/character_stat_pills_row.dart';
 import '../../characters/presentation/widgets/character_story_tab_body.dart';
-import '../../characters/presentation/widgets/condition_chips.dart';
 import '../../characters/presentation/widgets/free_dice_roll_button.dart';
 import 'providers/character_sharing_providers.dart';
 import '../../characters/presentation/character_failure_l10n.dart';
@@ -41,17 +35,19 @@ import '../../characters/presentation/character_failure_l10n.dart';
 /// redirection `/login`) : [token] seul suffit à consulter la fiche via
 /// `public.get_shared_character` (dépôt web), qui ne renvoie jamais
 /// l'identité du propriétaire (voir la doc de classe de
-/// `shared_character_mapper.dart::mapSharedCharacterJson`) — le bandeau de
-/// tête reste donc générique ("Vue en lecture seule"), sans "Partagé par
-/// {nom}" contrairement à la maquette, écart assumé documenté ici plutôt
-/// qu'élargir la fonction RPC pour exposer une identité que sa conception
-/// exclut délibérément.
+/// `shared_character_mapper.dart::mapSharedCharacterJson`) — le titre du
+/// bandeau de tête reste donc générique ("PERSONNAGE PARTAGÉ"), sans
+/// "Partagé par {nom}" contrairement à la maquette, écart assumé documenté
+/// ici plutôt qu'élargir la fonction RPC pour exposer une identité que sa
+/// conception exclut délibérément.
 ///
 /// Réutilise les mêmes onglets/composants que la fiche personnage
 /// authentifiée (`character_detail_screen.dart`) via `actionsDisabled: true`
-/// + callbacks no-op pour Compétences/Sorts/Inventaire — voir la doc de
-/// classe de `shared_character_mapper.dart` pour le rationale complet de
-/// cette réutilisation.
+/// + callbacks no-op pour Compétences/Sorts/Inventaire, et depuis le ticket
+/// Project #7 #361 la MÊME composition radiale que l'onglet "Personnage"
+/// (`CharacterPersonnageTabBody`, voir sa documentation de classe) — voir la
+/// doc de classe de `shared_character_mapper.dart` pour le rationale complet
+/// de cette réutilisation.
 class SharedCharacterViewScreen extends ConsumerStatefulWidget {
   const SharedCharacterViewScreen({required String this.token, super.key})
     : groupId = null,
@@ -100,19 +96,52 @@ class _SharedCharacterViewScreenState
           )
         : ref.watch(sharedCharacterProvider(token: widget.token!));
     final l10n = AppLocalizations.of(context)!;
+    final currentDetail = sharedAsync.value;
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
       body: Column(
         children: [
           WoodBackHeader(
-            title: sharedAsync.value != null
+            title: currentDetail != null
                 ? _tab.headerTitle(l10n)
                 : widget.isGroupMember
                 ? 'MEMBRE DU GROUPE'
                 : 'PERSONNAGE PARTAGÉ',
             onBack: _goBack,
+            // Nom du personnage + sous-titre Race/Classe/Niveau dans le
+            // bandeau bois (ticket Project #7 #361, même composant que la
+            // fiche authentifiée) — sans ça, le nom du personnage partagé
+            // disparaîtrait purement et simplement de cet écran (régression
+            // visible) : depuis le 14/12/2026, le nom/sous-titre ne vivent
+            // plus dans le corps défilant, seulement dans ce bandeau.
+            titleContent:
+                _tab == CharacterDetailTab.character && currentDetail != null
+                ? CharacterHeaderTitleContent(detail: currentDetail)
+                : null,
           ),
+          // Bandeau d'info (ticket Project #7 #361) — fixe (pas dans le
+          // corps défilant), au-dessus de la liste de cartes de l'onglet
+          // "Personnage" uniquement : même emplacement que les bannières
+          // persistantes de la fiche authentifiée
+          // (`character_sticky_banners.dart`), nouvelle clé `.arb`
+          // (`sharedCharacterViewReadOnlyBannerMessage`). Libellé nuancé
+          // (plus "Vue en lecture seule" seul, qui laissait croire que RIEN
+          // n'est actif) : le jet de dé (cercles de caractéristiques, jets
+          // de sauvegarde) reste fonctionnel sur cette vue.
+          if (_tab == CharacterDetailTab.character && currentDetail != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                0,
+              ),
+              child: InfoBanner(
+                message: l10n.sharedCharacterViewReadOnlyBannerMessage,
+                icon: Icons.lock_outline,
+              ),
+            ),
           Expanded(
             child: sharedAsync.when(
               data: (detail) => detail == null
@@ -183,7 +212,22 @@ class _SharedCharacterViewScreenState
 
   Widget _buildTabBody(CharacterDetail detail) {
     return switch (_tab) {
-      CharacterDetailTab.character => _CharacterTabBody(detail: detail),
+      // Même composition que l'onglet "Personnage" de la fiche authentifiée
+      // (ticket Project #7 #361, `CharacterPersonnageTabBody`) — tous les
+      // callbacks d'écriture à `null`/no-op : aucune action d'écriture
+      // accessible depuis cette vue (PV, niveau, inspiration, CA, repos,
+      // états, arme de pacte, quitter une histoire), seuls les jets de dé
+      // (cercles de caractéristiques, jets de sauvegarde, initiative)
+      // restent actifs (voir la documentation de classe de
+      // `CharacterPersonnageTabBody`).
+      CharacterDetailTab.character => CharacterPersonnageTabBody(
+        vitalsDetail: detail,
+        onTapPortrait: () {},
+        onTapAdjustHp: () {},
+        hpActionsDisabled: true,
+        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        readOnly: true,
+      ),
       CharacterDetailTab.skills => CharacterSkillsTabBody(
         detail: detail,
         onUseFeature: (_) {},
@@ -227,305 +271,6 @@ class _SharedCharacterViewScreenState
         actionsDisabled: true,
       ),
     };
-  }
-}
-
-class _CharacterTabBody extends StatelessWidget {
-  const _CharacterTabBody({required this.detail});
-
-  final CharacterDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        const InfoBanner(
-          message: 'Vue en lecture seule',
-          icon: Icons.lock_outline,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        _SharedIdentityCard(detail: detail),
-        const SizedBox(height: AppSpacing.md),
-        CharacterStatPillsRow(
-          speed: detail.speed,
-          armorClass: detail.armorClass,
-          armorClassBonus: detail.armorClassBonus,
-          initiative: detail.initiative,
-          inspiration: detail.inspiration,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        _SharedVitalsCard(detail: detail),
-        const SizedBox(height: AppSpacing.md),
-        CharacterAbilityScoreGrid(abilityScores: detail.abilityScores),
-        const SizedBox(height: AppSpacing.md),
-        CharacterEquippedWeaponsCard(
-          weapons: detail.inventory
-              .where((i) => i.isWeapon && i.equipped)
-              .toList(),
-          abilityScores: detail.abilityScores,
-          proficiencyBonus: ProficiencyBonusRules.forTotalLevel(
-            detail.totalLevel,
-          ),
-          weaponProficiencyNames: detail.weaponProficiencyNames,
-        ),
-        if (detail.hasBladePact) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterPactWeaponCard(
-            weapon: detail.pactWeapon,
-            hasCursedBlade: detail.hasCursedBladeSubclass,
-            onChangeForm: null,
-            readOnly: true,
-          ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        // Texte explicatif (recettage direction-artistique du 13/09/2026,
-        // écran "Partage — Vue en lecture seule") : indique où trouver le
-        // reste de la fiche, la carte "Jets de sauvegarde" n'étant plus
-        // affichée sur cet écran (retirée ci-dessous, absente de la
-        // maquette de cette vue).
-        Text(
-          'Toutes les sections (Compétences, Sorts, Inventaire, Histoire) '
-          'sont consultables ci-dessous, en lecture seule.',
-          textAlign: TextAlign.center,
-          style: AppTypography.body(color: AppColors.textMuted),
-        ),
-        // `CharacterSavingThrowsCard` n'est plus insérée ici : absente de la
-        // maquette de cette vue (recettage direction-artistique du
-        // 13/09/2026, écran "Partage — Vue en lecture seule").
-        //
-        // `CharacterAppearanceCard` n'est plus insérée ici : réintégrée dans
-        // l'onglet "Histoire" (voir `character_story_tab_body.dart`, réutilisé
-        // tel quel par cet écran ci-dessous pour `CharacterDetailTab.story`) —
-        // la garder aussi ici la ferait apparaître deux fois sur cette fiche
-        // en lecture seule (onglets "Personnage" et "Histoire"), même
-        // principe que le retrait équivalent sur `character_detail_screen.dart`.
-      ],
-    );
-  }
-}
-
-class _SharedIdentityCard extends StatelessWidget {
-  const _SharedIdentityCard({required this.detail});
-
-  final CharacterDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final subtitle = CharacterIdentityFormatter.subtitleLine1(detail);
-    final subtitleLine2 = CharacterIdentityFormatter.subtitleLine2(detail);
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          PortraitFrame(portraitUrl: detail.portraitUrl),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  detail.name,
-                  style: AppTypography.body(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-                if (subtitleLine2 != null) ...[
-                  const SizedBox(height: AppSpacing.xs / 2),
-                  Text(
-                    subtitleLine2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Bandeau PV statique (sans stepper ni action) — version en lecture
-/// seule de `character_vitals_card.dart::CharacterVitalsCard`, non réutilisée
-/// telle quelle : celle-ci est entièrement couplée à ses actions d'écriture
-/// (ajustement PV, repos, montée de niveau, statut mort), voir le rapport de
-/// la tâche qui a introduit cet écran. Mêmes seuils de dégradé PV (`> 0.5`
-/// sain, `0.25`-`0.5` prudent, `< 0.25` critique) et tokens
-/// (`AppColors.hp*`/`gaugeTrack*`) que l'original, recopiés à l'identique.
-class _SharedVitalsCard extends StatelessWidget {
-  const _SharedVitalsCard({required this.detail});
-
-  final CharacterDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // `Wrap` : à grande taille de police, la valeur passe sous le titre
-          // au lieu de déborder.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              DisplayText(
-                'POINTS DE VIE',
-                style: AppTypography.display(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${detail.currentHp} / ${detail.maxHp}',
-                    style: AppTypography.body(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  // "+X PV temp." affiché sur la même ligne que le texte
-                  // principal (recettage direction-artistique du 13/09/2026,
-                  // écran "Partage — Vue en lecture seule"), pas sur sa propre
-                  // ligne sous la jauge comme auparavant — même style de puce
-                  // que `_TemporaryHpChip` de `group_members_tab_body.dart`.
-                  if (detail.temporaryHp > 0) ...[
-                    const SizedBox(width: AppSpacing.xs),
-                    _TemporaryHpChip(amount: detail.temporaryHp),
-                  ],
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          _Gauge(
-            height: 12,
-            ratio: detail.hpRatio,
-            gradient: _hpGradient(detail.hpRatio),
-          ),
-          // Conditions actives (P6) : lecture seule, toutes les pastilles
-          // (pas de « +N »), aucun bouton d'édition, rien si vide.
-          if (detail.conditions.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            ConditionsZone(conditions: detail.conditions),
-          ],
-        ],
-      ),
-    );
-  }
-
-  LinearGradient _hpGradient(double ratio) {
-    if (ratio > 0.5) {
-      return const LinearGradient(
-        colors: [AppColors.hpHealthyStart, AppColors.hpHealthyEnd],
-      );
-    }
-    if (ratio >= 0.25) {
-      return const LinearGradient(
-        colors: [AppColors.hpCautionStart, AppColors.hpCautionEnd],
-      );
-    }
-    return const LinearGradient(
-      colors: [AppColors.hpCriticalStart, AppColors.hpCriticalEnd],
-    );
-  }
-}
-
-/// Puce "+X PV temp.", copiée à l'identique de `_TemporaryHpChip` de
-/// `features/groups/presentation/widgets/group_members_tab_body.dart`
-/// (widget privé à ce fichier, non réutilisable directement) : fond
-/// `parchmentCardAlt`, bordure `accentTeal`.
-class _TemporaryHpChip extends StatelessWidget {
-  const _TemporaryHpChip({required this.amount});
-
-  final int amount;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCardAlt,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.accentTeal, width: 1),
-      ),
-      child: Text(
-        '+$amount PV temp.',
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.accentTeal,
-        ),
-      ),
-    );
-  }
-}
-
-class _Gauge extends StatelessWidget {
-  const _Gauge({
-    required this.height,
-    required this.ratio,
-    required this.gradient,
-  });
-
-  final double height;
-  final double ratio;
-  final LinearGradient gradient;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.gaugeTrack,
-          border: Border.all(color: AppColors.gaugeTrackBorder),
-        ),
-        child: FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: ratio,
-          child: DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
-        ),
-      ),
-    );
   }
 }
 

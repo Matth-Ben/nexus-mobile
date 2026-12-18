@@ -41,10 +41,17 @@ Color _classAccentColor(String className) => switch (className) {
 /// classe existante", `_buildClassDecision`). [onTapLevelUp] ferme la
 /// feuille puis déclenche ce même flux, ciblant `totalLevel + 1` (voir
 /// `character_detail_screen.dart::_openLevelUp`).
+///
+/// [onTapLevelUp] `null` (ticket Project #7 #361, vue partagée/MJ en lecture
+/// seule d'un AUTRE joueur) : le bouton "MONTER DE NIVEAU" n'est alors pas
+/// rendu du tout (voir `_CharacterClassesSheetContent.build`), jamais affiché
+/// désactivé — la feuille reste autrement pleinement fonctionnelle (liste
+/// des classes toujours consultable, geste qui l'ouvre toujours actif : lire
+/// cette liste n'écrit jamais rien).
 Future<void> showCharacterClassesSheet(
   BuildContext context, {
   required CharacterDetail detail,
-  required VoidCallback onTapLevelUp,
+  required VoidCallback? onTapLevelUp,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -64,7 +71,7 @@ class _CharacterClassesSheetContent extends StatelessWidget {
   });
 
   final CharacterDetail detail;
-  final VoidCallback onTapLevelUp;
+  final VoidCallback? onTapLevelUp;
 
   @override
   Widget build(BuildContext context) {
@@ -95,21 +102,22 @@ class _CharacterClassesSheetContent extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg + MediaQuery.of(context).padding.bottom,
+            if (onTapLevelUp case final onTapLevelUp?)
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg + MediaQuery.of(context).padding.bottom,
+                ),
+                child: PrimaryButton(
+                  label: l10n.characterVitalsCardLevelUpLink,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    onTapLevelUp();
+                  },
+                ),
               ),
-              child: PrimaryButton(
-                label: l10n.characterVitalsCardLevelUpLink,
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  onTapLevelUp();
-                },
-              ),
-            ),
           ],
         ),
       ),

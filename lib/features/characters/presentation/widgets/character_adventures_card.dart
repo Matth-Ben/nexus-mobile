@@ -31,9 +31,23 @@ import '../providers/character_providers.dart';
 /// `showPortraitUploadSheet` (`widgets/portrait_upload_sheet.dart`), qui
 /// prend déjà `WidgetRef` en paramètre explicite pour la même raison.
 class CharacterAdventuresCard extends ConsumerWidget {
-  const CharacterAdventuresCard({required this.detail, super.key});
+  const CharacterAdventuresCard({
+    required this.detail,
+    this.readOnly = false,
+    super.key,
+  });
 
   final CharacterDetail detail;
+
+  /// `true` en vue partagée/MJ de la fiche d'UN AUTRE joueur (ticket Project
+  /// #7 #361) : masque entièrement le bouton "Quitter l'histoire" de chaque
+  /// ligne ([_AdventureRow.onLeave] alors `null`) — cette carte porte elle-
+  /// même l'appel réseau de confirmation/quitter (voir la documentation de
+  /// classe ci-dessus), sans aucun garde jusqu'à ce paramètre : sans lui, un
+  /// MJ consultant la fiche d'un autre joueur pourrait le faire quitter une
+  /// histoire/un groupe à sa place. Même convention que
+  /// `CharacterPactWeaponCard.readOnly` (bouton absent, pas désactivé).
+  final bool readOnly;
 
   /// `true` si au moins une histoire est rattachée — à vérifier par
   /// l'appelant avant d'insérer cette carte (et son séparateur associé)
@@ -91,7 +105,9 @@ class CharacterAdventuresCard extends ConsumerWidget {
             _AdventureRow(
               l10n: l10n,
               adventure: adventures[i],
-              onLeave: () => _confirmAndLeave(context, ref, adventures[i]),
+              onLeave: readOnly
+                  ? null
+                  : () => _confirmAndLeave(context, ref, adventures[i]),
             ),
           ],
         ],
@@ -148,7 +164,12 @@ class _AdventureRow extends StatelessWidget {
 
   final AppLocalizations l10n;
   final CharacterAdventure adventure;
-  final VoidCallback onLeave;
+
+  /// `null` en vue partagée/MJ en lecture seule
+  /// ([CharacterAdventuresCard.readOnly]) : le bouton "Quitter" n'est alors
+  /// pas rendu du tout (voir [build]), jamais affiché désactivé — même
+  /// convention que `CharacterPactWeaponCard.readOnly`.
+  final VoidCallback? onLeave;
 
   @override
   Widget build(BuildContext context) {
@@ -187,15 +208,16 @@ class _AdventureRow extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(
-            width: 44,
-            height: 44,
-            child: IconButton(
-              tooltip: l10n.characterAdventuresCardLeaveTooltip,
-              onPressed: onLeave,
-              icon: const Icon(Icons.logout, color: AppColors.accentBrick),
+          if (onLeave != null)
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: IconButton(
+                tooltip: l10n.characterAdventuresCardLeaveTooltip,
+                onPressed: onLeave,
+                icon: const Icon(Icons.logout, color: AppColors.accentBrick),
+              ),
             ),
-          ),
         ],
       ),
     );
