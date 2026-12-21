@@ -52,6 +52,7 @@ import 'widgets/add_reward_sheet.dart';
 import 'widgets/armor_class_bonus_sheet.dart';
 import 'widgets/character_delete_confirmation.dart';
 import 'widgets/character_detail_tab_bar.dart';
+import 'widgets/character_equipment_tab_body.dart';
 import 'widgets/character_header_title_content.dart';
 import 'widgets/character_inventory_tab_body.dart';
 import 'widgets/character_personnage_tab_body.dart';
@@ -59,8 +60,7 @@ import 'widgets/custom_item_form_sheet.dart';
 import 'widgets/character_sticky_banners.dart';
 import 'widgets/character_skills_tab_body.dart';
 import 'widgets/character_spells_tab_body.dart';
-import 'widgets/character_story_edit_sheet.dart';
-import 'widgets/character_story_tab_body.dart';
+import 'widgets/character_story_screen.dart';
 import 'widgets/conditions_sheet.dart';
 import 'widgets/free_dice_roll_button.dart';
 import 'widgets/hp_adjustment_sheet.dart';
@@ -125,9 +125,12 @@ enum _CharacterHeaderMenuAction {
 
 /// Fiche personnage, route `/characters/:id` — remplace
 /// `CharacterDetailPlaceholderScreen`. Les 5 onglets (voir
-/// `CharacterDetailTab`) ont désormais tous un vrai contenu (même approche
-/// "un onglet à la fois" que l'assistant de création : "Personnage",
-/// "Aptitudes", "Sorts", "Inventaire" puis "Histoire" livrés séparément).
+/// `CharacterDetailTab`) ont désormais tous un vrai contenu : "Personnage",
+/// "Aptitudes", "Sorts", "Équip." (contenu provisoire, voir
+/// `character_equipment_tab_body.dart`) et "Inventaire". "Histoire" n'est
+/// plus l'un de ces onglets depuis le chantier "Fiche V3" (ticket Project
+/// #7 #368) : son contenu reste accessible via le bouton "Histoire" de
+/// l'onglet "Personnage" (`showCharacterStoryScreen`).
 class CharacterDetailScreen extends ConsumerStatefulWidget {
   const CharacterDetailScreen({required this.characterId, super.key});
 
@@ -2991,11 +2994,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                         ),
                       ),
                     ),
-                    // Aucune icône sur l'onglet "Histoire" : le crayon
-                    // "Modifier" a été retiré du bandeau — chaque carte de
-                    // champ ouvre désormais la même sheet d'édition
-                    // directement (voir `character_story_tab_body.dart`).
-                    CharacterDetailTab.story => null,
+                    // Aucune icône sur l'onglet "Équip." (ticket Project #7
+                    // #368, chantier "Fiche V3") : écran provisoire minimal,
+                    // voir `character_equipment_tab_body.dart` — rien à
+                    // câbler ici tant que son contenu réel n'est pas livré.
+                    CharacterDetailTab.equipment => null,
                   },
           ),
           // Bloc sticky, hors zone défilante, visible aussi pendant
@@ -3095,14 +3098,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         filterAnchorKey: _inventoryFilterKey,
         showArmorProficiencyWarning: true,
       ),
-      CharacterDetailTab.story => CharacterStoryTabBody(
-        detail: detail,
-        onEdit: () => showCharacterStoryEditSheet(
-          context,
-          characterId: widget.characterId,
-          detail: detail,
-        ),
-      ),
+      CharacterDetailTab.equipment => const CharacterEquipmentTabBody(),
       CharacterDetailTab.character => CharacterPersonnageTabBody(
         vitalsDetail: _effectiveDetail(detail),
         onTapPortrait: () => showPortraitUploadSheet(
@@ -3154,6 +3150,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onChangePactWeapon: () => _changePactWeapon(detail),
         pactWeaponActionsDisabled: _isWritingInventory,
         onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        onTapHistory: () => showCharacterStoryScreen(
+          context,
+          detail: detail,
+          characterId: widget.characterId,
+        ),
       ),
     };
   }

@@ -2360,6 +2360,18 @@ abstract class AppLocalizations {
   /// **'SORTS'**
   String get characterDetailTabSpellsTitle;
 
+  /// Libellé (pied de fiche) de l'onglet "Équip." (chantier "Fiche V3", ticket Project #7 #368) — déjà en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'ÉQUIP.'**
+  String get characterDetailTabEquipmentLabel;
+
+  /// Titre affiché dans `WoodBackHeader` quand l'onglet "Équip." est actif — déjà en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'ÉQUIPEMENT'**
+  String get characterDetailTabEquipmentTitle;
+
   /// Libellé (pied de fiche) de l'onglet "Inventaire" — déjà en majuscules.
   ///
   /// In fr, this message translates to:
@@ -2372,17 +2384,29 @@ abstract class AppLocalizations {
   /// **'INVENTAIRE'**
   String get characterDetailTabInventoryTitle;
 
-  /// Libellé (pied de fiche) de l'onglet "Histoire" — déjà en majuscules.
-  ///
-  /// In fr, this message translates to:
-  /// **'HIST.'**
-  String get characterDetailTabStoryLabel;
-
-  /// Titre affiché dans `WoodBackHeader` quand l'onglet "Histoire" est actif — déjà en majuscules.
+  /// Titre affiché dans `WoodBackHeader` de l'écran "Histoire" (`character_story_screen.dart`) — depuis le chantier "Fiche V3" (ticket Project #7 #368), ce n'est plus un onglet de `CharacterDetailTab` mais un écran dédié, accessible via le bouton "Histoire" de l'onglet "Personnage" (`HistoryButton`). Déjà en majuscules.
   ///
   /// In fr, this message translates to:
   /// **'HISTOIRE'**
   String get characterDetailTabStoryTitle;
+
+  /// Libellé du bouton "Histoire" de l'onglet "Personnage" (`HistoryButton`, à côté du bouton "Repos" — ticket Project #7 #368, chantier "Fiche V3"), ouvre `character_story_screen.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Histoire'**
+  String get characterDetailHistoryButtonLabel;
+
+  /// Titre de l'état provisoire de l'onglet "Équip." (ticket Project #7 #368) — contenu réel livré par un ticket séparé du chantier "Fiche V3".
+  ///
+  /// In fr, this message translates to:
+  /// **'BIENTÔT DISPONIBLE'**
+  String get characterEquipmentTabBodyPlaceholderTitle;
+
+  /// Sous-titre de l'état provisoire de l'onglet "Équip." (ticket Project #7 #368).
+  ///
+  /// In fr, this message translates to:
+  /// **'Le contenu de cet onglet arrive dans une prochaine mise à jour.'**
+  String get characterEquipmentTabBodyPlaceholderSubtitle;
 
   /// `tooltip` de l'icône "?" du bandeau bois, onglet "Personnage" uniquement — ouvre `showStepHelpSheet`.
   ///

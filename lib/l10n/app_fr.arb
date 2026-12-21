@@ -1609,6 +1609,14 @@
   "@characterDetailTabSpellsTitle": {
     "description": "Titre affiché dans `WoodBackHeader` quand l'onglet \"Sorts\" est actif — déjà en majuscules."
   },
+  "characterDetailTabEquipmentLabel": "ÉQUIP.",
+  "@characterDetailTabEquipmentLabel": {
+    "description": "Libellé (pied de fiche) de l'onglet \"Équip.\" (chantier \"Fiche V3\", ticket Project #7 #368) — déjà en majuscules."
+  },
+  "characterDetailTabEquipmentTitle": "ÉQUIPEMENT",
+  "@characterDetailTabEquipmentTitle": {
+    "description": "Titre affiché dans `WoodBackHeader` quand l'onglet \"Équip.\" est actif — déjà en majuscules."
+  },
   "characterDetailTabInventoryLabel": "SAC",
   "@characterDetailTabInventoryLabel": {
     "description": "Libellé (pied de fiche) de l'onglet \"Inventaire\" — déjà en majuscules."
@@ -1617,13 +1625,21 @@
   "@characterDetailTabInventoryTitle": {
     "description": "Titre affiché dans `WoodBackHeader` quand l'onglet \"Inventaire\" est actif — déjà en majuscules."
   },
-  "characterDetailTabStoryLabel": "HIST.",
-  "@characterDetailTabStoryLabel": {
-    "description": "Libellé (pied de fiche) de l'onglet \"Histoire\" — déjà en majuscules."
-  },
   "characterDetailTabStoryTitle": "HISTOIRE",
   "@characterDetailTabStoryTitle": {
-    "description": "Titre affiché dans `WoodBackHeader` quand l'onglet \"Histoire\" est actif — déjà en majuscules."
+    "description": "Titre affiché dans `WoodBackHeader` de l'écran \"Histoire\" (`character_story_screen.dart`) — depuis le chantier \"Fiche V3\" (ticket Project #7 #368), ce n'est plus un onglet de `CharacterDetailTab` mais un écran dédié, accessible via le bouton \"Histoire\" de l'onglet \"Personnage\" (`HistoryButton`). Déjà en majuscules."
+  },
+  "characterDetailHistoryButtonLabel": "Histoire",
+  "@characterDetailHistoryButtonLabel": {
+    "description": "Libellé du bouton \"Histoire\" de l'onglet \"Personnage\" (`HistoryButton`, à côté du bouton \"Repos\" — ticket Project #7 #368, chantier \"Fiche V3\"), ouvre `character_story_screen.dart`."
+  },
+  "characterEquipmentTabBodyPlaceholderTitle": "BIENTÔT DISPONIBLE",
+  "@characterEquipmentTabBodyPlaceholderTitle": {
+    "description": "Titre de l'état provisoire de l'onglet \"Équip.\" (ticket Project #7 #368) — contenu réel livré par un ticket séparé du chantier \"Fiche V3\"."
+  },
+  "characterEquipmentTabBodyPlaceholderSubtitle": "Le contenu de cet onglet arrive dans une prochaine mise à jour.",
+  "@characterEquipmentTabBodyPlaceholderSubtitle": {
+    "description": "Sous-titre de l'état provisoire de l'onglet \"Équip.\" (ticket Project #7 #368)."
   },
 
   "characterDetailHelpTooltip": "Aide",

@@ -14,12 +14,13 @@ import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
 import '../../characters/presentation/widgets/character_detail_tab_bar.dart';
+import '../../characters/presentation/widgets/character_equipment_tab_body.dart';
 import '../../characters/presentation/widgets/character_header_title_content.dart';
 import '../../characters/presentation/widgets/character_inventory_tab_body.dart';
 import '../../characters/presentation/widgets/character_personnage_tab_body.dart';
 import '../../characters/presentation/widgets/character_skills_tab_body.dart';
 import '../../characters/presentation/widgets/character_spells_tab_body.dart';
-import '../../characters/presentation/widgets/character_story_tab_body.dart';
+import '../../characters/presentation/widgets/character_story_screen.dart';
 import '../../characters/presentation/widgets/free_dice_roll_button.dart';
 import 'providers/character_sharing_providers.dart';
 import '../../characters/presentation/character_failure_l10n.dart';
@@ -226,6 +227,16 @@ class _SharedCharacterViewScreenState
         onTapAdjustHp: () {},
         hpActionsDisabled: true,
         onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        // Bouton "Histoire" (ticket Project #7 #368, chantier "Fiche V3") :
+        // TOUJOURS câblé ici aussi (voir la documentation de classe de
+        // `CharacterPersonnageTabBody.onTapHistory`) — l'Histoire d'un
+        // personnage partagé était déjà consultable en lecture seule avant
+        // ce chantier (ancien onglet "Histoire" ci-dessous, voir le
+        // `CharacterDetailTab.story` retiré), ce bouton ne fait que déplacer
+        // ce même accès. Mode STATIQUE de `showCharacterStoryScreen`
+        // ([characterId] omis) : rien à réécrire depuis cette vue en lecture
+        // seule.
+        onTapHistory: () => showCharacterStoryScreen(context, detail: detail),
         readOnly: true,
       ),
       CharacterDetailTab.skills => CharacterSkillsTabBody(
@@ -259,17 +270,11 @@ class _SharedCharacterViewScreenState
         onEquipWeaponToSlot: (_, _) {},
         actionsDisabled: true,
       ),
-      // `actionsDisabled: true` couvre les 9 champs de texte (état vide sans
-      // bouton "Renseigner mon histoire", inapproprié pour un lecteur
-      // anonyme) ET la galerie/le journal de campagne (voir la
-      // documentation de classe de `CharacterStoryTabBody.actionsDisabled`)
-      // — un seul et même flag pour toute la carte, plus besoin d'un état
-      // vide dédié à cet écran.
-      CharacterDetailTab.story => CharacterStoryTabBody(
-        detail: detail,
-        onEdit: () {},
-        actionsDisabled: true,
-      ),
+      // Onglet "Équip." : contenu provisoire minimal (ticket Project #7
+      // #368, chantier "Fiche V3"), voir `character_equipment_tab_body.dart`
+      // — même écran, authentifié ou non, rien à distinguer en lecture
+      // seule tant que son contenu réel n'est pas livré.
+      CharacterDetailTab.equipment => const CharacterEquipmentTabBody(),
     };
   }
 }

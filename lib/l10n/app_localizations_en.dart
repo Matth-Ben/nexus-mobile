@@ -1335,16 +1335,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterDetailTabSpellsTitle => 'SPELLS';
 
   @override
+  String get characterDetailTabEquipmentLabel => 'GEAR';
+
+  @override
+  String get characterDetailTabEquipmentTitle => 'EQUIPMENT';
+
+  @override
   String get characterDetailTabInventoryLabel => 'BAG';
 
   @override
   String get characterDetailTabInventoryTitle => 'INVENTORY';
 
   @override
-  String get characterDetailTabStoryLabel => 'STORY';
+  String get characterDetailTabStoryTitle => 'STORY';
 
   @override
-  String get characterDetailTabStoryTitle => 'STORY';
+  String get characterDetailHistoryButtonLabel => 'Story';
+
+  @override
+  String get characterEquipmentTabBodyPlaceholderTitle => 'COMING SOON';
+
+  @override
+  String get characterEquipmentTabBodyPlaceholderSubtitle =>
+      'This tab\'s content is coming in a future update.';
 
   @override
   String get characterDetailHelpTooltip => 'Help';

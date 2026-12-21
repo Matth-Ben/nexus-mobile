@@ -56,6 +56,7 @@ class CharacterPersonnageTabBody extends StatelessWidget {
     required this.onTapAdjustHp,
     required this.hpActionsDisabled,
     required this.onTapViewBag,
+    required this.onTapHistory,
     this.onTapLevelUp,
     this.onTapToggleInspiration,
     this.onTapConditions,
@@ -130,6 +131,16 @@ class CharacterPersonnageTabBody extends StatelessWidget {
   /// une écriture.
   final VoidCallback onTapViewBag;
 
+  /// Bouton "Histoire" (`HistoryButton`, ticket Project #7 #368, chantier
+  /// "Fiche V3") de `CharacterRestAndConditionsRow`, à côté du bouton
+  /// "Repos" — ouvre `showCharacterStoryScreen`
+  /// (`character_story_screen.dart`). Contrairement aux callbacks d'ÉCRITURE
+  /// ci-dessus, non-nullable : TOUJOURS câblé, dans les deux contextes
+  /// (authentifié ET vue partagée/MJ en lecture seule), l'Histoire d'un
+  /// personnage restant consultable en lecture seule comme elle l'était déjà
+  /// avant ce chantier (ancien onglet "Histoire" de `CharacterDetailTab`).
+  final VoidCallback onTapHistory;
+
   /// `true` en vue partagée/MJ de la fiche d'UN AUTRE joueur (ticket Project
   /// #7 #361) — propagé à `CharacterPactWeaponCard`/`CharacterAdventuresCard`
   /// (masque leurs boutons d'écriture respectifs, voir leur documentation de
@@ -192,6 +203,7 @@ class CharacterPersonnageTabBody extends StatelessWidget {
           conditions: vitalsDetail.conditions,
           onTapConditions: onTapConditions,
           onTapRest: hpActionsDisabled ? null : onTapRest,
+          onTapHistory: onTapHistory,
         ),
         const SizedBox(height: AppSpacing.md),
         CharacterSavingThrowsCard(results: savingThrows),

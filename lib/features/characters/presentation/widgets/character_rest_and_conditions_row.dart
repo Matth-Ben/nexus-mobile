@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/condition_type.dart';
 import 'condition_chips.dart';
+import 'history_button.dart';
 import 'rest_button.dart';
 
 /// Ligne unique "Repos" + "État" de l'onglet "Personnage" (ticket Project
@@ -58,6 +59,12 @@ import 'rest_button.dart';
 /// jusque-là encore l'ancien système de cartes séparées — plus de risque de
 /// redivergence future entre les deux.
 ///
+/// [onTapHistory] (ticket Project #7 #368, chantier "Fiche V3") : bouton
+/// "Histoire" ([HistoryButton]) ajouté après [RestButton] — voir sa
+/// documentation de classe pour le rationale complet. Non-nullable,
+/// contrairement à [onTapRest]/[onTapConditions] : TOUJOURS actif, y compris
+/// en vue partagée/MJ.
+///
 /// [onTapConditions] pilote À LA FOIS [ConditionsScrollStrip.onTap] ET la
 /// présence/absence de [ConditionsAddSquareButton] — un seul paramètre, pas
 /// deux drapeaux indépendants qui pourraient diverger. `null` (vue
@@ -76,6 +83,7 @@ class CharacterRestAndConditionsRow extends StatelessWidget {
     required this.conditions,
     required this.onTapConditions,
     required this.onTapRest,
+    required this.onTapHistory,
     super.key,
   });
 
@@ -94,17 +102,27 @@ class CharacterRestAndConditionsRow extends StatelessWidget {
   /// de repos à ouvrir pour la fiche d'un autre joueur).
   final VoidCallback? onTapRest;
 
+  /// Voir la documentation de classe — jamais `null`.
+  final VoidCallback onTapHistory;
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final restButton = RestButton(
-      label: AppLocalizations.of(context)!.characterVitalsCardRestButton,
+      label: l10n.characterVitalsCardRestButton,
       onPressed: onTapRest,
+    );
+    final historyButton = HistoryButton(
+      label: l10n.characterDetailHistoryButtonLabel,
+      onPressed: onTapHistory,
     );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         SizedBox(width: 74, child: restButton),
+        const SizedBox(width: AppSpacing.xs),
+        SizedBox(width: 74, child: historyButton),
         const SizedBox(width: AppSpacing.xs),
         Container(
           width: 1,

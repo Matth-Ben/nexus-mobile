@@ -26,6 +26,7 @@ import 'package:personnages/features/characters/domain/offline_journal_writes.da
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/history_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -209,7 +210,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('HIST.'));
+    // "Histoire" n'est plus un onglet (ticket Project #7 #368) : bouton
+    // dédié de l'onglet "Personnage" (actif par défaut), voir
+    // `character_rest_and_conditions_row.dart`.
+    await tester.tap(find.byType(HistoryButton));
     await tester.pumpAndSettle();
   }
 
