@@ -154,6 +154,7 @@ Future<void> _pumpCard(
           abilityScores: const {'str': 16, 'dex': 18},
           proficiencyBonus: 3,
           weaponProficiencyNames: const ['courantes', 'martiales'],
+          activeSlot: WeaponSlot.principal,
         ),
       ),
       scale: scale,

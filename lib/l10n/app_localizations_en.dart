@@ -2696,6 +2696,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get characterEquippedWeaponsCardActiveSlotBadge => 'IN HAND';
+
+  @override
+  String get characterEquippedWeaponsCardTakeInHandLink => 'Take in hand';
+
+  @override
+  String get characterReadySpellsCardTitle => 'READY SPELLS';
+
+  @override
+  String get characterReadySpellsCardManageLink => 'Manage ›';
+
+  @override
+  String get characterReadySpellsCardEmptyMessage =>
+      'No spell is ready to cast right now.';
+
+  @override
+  String characterReadySpellsCardAttackBadge(String attackBonus) {
+    return 'Attack $attackBonus';
+  }
+
+  @override
+  String characterReadySpellsCardSaveDcBadge(int saveDc) {
+    return 'DC $saveDc';
+  }
+
+  @override
+  String get characterReadySpellsCardConcentrationBadge => 'C';
+
+  @override
+  String get characterReadySpellsCardConcentrationTooltip =>
+      'Requires concentration';
+
+  @override
+  String characterReadySpellsCardSpellSemanticsLabel(String name) {
+    return 'Ready spell: $name';
+  }
+
+  @override
+  String get characterReadySpellsCardConcentrationSemanticsSuffix =>
+      ', requires concentration';
+
+  @override
   String get addItemFlowCatalogEntryLabel => 'From the catalog';
 
   @override

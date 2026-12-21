@@ -28,6 +28,7 @@ abstract final class OfflineStateKeys {
   static const attuned = 'attuned';
   static const inspiration = 'inspiration';
   static const armorClassBonus = 'armorClassBonus';
+  static const activeWeaponSlot = 'activeWeaponSlot';
   static const priceOverrideAmount = 'priceOverrideAmount';
   static const priceOverrideCurrency = 'priceOverrideCurrency';
 }
@@ -120,27 +121,43 @@ class InventoryStatePatch {
   };
 }
 
-/// Changement des réglages du personnage : inspiration et/ou bonus de CA.
+/// Changement des réglages du personnage : inspiration, bonus de CA et/ou
+/// set d'armes actif.
+///
+/// [activeWeaponSlot] (ticket Project #7 #369) : un pur changement
+/// d'affichage/calcul (voir la doc de classe de `CharacterDetail
+/// .activeWeaponSlot`) — ne touche JAMAIS `character_inventory.weapon_slot`
+/// (porté séparément par [InventoryStatePatch]), donc aucune validation de
+/// cohérence croisée entre les deux ici, contrairement à
+/// [InventoryStatePatch.hasWeaponSlot].
 class CharacterFlagsPatch {
-  const CharacterFlagsPatch({this.inspiration, this.armorClassBonus});
+  const CharacterFlagsPatch({
+    this.inspiration,
+    this.armorClassBonus,
+    this.activeWeaponSlot,
+  });
 
   final bool? inspiration;
   final int? armorClassBonus;
+  final WeaponSlot? activeWeaponSlot;
 
   Map<String, dynamic> toPayload() => {
     OfflineStateKeys.inspiration: ?inspiration,
     OfflineStateKeys.armorClassBonus: ?armorClassBonus,
+    OfflineStateKeys.activeWeaponSlot: ?activeWeaponSlot?.value,
   };
 
   CharacterFlagsPatch merge(CharacterFlagsPatch newer) => CharacterFlagsPatch(
     inspiration: newer.inspiration ?? inspiration,
     armorClassBonus: newer.armorClassBonus ?? armorClassBonus,
+    activeWeaponSlot: newer.activeWeaponSlot ?? activeWeaponSlot,
   );
 
   /// Colonnes de `characters` à écrire.
   Map<String, dynamic> toColumns() => {
     'inspiration': ?inspiration,
     'armor_class_bonus': ?armorClassBonus,
+    'active_weapon_slot': ?activeWeaponSlot?.value,
   };
 }
 
@@ -242,9 +259,19 @@ CharacterFlagsPatch? parseCharacterFlagsPayload(Object? raw) {
       return null;
     }
   }
-  if (inspiration == null && bonus == null) return null;
+  WeaponSlot? activeWeaponSlot;
+  if (raw.containsKey(OfflineStateKeys.activeWeaponSlot)) {
+    final rawSlot = raw[OfflineStateKeys.activeWeaponSlot];
+    if (rawSlot is! String) return null;
+    activeWeaponSlot = WeaponSlot.fromValue(rawSlot);
+    if (activeWeaponSlot == null) return null;
+  }
+  if (inspiration == null && bonus == null && activeWeaponSlot == null) {
+    return null;
+  }
   return CharacterFlagsPatch(
     inspiration: inspiration as bool?,
     armorClassBonus: bonus as int?,
+    activeWeaponSlot: activeWeaponSlot,
   );
 }

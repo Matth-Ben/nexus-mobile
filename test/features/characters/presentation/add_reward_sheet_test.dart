@@ -92,6 +92,12 @@ class _FakeInventoryCatalogRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<WriteOutcome> setActiveWeaponSlot({
+    required String characterId,
+    required WeaponSlot slot,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> setSpellPrepared({
     required String characterId,
     required int spellId,

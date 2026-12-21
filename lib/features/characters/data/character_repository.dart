@@ -218,6 +218,22 @@ abstract class CharacterRepository {
     required int bonus,
   });
 
+  /// Écrit directement `characters.active_weapon_slot` — lien "Prendre en
+  /// main" de la carte "ARMES ÉQUIPÉES" de l'onglet "Personnage"
+  /// (`CharacterEquippedWeaponsCard`), callback partagé avec le futur bouton
+  /// "Échanger" de l'onglet "Équip." (ticket Project #7 #369). [slot] est le
+  /// NOUVEAU set actif — un pur changement d'affichage/calcul, voir la doc
+  /// de classe de `CharacterDetail.activeWeaponSlot` : ne touche JAMAIS
+  /// `character_inventory.weapon_slot` (aucun déséquipement automatique de
+  /// l'autre set). Même contrat que [setInspiration]/[setArmorClassBonus], y
+  /// compris le mode hors ligne (T5a, P15) : mis en file
+  /// ([PendingCharacterWriteKind.characterFlags], dernière valeur gagnante),
+  /// [WriteOutcome.queued].
+  Future<WriteOutcome> setActiveWeaponSlot({
+    required String characterId,
+    required WeaponSlot slot,
+  });
+
   /// Supprime définitivement [characterId] — action "Supprimer le
   /// personnage" du menu "…" de l'onglet "Personnage", déjà confirmée par
   /// l'appelant (dialogue de confirmation, voir
@@ -1899,6 +1915,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
             inspiration,
             conditions,
             armor_class_bonus,
+            active_weapon_slot,
             share_token,
             race_id,
             subrace_id,
@@ -2260,6 +2277,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
             result = result.copyWith(
               inspiration: patch.inspiration ?? result.inspiration,
               armorClassBonus: patch.armorClassBonus ?? result.armorClassBonus,
+              activeWeaponSlot:
+                  patch.activeWeaponSlot ?? result.activeWeaponSlot,
             );
           case PendingCharacterWriteKind.journalEntry:
             // T4 : ajouts, modifications et suppressions du journal. Les
@@ -3604,6 +3623,15 @@ class SupabaseCharacterRepository implements CharacterRepository {
       change: CharacterFlagsPatch(armorClassBonus: bonus),
     );
   }
+
+  @override
+  Future<WriteOutcome> setActiveWeaponSlot({
+    required String characterId,
+    required WeaponSlot slot,
+  }) => _writeCharacterFlags(
+    characterId: characterId,
+    change: CharacterFlagsPatch(activeWeaponSlot: slot),
+  );
 
   @override
   Future<String> uploadPortrait({

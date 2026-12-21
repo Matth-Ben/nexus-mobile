@@ -3592,6 +3592,65 @@
       }
     }
   },
+  "characterEquippedWeaponsCardActiveSlotBadge": "EN MAIN",
+  "@characterEquippedWeaponsCardActiveSlotBadge": {
+    "description": "Badge du set d'armes actuellement \"en main\" (ticket Project #7 #369)."
+  },
+  "characterEquippedWeaponsCardTakeInHandLink": "Prendre en main",
+  "@characterEquippedWeaponsCardTakeInHandLink": {
+    "description": "Lien pour rendre actif le set d'armes inactif (ticket Project #7 #369)."
+  },
+  "characterReadySpellsCardTitle": "SORTS PRÊTS",
+  "@characterReadySpellsCardTitle": {
+    "description": "Titre de la carte \"Sorts prêts\" de l'onglet \"Personnage\" (ticket Project #7 #369)."
+  },
+  "characterReadySpellsCardManageLink": "Gérer ›",
+  "@characterReadySpellsCardManageLink": {
+    "description": "Lien de navigation vers l'onglet \"Sorts\" depuis la carte \"Sorts prêts\"."
+  },
+  "characterReadySpellsCardEmptyMessage": "Aucun sort prêt à être lancé pour l'instant.",
+  "@characterReadySpellsCardEmptyMessage": {
+    "description": "Message affiché quand le personnage lance des sorts mais n'en a actuellement aucun de prêt (carte jamais masquée dans ce cas, seulement pour un personnage non lanceur)."
+  },
+  "characterReadySpellsCardAttackBadge": "Attaque {attackBonus}",
+  "@characterReadySpellsCardAttackBadge": {
+    "description": "Pastille \"Attaque +X\" du bonus d'attaque de sorts d'une classe lanceuse.",
+    "placeholders": {
+      "attackBonus": {
+        "type": "String"
+      }
+    }
+  },
+  "characterReadySpellsCardSaveDcBadge": "DD {saveDc}",
+  "@characterReadySpellsCardSaveDcBadge": {
+    "description": "Pastille \"DD Y\" du DD de sauvegarde de sorts d'une classe lanceuse.",
+    "placeholders": {
+      "saveDc": {
+        "type": "int"
+      }
+    }
+  },
+  "characterReadySpellsCardConcentrationBadge": "C",
+  "@characterReadySpellsCardConcentrationBadge": {
+    "description": "Pastille de concentration d'un sort prêt (même lettre que `spell_info_panel.dart`)."
+  },
+  "characterReadySpellsCardConcentrationTooltip": "Nécessite de la concentration",
+  "@characterReadySpellsCardConcentrationTooltip": {
+    "description": "Infobulle de la pastille de concentration d'un sort prêt."
+  },
+  "characterReadySpellsCardSpellSemanticsLabel": "Sort prêt : {name}",
+  "@characterReadySpellsCardSpellSemanticsLabel": {
+    "description": "Début du libellé d'accessibilité d'un sort prêt — `name` reste le nom du sort, donnée de contenu D&D.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "characterReadySpellsCardConcentrationSemanticsSuffix": ", nécessite de la concentration",
+  "@characterReadySpellsCardConcentrationSemanticsSuffix": {
+    "description": "Segment \"concentration\" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite."
+  },
   "addItemFlowCatalogEntryLabel": "Depuis le catalogue",
   "@addItemFlowCatalogEntryLabel": {
     "description": "Première option de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."

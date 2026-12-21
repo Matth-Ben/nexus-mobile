@@ -5,12 +5,14 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/saving_throw_calculator.dart';
+import '../../domain/weapon_slot.dart';
 import 'character_adventures_card.dart';
 import 'character_class_pills_row.dart';
 import 'character_classes_sheet.dart';
 import 'character_equipped_weapons_card.dart';
 import 'character_pact_weapon_card.dart';
 import 'character_radial_vitals_hub.dart';
+import 'character_ready_spells_card.dart';
 import 'character_rest_and_conditions_row.dart';
 import 'character_saving_throws_card.dart';
 import 'character_stat_pills_row.dart';
@@ -57,12 +59,14 @@ class CharacterPersonnageTabBody extends StatelessWidget {
     required this.hpActionsDisabled,
     required this.onTapViewBag,
     required this.onTapHistory,
+    required this.onTapManageSpells,
     this.onTapLevelUp,
     this.onTapToggleInspiration,
     this.onTapConditions,
     this.onTapAdjustArmorClass,
     this.onTapRest,
     this.onChangePactWeapon,
+    this.onSetActiveWeaponSlot,
     this.pactWeaponActionsDisabled = false,
     this.readOnly = false,
     super.key,
@@ -119,6 +123,15 @@ class CharacterPersonnageTabBody extends StatelessWidget {
   /// forme" n'est alors pas rendu du tout (voir sa documentation de classe).
   final VoidCallback? onChangePactWeapon;
 
+  /// Lien "Prendre en main" de [CharacterEquippedWeaponsCard] (ticket
+  /// Project #7 #369) — voir `CharacterEquippedWeaponsCard.onSetActiveSlot`,
+  /// même callback partagé que le futur bouton "Échanger" de l'onglet
+  /// "Équip.". `null` masque le lien (vue partagée/MJ en lecture seule,
+  /// même convention que [onChangePactWeapon]) ; le badge "EN MAIN", lui,
+  /// reste TOUJOURS affiché (pure information, voir
+  /// `CharacterEquippedWeaponsCard.activeSlot`).
+  final ValueChanged<WeaponSlot>? onSetActiveWeaponSlot;
+
   /// Voir `character_detail_screen.dart::_CharacterDetailScreenState._isWritingInventory`
   /// — même verrou que l'onglet "Inventaire" côté fiche authentifiée (dont la
   /// carte « Arme de pacte » est issue), pas un nouveau garde-fou dédié. Sans
@@ -140,6 +153,12 @@ class CharacterPersonnageTabBody extends StatelessWidget {
   /// personnage restant consultable en lecture seule comme elle l'était déjà
   /// avant ce chantier (ancien onglet "Histoire" de `CharacterDetailTab`).
   final VoidCallback onTapHistory;
+
+  /// Lien "Gérer ›" de [CharacterReadySpellsCard] (ticket Project #7 #369) —
+  /// bascule l'onglet actif sur "Sorts" (voir [CharacterDetailTab]), dans
+  /// les deux contextes : même convention que [onTapViewBag]/[onTapHistory],
+  /// une pure navigation de consultation, jamais une écriture.
+  final VoidCallback onTapManageSpells;
 
   /// `true` en vue partagée/MJ de la fiche d'UN AUTRE joueur (ticket Project
   /// #7 #361) — propagé à `CharacterPactWeaponCard`/`CharacterAdventuresCard`
@@ -215,6 +234,8 @@ class CharacterPersonnageTabBody extends StatelessWidget {
           abilityScores: vitalsDetail.abilityScores,
           proficiencyBonus: proficiencyBonus,
           weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
+          activeSlot: vitalsDetail.activeWeaponSlot,
+          onSetActiveSlot: onSetActiveWeaponSlot,
           onTapViewBag: onTapViewBag,
         ),
         if (vitalsDetail.hasBladePact) ...[
@@ -224,6 +245,13 @@ class CharacterPersonnageTabBody extends StatelessWidget {
             hasCursedBlade: vitalsDetail.hasCursedBladeSubclass,
             onChangeForm: pactWeaponActionsDisabled ? null : onChangePactWeapon,
             readOnly: readOnly,
+          ),
+        ],
+        if (CharacterReadySpellsCard.hasContent(vitalsDetail)) ...[
+          const SizedBox(height: AppSpacing.md),
+          CharacterReadySpellsCard(
+            detail: vitalsDetail,
+            onTapManage: onTapManageSpells,
           ),
         ],
         // `CharacterAppearanceCard` (7 champs Sexe/Âge/Taille/Poids/Yeux/

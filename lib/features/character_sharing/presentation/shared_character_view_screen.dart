@@ -237,6 +237,8 @@ class _SharedCharacterViewScreenState
         // ([characterId] omis) : rien à réécrire depuis cette vue en lecture
         // seule.
         onTapHistory: () => showCharacterStoryScreen(context, detail: detail),
+        onTapManageSpells: () =>
+            setState(() => _tab = CharacterDetailTab.spells),
         readOnly: true,
       ),
       CharacterDetailTab.skills => CharacterSkillsTabBody(

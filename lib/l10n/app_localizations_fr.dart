@@ -2725,6 +2725,48 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get characterEquippedWeaponsCardActiveSlotBadge => 'EN MAIN';
+
+  @override
+  String get characterEquippedWeaponsCardTakeInHandLink => 'Prendre en main';
+
+  @override
+  String get characterReadySpellsCardTitle => 'SORTS PRÊTS';
+
+  @override
+  String get characterReadySpellsCardManageLink => 'Gérer ›';
+
+  @override
+  String get characterReadySpellsCardEmptyMessage =>
+      'Aucun sort prêt à être lancé pour l\'instant.';
+
+  @override
+  String characterReadySpellsCardAttackBadge(String attackBonus) {
+    return 'Attaque $attackBonus';
+  }
+
+  @override
+  String characterReadySpellsCardSaveDcBadge(int saveDc) {
+    return 'DD $saveDc';
+  }
+
+  @override
+  String get characterReadySpellsCardConcentrationBadge => 'C';
+
+  @override
+  String get characterReadySpellsCardConcentrationTooltip =>
+      'Nécessite de la concentration';
+
+  @override
+  String characterReadySpellsCardSpellSemanticsLabel(String name) {
+    return 'Sort prêt : $name';
+  }
+
+  @override
+  String get characterReadySpellsCardConcentrationSemanticsSuffix =>
+      ', nécessite de la concentration';
+
+  @override
   String get addItemFlowCatalogEntryLabel => 'Depuis le catalogue';
 
   @override

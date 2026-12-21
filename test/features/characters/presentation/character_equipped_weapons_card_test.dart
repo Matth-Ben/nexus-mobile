@@ -2,7 +2,10 @@
 // — voir `character_detail_screen_test.dart`/`shared_character_view_screen_test.dart`
 // pour son intégration.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
@@ -51,6 +54,8 @@ Future<void> _pumpCard(
   List<String> weaponProficiencyNames = const [],
   Locale locale = const Locale('fr'),
   VoidCallback? onTapViewBag,
+  WeaponSlot activeSlot = WeaponSlot.principal,
+  ValueChanged<WeaponSlot>? onSetActiveSlot,
 }) => tester.pumpWidget(
   MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -63,6 +68,8 @@ Future<void> _pumpCard(
           abilityScores: abilityScores,
           proficiencyBonus: proficiencyBonus,
           weaponProficiencyNames: weaponProficiencyNames,
+          activeSlot: activeSlot,
+          onSetActiveSlot: onSetActiveSlot,
           onTapViewBag: onTapViewBag,
         ),
       ),
@@ -70,7 +77,65 @@ Future<void> _pumpCard(
   ),
 );
 
+void _setViewSize(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _loadFont(String family, String path) async {
+  final loader = FontLoader(family)
+    ..addFont(Future.value(ByteData.sublistView(File(path).readAsBytesSync())));
+  await loader.load();
+}
+
+/// Carte à une échelle de police/largeur réduite données (polices réelles
+/// chargées, voir `setUpAll` — même gabarit que
+/// `custom_weapon_equipment_test.dart`, qui a détecté le débordement
+/// corrigé par le `Wrap` de `_WeaponSlotSection`) : [onSetActiveSlot] est
+/// ICI toujours fourni (non nul) pour que le lien "Prendre en main" — le
+/// plus large des 3 éléments titre/badge/lien — soit réellement rendu, ce
+/// que `custom_weapon_equipment_test.dart` ne couvre jamais (son
+/// `_pumpCard` ne passe jamais ce callback).
+Future<void> _pumpCardAtScale(
+  WidgetTester tester, {
+  required double scale,
+  required Size size,
+}) async {
+  _setViewSize(tester, size);
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('fr'),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: CharacterEquippedWeaponsCard(
+            weapons: const [_longbow],
+            abilityScores: const {'dex': 16},
+            proficiencyBonus: 2,
+            weaponProficiencyNames: const ['martiales'],
+            activeSlot: WeaponSlot.principal,
+            onSetActiveSlot: (_) {},
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
+  setUpAll(() async {
+    await _loadFont('WorkSans', 'assets/fonts/WorkSans-VariableFont_wght.ttf');
+    await _loadFont('PressStart2P', 'assets/fonts/PressStart2P-Regular.ttf');
+  });
+
   group('CharacterEquippedWeaponsCard', () {
     testWidgets('liste vide : état vide, pas de titre d\'arme', (tester) async {
       await _pumpCard(tester, const []);
@@ -336,6 +401,111 @@ void main() {
         expect(style?.color, AppColors.textMuted);
       },
     );
+  });
+
+  group('set d\'armes actif (ticket Project #7 #369)', () {
+    testWidgets('set principal actif par défaut : badge "EN MAIN" sur le set '
+        'principal, lien "Prendre en main" sur le set secondaire', (
+      tester,
+    ) async {
+      await _pumpCard(tester, const [_longbow], onSetActiveSlot: (_) {});
+
+      expect(find.text('EN MAIN'), findsOneWidget);
+      expect(find.text('Prendre en main'), findsOneWidget);
+    });
+
+    testWidgets('set secondaire actif : badge et lien basculent de set', (
+      tester,
+    ) async {
+      await _pumpCard(
+        tester,
+        const [_longbow],
+        activeSlot: WeaponSlot.secondary,
+        onSetActiveSlot: (_) {},
+      );
+
+      expect(find.text('EN MAIN'), findsOneWidget);
+      expect(find.text('Prendre en main'), findsOneWidget);
+      // Le badge "EN MAIN" doit se trouver au-dessus du titre "SET
+      // SECONDAIRE", pas "SET PRINCIPAL" : vérifié via l'ordre des
+      // `Row` parents plutôt qu'un simple `findsOneWidget` (déjà
+      // vérifié ci-dessus), en comparant les positions verticales.
+      final secondaryTitleY = tester.getTopLeft(find.text('SET SECONDAIRE')).dy;
+      final badgeY = tester.getTopLeft(find.text('EN MAIN')).dy;
+      final linkY = tester.getTopLeft(find.text('Prendre en main')).dy;
+      expect(badgeY, closeTo(secondaryTitleY, 1));
+      expect(linkY, isNot(closeTo(secondaryTitleY, 1)));
+    });
+
+    testWidgets(
+      'tap sur "Prendre en main" appelle onSetActiveSlot avec le slot '
+      'INACTIF',
+      (tester) async {
+        WeaponSlot? tapped;
+        await _pumpCard(tester, const [
+          _longbow,
+        ], onSetActiveSlot: (slot) => tapped = slot);
+
+        await tester.tap(find.text('Prendre en main'));
+
+        expect(tapped, WeaponSlot.secondary);
+      },
+    );
+
+    testWidgets(
+      'onSetActiveSlot null (vue partagée/MJ) : le lien "Prendre en main" '
+      'est masqué, le badge "EN MAIN" reste affiché (pure information)',
+      (tester) async {
+        await _pumpCard(tester, const [_longbow]);
+
+        expect(find.text('EN MAIN'), findsOneWidget);
+        expect(find.text('Prendre en main'), findsNothing);
+      },
+    );
+
+    for (final scale in [2.0, 3.0]) {
+      testWidgets(
+        'x$scale sur 320 dp, lien "Prendre en main" RENDU (onSetActiveSlot '
+        'non nul) : aucun débordement, titre/badge/lien ne se chevauchent '
+        'jamais',
+        (tester) async {
+          await _pumpCardAtScale(
+            tester,
+            scale: scale,
+            size: const Size(320, 2400),
+          );
+
+          // Pas de `RenderFlex overflowed` (régression corrigée par le
+          // `Wrap` de `_WeaponSlotSection` — ticket #369, relecture
+          // `qa-testeur`).
+          expect(tester.takeException(), isNull);
+
+          // Les 4 éléments sont bien tous rendus : titre + badge "EN MAIN"
+          // de la ligne "SET PRINCIPAL" (actif), titre + lien "Prendre en
+          // main" de la ligne "SET SECONDAIRE" (inactif)...
+          final principalTitleRect = tester.getRect(find.text('SET PRINCIPAL'));
+          final badgeRect = tester.getRect(find.text('EN MAIN'));
+          final secondaryTitleRect = tester.getRect(
+            find.text('SET SECONDAIRE'),
+          );
+          final linkRect = tester.getRect(find.text('Prendre en main'));
+
+          // ... et, au sein de CHAQUE ligne, le titre et le badge/lien ne se
+          // chevauchent jamais, que le `Wrap` les ait gardés sur une seule
+          // ligne (largeur suffisante) ou qu'il ait fait passer le badge/
+          // lien sur sa propre ligne (texte agrandi x2/x3 sur 320 dp) :
+          // `Wrap` ne superpose jamais ses enfants par construction, cette
+          // assertion détecterait une régression qui reviendrait à un
+          // `Row`/`Stack` quelconque.
+          expect(principalTitleRect.overlaps(badgeRect), isFalse);
+          expect(secondaryTitleRect.overlaps(linkRect), isFalse);
+          // Les deux lignes (set principal/secondaire) elles-mêmes ne se
+          // chevauchent jamais non plus (ordre vertical attendu de la
+          // carte).
+          expect(principalTitleRect.overlaps(secondaryTitleRect), isFalse);
+        },
+      );
+    }
   });
 
   testWidgets(
