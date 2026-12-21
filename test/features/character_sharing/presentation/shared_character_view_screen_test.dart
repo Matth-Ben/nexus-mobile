@@ -37,6 +37,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_p
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
+import 'package:personnages/features/characters/presentation/widgets/history_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -205,8 +206,8 @@ void main() {
     expect(find.text('PERSO'), findsOneWidget);
     expect(find.text('APT.'), findsOneWidget);
     expect(find.text('SORTS'), findsOneWidget);
+    expect(find.text('ÉQUIP.'), findsOneWidget);
     expect(find.text('SAC'), findsOneWidget);
-    expect(find.text('HIST.'), findsOneWidget);
   });
 
   // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert de
@@ -242,7 +243,8 @@ void main() {
   testWidgets(
     'carte "Apparence physique" structuree (recettage direction-artistique '
     'du 13/09) : absente de l\'onglet "Personnage", affichee une seule '
-    'fois sur l\'onglet "Histoire" (pas de doublon entre les deux onglets '
+    'fois sur l\'ecran "Histoire" (bouton dedie de l\'onglet "Personnage" '
+    'depuis le ticket Project #7 #368, pas de doublon entre les deux '
     'qui reutilisent tous deux CharacterStoryTabBody/le contenu partage)',
     (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(sexe: 'Femme');
@@ -256,10 +258,10 @@ void main() {
       expect(find.text('Sexe'), findsNothing);
       expect(find.text('Femme'), findsNothing);
 
-      await tester.tap(find.text('HIST.'));
+      await tester.tap(find.byType(HistoryButton));
       await tester.pumpAndSettle();
 
-      // Onglet "Histoire" : une seule occurrence (aucun champ de texte
+      // Ecran "Histoire" : une seule occurrence (aucun champ de texte
       // libre "Apparence physique" renseigne sur _baseDetail, donc seule la
       // carte structuree peut porter ce titre).
       expect(find.text('APPARENCE PHYSIQUE'), findsOneWidget);
@@ -778,7 +780,7 @@ void main() {
 
         await pumpSharedView(tester);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('HIST.'));
+        await tester.tap(find.byType(HistoryButton));
         await tester.pumpAndSettle();
 
         expect(find.text('GALERIE'), findsOneWidget);
@@ -798,7 +800,7 @@ void main() {
 
         await pumpSharedView(tester);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('HIST.'));
+        await tester.tap(find.byType(HistoryButton));
         await tester.pumpAndSettle();
 
         expect(find.text('AUCUNE HISTOIRE RENSEIGNÉE'), findsOneWidget);

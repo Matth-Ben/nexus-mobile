@@ -31,6 +31,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ## [Non publié]
 
+### Modifié
+
+- Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est
+  remplacé par un bouton dédié sur l'onglet "Personnage", et un nouvel onglet "Équipement"
+  (contenu à venir) prend sa place dans la barre (Perso/Apt./Sorts/Équip./Sac) — première
+  étape du chantier "Fiche V3" (ticket #368).
+
 ---
 
 ## [1.0.12] — 2026-12-17 (build 13)

@@ -1354,16 +1354,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterDetailTabSpellsTitle => 'SORTS';
 
   @override
+  String get characterDetailTabEquipmentLabel => 'ÉQUIP.';
+
+  @override
+  String get characterDetailTabEquipmentTitle => 'ÉQUIPEMENT';
+
+  @override
   String get characterDetailTabInventoryLabel => 'SAC';
 
   @override
   String get characterDetailTabInventoryTitle => 'INVENTAIRE';
 
   @override
-  String get characterDetailTabStoryLabel => 'HIST.';
+  String get characterDetailTabStoryTitle => 'HISTOIRE';
 
   @override
-  String get characterDetailTabStoryTitle => 'HISTOIRE';
+  String get characterDetailHistoryButtonLabel => 'Histoire';
+
+  @override
+  String get characterEquipmentTabBodyPlaceholderTitle => 'BIENTÔT DISPONIBLE';
+
+  @override
+  String get characterEquipmentTabBodyPlaceholderSubtitle =>
+      'Le contenu de cet onglet arrive dans une prochaine mise à jour.';
 
   @override
   String get characterDetailHelpTooltip => 'Aide';

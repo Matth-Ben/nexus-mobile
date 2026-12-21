@@ -26,6 +26,7 @@ import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart'
     show CharacterDetailTab;
+import 'package:personnages/features/characters/presentation/widgets/history_button.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/widgets/sync_status_banner.dart';
@@ -791,8 +792,8 @@ void main() {
         Icons.person,
         Icons.star_outline,
         Icons.auto_fix_high_outlined,
+        Icons.checkroom_outlined,
         Icons.backpack_outlined,
-        Icons.description_outlined,
       ]) {
         // Scopé au pied de fiche (`tabBarFinder`) : `Icons.person` (onglet
         // "Personnage") apparaît aussi ailleurs sur cet écran depuis le
@@ -1275,7 +1276,8 @@ void main() {
 
   testWidgets(
     'la carte "Apparence physique" (données structurées) est affichée sur '
-    'l\'onglet "Histoire", à côté du champ texte libre du même nom (voir '
+    'l\'écran "Histoire" (bouton dédié de l\'onglet "Personnage" depuis le '
+    'ticket Project #7 #368), à côté du champ texte libre du même nom (voir '
     '`character_story_tab_body_test.dart` pour le détail de ce contenu)',
     (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(sexe: 'Femme');
@@ -1283,7 +1285,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('HIST.'));
+      await tester.tap(find.byType(HistoryButton));
       await tester.pumpAndSettle();
 
       // "APPARENCE PHYSIQUE" apparaît deux fois : le titre de la carte
@@ -2183,10 +2185,10 @@ void main() {
   });
 
   testWidgets('la navigation entre les 5 onglets fonctionne : "Personnage", '
-      '"Compétences", "Sorts", "Inventaire" et "Histoire" ont chacun un vrai '
-      'contenu, avec le titre du bandeau qui suit l\'onglet actif', (
-    tester,
-  ) async {
+      '"Compétences", "Sorts", "Équip." et "Inventaire" ont chacun un vrai '
+      'contenu (ou provisoire pour "Équip."), avec le titre du bandeau qui '
+      'suit l\'onglet actif ; le bouton "Histoire" de l\'onglet "Personnage" '
+      'ouvre un écran dédié (ticket Project #7 #368)', (tester) async {
     fakeRepository.detailToReturn = _baseDetail.copyWith(
       appearanceText: 'Cheveux argentés.',
       // `className` réaliste ("Magicien", forme canonique stockée en base —
@@ -2249,6 +2251,14 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.tap(find.text('ÉQUIP.'));
+    await tester.pumpAndSettle();
+    // Preuve que l'onglet a bien basculé sur `CharacterEquipmentTabBody`
+    // (ticket Project #7 #368, contenu provisoire tant que le vrai contenu
+    // n'est pas livré par un ticket séparé).
+    expect(find.text('BIENTÔT DISPONIBLE'), findsOneWidget);
+    expect(find.text('ÉQUIPEMENT'), findsOneWidget);
+
     await tester.tap(find.text('SAC'));
     await tester.pumpAndSettle();
     // Rangée de stat boxes toujours affichée, même sans monnaie/inventaire
@@ -2259,20 +2269,74 @@ void main() {
     expect(find.text('Objet'), findsOneWidget);
     expect(find.text('INVENTAIRE'), findsOneWidget);
 
-    await tester.tap(find.text('HIST.'));
+    // "Histoire" n'est plus un onglet (ticket Project #7 #368) : retour sur
+    // "Personnage" pour atteindre le bouton dédié de
+    // `CharacterRestAndConditionsRow`.
+    await tester.tap(find.text('PERSO'));
     await tester.pumpAndSettle();
-    // Preuve que l'onglet a bien basculé sur `CharacterStoryTabBody` (voir
+
+    await tester.tap(find.byType(HistoryButton));
+    await tester.pumpAndSettle();
+    // Preuve que le bouton a bien ouvert `showCharacterStoryScreen` (voir
     // `character_story_tab_body_test.dart` pour le détail de ce contenu).
     expect(find.text('APPARENCE PHYSIQUE'), findsOneWidget);
     expect(find.text('Cheveux argentés.'), findsOneWidget);
     expect(find.text('HISTOIRE'), findsOneWidget);
 
-    await tester.tap(find.text('PERSO'));
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
     await tester.pumpAndSettle();
     expect(find.text('Halltesse Ambrelune'), findsOneWidget);
     expect(find.text('FICHE'), findsNothing);
     expect(find.bySemanticsLabel('FICHE'), findsOneWidget);
     semanticsHandle.dispose();
+  });
+
+  group('migration de cache : retrait de CharacterDetailTab.story (ticket '
+      'Project #7 #368, chantier "Fiche V3")', () {
+    // Point relevé par `qa-testeur` (21/12/2026) : un personnage ouvert
+    // hors-ligne avec l'ancien onglet "Histoire" en cache local ne doit
+    // pas crasher au retrait de `CharacterDetailTab.story`. Investigation
+    // (grep complet de `lib/`) : AUCUN mécanisme de ce dépôt ne
+    // sérialise/restaure jamais une valeur de `CharacterDetailTab` —
+    // `_tab` (`_CharacterDetailScreenState`/
+    // `_SharedCharacterViewScreenState`) est un simple champ `State` en
+    // mémoire, toujours réinitialisé à `CharacterDetailTab.character` à
+    // la construction de l'écran (ligne `CharacterDetailTab _tab =
+    // CharacterDetailTab.character;`) ; ni `character_last_opened_provider.dart`
+    // (qui ne stocke qu'un horodatage `{characterId: epochMs}`, jamais un
+    // onglet), ni le cache hors-ligne `drift`, ni `RestorationMixin`/
+    // `PageStorageKey` (aucun des deux dans ce dépôt) ne portent la
+    // moindre trace d'un onglet actif persisté. Ce test documente donc
+    // l'ABSENCE de ce risque plutôt qu'une migration qui n'a rien à
+    // migrer : il fige le contrat (5 valeurs, dans cet ordre précis,
+    // aucune nommée "story") pour qu'une régression future (qui
+    // réintroduirait un tel mécanisme sans y penser) soit détectée ici.
+    test('CharacterDetailTab expose exactement 5 valeurs, dans l\'ordre '
+        'Perso/Apt./Sorts/Équip./Sac, aucune nommée "story"', () {
+      expect(CharacterDetailTab.values, hasLength(5));
+      expect(CharacterDetailTab.values.map((t) => t.name), [
+        'character',
+        'skills',
+        'spells',
+        'equipment',
+        'inventory',
+      ]);
+      expect(CharacterDetailTab.values.any((t) => t.name == 'story'), isFalse);
+    });
+
+    testWidgets('une fiche fraîchement ouverte démarre toujours sur l\'onglet '
+        '"Personnage", jamais sur un onglet restauré depuis un état '
+        'antérieur quelconque', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail;
+      final semanticsHandle = tester.ensureSemantics();
+
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('FICHE'), findsOneWidget);
+      expect(find.byType(HistoryButton), findsOneWidget);
+      semanticsHandle.dispose();
+    });
   });
 
   group('icônes du bandeau bois par onglet (recettage direction-artistique '
@@ -2386,10 +2450,13 @@ void main() {
     );
   });
 
-  testWidgets('onglet "Histoire" : aucune icône "Modifier" sur le bandeau bois '
-      '(recettage direction-artistique du 13/09) — taper une carte de champ '
-      'ouvre directement la sheet d\'édition préremplie, un succès invalide '
-      'la fiche et affiche le SnackBar de confirmation', (tester) async {
+  testWidgets('écran "Histoire" (bouton dédié de l\'onglet "Personnage", '
+      'ticket Project #7 #368) : aucune icône "Modifier" sur son bandeau '
+      'bois (recettage direction-artistique du 13/09) — taper une carte de '
+      'champ ouvre directement la sheet d\'édition préremplie, un succès '
+      'invalide la fiche et affiche le SnackBar de confirmation', (
+    tester,
+  ) async {
     fakeRepository.detailToReturn = _baseDetail.copyWith(
       appearanceText: 'Cheveux argentés.',
     );
@@ -2398,7 +2465,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byTooltip('Modifier'), findsNothing);
 
-    await tester.tap(find.text('HIST.'));
+    await tester.tap(find.byType(HistoryButton));
     await tester.pumpAndSettle();
     // Plus d'icône crayon sur ce bandeau bois — retirée au profit de
     // cartes de champ individuellement tappables (voir
