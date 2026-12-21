@@ -595,4 +595,19 @@ abstract class CharacterDetail with _$CharacterDetail {
   /// bascule inverse — reste toujours possible, elle ne fait jamais
   /// augmenter ce compte).
   static const int attunementCap = 3;
+
+  /// `true` si au moins un objet actuellement équipé porte un désavantage
+  /// aux tests de Discrétion (`CharacterInventoryItem.armorProperties
+  /// .stealthDisadvantage`, déjà présent par objet, jamais agrégé avant ce
+  /// chantier) — tuile "DISCRÉTION" de l'onglet "Équip."
+  /// (`CharacterEquipmentSummaryRow`, ticket Project #7 #370). Simple OR
+  /// logique : un seul objet désavantageux suffit (armure lourde ET
+  /// bouclier désavantageux cumulés ne donnent jamais "double désavantage"
+  /// en 5e RAW, l'agrégation booléenne est donc la bonne forme, pas une
+  /// somme). Un objet sans `armorProperties` (arme, accessoire, objet
+  /// personnalisé sans armure) ne compte jamais.
+  bool get hasStealthDisadvantage => inventory.any(
+    (item) =>
+        item.equipped && item.armorProperties?.stealthDisadvantage == true,
+  );
 }

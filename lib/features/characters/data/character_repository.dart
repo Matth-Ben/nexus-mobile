@@ -1966,7 +1966,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
               custom_weapon_range, price_override_amount, price_override_currency,
               items(
                 category, weight, cost, rarity, requires_attunement, consumable,
-                ac_bonus, ac_bonus_kind,
+                ac_bonus, ac_bonus_kind, is_wearable_accessory,
                 weapon_properties(damage_dice, damage_type, properties, range, weapon_category),
                 armor_properties(ac_base, ac_dex_bonus, strength_requirement, stealth_disadvantage, slot)
               )

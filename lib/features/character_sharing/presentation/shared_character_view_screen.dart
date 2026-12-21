@@ -272,11 +272,17 @@ class _SharedCharacterViewScreenState
         onEquipWeaponToSlot: (_, _) {},
         actionsDisabled: true,
       ),
-      // Onglet "Équip." : contenu provisoire minimal (ticket Project #7
-      // #368, chantier "Fiche V3"), voir `character_equipment_tab_body.dart`
-      // — même écran, authentifié ou non, rien à distinguer en lecture
-      // seule tant que son contenu réel n'est pas livré.
-      CharacterDetailTab.equipment => const CharacterEquipmentTabBody(),
+      // Onglet "Équip." (ticket Project #7 #370) : même composition que la
+      // fiche authentifiée, tous les callbacks d'écriture à `null`/no-op —
+      // même convention que l'onglet "Personnage" ci-dessus (voir sa
+      // documentation).
+      CharacterDetailTab.equipment => CharacterEquipmentTabBody(
+        detail: detail,
+        onTapPortrait: () {},
+        onTapAdjustHp: () {},
+        hpActionsDisabled: true,
+        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+      ),
     };
   }
 }

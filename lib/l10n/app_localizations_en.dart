@@ -1353,11 +1353,120 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterDetailHistoryButtonLabel => 'Story';
 
   @override
-  String get characterEquipmentTabBodyPlaceholderTitle => 'COMING SOON';
+  String get characterEquipmentSummaryRowStealthLabel => 'STEALTH';
 
   @override
-  String get characterEquipmentTabBodyPlaceholderSubtitle =>
-      'This tab\'s content is coming in a future update.';
+  String get characterEquipmentSummaryRowStealthNormalValue => 'Normal';
+
+  @override
+  String get characterEquipmentSummaryRowStealthDisadvantageValue =>
+      'Disadvantage';
+
+  @override
+  String get characterEquipmentSummaryRowLoadLabel => 'LOAD';
+
+  @override
+  String characterEquipmentSummaryRowLoadValue(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String get characterEquipmentSummaryRowAttunedLabel => 'ATTUNED';
+
+  @override
+  String characterEquipmentSummaryRowAttunedValue(int count, int cap) {
+    return '$count / $cap';
+  }
+
+  @override
+  String get characterEquipmentRadialCirclePrincipalWeaponLabel =>
+      'MAIN WEAPON';
+
+  @override
+  String get characterEquipmentRadialCircleArmorLabel => 'ARMOR';
+
+  @override
+  String get characterEquipmentRadialCircleShieldLabel => 'SHIELD';
+
+  @override
+  String get characterEquipmentRadialCircleAccessoryLabel => 'ACCESSORY';
+
+  @override
+  String get characterEquipmentRadialCircleAttunedLabel => 'ATTUNED';
+
+  @override
+  String get characterEquipmentRadialCircleEmptyPillValue => 'Free';
+
+  @override
+  String characterEquipmentRadialCircleArmorPillValue(int acBase) {
+    return 'AC $acBase';
+  }
+
+  @override
+  String characterEquipmentRadialCircleShieldPillValue(int acBase) {
+    return '+$acBase AC';
+  }
+
+  @override
+  String characterEquipmentRadialCircleOverflowSemantics(int total) {
+    return '$total accessories worn in total';
+  }
+
+  @override
+  String get characterInactiveWeaponSetRowPrincipalLabel => 'MAIN WEAPON';
+
+  @override
+  String get characterInactiveWeaponSetRowSecondaryLabel => 'SECONDARY WEAPON';
+
+  @override
+  String get characterInactiveWeaponSetRowEmptyValue => 'No weapon equipped';
+
+  @override
+  String characterInactiveWeaponSetRowMultipleValue(int count) {
+    return '$count weapons equipped';
+  }
+
+  @override
+  String get characterInactiveWeaponSetRowSwapAction => 'Swap';
+
+  @override
+  String characterInactiveWeaponSetRowSwapSemantics(String setLabel) {
+    return 'Swap active weapon set for $setLabel';
+  }
+
+  @override
+  String get characterWornEquipmentCardTitle => 'WORN EQUIPMENT';
+
+  @override
+  String get characterWornEquipmentCardEmptyMessage => 'No equipment worn yet.';
+
+  @override
+  String get characterWornEquipmentCardWeaponSetPrincipalLabel => 'Main weapon';
+
+  @override
+  String get characterWornEquipmentCardWeaponSetSecondaryLabel =>
+      'Secondary weapon';
+
+  @override
+  String characterWornEquipmentCardArmorSubtitle(
+    String categoryLabel,
+    int acBase,
+  ) {
+    return '$categoryLabel · AC $acBase + Dex';
+  }
+
+  @override
+  String get characterWornEquipmentCardShieldDescriptor => 'Off hand';
+
+  @override
+  String characterWornEquipmentCardShieldSubtitle(int acBase) {
+    return 'Off hand · +$acBase AC';
+  }
+
+  @override
+  String characterWornEquipmentCardWeightValue(String weight) {
+    return '$weight kg';
+  }
 
   @override
   String get characterDetailHelpTooltip => 'Help';

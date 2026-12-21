@@ -2396,17 +2396,188 @@ abstract class AppLocalizations {
   /// **'Histoire'**
   String get characterDetailHistoryButtonLabel;
 
-  /// Titre de l'état provisoire de l'onglet "Équip." (ticket Project #7 #368) — contenu réel livré par un ticket séparé du chantier "Fiche V3".
+  /// Libellé de la tuile "Discrétion" de `CharacterEquipmentSummaryRow` (onglet "Équip.", ticket Project #7 #370) — agrégation OR logique de `armorProperties.stealthDisadvantage` sur tous les objets équipés.
   ///
   /// In fr, this message translates to:
-  /// **'BIENTÔT DISPONIBLE'**
-  String get characterEquipmentTabBodyPlaceholderTitle;
+  /// **'DISCRÉTION'**
+  String get characterEquipmentSummaryRowStealthLabel;
 
-  /// Sous-titre de l'état provisoire de l'onglet "Équip." (ticket Project #7 #368).
+  /// Valeur de la tuile "Discrétion" quand aucun objet équipé ne porte de désavantage (`CharacterDetail.hasStealthDisadvantage` faux).
   ///
   /// In fr, this message translates to:
-  /// **'Le contenu de cet onglet arrive dans une prochaine mise à jour.'**
-  String get characterEquipmentTabBodyPlaceholderSubtitle;
+  /// **'Normale'**
+  String get characterEquipmentSummaryRowStealthNormalValue;
+
+  /// Valeur de la tuile "Discrétion" quand au moins un objet équipé porte un désavantage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désavantage'**
+  String get characterEquipmentSummaryRowStealthDisadvantageValue;
+
+  /// Libellé de la tuile "Charge" de `CharacterEquipmentSummaryRow` — `CharacterDetail.inventoryWeight`, même donnée que la jauge "CHARGE" de l'onglet "Sac".
+  ///
+  /// In fr, this message translates to:
+  /// **'CHARGE'**
+  String get characterEquipmentSummaryRowLoadLabel;
+
+  /// Valeur de la tuile "Charge" — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{weight} kg'**
+  String characterEquipmentSummaryRowLoadValue(String weight);
+
+  /// Libellé de la tuile "Harmonisés" de `CharacterEquipmentSummaryRow` — `CharacterDetail.attunedItemCount`/`attunementCap`.
+  ///
+  /// In fr, this message translates to:
+  /// **'HARMONISÉS'**
+  String get characterEquipmentSummaryRowAttunedLabel;
+
+  /// Valeur "X / 3" de la tuile "Harmonisés".
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} / {cap}'**
+  String characterEquipmentSummaryRowAttunedValue(int count, int cap);
+
+  /// Libellé fixe du cercle "Arme principale" de `CharacterEquipmentCircle` (poupée d'équipement radiale, onglet "Équip.", ticket Project #7 #370) — toujours le set `WeaponSlot.principal`, quel que soit le set actif (voir `CharacterInactiveWeaponSetRow` pour l'action "Échanger").
+  ///
+  /// In fr, this message translates to:
+  /// **'ARME PRINC.'**
+  String get characterEquipmentRadialCirclePrincipalWeaponLabel;
+
+  /// Libellé fixe du cercle "Armure" de `CharacterEquipmentCircle`.
+  ///
+  /// In fr, this message translates to:
+  /// **'ARMURE'**
+  String get characterEquipmentRadialCircleArmorLabel;
+
+  /// Libellé fixe du cercle "Bouclier" de `CharacterEquipmentCircle`.
+  ///
+  /// In fr, this message translates to:
+  /// **'BOUCLIER'**
+  String get characterEquipmentRadialCircleShieldLabel;
+
+  /// Libellé par défaut d'un cercle "accessoire" de `CharacterEquipmentCircle` — occupé par un objet NON harmonisé, ou vide (décision de Matthias du 21/12/2026, épic #365 point 8 : jamais "HARMONISÉ" par défaut, erreur de contenu corrigée de la maquette source).
+  ///
+  /// In fr, this message translates to:
+  /// **'ACCESSOIRE'**
+  String get characterEquipmentRadialCircleAccessoryLabel;
+
+  /// Libellé d'un cercle "accessoire" occupé par un objet RÉELLEMENT harmonisé (`CharacterInventoryItem.isAttuned`) — réutilisé aussi par la pastille "HARMONISÉ" de `CharacterWornEquipmentCard`, même libellé.
+  ///
+  /// In fr, this message translates to:
+  /// **'HARMONISÉ'**
+  String get characterEquipmentRadialCircleAttunedLabel;
+
+  /// Pastille d'un cercle VIDE de `CharacterEquipmentCircle`, quelle que soit sa nature (arme/armure/bouclier/accessoire).
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre'**
+  String get characterEquipmentRadialCircleEmptyPillValue;
+
+  /// Pastille du cercle "Armure" occupé — CA de base de l'armure seule (`CharacterInventoryArmorProperties.acBase`), sans le modificateur de Dextérité (déjà reflété dans la tuile "CA" de `CharacterEquipmentSummaryRow`).
+  ///
+  /// In fr, this message translates to:
+  /// **'CA {acBase}'**
+  String characterEquipmentRadialCircleArmorPillValue(int acBase);
+
+  /// Pastille du cercle "Bouclier" occupé — bonus de CA du bouclier.
+  ///
+  /// In fr, this message translates to:
+  /// **'+{acBase} CA'**
+  String characterEquipmentRadialCircleShieldPillValue(int acBase);
+
+  /// Libellé d'accessibilité du badge "+N" de dépassement sur le 3e cercle "accessoire" (ticket #366 point 1 : plus de 3 accessoires portés simultanément) — annonce le TOTAL réel (3 cercles affichés + N en trop), pas seulement N.
+  ///
+  /// In fr, this message translates to:
+  /// **'{total} accessoires portés au total'**
+  String characterEquipmentRadialCircleOverflowSemantics(int total);
+
+  /// Libellé de `CharacterInactiveWeaponSetRow` (onglet "Équip.", ticket Project #7 #370) quand le set INACTIF (celui que l'action "Échanger" rendrait actif) est le set principal.
+  ///
+  /// In fr, this message translates to:
+  /// **'ARME PRINCIPALE'**
+  String get characterInactiveWeaponSetRowPrincipalLabel;
+
+  /// Même libellé que ci-dessus pour le set secondaire.
+  ///
+  /// In fr, this message translates to:
+  /// **'ARME SECONDAIRE'**
+  String get characterInactiveWeaponSetRowSecondaryLabel;
+
+  /// Valeur de `CharacterInactiveWeaponSetRow` quand le set inactif ne contient aucune arme équipée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune arme équipée'**
+  String get characterInactiveWeaponSetRowEmptyValue;
+
+  /// Valeur de `CharacterInactiveWeaponSetRow` quand le set inactif contient plusieurs armes (la rangée ne peut afficher le détail que d'une seule arme à la fois).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} armes équipées'**
+  String characterInactiveWeaponSetRowMultipleValue(int count);
+
+  /// Libellé de l'action "Échanger" de `CharacterInactiveWeaponSetRow` — même callback que `CharacterEquippedWeaponsCard.onSetActiveSlot` (ticket #369), rend le set inactif actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Échanger'**
+  String get characterInactiveWeaponSetRowSwapAction;
+
+  /// Libellé d'accessibilité complet de l'action "Échanger".
+  ///
+  /// In fr, this message translates to:
+  /// **'Échanger le set d\'armes actif pour {setLabel}'**
+  String characterInactiveWeaponSetRowSwapSemantics(String setLabel);
+
+  /// Titre de `CharacterWornEquipmentCard` (onglet "Équip.", ticket Project #7 #370) — liste tous les objets actuellement équipés, poids par objet.
+  ///
+  /// In fr, this message translates to:
+  /// **'ÉQUIPEMENT PORTÉ'**
+  String get characterWornEquipmentCardTitle;
+
+  /// Message affiché par `CharacterWornEquipmentCard` quand aucun objet n'est équipé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun équipement porté pour le moment.'**
+  String get characterWornEquipmentCardEmptyMessage;
+
+  /// Descripteur de set affiché en sous-titre d'une arme équipée dans `CharacterWornEquipmentCard` (set principal) — casse phrase, distinct du titre de section "SET PRINCIPAL" de `CharacterEquippedWeaponsCard` (majuscules, contexte différent).
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme principale'**
+  String get characterWornEquipmentCardWeaponSetPrincipalLabel;
+
+  /// Même descripteur pour le set secondaire.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme secondaire'**
+  String get characterWornEquipmentCardWeaponSetSecondaryLabel;
+
+  /// Sous-titre d'une armure équipée dans `CharacterWornEquipmentCard` — [categoryLabel] est le libellé générique de catégorie (`InventoryCategoryRules.labelFor('armure')`, "Armure"), jamais légère/intermédiaire/lourde (aucune colonne équivalente pour un objet du catalogue).
+  ///
+  /// In fr, this message translates to:
+  /// **'{categoryLabel} · CA {acBase} + Dex'**
+  String characterWornEquipmentCardArmorSubtitle(
+    String categoryLabel,
+    int acBase,
+  );
+
+  /// Descripteur fixe d'un bouclier équipé (toujours vrai RAW, un bouclier occupe toujours la main secondaire) — utilisé seul si `armorProperties.acBase` est inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Main secondaire'**
+  String get characterWornEquipmentCardShieldDescriptor;
+
+  /// Sous-titre d'un bouclier équipé dans `CharacterWornEquipmentCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Main secondaire · +{acBase} CA'**
+  String characterWornEquipmentCardShieldSubtitle(int acBase);
+
+  /// Fin de ligne "poids" d'une ligne de `CharacterWornEquipmentCard`, unité métrique volontairement gardée telle quelle en anglais aussi.
+  ///
+  /// In fr, this message translates to:
+  /// **'{weight} kg'**
+  String characterWornEquipmentCardWeightValue(String weight);
 
   /// `tooltip` de l'icône "?" du bandeau bois, onglet "Personnage" uniquement — ouvre `showStepHelpSheet`.
   ///

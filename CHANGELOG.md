@@ -42,6 +42,14 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 - Carte "ARMES ÉQUIPÉES" : le personnage a désormais un set d'armes "actif" unique parmi
   son set principal/secondaire, visible via un badge "EN MAIN" ; un lien "Prendre en main"
   permet de basculer le set inactif en set actif, sans déséquiper l'autre set (ticket #369).
+- Onglet "Équip." : contenu réel (poupée d'équipement radiale centrée sur le portrait, même
+  bloc central que l'onglet "Personnage") — 3 emplacements fixes Arme principale/Armure/
+  Bouclier et 3 emplacements accessoire génériques acceptant n'importe quel objet porté
+  (nouvelle colonne `items.is_wearable_accessory`, catalogue non encore repeuplé : ces 3
+  cercles restent vides pour l'instant) ; tuile de résumé CA/Discrétion agrégée (nouveau,
+  OR logique sur tous les objets équipés)/Charge/Harmonisés ; rangée du set d'armes inactif
+  avec action "Échanger" (même écriture que "Prendre en main" du ticket #369) ; carte
+  "ÉQUIPEMENT PORTÉ" (poids par objet, lien "Voir le sac ›") (ticket #370).
 
 ### Modifié
 

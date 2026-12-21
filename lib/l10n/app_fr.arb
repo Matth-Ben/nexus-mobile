@@ -1633,13 +1633,181 @@
   "@characterDetailHistoryButtonLabel": {
     "description": "Libellé du bouton \"Histoire\" de l'onglet \"Personnage\" (`HistoryButton`, à côté du bouton \"Repos\" — ticket Project #7 #368, chantier \"Fiche V3\"), ouvre `character_story_screen.dart`."
   },
-  "characterEquipmentTabBodyPlaceholderTitle": "BIENTÔT DISPONIBLE",
-  "@characterEquipmentTabBodyPlaceholderTitle": {
-    "description": "Titre de l'état provisoire de l'onglet \"Équip.\" (ticket Project #7 #368) — contenu réel livré par un ticket séparé du chantier \"Fiche V3\"."
+  "characterEquipmentSummaryRowStealthLabel": "DISCRÉTION",
+  "@characterEquipmentSummaryRowStealthLabel": {
+    "description": "Libellé de la tuile \"Discrétion\" de `CharacterEquipmentSummaryRow` (onglet \"Équip.\", ticket Project #7 #370) — agrégation OR logique de `armorProperties.stealthDisadvantage` sur tous les objets équipés."
   },
-  "characterEquipmentTabBodyPlaceholderSubtitle": "Le contenu de cet onglet arrive dans une prochaine mise à jour.",
-  "@characterEquipmentTabBodyPlaceholderSubtitle": {
-    "description": "Sous-titre de l'état provisoire de l'onglet \"Équip.\" (ticket Project #7 #368)."
+  "characterEquipmentSummaryRowStealthNormalValue": "Normale",
+  "@characterEquipmentSummaryRowStealthNormalValue": {
+    "description": "Valeur de la tuile \"Discrétion\" quand aucun objet équipé ne porte de désavantage (`CharacterDetail.hasStealthDisadvantage` faux)."
+  },
+  "characterEquipmentSummaryRowStealthDisadvantageValue": "Désavantage",
+  "@characterEquipmentSummaryRowStealthDisadvantageValue": {
+    "description": "Valeur de la tuile \"Discrétion\" quand au moins un objet équipé porte un désavantage."
+  },
+  "characterEquipmentSummaryRowLoadLabel": "CHARGE",
+  "@characterEquipmentSummaryRowLoadLabel": {
+    "description": "Libellé de la tuile \"Charge\" de `CharacterEquipmentSummaryRow` — `CharacterDetail.inventoryWeight`, même donnée que la jauge \"CHARGE\" de l'onglet \"Sac\"."
+  },
+  "characterEquipmentSummaryRowLoadValue": "{weight} kg",
+  "@characterEquipmentSummaryRowLoadValue": {
+    "description": "Valeur de la tuile \"Charge\" — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "characterEquipmentSummaryRowAttunedLabel": "HARMONISÉS",
+  "@characterEquipmentSummaryRowAttunedLabel": {
+    "description": "Libellé de la tuile \"Harmonisés\" de `CharacterEquipmentSummaryRow` — `CharacterDetail.attunedItemCount`/`attunementCap`."
+  },
+  "characterEquipmentSummaryRowAttunedValue": "{count} / {cap}",
+  "@characterEquipmentSummaryRowAttunedValue": {
+    "description": "Valeur \"X / 3\" de la tuile \"Harmonisés\".",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "characterEquipmentRadialCirclePrincipalWeaponLabel": "ARME PRINC.",
+  "@characterEquipmentRadialCirclePrincipalWeaponLabel": {
+    "description": "Libellé fixe du cercle \"Arme principale\" de `CharacterEquipmentCircle` (poupée d'équipement radiale, onglet \"Équip.\", ticket Project #7 #370) — toujours le set `WeaponSlot.principal`, quel que soit le set actif (voir `CharacterInactiveWeaponSetRow` pour l'action \"Échanger\")."
+  },
+  "characterEquipmentRadialCircleArmorLabel": "ARMURE",
+  "@characterEquipmentRadialCircleArmorLabel": {
+    "description": "Libellé fixe du cercle \"Armure\" de `CharacterEquipmentCircle`."
+  },
+  "characterEquipmentRadialCircleShieldLabel": "BOUCLIER",
+  "@characterEquipmentRadialCircleShieldLabel": {
+    "description": "Libellé fixe du cercle \"Bouclier\" de `CharacterEquipmentCircle`."
+  },
+  "characterEquipmentRadialCircleAccessoryLabel": "ACCESSOIRE",
+  "@characterEquipmentRadialCircleAccessoryLabel": {
+    "description": "Libellé par défaut d'un cercle \"accessoire\" de `CharacterEquipmentCircle` — occupé par un objet NON harmonisé, ou vide (décision de Matthias du 21/12/2026, épic #365 point 8 : jamais \"HARMONISÉ\" par défaut, erreur de contenu corrigée de la maquette source)."
+  },
+  "characterEquipmentRadialCircleAttunedLabel": "HARMONISÉ",
+  "@characterEquipmentRadialCircleAttunedLabel": {
+    "description": "Libellé d'un cercle \"accessoire\" occupé par un objet RÉELLEMENT harmonisé (`CharacterInventoryItem.isAttuned`) — réutilisé aussi par la pastille \"HARMONISÉ\" de `CharacterWornEquipmentCard`, même libellé."
+  },
+  "characterEquipmentRadialCircleEmptyPillValue": "Libre",
+  "@characterEquipmentRadialCircleEmptyPillValue": {
+    "description": "Pastille d'un cercle VIDE de `CharacterEquipmentCircle`, quelle que soit sa nature (arme/armure/bouclier/accessoire)."
+  },
+  "characterEquipmentRadialCircleArmorPillValue": "CA {acBase}",
+  "@characterEquipmentRadialCircleArmorPillValue": {
+    "description": "Pastille du cercle \"Armure\" occupé — CA de base de l'armure seule (`CharacterInventoryArmorProperties.acBase`), sans le modificateur de Dextérité (déjà reflété dans la tuile \"CA\" de `CharacterEquipmentSummaryRow`).",
+    "placeholders": {
+      "acBase": {
+        "type": "int"
+      }
+    }
+  },
+  "characterEquipmentRadialCircleShieldPillValue": "+{acBase} CA",
+  "@characterEquipmentRadialCircleShieldPillValue": {
+    "description": "Pastille du cercle \"Bouclier\" occupé — bonus de CA du bouclier.",
+    "placeholders": {
+      "acBase": {
+        "type": "int"
+      }
+    }
+  },
+  "characterEquipmentRadialCircleOverflowSemantics": "{total} accessoires portés au total",
+  "@characterEquipmentRadialCircleOverflowSemantics": {
+    "description": "Libellé d'accessibilité du badge \"+N\" de dépassement sur le 3e cercle \"accessoire\" (ticket #366 point 1 : plus de 3 accessoires portés simultanément) — annonce le TOTAL réel (3 cercles affichés + N en trop), pas seulement N.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInactiveWeaponSetRowPrincipalLabel": "ARME PRINCIPALE",
+  "@characterInactiveWeaponSetRowPrincipalLabel": {
+    "description": "Libellé de `CharacterInactiveWeaponSetRow` (onglet \"Équip.\", ticket Project #7 #370) quand le set INACTIF (celui que l'action \"Échanger\" rendrait actif) est le set principal."
+  },
+  "characterInactiveWeaponSetRowSecondaryLabel": "ARME SECONDAIRE",
+  "@characterInactiveWeaponSetRowSecondaryLabel": {
+    "description": "Même libellé que ci-dessus pour le set secondaire."
+  },
+  "characterInactiveWeaponSetRowEmptyValue": "Aucune arme équipée",
+  "@characterInactiveWeaponSetRowEmptyValue": {
+    "description": "Valeur de `CharacterInactiveWeaponSetRow` quand le set inactif ne contient aucune arme équipée."
+  },
+  "characterInactiveWeaponSetRowMultipleValue": "{count} armes équipées",
+  "@characterInactiveWeaponSetRowMultipleValue": {
+    "description": "Valeur de `CharacterInactiveWeaponSetRow` quand le set inactif contient plusieurs armes (la rangée ne peut afficher le détail que d'une seule arme à la fois).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInactiveWeaponSetRowSwapAction": "Échanger",
+  "@characterInactiveWeaponSetRowSwapAction": {
+    "description": "Libellé de l'action \"Échanger\" de `CharacterInactiveWeaponSetRow` — même callback que `CharacterEquippedWeaponsCard.onSetActiveSlot` (ticket #369), rend le set inactif actif."
+  },
+  "characterInactiveWeaponSetRowSwapSemantics": "Échanger le set d'armes actif pour {setLabel}",
+  "@characterInactiveWeaponSetRowSwapSemantics": {
+    "description": "Libellé d'accessibilité complet de l'action \"Échanger\".",
+    "placeholders": {
+      "setLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "characterWornEquipmentCardTitle": "ÉQUIPEMENT PORTÉ",
+  "@characterWornEquipmentCardTitle": {
+    "description": "Titre de `CharacterWornEquipmentCard` (onglet \"Équip.\", ticket Project #7 #370) — liste tous les objets actuellement équipés, poids par objet."
+  },
+  "characterWornEquipmentCardEmptyMessage": "Aucun équipement porté pour le moment.",
+  "@characterWornEquipmentCardEmptyMessage": {
+    "description": "Message affiché par `CharacterWornEquipmentCard` quand aucun objet n'est équipé."
+  },
+  "characterWornEquipmentCardWeaponSetPrincipalLabel": "Arme principale",
+  "@characterWornEquipmentCardWeaponSetPrincipalLabel": {
+    "description": "Descripteur de set affiché en sous-titre d'une arme équipée dans `CharacterWornEquipmentCard` (set principal) — casse phrase, distinct du titre de section \"SET PRINCIPAL\" de `CharacterEquippedWeaponsCard` (majuscules, contexte différent)."
+  },
+  "characterWornEquipmentCardWeaponSetSecondaryLabel": "Arme secondaire",
+  "@characterWornEquipmentCardWeaponSetSecondaryLabel": {
+    "description": "Même descripteur pour le set secondaire."
+  },
+  "characterWornEquipmentCardArmorSubtitle": "{categoryLabel} · CA {acBase} + Dex",
+  "@characterWornEquipmentCardArmorSubtitle": {
+    "description": "Sous-titre d'une armure équipée dans `CharacterWornEquipmentCard` — [categoryLabel] est le libellé générique de catégorie (`InventoryCategoryRules.labelFor('armure')`, \"Armure\"), jamais légère/intermédiaire/lourde (aucune colonne équivalente pour un objet du catalogue).",
+    "placeholders": {
+      "categoryLabel": {
+        "type": "String"
+      },
+      "acBase": {
+        "type": "int"
+      }
+    }
+  },
+  "characterWornEquipmentCardShieldDescriptor": "Main secondaire",
+  "@characterWornEquipmentCardShieldDescriptor": {
+    "description": "Descripteur fixe d'un bouclier équipé (toujours vrai RAW, un bouclier occupe toujours la main secondaire) — utilisé seul si `armorProperties.acBase` est inconnu."
+  },
+  "characterWornEquipmentCardShieldSubtitle": "Main secondaire · +{acBase} CA",
+  "@characterWornEquipmentCardShieldSubtitle": {
+    "description": "Sous-titre d'un bouclier équipé dans `CharacterWornEquipmentCard`.",
+    "placeholders": {
+      "acBase": {
+        "type": "int"
+      }
+    }
+  },
+  "characterWornEquipmentCardWeightValue": "{weight} kg",
+  "@characterWornEquipmentCardWeightValue": {
+    "description": "Fin de ligne \"poids\" d'une ligne de `CharacterWornEquipmentCard`, unité métrique volontairement gardée telle quelle en anglais aussi.",
+    "placeholders": {
+      "weight": {
+        "type": "String"
+      }
+    }
   },
 
   "characterDetailHelpTooltip": "Aide",

@@ -313,6 +313,12 @@ abstract final class CharacterInventoryRowMapper {
           // comme sur un objet personnalisé.
           priceOverrideAmount: parsePriceOverrideAmount(row),
           priceOverrideCurrency: parsePriceOverrideCurrency(row),
+          // `items.is_wearable_accessory` (ticket Project #7 #370/#367
+          // révisé) : jamais pour un objet personnalisé, aucune ligne
+          // `items` à lire (voir la doc de classe de
+          // `CharacterInventoryItem.isWearableAccessory`).
+          isWearableAccessory:
+              itemId != null && itemRow?['is_wearable_accessory'] == true,
         ),
       );
     }
