@@ -521,6 +521,12 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) async => WriteOutcome.synced;
 
   @override
+  Future<WriteOutcome> setActiveWeaponSlot({
+    required String characterId,
+    required WeaponSlot slot,
+  }) async => WriteOutcome.synced;
+
+  @override
   Future<WriteOutcome> setSpellPrepared({
     required String characterId,
     required int spellId,

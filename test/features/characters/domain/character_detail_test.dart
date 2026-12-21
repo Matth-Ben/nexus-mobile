@@ -5,6 +5,7 @@ import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/weapon_slot.dart';
 
 CharacterInventoryItem _equippedArmor({
   required int acBase,
@@ -319,6 +320,49 @@ void main() {
         (c) => c.className == 'Paladin',
       );
       expect(paladinLimit.preparedCount, 0);
+    });
+  });
+
+  group(
+    'CharacterDetail.spellcastingStatsByClass (ticket Project #7 #369)',
+    () {
+      test('aucune classe lanceuse : liste vide', () {
+        final detail = _detail(classes: [_classRow('Guerrier', 5)]);
+        expect(detail.spellcastingStatsByClass, isEmpty);
+      });
+
+      test('mono-classe : calcule le bonus de maîtrise depuis totalLevel '
+          'lui-même (sans paramètre supplémentaire à fournir)', () {
+        final detail = _detail(
+          classes: [_classRow('Magicien', 5)],
+          abilityScores: const {'int': 16},
+        );
+        expect(detail.spellcastingStatsByClass, hasLength(1));
+        final stats = detail.spellcastingStatsByClass.single;
+        // Niveau 5 total -> bonus de maîtrise +3 ; mod. INT 16 = +3.
+        expect(stats.attackBonus, 6);
+        expect(stats.saveDc, 14);
+      });
+
+      test(
+        'multiclassé Magicien/Occultiste : 2 DD/bonus d\'attaque distincts',
+        () {
+          final detail = _detail(
+            classes: [
+              _classRow('Magicien', 2, classId: 1),
+              _classRow('Occultiste', 1, classId: 2),
+            ],
+            abilityScores: const {'int': 16, 'cha': 14},
+          );
+          expect(detail.spellcastingStatsByClass, hasLength(2));
+        },
+      );
+    },
+  );
+
+  group('CharacterDetail.activeWeaponSlot', () {
+    test('défaut WeaponSlot.principal (même défaut que la colonne DB)', () {
+      expect(_detail().activeWeaponSlot, WeaponSlot.principal);
     });
   });
 

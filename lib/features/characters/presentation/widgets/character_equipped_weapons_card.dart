@@ -57,7 +57,9 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     required this.abilityScores,
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
+    required this.activeSlot,
     this.onTapViewBag,
+    this.onSetActiveSlot,
     super.key,
   });
 
@@ -76,6 +78,13 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   /// Voir `CharacterDetail.weaponProficiencyNames`.
   final List<String> weaponProficiencyNames;
 
+  /// Voir `CharacterDetail.activeWeaponSlot` (ticket Project #7 #369) — le
+  /// set actuellement "en main" : porte le badge "EN MAIN" (teal) de
+  /// [_WeaponSlotSection], l'autre portant le lien "Prendre en main" (voir
+  /// [onSetActiveSlot]). Toujours rendu, même en vue partagée/MJ en lecture
+  /// seule (pure information, pas une action).
+  final WeaponSlot activeSlot;
+
   /// Lien "Voir le sac ›" à côté du titre — navigation additive vers
   /// l'onglet "Inventaire" (ticket Project #7 #340, spec visuelle
   /// direction-artistique : vu sur la maquette "Fiche V2"). `null` masque le
@@ -83,6 +92,16 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   /// `shared_character_view_screen.dart`, qui ne passe jamais ce paramètre
   /// (pas d'onglet "Inventaire" sur cet écran en lecture seule).
   final VoidCallback? onTapViewBag;
+
+  /// Lien "Prendre en main" du set INACTIF (ticket Project #7 #369) — même
+  /// callback partagé que le futur bouton "Échanger" de l'onglet "Équip."
+  /// (ticket #370, pas encore livré), voir `CharacterRepository
+  /// .setActiveWeaponSlot`. `null` masque le lien (vue partagée/MJ en
+  /// lecture seule, même convention que les autres callbacks d'écriture de
+  /// `character_personnage_tab_body.dart`) : le set inactif n'affiche alors
+  /// plus rien à droite de son titre, seul le badge "EN MAIN" du set actif
+  /// reste visible (pure information).
+  final ValueChanged<WeaponSlot>? onSetActiveSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +142,9 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
           else ...[
             _WeaponSlotSection(
               title: l10n.characterEquippedWeaponsCardPrimarySetTitle,
+              slot: WeaponSlot.principal,
+              isActive: activeSlot == WeaponSlot.principal,
+              onSetActiveSlot: onSetActiveSlot,
               weapons: [
                 for (final weapon in weapons)
                   if (weapon.weaponSlot != WeaponSlot.secondary) weapon,
@@ -136,6 +158,9 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             _WeaponSlotSection(
               title: l10n.characterEquippedWeaponsCardSecondarySetTitle,
+              slot: WeaponSlot.secondary,
+              isActive: activeSlot == WeaponSlot.secondary,
+              onSetActiveSlot: onSetActiveSlot,
               weapons: [
                 for (final weapon in weapons)
                   if (weapon.weaponSlot == WeaponSlot.secondary) weapon,
@@ -197,30 +222,61 @@ class _ViewBagLink extends StatelessWidget {
 class _WeaponSlotSection extends StatelessWidget {
   const _WeaponSlotSection({
     required this.title,
+    required this.slot,
+    required this.isActive,
     required this.weapons,
     required this.abilityScores,
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
+    this.onSetActiveSlot,
   });
 
   final String title;
+
+  /// Le [WeaponSlot] de cette sous-section — voir
+  /// [CharacterEquippedWeaponsCard.onSetActiveSlot].
+  final WeaponSlot slot;
+
+  /// `true` si [slot] est `CharacterDetail.activeWeaponSlot` — porte le
+  /// badge "EN MAIN" (ticket Project #7 #369).
+  final bool isActive;
   final List<CharacterInventoryItem> weapons;
   final Map<String, int> abilityScores;
   final int proficiencyBonus;
   final List<String> weaponProficiencyNames;
+  final ValueChanged<WeaponSlot>? onSetActiveSlot;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: AppTypography.body(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
-          ),
+        // `Wrap` (pas `Row`, ticket Project #7 #369) : à grande taille de
+        // police (x3,0/320 dp), le badge "EN MAIN"/lien "Prendre en main"
+        // passe sur sa propre ligne plutôt que de faire déborder le titre
+        // du set — débordement réel constaté par `qa-testeur`
+        // (`custom_weapon_equipment_test.dart`, « x3.0 sur 320 dp : sans
+        // débordement »), même traitement que `PreparedSpellsCounter`
+        // (`spell_preparation_card.dart`) pour le même problème.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.sm,
+          children: [
+            Text(
+              title,
+              style: AppTypography.body(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            if (isActive)
+              _ActiveWeaponSlotBadge(l10n: l10n)
+            else if (onSetActiveSlot != null)
+              _TakeInHandLink(onTap: () => onSetActiveSlot!(slot), l10n: l10n),
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
         if (weapons.isEmpty)
@@ -244,6 +300,85 @@ class _WeaponSlotSection extends StatelessWidget {
             ],
           ],
       ],
+    );
+  }
+}
+
+/// Badge "EN MAIN" du set d'armes actif (ticket Project #7 #369) — voir
+/// [AppColors.activeSlotBadgeBackground]/[AppColors.activeSlotBadgeText]
+/// pour la source de ces 2 tokens. Pure information, jamais une action (pas
+/// d'`InkWell`) — affichée dans les deux contextes (fiche authentifiée ET
+/// vue partagée/MJ en lecture seule).
+class _ActiveWeaponSlotBadge extends StatelessWidget {
+  const _ActiveWeaponSlotBadge({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.xs,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.activeSlotBadgeBackground,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.accentTeal, width: 1),
+      ),
+      child: Text(
+        l10n.characterEquippedWeaponsCardActiveSlotBadge,
+        style: AppTypography.body(
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          color: AppColors.activeSlotBadgeText,
+        ),
+      ),
+    );
+  }
+}
+
+/// Lien "Prendre en main" du set INACTIF — voir
+/// [CharacterEquippedWeaponsCard.onSetActiveSlot].
+class _TakeInHandLink extends StatelessWidget {
+  const _TakeInHandLink({required this.onTap, required this.l10n});
+
+  final VoidCallback onTap;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.xs,
+            vertical: AppSpacing.xs,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.swap_horiz,
+                size: 14,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.xs / 2),
+              Text(
+                l10n.characterEquippedWeaponsCardTakeInHandLink,
+                style: AppTypography.body(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

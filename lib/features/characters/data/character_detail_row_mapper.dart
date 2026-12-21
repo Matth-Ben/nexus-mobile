@@ -16,6 +16,7 @@ import '../domain/multiclass_proficiencies.dart';
 import '../domain/pact_weapon_option.dart';
 import '../domain/spell_grant_source.dart';
 import '../domain/subclass_spell_grant_resolver.dart';
+import '../domain/weapon_slot.dart';
 
 /// Fonctions de mapping pures entre la ligne brute `characters` (avec ses
 /// relations imbriquées `character_classes`/`character_ability_scores`)
@@ -976,6 +977,12 @@ abstract final class CharacterDetailRowMapper {
       // [edition] pour une ligne cachée écrite avant l'introduction de cette
       // colonne, voir la doc de classe de `CharacterDetail.armorClassBonus`).
       armorClassBonus: (row['armor_class_bonus'] as num?)?.toInt() ?? 0,
+      // Défaut `WeaponSlot.principal` si absente/`null`/valeur inconnue —
+      // même discipline défensive que [armorClassBonus]/[edition] ci-dessus,
+      // voir la doc de classe de `CharacterDetail.activeWeaponSlot`.
+      activeWeaponSlot:
+          WeaponSlot.fromValue(row['active_weapon_slot'] as String?) ??
+          WeaponSlot.principal,
       speed: speed,
       shareToken: row['share_token'] as String?,
       abilityScores: parseAbilityScores(row),

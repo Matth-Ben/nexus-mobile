@@ -180,6 +180,11 @@ class _FakeCharacterRepository implements CharacterRepository {
   WriteOutcome setArmorClassBonusOutcomeToReturn = WriteOutcome.synced;
   Object? setArmorClassBonusErrorToThrow;
 
+  WeaponSlot? lastSetActiveWeaponSlotValue;
+  int setActiveWeaponSlotCallCount = 0;
+  WriteOutcome setActiveWeaponSlotOutcomeToReturn = WriteOutcome.synced;
+  Object? setActiveWeaponSlotErrorToThrow;
+
   int? lastPreparedSpellId;
   bool? lastSetSpellPreparedValue;
   int setSpellPreparedCallCount = 0;
@@ -249,6 +254,19 @@ class _FakeCharacterRepository implements CharacterRepository {
       throw setArmorClassBonusErrorToThrow!;
     }
     return setArmorClassBonusOutcomeToReturn;
+  }
+
+  @override
+  Future<WriteOutcome> setActiveWeaponSlot({
+    required String characterId,
+    required WeaponSlot slot,
+  }) async {
+    setActiveWeaponSlotCallCount++;
+    lastSetActiveWeaponSlotValue = slot;
+    if (setActiveWeaponSlotErrorToThrow != null) {
+      throw setActiveWeaponSlotErrorToThrow!;
+    }
+    return setActiveWeaponSlotOutcomeToReturn;
   }
 
   @override

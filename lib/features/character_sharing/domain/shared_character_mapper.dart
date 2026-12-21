@@ -15,6 +15,7 @@ import '../../characters/domain/custom_armor_properties.dart';
 import '../../characters/domain/prepared_spells_limit.dart';
 import '../../characters/domain/spell_duration.dart';
 import '../../characters/domain/spell_grant_source.dart';
+import '../../characters/domain/weapon_slot.dart';
 import 'shared_character_skill_catalog.dart';
 
 /// Convertit le jsonb renvoyé par `public.get_shared_character(p_token)`
@@ -96,6 +97,15 @@ CharacterDetail mapSharedCharacterJson(Map<String, dynamic> json) {
     armorClassBonus: character['armor_class_bonus'] is num
         ? (character['armor_class_bonus'] as num).toInt()
         : 0,
+    // `active_weapon_slot` (ticket Project #7 #369) : repli
+    // `WeaponSlot.principal` si absent de la réponse RPC — gap backend connu
+    // (`build_shared_character_json`, dépôt web, n'expose pas encore cette
+    // colonne au moment de ce ticket, voir la doc de classe de
+    // `CharacterDetail.activeWeaponSlot`), même garde défensive que
+    // [armorClassBonus]/[inspiration] ci-dessus pour un ancien payload RPC.
+    activeWeaponSlot:
+        WeaponSlot.fromValue(character['active_weapon_slot'] as String?) ??
+        WeaponSlot.principal,
     abilityScores: _mapAbilityScores(json['ability_scores']),
     skills: _mapSkills(json['skill_proficiencies']),
     // Tri alphabétique (demande utilisateur, 2026-10-03), même règle que

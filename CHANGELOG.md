@@ -31,6 +31,18 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ## [Non publié]
 
+### Ajouté
+
+- Onglet "Personnage" : nouvelle carte "SORTS PRÊTS" pour les personnages lanceurs de
+  sorts, listant les sorts actuellement prêts à être lancés groupés par niveau, avec le
+  DD de sauvegarde et le bonus d'attaque de sorts de chaque classe qui lance (un lanceur
+  multiclassé, ex. Magicien/Occultiste, voit ses 2 DD/bonus d'attaque distincts, jamais un
+  total fusionné) et un lien "Gérer ›" vers l'onglet "Sorts" — carte masquée pour un
+  personnage non lanceur (ticket #369, chantier "Fiche V3").
+- Carte "ARMES ÉQUIPÉES" : le personnage a désormais un set d'armes "actif" unique parmi
+  son set principal/secondaire, visible via un badge "EN MAIN" ; un lien "Prendre en main"
+  permet de basculer le set inactif en set actif, sans déséquiper l'autre set (ticket #369).
+
 ### Modifié
 
 - Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est

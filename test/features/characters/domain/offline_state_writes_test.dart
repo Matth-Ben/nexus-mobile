@@ -132,6 +132,23 @@ void main() {
       expect(parseCharacterFlagsPayload({}), isNull);
     });
 
+    test('réglages : set d\'armes actif connu seulement (ticket Project #7 '
+        '#369)', () {
+      expect(
+        parseCharacterFlagsPayload({'activeWeaponSlot': 'secondaire'})!
+            .activeWeaponSlot,
+        WeaponSlot.secondary,
+      );
+      expect(
+        parseCharacterFlagsPayload({'activeWeaponSlot': 'principal'})!
+            .activeWeaponSlot,
+        WeaponSlot.principal,
+      );
+      expect(parseCharacterFlagsPayload({'activeWeaponSlot': 'main'}), isNull);
+      expect(parseCharacterFlagsPayload({'activeWeaponSlot': 1}), isNull);
+      expect(parseCharacterFlagsPayload({'activeWeaponSlot': null}), isNull);
+    });
+
     test('cibles : sort = entier positif canonique, objet = non vide', () {
       expect(parseSpellTargetId('42'), 42);
       for (final bad in ['', 'abc', '0', '-1', '042', '4.2']) {
@@ -211,6 +228,25 @@ void main() {
         'inspiration': true,
         'armor_class_bonus': -2,
       });
+    });
+
+    test('réglages : le set d\'armes actif suit la même règle de dernière '
+        'valeur gagnante (ticket Project #7 #369)', () {
+      final merged = const CharacterFlagsPatch(
+        activeWeaponSlot: WeaponSlot.principal,
+      ).merge(const CharacterFlagsPatch(armorClassBonus: 1));
+      // Un autre champ touché ensuite ne doit pas effacer le set déjà en
+      // file (même garde que la surcharge de prix d'un objet ci-dessous).
+      expect(merged.activeWeaponSlot, WeaponSlot.principal);
+      expect(merged.toColumns(), {
+        'armor_class_bonus': 1,
+        'active_weapon_slot': 'principal',
+      });
+
+      final overridden = merged.merge(
+        const CharacterFlagsPatch(activeWeaponSlot: WeaponSlot.secondary),
+      );
+      expect(overridden.activeWeaponSlot, WeaponSlot.secondary);
     });
   });
 

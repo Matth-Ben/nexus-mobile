@@ -2338,6 +2338,30 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
+  /// Lien "Prendre en main" (`CharacterEquippedWeaponsCard`, ticket Project
+  /// #7 #369) — même contrat que [_toggleInspiration]/[_adjustArmorClassBonus]
+  /// (mis en file hors ligne, voir `CharacterRepository.setActiveWeaponSlot`).
+  Future<void> _setActiveWeaponSlot(WeaponSlot slot) async {
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final outcome = await ref
+          .read(characterRepositoryProvider)
+          .setActiveWeaponSlot(characterId: widget.characterId, slot: slot);
+      if (!mounted) return;
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      // T5a : hors ligne, le réglage est mis en file (état effectif relu).
+      if (outcome == WriteOutcome.queued) {
+        _showSnackBar(_offlineQueuedMessage(l10n));
+      }
+    } on CharacterFailure catch (failure) {
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      _showSnackBar(l10n.characterCardActionSheetUpdateStatusGenericError);
+    }
+  }
+
   /// Bascule `character_spells.status` ('connu' ↔ 'préparé') — lien
   /// "Préparer ce sort"/"Ne plus préparer" du panneau "Infos"
   /// (`spell_info_panel.dart`), voir `domain/spell_status_formatter.dart`.
@@ -3148,6 +3172,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         },
         hpActionsDisabled: _isApplyingRest,
         onChangePactWeapon: () => _changePactWeapon(detail),
+        onSetActiveWeaponSlot: _setActiveWeaponSlot,
         pactWeaponActionsDisabled: _isWritingInventory,
         onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
         onTapHistory: () => showCharacterStoryScreen(
@@ -3155,6 +3180,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           detail: detail,
           characterId: widget.characterId,
         ),
+        onTapManageSpells: () =>
+            setState(() => _tab = CharacterDetailTab.spells),
       ),
     };
   }

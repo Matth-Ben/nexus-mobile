@@ -125,6 +125,23 @@ abstract final class AppColors {
   /// famille de tons or/ambre que le reste de la palette.
   static const Color statusUnconsciousAccent = Color(0xFFA5721E);
 
+  /// Fond du badge "EN MAIN" (set d'armes actif, ticket Project #7 #369,
+  /// chantier "Fiche V3") — extrait directement de la maquette source
+  /// `V3Perso.dc.html`/`V3PersoSuite.dc.html` (copie locale du chef de
+  /// projet, `background:#e3efe9`) plutôt que deviné : au moment de ce
+  /// ticket, la copie locale de `10-design-system.md` (`docs/cahier-des-
+  /// charges/`, resynchronisée manuellement depuis claude.ai) ne porte pas
+  /// encore ces 2 tokens teal malgré le ticket #366/la demande de Matthias
+  /// du 21/12/2026 qui les dit déjà rédigés côté projet claude.ai — à
+  /// vérifier/aligner par le chef de projet lors de la prochaine
+  /// resynchronisation. Bordure : [accentTeal] (`#3F7364`, valeur déjà
+  /// identique dans la maquette).
+  static const Color activeSlotBadgeBackground = Color(0xFFE3EFE9);
+
+  /// Texte du badge "EN MAIN" — voir [activeSlotBadgeBackground] pour le
+  /// contexte/la source (`color:#2c5548`).
+  static const Color activeSlotBadgeText = Color(0xFF2C5548);
+
   /// Fond mat désaturé de la variante "MORT" de la carte membre (recettage
   /// direction-artistique du 13/09) — voir `_DeadMemberCard` de
   /// `features/groups/presentation/widgets/group_members_tab_body.dart`.

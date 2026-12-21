@@ -4450,6 +4450,72 @@ abstract class AppLocalizations {
     String rangeMax,
   );
 
+  /// Badge du set d'armes actuellement "en main" (ticket Project #7 #369).
+  ///
+  /// In fr, this message translates to:
+  /// **'EN MAIN'**
+  String get characterEquippedWeaponsCardActiveSlotBadge;
+
+  /// Lien pour rendre actif le set d'armes inactif (ticket Project #7 #369).
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre en main'**
+  String get characterEquippedWeaponsCardTakeInHandLink;
+
+  /// Titre de la carte "Sorts prêts" de l'onglet "Personnage" (ticket Project #7 #369).
+  ///
+  /// In fr, this message translates to:
+  /// **'SORTS PRÊTS'**
+  String get characterReadySpellsCardTitle;
+
+  /// Lien de navigation vers l'onglet "Sorts" depuis la carte "Sorts prêts".
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer ›'**
+  String get characterReadySpellsCardManageLink;
+
+  /// Message affiché quand le personnage lance des sorts mais n'en a actuellement aucun de prêt (carte jamais masquée dans ce cas, seulement pour un personnage non lanceur).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun sort prêt à être lancé pour l\'instant.'**
+  String get characterReadySpellsCardEmptyMessage;
+
+  /// Pastille "Attaque +X" du bonus d'attaque de sorts d'une classe lanceuse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attaque {attackBonus}'**
+  String characterReadySpellsCardAttackBadge(String attackBonus);
+
+  /// Pastille "DD Y" du DD de sauvegarde de sorts d'une classe lanceuse.
+  ///
+  /// In fr, this message translates to:
+  /// **'DD {saveDc}'**
+  String characterReadySpellsCardSaveDcBadge(int saveDc);
+
+  /// Pastille de concentration d'un sort prêt (même lettre que `spell_info_panel.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'C'**
+  String get characterReadySpellsCardConcentrationBadge;
+
+  /// Infobulle de la pastille de concentration d'un sort prêt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nécessite de la concentration'**
+  String get characterReadySpellsCardConcentrationTooltip;
+
+  /// Début du libellé d'accessibilité d'un sort prêt — `name` reste le nom du sort, donnée de contenu D&D.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sort prêt : {name}'**
+  String characterReadySpellsCardSpellSemanticsLabel(String name);
+
+  /// Segment "concentration" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite.
+  ///
+  /// In fr, this message translates to:
+  /// **', nécessite de la concentration'**
+  String get characterReadySpellsCardConcentrationSemanticsSuffix;
+
   /// Première option de la sheet d'entrée "+ Ajouter un objet" (`_AddItemEntrySheetContent`).
   ///
   /// In fr, this message translates to:

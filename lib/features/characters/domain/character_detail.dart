@@ -22,6 +22,9 @@ import 'pact_weapon_option.dart';
 import 'pact_weapon_rules.dart';
 import 'warlock_pact.dart';
 import 'prepared_spells_limit.dart';
+import 'proficiency_bonus.dart';
+import 'spellcasting_stats.dart';
+import 'weapon_slot.dart';
 
 part 'character_detail.freezed.dart';
 
@@ -183,6 +186,22 @@ abstract class CharacterDetail with _$CharacterDetail {
     /// autres champs ajoutés après la première version de ce modèle (voir la
     /// remarque sur [currencyGp] ci-dessous).
     @Default(0) int armorClassBonus,
+
+    /// `characters.active_weapon_slot` — lequel des deux sets d'armes
+    /// équipées ("set principal"/"set secondaire", voir `domain/weapon_slot
+    /// .dart::WeaponSlot`) est actuellement "en main" (ticket Project #7
+    /// #369, chantier "Fiche V3", décision de Matthias du 21/12/2026: un
+    /// SEUL set compte pour l'attaque/les dégâts à la fois). Changer de set
+    /// actif est un pur changement d'affichage/calcul (voir
+    /// `CharacterRepository.setActiveWeaponSlot`) : les 2 sets restent
+    /// équipés en base indépendamment de cette valeur (`character_inventory
+    /// .weapon_slot` n'est jamais réécrit par ce changement) — pas de
+    /// déséquipement automatique de l'autre set. `@Default(WeaponSlot
+    /// .principal)` : même défaut que la colonne DB (`not null default
+    /// 'principal'`), y compris pour un ancien cache hors-ligne écrit avant
+    /// l'introduction de cette colonne (payload JSON sans
+    /// `active_weapon_slot`) — même rationale défensive que [edition].
+    @Default(WeaponSlot.principal) WeaponSlot activeWeaponSlot,
 
     /// `characters.share_token` — jeton de partage en lecture seule
     /// (`docs/cahier-des-charges/12-partage-et-groupes.md` section 1),
@@ -454,6 +473,24 @@ abstract class CharacterDetail with _$CharacterDetail {
   int? get preparedSpellLimit => preparedSpellsByClass.length == 1
       ? preparedSpellsByClass.single.limit
       : null;
+
+  /// DD de sauvegarde/bonus d'attaque de sorts PAR CLASSE lanceuse — voir
+  /// [SpellcastingStatsCalculator.statsByClass] (ticket Project #7 #369,
+  /// règle validée par `regles-dnd` le 21/12/2026). Liste vide si aucune
+  /// classe du personnage ne lance de sorts ; un seul élément pour l'immense
+  /// majorité des personnages (une seule classe lanceuse) ; plusieurs pour
+  /// un multiclassé avec deux classes lanceuses ou plus (ex. Magicien/
+  /// Occultiste), chacune avec son propre DD/bonus d'attaque — jamais une
+  /// valeur unique agrégée. Calcule [ProficiencyBonusRules.forTotalLevel]
+  /// lui-même depuis [totalLevel] (même convention que
+  /// [preparedSpellsByClass], qui s'appuie déjà sur [classes]/
+  /// [abilityScores] sans paramètre supplémentaire à fournir par l'appelant).
+  List<SpellcastingStats> get spellcastingStatsByClass =>
+      SpellcastingStatsCalculator.statsByClass(
+        classes: classes,
+        abilityScores: abilityScores,
+        proficiencyBonus: ProficiencyBonusRules.forTotalLevel(totalLevel),
+      );
 
   /// Classe "principale" : celle marquée `is_primary`, ou la première de la
   /// liste à défaut (donnée incohérente, ne devrait normalement pas
