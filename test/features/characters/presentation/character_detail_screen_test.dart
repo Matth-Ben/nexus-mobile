@@ -2272,10 +2272,13 @@ void main() {
     await tester.tap(find.text('ÉQUIP.'));
     await tester.pumpAndSettle();
     // Preuve que l'onglet a bien basculé sur `CharacterEquipmentTabBody`
-    // (ticket Project #7 #368, contenu provisoire tant que le vrai contenu
-    // n'est pas livré par un ticket séparé).
-    expect(find.text('BIENTÔT DISPONIBLE'), findsOneWidget);
+    // (ticket Project #7 #370, contenu réel — contre l'état provisoire du
+    // ticket #368) : la tuile de résumé et la carte "ÉQUIPEMENT PORTÉ" sont
+    // propres à cet onglet, voir `character_equipment_tab_body_test.dart`
+    // pour le détail de ce contenu.
     expect(find.text('ÉQUIPEMENT'), findsOneWidget);
+    expect(find.text('CHARGE'), findsOneWidget);
+    expect(find.text('ÉQUIPEMENT PORTÉ'), findsOneWidget);
 
     await tester.tap(find.text('SAC'));
     await tester.pumpAndSettle();

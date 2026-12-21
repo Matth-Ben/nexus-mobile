@@ -3122,7 +3122,24 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         filterAnchorKey: _inventoryFilterKey,
         showArmorProficiencyWarning: true,
       ),
-      CharacterDetailTab.equipment => const CharacterEquipmentTabBody(),
+      CharacterDetailTab.equipment => CharacterEquipmentTabBody(
+        detail: _effectiveDetail(detail),
+        onTapPortrait: () => showPortraitUploadSheet(
+          context,
+          ref: ref,
+          characterId: widget.characterId,
+          portraitUrl: detail.portraitUrl,
+        ),
+        onTapAdjustHp: () => showHpAdjustmentSheet(
+          context,
+          state: _hpStateOf(detail),
+          onApply: (newState) => _applyHpState(detail, newState),
+        ),
+        hpActionsDisabled: _isApplyingRest,
+        onTapLevelUp: () => _openLevelUp(detail.totalLevel + 1),
+        onSetActiveWeaponSlot: _setActiveWeaponSlot,
+        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+      ),
       CharacterDetailTab.character => CharacterPersonnageTabBody(
         vitalsDetail: _effectiveDetail(detail),
         onTapPortrait: () => showPortraitUploadSheet(

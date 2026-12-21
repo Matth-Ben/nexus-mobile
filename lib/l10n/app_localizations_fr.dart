@@ -1372,11 +1372,122 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterDetailHistoryButtonLabel => 'Histoire';
 
   @override
-  String get characterEquipmentTabBodyPlaceholderTitle => 'BIENTÔT DISPONIBLE';
+  String get characterEquipmentSummaryRowStealthLabel => 'DISCRÉTION';
 
   @override
-  String get characterEquipmentTabBodyPlaceholderSubtitle =>
-      'Le contenu de cet onglet arrive dans une prochaine mise à jour.';
+  String get characterEquipmentSummaryRowStealthNormalValue => 'Normale';
+
+  @override
+  String get characterEquipmentSummaryRowStealthDisadvantageValue =>
+      'Désavantage';
+
+  @override
+  String get characterEquipmentSummaryRowLoadLabel => 'CHARGE';
+
+  @override
+  String characterEquipmentSummaryRowLoadValue(String weight) {
+    return '$weight kg';
+  }
+
+  @override
+  String get characterEquipmentSummaryRowAttunedLabel => 'HARMONISÉS';
+
+  @override
+  String characterEquipmentSummaryRowAttunedValue(int count, int cap) {
+    return '$count / $cap';
+  }
+
+  @override
+  String get characterEquipmentRadialCirclePrincipalWeaponLabel =>
+      'ARME PRINC.';
+
+  @override
+  String get characterEquipmentRadialCircleArmorLabel => 'ARMURE';
+
+  @override
+  String get characterEquipmentRadialCircleShieldLabel => 'BOUCLIER';
+
+  @override
+  String get characterEquipmentRadialCircleAccessoryLabel => 'ACCESSOIRE';
+
+  @override
+  String get characterEquipmentRadialCircleAttunedLabel => 'HARMONISÉ';
+
+  @override
+  String get characterEquipmentRadialCircleEmptyPillValue => 'Libre';
+
+  @override
+  String characterEquipmentRadialCircleArmorPillValue(int acBase) {
+    return 'CA $acBase';
+  }
+
+  @override
+  String characterEquipmentRadialCircleShieldPillValue(int acBase) {
+    return '+$acBase CA';
+  }
+
+  @override
+  String characterEquipmentRadialCircleOverflowSemantics(int total) {
+    return '$total accessoires portés au total';
+  }
+
+  @override
+  String get characterInactiveWeaponSetRowPrincipalLabel => 'ARME PRINCIPALE';
+
+  @override
+  String get characterInactiveWeaponSetRowSecondaryLabel => 'ARME SECONDAIRE';
+
+  @override
+  String get characterInactiveWeaponSetRowEmptyValue => 'Aucune arme équipée';
+
+  @override
+  String characterInactiveWeaponSetRowMultipleValue(int count) {
+    return '$count armes équipées';
+  }
+
+  @override
+  String get characterInactiveWeaponSetRowSwapAction => 'Échanger';
+
+  @override
+  String characterInactiveWeaponSetRowSwapSemantics(String setLabel) {
+    return 'Échanger le set d\'armes actif pour $setLabel';
+  }
+
+  @override
+  String get characterWornEquipmentCardTitle => 'ÉQUIPEMENT PORTÉ';
+
+  @override
+  String get characterWornEquipmentCardEmptyMessage =>
+      'Aucun équipement porté pour le moment.';
+
+  @override
+  String get characterWornEquipmentCardWeaponSetPrincipalLabel =>
+      'Arme principale';
+
+  @override
+  String get characterWornEquipmentCardWeaponSetSecondaryLabel =>
+      'Arme secondaire';
+
+  @override
+  String characterWornEquipmentCardArmorSubtitle(
+    String categoryLabel,
+    int acBase,
+  ) {
+    return '$categoryLabel · CA $acBase + Dex';
+  }
+
+  @override
+  String get characterWornEquipmentCardShieldDescriptor => 'Main secondaire';
+
+  @override
+  String characterWornEquipmentCardShieldSubtitle(int acBase) {
+    return 'Main secondaire · +$acBase CA';
+  }
+
+  @override
+  String characterWornEquipmentCardWeightValue(String weight) {
+    return '$weight kg';
+  }
 
   @override
   String get characterDetailHelpTooltip => 'Aide';

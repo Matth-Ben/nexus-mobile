@@ -8,7 +8,7 @@ import 'character_row_mapper.dart';
 /// du butin de groupe (`GroupRepository.fetchTreasureItemDetails`).
 const String inventoryCatalogItemColumns = '''
     id, category, weight, cost, rarity, requires_attunement, consumable,
-    ac_bonus, ac_bonus_kind, edition,
+    ac_bonus, ac_bonus_kind, edition, is_wearable_accessory,
     weapon_properties(damage_dice, damage_type, properties, range),
     armor_properties(ac_base, ac_dex_bonus, strength_requirement, stealth_disadvantage, slot)
   ''';
@@ -44,6 +44,14 @@ abstract final class InventoryCatalogCache {
   /// seule valeur possible avant ce chantier (aucune arme/armure 2024
   /// n'existait), donc sans risque de mauvais classement pour un cache
   /// existant.
+  ///
+  /// `is_wearable_accessory` ajoutée (ticket Project #7 #370/#367 révisé)
+  /// SANS bump non plus, même rationale qu'`edition` : une ligne en cache
+  /// antérieure à cette migration n'a jamais cette clé,
+  /// `CharacterInventoryRowMapper.toCharacterInventoryItems` traite alors
+  /// cette absence comme `false` — exactement la valeur par défaut de la
+  /// colonne côté base pour tout objet non repeuplé, aucun risque de
+  /// mauvais classement.
   static const int payloadVersion = 2;
 
   static Map<String, dynamic> buildPayload({

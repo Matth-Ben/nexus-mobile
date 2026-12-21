@@ -266,12 +266,26 @@ Color _solidColorFor(double ratio) => _gradientColorsFor(ratio).$2;
 /// + cadre bois + bulle de niveau superposée (tap -> [onTapClasses], ouvre
 /// `showCharacterClassesSheet` — seul point d'entrée vers la montée de
 /// niveau depuis cet onglet, y compris pour un personnage mono-classe) +
-/// pastille PV flottante (tap -> [onTapAdjustHp]). 6 cercles de
-/// caractéristiques disposés en `Stack` autour de l'anneau, aux offsets
-/// exacts fournis par `direction-artistique` (voir [_kAbilityOffsets] et
-/// consorts) — pas une colonne gauche/droite indépendante : la géométrie
-/// vient de la maquette, validée identique sur les 3 états (mono PV haut,
-/// PV bas, multiclasse).
+/// pastille PV flottante (tap -> [onTapAdjustHp]). 6 cercles disposés en
+/// `Stack` autour de l'anneau, aux offsets exacts fournis par
+/// `direction-artistique` (voir [_kAbilityOffsets] et consorts) — pas une
+/// colonne gauche/droite indépendante : la géométrie vient de la maquette,
+/// validée identique sur les 3 états (mono PV haut, PV bas, multiclasse) ET
+/// sur l'onglet "Équip." (voir [outerCircles]).
+///
+/// [outerCircles] (ticket Project #7 #370, "extraction partagée" plutôt
+/// qu'une 2e duplication de ce bloc — voir le rapport de ce ticket pour le
+/// rationale) : `null` (défaut, tout appelant antérieur à ce ticket) rend
+/// les 6 cercles de caractéristiques habituels ([abilityScoreDefinitions]) ;
+/// `CharacterEquipmentRadialHub` (onglet "Équip.") passe ses propres 6
+/// cercles d'équipement à la place, pour réutiliser EXACTEMENT ce même bloc
+/// central (portrait/anneau PV/bulle de niveau/pastille PV) et la même
+/// géométrie des 6 positions — jamais une 2e formule de positionnement, voir
+/// la doc de classe de `domain/equipment_radial_resolver.dart
+/// ::EquipmentRadialResolver`. Doit alors contenir
+/// EXACTEMENT 6 éléments, dans le même ordre que [_kAbilityOffsets] (colonne
+/// gauche haut/milieu/bas, puis colonne droite haut/milieu/bas) — un nombre
+/// différent est un bug de l'appelant (`assert`, jamais vérifié en prod).
 class CharacterRadialVitalsHub extends StatelessWidget {
   const CharacterRadialVitalsHub({
     required this.detail,
@@ -279,6 +293,7 @@ class CharacterRadialVitalsHub extends StatelessWidget {
     required this.onTapAdjustHp,
     required this.onTapClasses,
     this.hpActionsDisabled = false,
+    this.outerCircles,
     super.key,
   });
 
@@ -295,18 +310,30 @@ class CharacterRadialVitalsHub extends StatelessWidget {
 
   /// Voir `CharacterVitalsCard.hpActionsDisabled` (documentation reprise à
   /// l'identique) — désactive uniquement la pastille PV, jamais la bulle de
-  /// niveau ni les cercles de caractéristiques.
+  /// niveau ni les 6 cercles.
   final bool hpActionsDisabled;
+
+  /// Voir la doc de classe ci-dessus — `null` = les 6 cercles de
+  /// caractéristiques habituels.
+  final List<Widget>? outerCircles;
 
   @override
   Widget build(BuildContext context) {
-    final abilityCards = [
-      for (final def in abilityScoreDefinitions)
-        _AbilityCircle(
-          definition: def,
-          score: detail.abilityScores[def.key] ?? 10,
-        ),
-    ];
+    final circles =
+        outerCircles ??
+        [
+          for (final def in abilityScoreDefinitions)
+            _AbilityCircle(
+              definition: def,
+              score: detail.abilityScores[def.key] ?? 10,
+            ),
+        ];
+    assert(
+      circles.length == _kAbilityOffsets.length,
+      'outerCircles doit contenir exactement ${_kAbilityOffsets.length} '
+      'éléments (un par position de _kAbilityOffsets), reçu '
+      '${circles.length}.',
+    );
 
     // `Stack` englobant le `FittedBox` (non-positionné, détermine seul la
     // taille du `Stack` — un `Positioned.fill` n'y participe jamais, voir
@@ -370,7 +397,7 @@ class CharacterRadialVitalsHub extends StatelessWidget {
                     onTapPortrait: onTapPortrait,
                   ),
                 ),
-                for (var i = 0; i < abilityCards.length; i++)
+                for (var i = 0; i < circles.length; i++)
                   Positioned(
                     left:
                         _kRingCenterX +
@@ -380,7 +407,7 @@ class CharacterRadialVitalsHub extends StatelessWidget {
                         _kRingCenterY +
                         _kAbilityOffsets[i].dy -
                         _kAbilityCircleHalf,
-                    child: abilityCards[i],
+                    child: circles[i],
                   ),
                 // Bulle de niveau (visuel seul, voir [_LevelBubble]) :
                 // positionnée ici, au même niveau que les 6 cercles de

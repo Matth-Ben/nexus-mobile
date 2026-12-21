@@ -43,6 +43,7 @@ class CharacterInventoryItem {
     this.customWeaponRange,
     this.priceOverrideAmount,
     this.priceOverrideCurrency,
+    this.isWearableAccessory = false,
   });
 
   /// `character_inventory.custom_kind` brut ('arme'/'armure'/'bouclier'/
@@ -206,6 +207,19 @@ class CharacterInventoryItem {
 
   /// `character_inventory.price_override_currency`.
   final CurrencyKind? priceOverrideCurrency;
+
+  /// `items.is_wearable_accessory` — vrai si l'objet peut être assigné à
+  /// l'un des 3 emplacements "accessoire" génériques de l'onglet "Équip."
+  /// (`CharacterEquipmentRadialHub`, ticket Project #7 #370/#367 révisé :
+  /// migration DeepCore `20261222090000_items_wearable_accessory.sql`,
+  /// colonne booléenne simple — pas de typage par emplacement anneau/
+  /// amulette/cape/ceinture/bottes/bracelets/gants, décision de Matthias du
+  /// 21/12/2026). `false` par défaut pour tout objet du catalogue antérieur
+  /// à cette migration (non repeuplé, tâche de contenu séparée) ET pour tout
+  /// objet personnalisé (`itemId` nul, aucune ligne `items` à lire) — aucune
+  /// colonne `custom_*` équivalente n'existe, un objet personnalisé ne peut
+  /// donc jamais occuper un emplacement "accessoire" aujourd'hui.
+  final bool isWearableAccessory;
 
   /// Montant effectivement affiché (surcharge si posée, sinon [costAmount]
   /// officiel) ; `null` = « Non estimé » (ni prix officiel ni surcharge/prix
@@ -393,6 +407,7 @@ class CharacterInventoryItem {
     priceOverrideCurrency: identical(priceOverrideCurrency, _keep)
         ? this.priceOverrideCurrency
         : priceOverrideCurrency as CurrencyKind?,
+    isWearableAccessory: isWearableAccessory,
   );
 }
 
