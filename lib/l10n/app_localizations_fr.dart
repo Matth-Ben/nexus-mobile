@@ -1661,6 +1661,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterAppearanceCardHairLabel => 'Cheveux';
 
   @override
+  String get characterSkillsTabBodySegmentSkills => 'Compétences';
+
+  @override
+  String get characterSkillsTabBodySegmentAbilities => 'Aptitudes';
+
+  @override
   String get characterSkillsTabBodySearchHint => 'Rechercher une compétence';
 
   @override
@@ -2539,6 +2545,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterClassFeaturesCardPassiveLabel => 'Passive';
 
   @override
+  String characterClassFeaturesCardLevelBadge(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String characterClassFeaturesCardSpellBadgeSingular(String name) {
+    return 'Sort : $name';
+  }
+
+  @override
+  String get characterClassFeaturesCardExhaustedBadge => 'Épuisée';
+
+  @override
   String get characterFeatsCardTitle => 'DONS';
 
   @override
@@ -2546,6 +2565,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get characterRacialTraitsCardPassiveLabel => 'Passive';
+
+  @override
+  String characterRacialTraitsCardSpellBadgeSingular(String name) {
+    return 'Sort : $name';
+  }
+
+  @override
+  String characterRacialTraitsCardSpellBadgePlural(String names) {
+    return 'Sorts : $names';
+  }
 
   @override
   String get characterRaceChoicesCardTitle => 'CHOIX DE RACE';
@@ -2645,9 +2674,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get classFeatureInfoPanelUseButton => 'Utiliser';
 
   @override
+  String get classFeatureInfoPanelActivationLabel => 'Activation';
+
+  @override
+  String get classFeatureInfoPanelReactionTriggerLabel => 'Déclencheur';
+
+  @override
+  String get classFeatureInfoPanelRangeLabel => 'Portée';
+
+  @override
+  String get featureActivationActionLabel => 'Action';
+
+  @override
+  String get featureActivationActionBonusLabel => 'Action bonus';
+
+  @override
+  String get featureActivationReactionLabel => 'Réaction';
+
+  @override
+  String get featureActivationPassiveLabel => 'Passif';
+
+  @override
   String featInfoPanelPrerequisiteLabel(String prerequisite) {
     return 'Prérequis : $prerequisite';
   }
+
+  @override
+  String get featInfoPanelActivationLabel => 'Activation';
+
+  @override
+  String get featInfoPanelReactionTriggerLabel => 'Déclencheur';
+
+  @override
+  String get featInfoPanelRangeLabel => 'Portée';
 
   @override
   String get featInfoPanelDescriptionLabel => 'DESCRIPTION';

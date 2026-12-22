@@ -485,7 +485,12 @@ void main() {
     await tester.tap(find.text('APT.'));
     await tester.pumpAndSettle();
 
-    expect(find.text('APTITUDES'), findsOneWidget);
+    // "APTITUDES" apparaît 2 fois depuis le `SegmentedToggle`
+    // "Compétences"/"Aptitudes" de cet onglet (ticket Project #7 #371) : le
+    // titre `WoodBackHeader` de cet onglet (déjà "APTITUDES" avant ce
+    // chantier) ET le libellé (toujours en majuscules) du second segment,
+    // non sélectionné par défaut mais déjà dans l'arbre.
+    expect(find.text('APTITUDES'), findsNWidgets(2));
   });
 
   // Sort inné de niveau >= 1 (D08) : pastille et marqueur affichés d'après

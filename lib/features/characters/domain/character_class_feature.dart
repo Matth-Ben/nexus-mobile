@@ -36,6 +36,10 @@ class CharacterClassFeature {
     this.usesRemaining,
     this.restType,
     this.description = '',
+    this.innateSpellName,
+    this.activation = 'passive',
+    this.reactionTrigger,
+    this.range,
   });
 
   final int id;
@@ -71,4 +75,56 @@ class CharacterClassFeature {
   /// Vrai si l'aptitude n'a pas d'usage limité (`uses_per_rest` nul côté
   /// base) — affichée "Passive" plutôt qu'un compteur.
   bool get isPassive => usesMax == null;
+
+  /// Nom traduit du sort inné lié à cette aptitude
+  /// (`class_features.innate_spell_id` -> `spells.name`, résolu via
+  /// `translations`, voir `data/class_feature_row_mapper.dart`), `null` si
+  /// l'aptitude n'en porte aucun (immense majorité des cas) — badge violet
+  /// "Sort : {nom}" de la matrice d'états de la carte "APTITUDES DE CLASSE"
+  /// (ticket Project #7 #371, ex. "Mille formes" -> "Déguisement du
+  /// basilic"). Contrairement au badge des traits raciaux
+  /// (`domain/racial_spell_badge_resolver.dart`), jamais pluriel ici : la
+  /// colonne porte une seule FK, pas plusieurs lignes `racial_innate_spells`.
+  final String? innateSpellName;
+
+  /// `class_features.activation` : `'action'`/`'action_bonus'`/
+  /// `'reaction'`/`'passive'` — `'passive'` par défaut (valeur par défaut
+  /// de la colonne côté base, et repli sûr pour un ancien cache hors ligne
+  /// écrit avant cette colonne). Affiché par le panneau "Infos"
+  /// (`presentation/widgets/class_feature_info_panel.dart`), jamais sur la
+  /// carte elle-même (qui porte déjà les badges de la matrice d'états).
+  final String activation;
+
+  /// `class_features.reaction_trigger`, pertinent seulement quand
+  /// [activation] vaut `'reaction'` — même sémantique que
+  /// `CharacterSpellEntry.reactionTrigger`, `null` pour toute aptitude sans
+  /// déclencheur documenté (y compris une aptitude qui n'est pas une
+  /// réaction).
+  final String? reactionTrigger;
+
+  /// `class_features.range`, texte libre, `null` = non affiché (jamais de
+  /// "Non renseigné"/valeur forcée) — même sémantique que
+  /// `CharacterSpellEntry.range`.
+  final String? range;
+
+  /// Copie avec un autre compteur d'utilisations restantes — surcouche
+  /// optimiste de `character_detail_screen.dart::_effectiveDetail` après un
+  /// "Utiliser" réussi. Reconduit tous les autres champs tels quels (même
+  /// rationale que `CharacterSpellEntry.copyWithInnateUsesSpent` : éviter
+  /// qu'une reconstruction manuelle au point d'appel n'efface silencieusement
+  /// un champ ajouté après coup, ex. [innateSpellName]/[activation]).
+  CharacterClassFeature copyWithUsesRemaining(int usesRemaining) =>
+      CharacterClassFeature(
+        id: id,
+        name: name,
+        level: level,
+        usesMax: usesMax,
+        usesRemaining: usesRemaining,
+        restType: restType,
+        description: description,
+        innateSpellName: innateSpellName,
+        activation: activation,
+        reactionTrigger: reactionTrigger,
+        range: range,
+      );
 }

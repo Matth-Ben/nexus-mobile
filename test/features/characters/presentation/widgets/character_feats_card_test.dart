@@ -105,6 +105,29 @@ void main() {
     expect(find.textContaining('Prérequis'), findsNothing);
   });
 
+  testWidgets('ticket Project #7 #371 : activation/reactionTrigger/range du '
+      'don sont transmis au panneau "Infos"', (tester) async {
+    await _pump(
+      tester,
+      const CharacterFeatsCard(
+        feats: [
+          CharacterFeatSummary(
+            name: 'Esquive bondissante',
+            description: 'Vous évitez les dégâts de chute.',
+            activation: 'reaction',
+            reactionTrigger: 'Tu subis des dégâts de chute.',
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('Esquive bondissante'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Réaction'), findsOneWidget);
+    expect(find.text('Tu subis des dégâts de chute.'), findsOneWidget);
+  });
+
   testWidgets('n\'affiche aucune ligne quand feats est vide (appelant '
       'responsable de ne pas monter cette carte, voir '
       'character_skills_tab_body.dart)', (tester) async {

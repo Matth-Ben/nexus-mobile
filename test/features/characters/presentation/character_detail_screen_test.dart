@@ -681,6 +681,26 @@ const _baseDetail = CharacterDetail(
   },
 );
 
+/// Libellés d'usage portés par `Semantics.label` sous la ligne "Rage" de la
+/// carte "APTITUDES DE CLASSE" — depuis le remplacement du compteur
+/// textuel par des pastilles de charges (matrice d'états, ticket Project #7
+/// #371), lus via les widgets `Semantics` (pas la couche sémantique
+/// d'accessibilité, jamais activée dans ce fichier) plutôt que par un
+/// `Text` enfant de la ligne, voir `_UsagePipsTrailing`.
+List<String> _rageUsageLabels(WidgetTester tester) {
+  final row = find
+      .ancestor(of: find.text('Rage'), matching: find.byType(Row))
+      .first;
+  return tester
+      .widgetList<Semantics>(
+        find.descendant(of: row, matching: find.byType(Semantics)),
+      )
+      .map((s) => s.properties.label)
+      .whereType<String>()
+      .where((label) => label.contains('/'))
+      .toList();
+}
+
 void main() {
   late _FakeCharacterRepository fakeRepository;
 
@@ -2246,7 +2266,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
     expect(find.text('Halltesse Ambrelune'), findsNothing);
-    expect(find.text('APTITUDES'), findsOneWidget);
+    // "APTITUDES" apparaît 2 fois depuis le `SegmentedToggle`
+    // "Compétences"/"Aptitudes" de cet onglet (ticket Project #7 #371) :
+    // le titre `WoodBackHeader` de cet onglet (déjà "APTITUDES" avant ce
+    // chantier) ET le libellé (toujours en majuscules) du second segment,
+    // non sélectionné par défaut mais déjà dans l'arbre.
+    expect(find.text('APTITUDES'), findsNWidgets(2));
     expect(find.text('FICHE'), findsNothing);
 
     await tester.tap(find.text('SORTS'));
@@ -3692,6 +3717,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('APT.'));
       await tester.pumpAndSettle();
+      // Segment "Aptitudes" du `SegmentedToggle` en tête de cet onglet
+      // (ticket Project #7 #371, "Fiche V3") : "Compétences" est
+      // sélectionné par défaut, les aptitudes de classe (dont "Rage")
+      // vivent désormais dans "Aptitudes". `widgetWithText(InkWell, ...)` :
+      // le titre `WoodBackHeader` de cet onglet est LUI AUSSI littéralement
+      // "APTITUDES" (`characterDetailTabSkillsTitle`), `find.text` seul y
+      // serait ambigu — seul le segment lui-même est enrobé d'un `InkWell`.
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Rage'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('UTILISER'));
@@ -3737,8 +3771,12 @@ void main() {
           findsNothing,
         );
         // Conservé : l'état optimiste (0 restant) reste affiché puisqu'il
-        // sera rejoué au retour du réseau.
-        expect(find.text('0 / 2 · repos long'), findsOneWidget);
+        // sera rejoué au retour du réseau — compteur textuel remplacé par
+        // des pastilles de charges sur la carte (matrice d'états, ticket
+        // Project #7 #371), toujours porté par un `Semantics.label`
+        // littéralement identique (voir `_UsagePipsTrailing`/
+        // `_rageUsageLabels`).
+        expect(_rageUsageLabels(tester), contains('0 / 2 · repos long'));
       },
     );
 
@@ -3768,15 +3806,19 @@ void main() {
         // usesRemaining: 1 avant le tap : la bascule optimiste était passée à
         // 0 ("0 / 2 · repos long") le temps de l'appel. Après l'échec, doit
         // revenir à "1 / 2 · repos long" (état d'avant), pas rester sur la
-        // valeur optimiste jamais confirmée.
+        // valeur optimiste jamais confirmée. Compteur textuel remplacé par
+        // des pastilles de charges sur la carte (matrice d'états, ticket
+        // Project #7 #371), toujours porté par un `Semantics.label`
+        // littéralement identique.
+        final labels = _rageUsageLabels(tester);
         expect(
-          find.text('1 / 2 · repos long'),
-          findsOneWidget,
+          labels,
+          contains('1 / 2 · repos long'),
           reason:
               "L'état optimiste (0 / 2) ne doit pas rester affiché après "
               "l'échec de l'appel réseau.",
         );
-        expect(find.text('0 / 2 · repos long'), findsNothing);
+        expect(labels, isNot(contains('0 / 2 · repos long')));
       },
     );
   });

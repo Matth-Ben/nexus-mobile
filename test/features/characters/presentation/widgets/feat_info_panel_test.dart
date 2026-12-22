@@ -14,6 +14,9 @@ Future<void> _pumpPanel(
   required String name,
   required String description,
   String? prerequisiteText,
+  String activation = 'passive',
+  String? reactionTrigger,
+  String? range,
   Locale locale = const Locale('fr'),
 }) async {
   await tester.pumpWidget(
@@ -35,6 +38,9 @@ Future<void> _pumpPanel(
                 name: name,
                 description: description,
                 prerequisiteText: prerequisiteText,
+                activation: activation,
+                reactionTrigger: reactionTrigger,
+                range: range,
               ),
               child: const Text('Ouvrir'),
             ),
@@ -74,6 +80,81 @@ void main() {
     );
 
     expect(find.textContaining('Prérequis'), findsNothing);
+  });
+
+  group('"Activation"/"Déclencheur"/"Portée" (ticket Project #7 #371, '
+      '"Fiche V3")', () {
+    testWidgets('activation par défaut ("passive") -> "Activation : Passif"'
+        ', pas de ligne "Déclencheur" ni "Portée"', (tester) async {
+      await _pumpPanel(
+        tester,
+        name: 'Robuste',
+        description: 'Vos points de vie maximum augmentent.',
+      );
+
+      expect(find.text('Activation'), findsOneWidget);
+      expect(find.text('Passif'), findsOneWidget);
+      expect(find.text('Déclencheur'), findsNothing);
+      expect(find.text('Portée'), findsNothing);
+    });
+
+    testWidgets('activation "reaction" + reactionTrigger renseigné -> '
+        'ligne "Déclencheur" affichée', (tester) async {
+      await _pumpPanel(
+        tester,
+        name: 'Esquive bondissante',
+        description: 'Vous évitez les dégâts de chute.',
+        activation: 'reaction',
+        reactionTrigger: 'Tu subis des dégâts de chute.',
+      );
+
+      expect(find.text('Réaction'), findsOneWidget);
+      expect(find.text('Déclencheur'), findsOneWidget);
+      expect(find.text('Tu subis des dégâts de chute.'), findsOneWidget);
+    });
+
+    testWidgets('range renseigné -> ligne "Portée" affichée', (tester) async {
+      await _pumpPanel(
+        tester,
+        name: 'Tireur d\'élite',
+        description: 'Vous ignorez le désavantage à distance.',
+        range: '18 mètres',
+      );
+
+      expect(find.text('Portée'), findsOneWidget);
+      expect(find.text('18 mètres'), findsOneWidget);
+    });
+
+    testWidgets('range nul : pas de ligne "Portée"', (tester) async {
+      await _pumpPanel(
+        tester,
+        name: 'Robuste',
+        description: 'Vos points de vie maximum augmentent.',
+      );
+
+      expect(find.text('Portée'), findsNothing);
+    });
+
+    testWidgets('locale anglaise : "Activation"/"Trigger"/"Range" traduits', (
+      tester,
+    ) async {
+      await _pumpPanel(
+        tester,
+        name: 'Riposte',
+        description: 'You avoid harm.',
+        activation: 'reaction',
+        reactionTrigger: 'You are hit.',
+        range: '30 feet',
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Activation'), findsOneWidget);
+      expect(find.text('Reaction'), findsOneWidget);
+      expect(find.text('Trigger'), findsOneWidget);
+      expect(find.text('You are hit.'), findsOneWidget);
+      expect(find.text('Range'), findsOneWidget);
+      expect(find.text('30 feet'), findsOneWidget);
+    });
   });
 
   group('locale anglaise', () {

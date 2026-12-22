@@ -149,6 +149,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// 13/09) — voir `CharacterSkillsTabBody.searchFocusNode`.
   final FocusNode _skillsSearchFocusNode = FocusNode();
 
+  /// Bascule le segment "Compétences" (s'il ne l'est pas déjà, ticket
+  /// Project #7 #371) avant de déléguer le focus à
+  /// [_skillsSearchFocusNode] — voir `CharacterSkillsSearchController`.
+  final CharacterSkillsSearchController _skillsSearchController =
+      CharacterSkillsSearchController();
+
   /// Focus programmatique du champ "Rechercher un sort" de l'onglet "Sorts"
   /// (icône loupe du bandeau bois, recettage direction-artistique du
   /// 13/09) — voir `CharacterSpellsTabBody.searchFocusNode`.
@@ -668,15 +674,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         classFeatures: [
           for (final feature in result.classFeatures)
             if (_localFeatureUsesRemaining[feature.id] case final remaining?)
-              CharacterClassFeature(
-                id: feature.id,
-                name: feature.name,
-                level: feature.level,
-                usesMax: feature.usesMax,
-                usesRemaining: remaining,
-                restType: feature.restType,
-                description: feature.description,
-              )
+              feature.copyWithUsesRemaining(remaining)
             else
               feature,
         ],
@@ -2978,7 +2976,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                       height: 44,
                       child: IconButton(
                         tooltip: l10n.characterDetailSearchTooltip,
-                        onPressed: () => _skillsSearchFocusNode.requestFocus(),
+                        onPressed: () => _skillsSearchController.requestFocus(),
                         icon: const Icon(
                           Icons.search,
                           color: AppColors.textOnWood,
@@ -3087,6 +3085,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             _useClassFeature(_effectiveDetail(detail), feature),
         actionsDisabled: _isApplyingRest || _isUsingFeature,
         searchFocusNode: _skillsSearchFocusNode,
+        searchController: _skillsSearchController,
       ),
       CharacterDetailTab.spells => CharacterSpellsTabBody(
         detail: _effectiveDetail(detail),

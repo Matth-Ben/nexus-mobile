@@ -50,6 +50,22 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   OR logique sur tous les objets équipés)/Charge/Harmonisés ; rangée du set d'armes inactif
   avec action "Échanger" (même écriture que "Prendre en main" du ticket #369) ; carte
   "ÉQUIPEMENT PORTÉ" (poids par objet, lien "Voir le sac ›") (ticket #370).
+- Onglet "Apt." : scindé en 2 segments "Compétences"/"Aptitudes" (segmented control) — les
+  18 compétences, maîtrises armures/armes/outils et langues connues restent dans
+  "Compétences" (sélectionné par défaut) ; aptitudes de classe, choix de race, traits
+  raciaux, dons et invocations connues passent dans "Aptitudes". Matrice d'états des
+  cartes d'aptitude (classe/dons/traits raciaux) : passive sans badge, passive avec badge
+  "Niv. {N}", passive avec badge violet "Sort : {nom}"/"Sorts : {nom1}, {nom2}…" pour une
+  aptitude liée à un sort inné (ex. "Mille formes"), à usage limité disponible (pastilles de
+  charges) ou épuisée (badge "Épuisée") — le bouton "Utiliser" existant n'est pas retouché.
+  Le badge "Sort(s) : …" des traits raciaux (ex. Tieffelin "Legs infernal" → Thaumaturgie,
+  Génasi — 4 sous-races — et Elfe noir/Drow) repose sur une table de correspondance codée
+  en dur, dont le contenu a été vérifié directement en base plutôt que deviné ; la donnée
+  Tieffelin reste volontairement minimale dans l'attente d'une investigation séparée
+  (#384) et les lignées elfiques 2024 ne sont pas codées, inatteignables par un personnage
+  réel à ce jour (voir `docs/dette-technique.md`). Le panneau "Infos" d'une aptitude de
+  classe et d'un don affiche désormais son activation (Action/Action bonus/Réaction/Passif),
+  son déclencheur de réaction et sa portée quand renseignés (ticket #371).
 
 ### Modifié
 

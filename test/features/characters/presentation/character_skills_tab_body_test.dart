@@ -1,6 +1,13 @@
-// Tests de widget de l'onglet "Compétences" de la fiche personnage — voir
-// `docs/cahier-des-charges/04-fonctionnalites-app-mobile.md`, section
-// "Onglet Compétences".
+// Tests de widget du segment "Compétences" de l'onglet Apt. de la fiche
+// personnage, et du `SegmentedToggle` lui-même — voir `docs/cahier-des-
+// charges/04-fonctionnalites-app-mobile.md`, section "Onglet Compétences".
+//
+// Restructuré au ticket Project #7 #371 ("Fiche V3", scission de l'onglet
+// Apt. en segments "Compétences"/"Aptitudes") : ce fichier ne couvre plus
+// que le segment "Compétences" (sélectionné par défaut, aucun tap requis) +
+// le mécanisme du `SegmentedToggle` — voir
+// `character_skills_tab_body_abilities_test.dart` pour le segment
+// "Aptitudes" (classe/race/dons/invocations).
 //
 // `CharacterSkillsTabBody` est un `StatefulWidget` (depuis l'ajout du champ
 // de recherche, recettage direction-artistique du 13/09) mais sans
@@ -10,11 +17,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
-import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
-import 'package:personnages/features/characters/domain/character_feat_summary.dart';
-import 'package:personnages/features/characters/domain/character_racial_trait.dart';
 import 'package:personnages/features/characters/domain/character_skill_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
@@ -24,14 +28,9 @@ import 'package:personnages/l10n/app_localizations.dart';
 CharacterDetail _detail({
   List<CharacterDetailClassRow> classes = const [],
   List<CharacterSkillRow> skills = const [],
-  List<CharacterClassFeature> classFeatures = const [],
-  List<CharacterRacialTrait> racialTraits = const [],
-  List<CharacterFeatSummary> feats = const [],
   List<String> armorProficiencyNames = const [],
   List<String> weaponProficiencyNames = const [],
   List<String> toolProficiencyNames = const [],
-  List<String> raceSkillChoiceNames = const [],
-  List<String> raceToolChoiceNames = const [],
   List<String> knownLanguageNames = const [],
   List<String> knownInvocationNames = const [],
   List<CharacterSpellEntry> spells = const [],
@@ -46,14 +45,9 @@ CharacterDetail _detail({
     temporaryHp: 0,
     abilityScores: const {'dex': 16, 'int': 10},
     skills: skills,
-    classFeatures: classFeatures,
-    racialTraits: racialTraits,
-    feats: feats,
     armorProficiencyNames: armorProficiencyNames,
     weaponProficiencyNames: weaponProficiencyNames,
     toolProficiencyNames: toolProficiencyNames,
-    raceSkillChoiceNames: raceSkillChoiceNames,
-    raceToolChoiceNames: raceToolChoiceNames,
     knownLanguageNames: knownLanguageNames,
     knownInvocationNames: knownInvocationNames,
     spells: spells,
@@ -65,6 +59,8 @@ Future<void> _pump(
   WidgetTester tester,
   CharacterDetail detail, {
   Locale locale = const Locale('fr'),
+  FocusNode? searchFocusNode,
+  CharacterSkillsSearchController? searchController,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -79,13 +75,98 @@ Future<void> _pump(
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
       home: Scaffold(
-        body: CharacterSkillsTabBody(detail: detail, onUseFeature: (_) {}),
+        body: CharacterSkillsTabBody(
+          detail: detail,
+          onUseFeature: (_) {},
+          searchFocusNode: searchFocusNode,
+          searchController: searchController,
+        ),
       ),
     ),
   );
 }
 
 void main() {
+  group('SegmentedToggle "Compétences"/"Aptitudes" (ticket Project #7 #371, '
+      '"Fiche V3")', () {
+    testWidgets('segment "Compétences" sélectionné par défaut à '
+        "l'ouverture de la fiche", (tester) async {
+      await _pump(tester, _detail());
+
+      expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
+    });
+
+    testWidgets('taper "Aptitudes" bascule le contenu, "LES 18 COMPÉTENCES" '
+        'disparaît', (tester) async {
+      await _pump(tester, _detail());
+
+      await tester.tap(find.text('APTITUDES'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LES 18 COMPÉTENCES'), findsNothing);
+    });
+
+    testWidgets('revenir sur "Compétences" depuis "Aptitudes" restaure la '
+        'liste de compétences', (tester) async {
+      await _pump(tester, _detail());
+
+      await tester.tap(find.text('APTITUDES'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('COMPÉTENCES'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
+    });
+
+    testWidgets('CharacterSkillsSearchController.requestFocus() pendant que '
+        '"Aptitudes" est actif bascule sur "Compétences" puis focalise le '
+        'champ de recherche (icône loupe du bandeau bois) — un simple '
+        '`FocusNode.requestFocus()` direct ne suffit plus depuis la '
+        'scission en segments (le champ, démonté, ne peut pas devenir le '
+        'focus primaire), voir `CharacterSkillsSearchController`', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      final controller = CharacterSkillsSearchController();
+      await _pump(
+        tester,
+        _detail(),
+        searchFocusNode: focusNode,
+        searchController: controller,
+      );
+
+      await tester.tap(find.text('APTITUDES'));
+      await tester.pumpAndSettle();
+      expect(find.text('LES 18 COMPÉTENCES'), findsNothing);
+
+      controller.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
+      expect(focusNode.hasFocus, isTrue);
+    });
+
+    testWidgets('CharacterSkillsSearchController.requestFocus() pendant que '
+        '"Compétences" est déjà actif focalise directement le champ, sans '
+        'bascule visible', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      final controller = CharacterSkillsSearchController();
+      await _pump(
+        tester,
+        _detail(),
+        searchFocusNode: focusNode,
+        searchController: controller,
+      );
+
+      controller.requestFocus();
+      await tester.pumpAndSettle();
+
+      expect(focusNode.hasFocus, isTrue);
+    });
+  });
+
   testWidgets('affiche la liste de compétences avec le bon bonus', (
     tester,
   ) async {
@@ -193,7 +274,7 @@ void main() {
 
       testWidgets(
         'taper dans le champ ne garde que les compétences dont le nom '
-        'correspond, sans masquer les autres cartes de l\'onglet',
+        'correspond, sans masquer les autres cartes de ce segment',
         (tester) async {
           await _pump(
             tester,
@@ -256,306 +337,45 @@ void main() {
     },
   );
 
-  testWidgets('affiche une aptitude à usage limité avec son compteur', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _detail(
-        classFeatures: const [
-          CharacterClassFeature(
-            id: 1,
-            name: 'Conduit divin',
-            level: 2,
-            usesMax: 1,
-            usesRemaining: 0,
-            restType: 'repos_court',
-          ),
-        ],
-      ),
-    );
-
-    expect(find.text('APTITUDES DE CLASSE'), findsOneWidget);
-    expect(find.text('Conduit divin'), findsOneWidget);
-    expect(find.text('0 / 1 · repos court'), findsOneWidget);
-  });
-
-  testWidgets('affiche plusieurs aptitudes de classe (classes mélangées) dans '
-      'l\'ordre reçu, sans les retrier ni les regrouper par classe — l\'ordre '
-      'déterministe repose sur `.order(\'level\')` côté requête '
-      '(SupabaseCharacterRepository._buildCharacterDetailPayload/'
-      '_mapCharacterDetailPayload), ce widget ne fait '
-      'que refléter la liste telle que reçue', (tester) async {
-    await _pump(
-      tester,
-      _detail(
-        classFeatures: const [
-          CharacterClassFeature(id: 1, name: 'Aptitude A (niv. 1)', level: 1),
-          CharacterClassFeature(id: 2, name: 'Aptitude B (niv. 1)', level: 1),
-          CharacterClassFeature(id: 3, name: 'Aptitude C (niv. 2)', level: 2),
-        ],
-      ),
-    );
-
-    final dyA = tester.getTopLeft(find.text('Aptitude A (niv. 1)')).dy;
-    final dyB = tester.getTopLeft(find.text('Aptitude B (niv. 1)')).dy;
-    final dyC = tester.getTopLeft(find.text('Aptitude C (niv. 2)')).dy;
-
-    expect(dyA, lessThan(dyB));
-    expect(dyB, lessThan(dyC));
-  });
-
-  testWidgets('affiche une aptitude passive "Passive"', (tester) async {
-    await _pump(
-      tester,
-      _detail(
-        classFeatures: const [
-          CharacterClassFeature(id: 2, name: 'Défense sans armure', level: 1),
-        ],
-      ),
-    );
-
-    expect(find.text('Défense sans armure'), findsOneWidget);
-    expect(find.text('Passive'), findsOneWidget);
-  });
-
   testWidgets(
-    'une aptitude passive est cliquable et ouvre son panneau de description, '
-    'sans bouton "Utiliser"',
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          classFeatures: const [
-            CharacterClassFeature(
-              id: 2,
-              name: 'Défense sans armure',
-              level: 1,
-              description: 'Sans armure, CA = 10 + Dex + Con.',
-            ),
-          ],
-        ),
-      );
-
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-
-      await tester.tap(find.text('Défense sans armure'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('DÉFENSE SANS ARMURE'), findsOneWidget);
-      expect(find.text('Sans armure, CA = 10 + Dex + Con.'), findsOneWidget);
-      expect(find.text('UTILISER'), findsNothing);
-    },
-  );
-
-  testWidgets(
-    'une aptitude à usage limité est cliquable (chevron affiché) et ouvre '
-    'directement son panneau de description',
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          classFeatures: const [
-            CharacterClassFeature(
-              id: 1,
-              name: 'Conduit divin',
-              level: 2,
-              usesMax: 1,
-              usesRemaining: 0,
-              restType: 'repos_court',
-            ),
-          ],
-        ),
-      );
-
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-
-      await tester.tap(find.text('Conduit divin'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('CONDUIT DIVIN'), findsOneWidget);
-      expect(find.text('DESCRIPTION'), findsOneWidget);
-      expect(find.text('UTILISER'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'actionsDisabled laisse lire la description mais désactive "Utiliser" '
-    '(repos en vol)',
-    (tester) async {
-      var used = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          // Explicite (plutôt que de compter sur le repli de résolution de
-          // locale) depuis que le bouton "UTILISER" du panneau "Infos" lit
-          // aussi `AppLocalizations.of(context)!` (chantier "traduction de
-          // l'app" Phase B, lot "Characters — classe/race/maîtrises") —
-          // régression trouvée en lançant la suite complète.
-          locale: const Locale('fr'),
-          home: Scaffold(
-            body: CharacterSkillsTabBody(
-              detail: _detail(
-                classFeatures: const [
-                  CharacterClassFeature(
-                    id: 1,
-                    name: 'Conduit divin',
-                    level: 2,
-                    usesMax: 1,
-                    usesRemaining: 1,
-                    restType: 'repos_court',
-                  ),
-                ],
-              ),
-              onUseFeature: (_) => used = true,
-              actionsDisabled: true,
-            ),
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Conduit divin'));
-      await tester.pumpAndSettle();
-      expect(find.text('CONDUIT DIVIN'), findsOneWidget);
-
-      await tester.tap(find.text('UTILISER'));
-      await tester.pumpAndSettle();
-
-      expect(used, isFalse);
-    },
-  );
-
-  testWidgets(
-    'les cartes armures/armes/outils/langues/invocations n\'apparaissent '
-    'pas quand vides ; "CHOIX DE CLASSE" n\'apparaît plus jamais sur cet '
-    'onglet depuis le recettage direction-artistique du 13/09 (widget '
-    'conservé, juste son insertion retirée — voir '
-    '`character_skills_tab_body.dart`)',
+    'les cartes armures/armes/outils/langues n\'apparaissent pas quand '
+    'vides, sur le segment "Compétences"',
     (tester) async {
       await _pump(tester, _detail());
 
       expect(find.text("MAÎTRISES D'ARMURES"), findsNothing);
       expect(find.text("MAÎTRISES D'ARMES"), findsNothing);
       expect(find.text("MAÎTRISES D'OUTILS"), findsNothing);
-      expect(find.text('CHOIX DE RACE'), findsNothing);
       expect(find.text('LANGUES CONNUES'), findsNothing);
-      expect(find.text('APTITUDES DE CLASSE'), findsNothing);
-      expect(find.text('CHOIX DE CLASSE'), findsNothing);
-      expect(find.text('INVOCATIONS CONNUES'), findsNothing);
-      expect(find.text('TRAITS RACIAUX'), findsNothing);
-      expect(find.text('DONS'), findsNothing);
     },
   );
 
   testWidgets(
-    'la carte "TRAITS RACIAUX" affiche les traits raciaux quand non vide '
-    '(audit chef de projet : traits raciaux absents de cet onglet)',
+    'la scission des onglets "Compétences"/"Sorts" est étanche : des '
+    'sorts non vides sur `detail` ne font fuiter aucun contenu "Sorts" dans '
+    'CharacterSkillsTabBody — voir `character_spells_tab_body_test.dart` pour '
+    'la contrepartie (les sorts vivent désormais uniquement dans '
+    "`CharacterSpellsTabBody`), régression garde-fou pour la scission de "
+    "l'onglet \"Compétences\" en 2 (\"Compétences\" + \"Sorts\").",
     (tester) async {
       await _pump(
         tester,
         _detail(
-          racialTraits: const [
-            CharacterRacialTrait(
-              name: 'Vision dans le noir',
-              description: '12 mètres.',
+          spells: const [
+            CharacterSpellEntry(
+              id: 1,
+              name: 'Lumière',
+              level: 0,
+              school: 'Évocation',
+              status: SpellStatus.known,
             ),
           ],
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 3, used: 1)],
         ),
       );
 
-      expect(find.text('TRAITS RACIAUX'), findsOneWidget);
-      expect(find.text('Vision dans le noir'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'la carte "DONS" affiche les dons possédés quand non vide (audit chef '
-    'de projet : dons choisis absents de cet onglet)',
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          feats: const [
-            CharacterFeatSummary(name: 'Robuste', description: '+2 PV.'),
-          ],
-        ),
-      );
-
-      expect(find.text('DONS'), findsOneWidget);
-      expect(find.text('Robuste'), findsOneWidget);
-    },
-  );
-
-  testWidgets('les cartes "TRAITS RACIAUX"/"DONS" s\'affichent juste après '
-      '"APTITUDES DE CLASSE", avant le champ de recherche de "LES 18 '
-      'COMPÉTENCES"', (tester) async {
-    await _pump(
-      tester,
-      _detail(
-        classFeatures: const [
-          CharacterClassFeature(id: 1, name: 'Deuxième souffle', level: 1),
-        ],
-        racialTraits: const [
-          CharacterRacialTrait(
-            name: 'Vision dans le noir',
-            description: '12 mètres.',
-          ),
-        ],
-        feats: const [
-          CharacterFeatSummary(name: 'Robuste', description: '+2 PV.'),
-        ],
-      ),
-    );
-
-    final classFeaturesY = tester
-        .getTopLeft(find.text('APTITUDES DE CLASSE'))
-        .dy;
-    final racialTraitsY = tester.getTopLeft(find.text('TRAITS RACIAUX')).dy;
-    final featsY = tester.getTopLeft(find.text('DONS')).dy;
-    final searchFieldY = tester
-        .getTopLeft(find.widgetWithText(TextField, 'Rechercher une compétence'))
-        .dy;
-
-    expect(classFeaturesY, lessThan(racialTraitsY));
-    expect(racialTraitsY, lessThan(featsY));
-    expect(featsY, lessThan(searchFieldY));
-  });
-
-  testWidgets(
-    'la carte "CHOIX DE RACE" affiche compétence(s)/outil(s) de race quand '
-    'non vides (ex. Changelin/Nain) — contrairement à "CHOIX DE CLASSE", '
-    'elle reste insérée sur cet onglet (voir `character_skills_tab_body.dart`)',
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          raceSkillChoiceNames: const ['Persuasion', 'Tromperie'],
-          raceToolChoiceNames: const ['Outils de forgeron'],
-        ),
-      );
-
-      expect(find.text('CHOIX DE RACE'), findsOneWidget);
-      expect(find.text('Persuasion'), findsOneWidget);
-      expect(find.text('Tromperie'), findsOneWidget);
-      expect(find.text('Outils de forgeron'), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'la carte "INVOCATIONS CONNUES" affiche les noms quand non vide — même '
-    'gap de lecture (occultiste)',
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          knownInvocationNames: const ['Vue démoniaque', 'Décharge agonisante'],
-        ),
-      );
-
-      expect(find.text('INVOCATIONS CONNUES'), findsOneWidget);
-      expect(find.text('Vue démoniaque'), findsOneWidget);
-      expect(find.text('Décharge agonisante'), findsOneWidget);
+      expect(find.text('Lumière'), findsNothing);
+      expect(find.text('Sorts mineurs'), findsNothing);
     },
   );
 
@@ -585,12 +405,33 @@ void main() {
     expect(find.text('martiales'), findsOneWidget);
   });
 
+  testWidgets('la carte outils affiche les noms quand non vide', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _detail(toolProficiencyNames: const ['Outils de forgeron']),
+    );
+
+    expect(find.text("MAÎTRISES D'OUTILS"), findsOneWidget);
+    expect(find.text('Outils de forgeron'), findsOneWidget);
+  });
+
+  testWidgets('la carte langues affiche les noms quand non vide', (
+    tester,
+  ) async {
+    await _pump(tester, _detail(knownLanguageNames: const ['Nain']));
+
+    expect(find.text('LANGUES CONNUES'), findsOneWidget);
+    expect(find.text('Nain'), findsOneWidget);
+  });
+
   testWidgets(
     'les cartes s\'affichent dans l\'ordre Compétences -> Armures -> Armes '
-    '-> Outils -> Choix de race -> Langues -> Invocations',
+    '-> Outils -> Langues',
     (tester) async {
       // Viewport agrandi (même technique que
-      // `character_inventory_tab_body_test.dart`) : avec les 6 cartes de ce
+      // `character_inventory_tab_body_test.dart`) : avec les 4 cartes de ce
       // test simultanément non vides, le contenu dépasse la hauteur de test
       // par défaut — `ListView` (SliverList) ne construit que les enfants
       // visibles/dans le cacheExtent, `getTopLeft` échouerait sinon sur les
@@ -610,9 +451,7 @@ void main() {
           armorProficiencyNames: const ['légère'],
           weaponProficiencyNames: const ['courantes'],
           toolProficiencyNames: const ['Outils de forgeron'],
-          raceSkillChoiceNames: const ['Persuasion'],
           knownLanguageNames: const ['Nain'],
-          knownInvocationNames: const ['Vue démoniaque'],
         ),
       );
 
@@ -620,74 +459,18 @@ void main() {
       final armorY = tester.getTopLeft(find.text("MAÎTRISES D'ARMURES")).dy;
       final weaponY = tester.getTopLeft(find.text("MAÎTRISES D'ARMES")).dy;
       final toolY = tester.getTopLeft(find.text("MAÎTRISES D'OUTILS")).dy;
-      final raceChoicesY = tester.getTopLeft(find.text('CHOIX DE RACE')).dy;
       final languageY = tester.getTopLeft(find.text('LANGUES CONNUES')).dy;
-      final invocationY = tester
-          .getTopLeft(find.text('INVOCATIONS CONNUES'))
-          .dy;
 
       expect(skillsY, lessThan(armorY));
       expect(armorY, lessThan(weaponY));
       expect(weaponY, lessThan(toolY));
-      expect(toolY, lessThan(raceChoicesY));
-      expect(raceChoicesY, lessThan(languageY));
-      expect(languageY, lessThan(invocationY));
+      expect(toolY, lessThan(languageY));
     },
   );
-
-  testWidgets('la carte outils affiche les noms quand non vide', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      _detail(toolProficiencyNames: const ['Outils de forgeron']),
-    );
-
-    expect(find.text("MAÎTRISES D'OUTILS"), findsOneWidget);
-    expect(find.text('Outils de forgeron'), findsOneWidget);
-  });
-
-  testWidgets(
-    "la scission des onglets \"Compétences\"/\"Sorts\" est étanche : des "
-    'sorts non vides sur `detail` ne font fuiter aucun contenu "Sorts" dans '
-    'CharacterSkillsTabBody — voir `character_spells_tab_body_test.dart` pour '
-    'la contrepartie (les sorts vivent désormais uniquement dans '
-    "`CharacterSpellsTabBody`), régression garde-fou pour la scission de "
-    "l'onglet \"Compétences\" en 2 (\"Compétences\" + \"Sorts\").",
-    (tester) async {
-      await _pump(
-        tester,
-        _detail(
-          spells: const [
-            CharacterSpellEntry(
-              id: 1,
-              name: 'Lumière',
-              level: 0,
-              school: 'Évocation',
-              status: SpellStatus.known,
-            ),
-          ],
-          spellSlots: const [CharacterSpellSlot(level: 1, total: 3, used: 1)],
-        ),
-      );
-
-      expect(find.text('Lumière'), findsNothing);
-      expect(find.text('Sorts mineurs'), findsNothing);
-    },
-  );
-
-  testWidgets('la carte langues affiche les noms quand non vide', (
-    tester,
-  ) async {
-    await _pump(tester, _detail(knownLanguageNames: const ['Nain']));
-
-    expect(find.text('LANGUES CONNUES'), findsOneWidget);
-    expect(find.text('Nain'), findsOneWidget);
-  });
 
   group('locale anglaise', () {
-    // Même rationale que `character_card_test.dart` (chantier "traduction
-    // de l'app" Phase B) : vérifie qu'un texte anglais s'affiche réellement.
+    // Même rationale que les autres lots du chantier "traduction de l'app"
+    // Phase B : vérifie qu'un texte anglais s'affiche réellement.
     testWidgets('titre de la carte, abréviation de caractéristique et champ de '
         'recherche en anglais', (tester) async {
       await _pump(
@@ -734,6 +517,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No skill matches “zzz”.'), findsOneWidget);
+    });
+
+    testWidgets('segments "Skills"/"Abilities" traduits', (tester) async {
+      await _pump(tester, _detail(), locale: const Locale('en'));
+
+      expect(find.text('SKILLS'), findsOneWidget);
+      expect(find.text('ABILITIES'), findsOneWidget);
     });
   });
 }

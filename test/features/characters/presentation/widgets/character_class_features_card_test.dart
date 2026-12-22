@@ -62,11 +62,148 @@ void main() {
 
       expect(find.text('APTITUDES DE CLASSE'), findsOneWidget);
       expect(find.text('Deuxième souffle'), findsOneWidget);
-      expect(find.text('Passive'), findsOneWidget);
+      // Matrice d'états (ticket Project #7 #371) : passive sans sort inné ->
+      // badge "Niv. {N}", plus de texte "Passive" littéral sur cette carte
+      // (voir `character_racial_traits_card_test.dart` pour le cas,
+      // inchangé, des traits raciaux).
+      expect(find.text('Niv. 1'), findsOneWidget);
       expect(find.text('Supériorité martiale'), findsOneWidget);
-      expect(find.text('4 / 4 · repos long'), findsOneWidget);
+      // À usage limité disponible : pastilles de charges, plus de compteur
+      // textuel sur la carte (déplacé dans le panneau "Infos").
+      expect(find.text('4 / 4 · repos long'), findsNothing);
     },
   );
+
+  group('matrice d\'états (ticket Project #7 #371, "Fiche V3")', () {
+    testWidgets('état 1/2 : passive sans sort inné -> badge "Niv. {N}", '
+        'jamais le mot "Passive"', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(id: 1, name: 'Défense sans armure', level: 4),
+          ],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Niv. 4'), findsOneWidget);
+      expect(find.text('Passive'), findsNothing);
+    });
+
+    testWidgets('état 3 : passive + sort inné -> badge violet "Sort : {nom}"'
+        ' à la place du badge de niveau', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(
+              id: 1,
+              name: 'Mille formes',
+              level: 10,
+              innateSpellName: 'Déguisement du basilic',
+            ),
+          ],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Sort : Déguisement du basilic'), findsOneWidget);
+      expect(find.text('Niv. 10'), findsNothing);
+    });
+
+    testWidgets('état 4 : à usage limité disponible -> pastilles de charges, '
+        'pas de badge "Épuisée"', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(
+              id: 1,
+              name: 'Conduit divin',
+              level: 2,
+              usesMax: 2,
+              usesRemaining: 1,
+              restType: 'repos_court',
+            ),
+          ],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Épuisée'), findsNothing);
+      expect(tester.widgetList(find.byType(Container)).length, greaterThan(0));
+    });
+
+    testWidgets('état 5 : à usage limité épuisé (usesRemaining == 0) -> '
+        'badge "Épuisée" (jamais "Utilisée")', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(
+              id: 1,
+              name: 'Conduit divin',
+              level: 2,
+              usesMax: 2,
+              usesRemaining: 0,
+              restType: 'repos_court',
+            ),
+          ],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Épuisée'), findsOneWidget);
+      expect(find.text('Utilisée'), findsNothing);
+    });
+
+    testWidgets('état 5 : usesRemaining null (jamais encore consommée) '
+        'retombe sur usesMax, jamais épuisé par défaut', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(
+              id: 1,
+              name: 'Conduit divin',
+              level: 2,
+              usesMax: 2,
+              restType: 'repos_court',
+            ),
+          ],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Épuisée'), findsNothing);
+    });
+
+    testWidgets('locale anglaise : badge de niveau et badge "Épuisée" '
+        'traduits', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(id: 1, name: 'Danger sense', level: 2),
+            CharacterClassFeature(
+              id: 2,
+              name: 'Channel divinity',
+              level: 2,
+              usesMax: 1,
+              usesRemaining: 0,
+              restType: 'repos_court',
+            ),
+          ],
+          onUseFeature: _noop,
+        ),
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Lvl. 2'), findsOneWidget);
+      expect(find.text('Exhausted'), findsOneWidget);
+    });
+  });
 
   testWidgets('n\'affiche rien (aucune ligne) quand features est vide', (
     tester,

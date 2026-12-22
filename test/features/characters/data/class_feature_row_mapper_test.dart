@@ -12,6 +12,24 @@ void main() {
     });
   });
 
+  group('ClassFeatureRowMapper.collectInnateSpellIds', () {
+    test('collecte les innate_spell_id non nuls en Set<String>', () {
+      final rows = [
+        {'id': 1, 'innate_spell_id': 24},
+        {'id': 2, 'innate_spell_id': null},
+        {'id': 3, 'innate_spell_id': 99},
+      ];
+      expect(ClassFeatureRowMapper.collectInnateSpellIds(rows), {'24', '99'});
+    });
+
+    test('liste vide quand aucune ligne n\'a de innate_spell_id', () {
+      final rows = [
+        {'id': 1, 'innate_spell_id': null},
+      ];
+      expect(ClassFeatureRowMapper.collectInnateSpellIds(rows), isEmpty);
+    });
+  });
+
   group('ClassFeatureRowMapper.filterAttained', () {
     test('ne garde que les aptitudes dont le niveau est atteint', () {
       final rows = [
@@ -400,6 +418,69 @@ void main() {
       );
 
       expect(feature.usesMax, 1);
+    });
+
+    test('ticket #371 : résout innateSpellName via innate_spell_id + la map '
+        'déjà résolue (translations), null si la map ne le contient pas '
+        '(repli silencieux — ne devrait pas arriver en pratique)', () {
+      final withSpell = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 1, 'class_id': 5, 'level': 10, 'innate_spell_id': 24},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+        innateSpellNames: const {'24': 'Déguisement du basilic'},
+      );
+      expect(withSpell.innateSpellName, 'Déguisement du basilic');
+
+      final unresolved = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 2, 'class_id': 5, 'level': 10, 'innate_spell_id': 24},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(unresolved.innateSpellName, isNull);
+    });
+
+    test('ticket #371 : null innate_spell_id -> innateSpellName toujours '
+        'null, même si la map le contiendrait par ailleurs', () {
+      final feature = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 1, 'class_id': 5, 'level': 1, 'innate_spell_id': null},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+        innateSpellNames: const {'24': 'Déguisement du basilic'},
+      );
+      expect(feature.innateSpellName, isNull);
+    });
+
+    test('ticket #371 : activation/reaction_trigger/range transmis tels '
+        'quels, activation retombe sur "passive" si absent', () {
+      final feature = ClassFeatureRowMapper.toCharacterClassFeature(
+        {
+          'id': 1,
+          'class_id': 5,
+          'level': 1,
+          'activation': 'reaction',
+          'reaction_trigger': 'Tu subis des dégâts.',
+          'range': '3 mètres',
+        },
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(feature.activation, 'reaction');
+      expect(feature.reactionTrigger, 'Tu subis des dégâts.');
+      expect(feature.range, '3 mètres');
+
+      final defaults = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 2, 'class_id': 5, 'level': 1},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(defaults.activation, 'passive');
+      expect(defaults.reactionTrigger, isNull);
+      expect(defaults.range, isNull);
     });
   });
 
