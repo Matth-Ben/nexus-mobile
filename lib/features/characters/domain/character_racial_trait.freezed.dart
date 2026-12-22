@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CharacterRacialTrait {
 
- String get name; String get description;
+ String get name; String get description; int get id; int? get usesMax; int? get usesRemaining; String? get restType; int? get minLevel;
 /// Create a copy of CharacterRacialTrait
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,16 +26,16 @@ $CharacterRacialTraitCopyWith<CharacterRacialTrait> get copyWith => _$CharacterR
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CharacterRacialTrait&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CharacterRacialTrait&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.id, id) || other.id == id)&&(identical(other.usesMax, usesMax) || other.usesMax == usesMax)&&(identical(other.usesRemaining, usesRemaining) || other.usesRemaining == usesRemaining)&&(identical(other.restType, restType) || other.restType == restType)&&(identical(other.minLevel, minLevel) || other.minLevel == minLevel));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,description);
+int get hashCode => Object.hash(runtimeType,name,description,id,usesMax,usesRemaining,restType,minLevel);
 
 @override
 String toString() {
-  return 'CharacterRacialTrait(name: $name, description: $description)';
+  return 'CharacterRacialTrait(name: $name, description: $description, id: $id, usesMax: $usesMax, usesRemaining: $usesRemaining, restType: $restType, minLevel: $minLevel)';
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $CharacterRacialTraitCopyWith<$Res>  {
   factory $CharacterRacialTraitCopyWith(CharacterRacialTrait value, $Res Function(CharacterRacialTrait) _then) = _$CharacterRacialTraitCopyWithImpl;
 @useResult
 $Res call({
- String name, String description
+ String name, String description, int id, int? usesMax, int? usesRemaining, String? restType, int? minLevel
 });
 
 
@@ -63,11 +63,16 @@ class _$CharacterRacialTraitCopyWithImpl<$Res>
 
 /// Create a copy of CharacterRacialTrait
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? id = null,Object? usesMax = freezed,Object? usesRemaining = freezed,Object? restType = freezed,Object? minLevel = freezed,}) {
   return _then(CharacterRacialTrait(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,
+as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,usesMax: freezed == usesMax ? _self.usesMax : usesMax // ignore: cast_nullable_to_non_nullable
+as int?,usesRemaining: freezed == usesRemaining ? _self.usesRemaining : usesRemaining // ignore: cast_nullable_to_non_nullable
+as int?,restType: freezed == restType ? _self.restType : restType // ignore: cast_nullable_to_non_nullable
+as String?,minLevel: freezed == minLevel ? _self.minLevel : minLevel // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -152,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String name,  String description,  int id,  int? usesMax,  int? usesRemaining,  String? restType,  int? minLevel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CharacterRacialTrait() when $default != null:
-return $default(_that.name,_that.description);case _:
+return $default(_that.name,_that.description,_that.id,_that.usesMax,_that.usesRemaining,_that.restType,_that.minLevel);case _:
   return orElse();
 
 }
@@ -173,10 +178,10 @@ return $default(_that.name,_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String name,  String description,  int id,  int? usesMax,  int? usesRemaining,  String? restType,  int? minLevel)  $default,) {final _that = this;
 switch (_that) {
 case _CharacterRacialTrait():
-return $default(_that.name,_that.description);case _:
+return $default(_that.name,_that.description,_that.id,_that.usesMax,_that.usesRemaining,_that.restType,_that.minLevel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -193,10 +198,10 @@ return $default(_that.name,_that.description);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String name,  String description,  int id,  int? usesMax,  int? usesRemaining,  String? restType,  int? minLevel)?  $default,) {final _that = this;
 switch (_that) {
 case _CharacterRacialTrait() when $default != null:
-return $default(_that.name,_that.description);case _:
+return $default(_that.name,_that.description,_that.id,_that.usesMax,_that.usesRemaining,_that.restType,_that.minLevel);case _:
   return null;
 
 }
@@ -207,12 +212,17 @@ return $default(_that.name,_that.description);case _:
 /// @nodoc
 
 
-class _CharacterRacialTrait implements CharacterRacialTrait {
-  const _CharacterRacialTrait({required this.name, required this.description});
+class _CharacterRacialTrait extends CharacterRacialTrait {
+  const _CharacterRacialTrait({required this.name, required this.description, this.id = 0, this.usesMax, this.usesRemaining, this.restType, this.minLevel}): super._();
   
 
 @override final  String name;
 @override final  String description;
+@override@JsonKey() final  int id;
+@override final  int? usesMax;
+@override final  int? usesRemaining;
+@override final  String? restType;
+@override final  int? minLevel;
 
 /// Create a copy of CharacterRacialTrait
 /// with the given fields replaced by the non-null parameter values.
@@ -224,16 +234,16 @@ _$CharacterRacialTraitCopyWith<_CharacterRacialTrait> get copyWith => __$Charact
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CharacterRacialTrait&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CharacterRacialTrait&&(identical(other.name, name) || other.name == name)&&(identical(other.description, description) || other.description == description)&&(identical(other.id, id) || other.id == id)&&(identical(other.usesMax, usesMax) || other.usesMax == usesMax)&&(identical(other.usesRemaining, usesRemaining) || other.usesRemaining == usesRemaining)&&(identical(other.restType, restType) || other.restType == restType)&&(identical(other.minLevel, minLevel) || other.minLevel == minLevel));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,description);
+int get hashCode => Object.hash(runtimeType,name,description,id,usesMax,usesRemaining,restType,minLevel);
 
 @override
 String toString() {
-  return 'CharacterRacialTrait(name: $name, description: $description)';
+  return 'CharacterRacialTrait(name: $name, description: $description, id: $id, usesMax: $usesMax, usesRemaining: $usesRemaining, restType: $restType, minLevel: $minLevel)';
 }
 
 
@@ -244,7 +254,7 @@ abstract mixin class _$CharacterRacialTraitCopyWith<$Res> implements $CharacterR
   factory _$CharacterRacialTraitCopyWith(_CharacterRacialTrait value, $Res Function(_CharacterRacialTrait) _then) = __$CharacterRacialTraitCopyWithImpl;
 @override @useResult
 $Res call({
- String name, String description
+ String name, String description, int id, int? usesMax, int? usesRemaining, String? restType, int? minLevel
 });
 
 
@@ -261,11 +271,16 @@ class __$CharacterRacialTraitCopyWithImpl<$Res>
 
 /// Create a copy of CharacterRacialTrait
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = null,Object? description = null,Object? id = null,Object? usesMax = freezed,Object? usesRemaining = freezed,Object? restType = freezed,Object? minLevel = freezed,}) {
   return _then(_CharacterRacialTrait(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
-as String,
+as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,usesMax: freezed == usesMax ? _self.usesMax : usesMax // ignore: cast_nullable_to_non_nullable
+as int?,usesRemaining: freezed == usesRemaining ? _self.usesRemaining : usesRemaining // ignore: cast_nullable_to_non_nullable
+as int?,restType: freezed == restType ? _self.restType : restType // ignore: cast_nullable_to_non_nullable
+as String?,minLevel: freezed == minLevel ? _self.minLevel : minLevel // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

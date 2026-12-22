@@ -85,7 +85,35 @@ abstract final class CharacterDetailRowMapper {
     return entityRow['traits'];
   }
 
-  static List<CharacterRacialTrait> parseRaceTraits(dynamic raw) {
+  /// [limitedUseCatalog] : lignes brutes `race_trait_limited_uses` (`id,
+  /// trait_name, uses_per_rest, counter_kind, min_level`) déjà filtrées par
+  /// l'appelant à la race/sous-race/édition de CE personnage (voir
+  /// `SupabaseCharacterRepository._buildCharacterDetailPayload`) — jamais la
+  /// table entière. [usesRemaining] : `{race_trait_limited_use_id:
+  /// uses_remaining}` déjà résolue depuis les lignes brutes
+  /// `character_race_trait_uses` embarquées sous `characters` (voir
+  /// [raceTraitUsesRowsOf]/[parseRaceTraitUsesRemaining]). Vides par défaut
+  /// (comportement historique inchangé pour tout appelant qui ne les
+  /// fournit pas encore — tout trait retombe alors sur
+  /// [CharacterRacialTrait.isPassive]).
+  ///
+  /// Rattachement ticket Project #7 #373 : pour chaque trait `{name,
+  /// description}` du jsonb, une correspondance de nom EXACTE (repli
+  /// insensible à la casse/aux espaces superflus, même discipline que
+  /// `RacialSpellBadgeResolver.resolve`) dans [limitedUseCatalog] — jamais
+  /// `trait_name` utilisé comme clé d'affichage, seulement pour retrouver la
+  /// bonne ligne. Une correspondance dont `counter_kind != 'repos'` (ex.
+  /// futur `plafond_concurrence`/`pool_variable`) est ignorée ici : ce trait
+  /// reste affiché passif par cette carte, même filtre que
+  /// `SupabaseCharacterRepository._rechargedRaceTraitAmount`/la RPC
+  /// `apply_rest` (voir leur documentation). Aucune correspondance, ou
+  /// `uses_per_rest->>'amount'` non exploitable : trait passif, même
+  /// convention que [CharacterFeatSummary]/[CharacterClassFeature].
+  static List<CharacterRacialTrait> parseRaceTraits(
+    dynamic raw, {
+    List<Map<String, dynamic>> limitedUseCatalog = const [],
+    Map<String, int> usesRemaining = const {},
+  }) {
     if (raw is! List) {
       return const [];
     }
@@ -93,17 +121,96 @@ abstract final class CharacterDetailRowMapper {
     for (final item in raw) {
       if (item is Map) {
         final name = item['name'] as String?;
-        if (name != null) {
-          traits.add(
-            CharacterRacialTrait(
-              name: name,
-              description: item['description'] as String? ?? '',
-            ),
-          );
+        if (name == null) continue;
+
+        final match = _matchingRaceTraitLimitedUse(limitedUseCatalog, name);
+        var id = 0;
+        int? maxUses;
+        String? restType;
+        int? minLevel;
+        if (match != null && match['counter_kind'] == 'repos') {
+          final usesPerRest = match['uses_per_rest'];
+          if (usesPerRest is Map) {
+            final amount = usesPerRest['amount'];
+            if (amount is num) {
+              maxUses = amount.toInt();
+              final rawRestType = usesPerRest['rest_type'];
+              if (rawRestType is String && rawRestType.isNotEmpty) {
+                restType = rawRestType;
+              }
+            }
+          }
+          if (maxUses != null) {
+            id = (match['id'] as num).toInt();
+            minLevel = (match['min_level'] as num?)?.toInt();
+          }
         }
+
+        traits.add(
+          CharacterRacialTrait(
+            name: name,
+            description: item['description'] as String? ?? '',
+            id: id,
+            usesMax: maxUses,
+            restType: restType,
+            minLevel: minLevel,
+            usesRemaining: maxUses != null
+                ? usesRemaining[id.toString()]
+                : null,
+          ),
+        );
       }
     }
     return traits;
+  }
+
+  /// Correspondance de nom EXACTE (insensible à la casse/aux espaces
+  /// superflus) entre [traitName] (`CharacterRacialTrait.name`, lu depuis le
+  /// jsonb `races.traits`/`traits_2024`) et `race_trait_limited_uses
+  /// .trait_name` dans [catalog] — voir la documentation de [parseRaceTraits].
+  /// `null` si aucune ligne ne correspond (immense majorité des traits).
+  static Map<String, dynamic>? _matchingRaceTraitLimitedUse(
+    List<Map<String, dynamic>> catalog,
+    String traitName,
+  ) {
+    final normalized = traitName.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    for (final row in catalog) {
+      final candidate = row['trait_name'];
+      if (candidate is String && candidate.trim().toLowerCase() == normalized) {
+        return row;
+      }
+    }
+    return null;
+  }
+
+  /// Lignes brutes `character_race_trait_uses` (`race_trait_limited_use_id,
+  /// uses_remaining`), embarquées dans [row] au même titre que
+  /// [featUsesRowsOf] pour `character_feat_uses` — ticket Project #7 #373.
+  /// Liste vide pour un ancien cache hors-ligne écrit avant l'ajout de cette
+  /// relation (jamais de crash, voir [parseRaceTraitUsesRemaining]).
+  static List<Map<String, dynamic>> raceTraitUsesRowsOf(
+    Map<String, dynamic> row,
+  ) {
+    final raw = row['character_race_trait_uses'] as List<dynamic>?;
+    return raw?.cast<Map<String, dynamic>>() ?? const [];
+  }
+
+  /// `{race_trait_limited_use_id: uses_remaining}` depuis les lignes brutes
+  /// `character_race_trait_uses` embarquées sous `characters` (voir
+  /// [raceTraitUsesRowsOf]) — même principe EXACT que [parseFeatUsesRemaining].
+  static Map<String, int> parseRaceTraitUsesRemaining(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final result = <String, int>{};
+    for (final row in rows) {
+      final id = row['race_trait_limited_use_id'];
+      final usesRemaining = row['uses_remaining'];
+      if (id != null && usesRemaining is num) {
+        result[id.toString()] = usesRemaining.toInt();
+      }
+    }
+    return result;
   }
 
   static Set<String> collectBackgroundIds(Map<String, dynamic> row) =>

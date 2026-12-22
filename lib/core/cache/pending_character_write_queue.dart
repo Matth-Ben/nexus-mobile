@@ -7,10 +7,11 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'app_database.dart';
 import 'app_database.dart' as drift_rows show PendingCharacterWrite;
 
-/// Les treize types d'écriture rendus hors-ligne-capables — voir la doc de
+/// Les quatorze types d'écriture rendus hors-ligne-capables — voir la doc de
 /// classe de [PendingCharacterWrites]. [feat] ajouté ticket Project #7 #372
 /// (suivi d'usage limité par repos pour les dons, même principe EXACT que
-/// [classFeature]). Périmètre étendu le 09/10/2026 (D11 du
+/// [classFeature]) ; [raceTrait] ajouté ticket Project #7 #373 (même principe
+/// EXACT, pour les traits raciaux). Périmètre étendu le 09/10/2026 (D11 du
 /// registre de dette technique, catégorie A « bloque la mise en production ») :
 /// `castSpell`/`setInnateSpellUsesSpent`/`useClassFeature`/`applyRest`
 /// rejoignent `hp` dans une vraie file persistée — avant cette
@@ -54,6 +55,13 @@ enum PendingCharacterWriteKind {
   /// entrées possibles (dons différents), distinguées par `targetId`
   /// (`featId`).
   feat('feat'),
+
+  /// `SupabaseCharacterRepository.useRacialTrait` — un trait racial à usage
+  /// limité (ticket Project #7 #373). Même principe EXACT que [feat], pour
+  /// `character_race_trait_uses` plutôt que `character_feat_uses`. Plusieurs
+  /// entrées possibles (traits différents), distinguées par `targetId`
+  /// (`raceTraitLimitedUseId`).
+  raceTrait('race_trait'),
 
   /// `SupabaseCharacterRepository.applyRest` — un repos court ou long. Au
   /// plus une entrée par personnage (`targetId` toujours vide, même principe

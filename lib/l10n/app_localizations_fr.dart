@@ -1546,6 +1546,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de synchroniser les dons. Réessayez.';
 
   @override
+  String characterDetailRaceTraitUseSuccessMessage(String traitName) {
+    return '$traitName utilisé.';
+  }
+
+  @override
+  String get characterDetailRaceTraitUseErrorMessage =>
+      'Impossible d\'utiliser ce trait. Réessayez.';
+
+  @override
+  String get characterDetailRaceTraitSyncErrorMessage =>
+      'Impossible de synchroniser les traits raciaux. Réessayez.';
+
+  @override
   String get characterDetailOfflineQueuedMessage =>
       'Hors ligne : sera synchronisé dès que la connexion revient.';
 
@@ -2583,6 +2596,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterRacialTraitsCardPassiveLabel => 'Passive';
 
   @override
+  String get characterRacialTraitsCardExhaustedBadge => 'Épuisée';
+
+  @override
   String characterRacialTraitsCardSpellBadgeSingular(String name) {
     return 'Sort : $name';
   }
@@ -2739,6 +2755,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get racialTraitInfoPanelDescriptionUnavailable =>
       'Description indisponible.';
+
+  @override
+  String get racialTraitInfoPanelUsesLabel => 'Utilisations';
+
+  @override
+  String get racialTraitInfoPanelUseButton => 'Utiliser';
 
   @override
   String get proficiencyDetailPanelLoadErrorMessage =>

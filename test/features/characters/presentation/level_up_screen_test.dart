@@ -790,6 +790,13 @@ class _FakeCharacterRepository implements CharacterRepository {
   }
 
   @override
+  Future<WriteOutcome> useRacialTrait({
+    required String characterId,
+    required int raceTraitLimitedUseId,
+    required int usesRemaining,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> useFeat({
     required String characterId,
     required int featId,

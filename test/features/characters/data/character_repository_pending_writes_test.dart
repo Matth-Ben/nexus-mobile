@@ -1938,11 +1938,17 @@ void main() {
 }
 
 /// Requêtes émises par un `fetchCharacterDetail` réussi sur la fixture de ce
-/// fichier — relevées sur `main` avant le correctif.
+/// fichier — relevées sur `main` avant le correctif. `GET
+/// race_trait_limited_uses` ajoutée après `GET races` (ticket Project #7
+/// #373, catalogue des traits raciaux à usage limité filtré à la race de
+/// cette fixture — voir `SupabaseCharacterRepository
+/// ._buildCharacterDetailPayload` — pas de `GET` supplémentaire pour une
+/// sous-race, cette fixture n'en a pas).
 const _baselineFetchRequests = <String>[
   'GET characters',
   'GET translations',
   'GET races',
+  'GET race_trait_limited_uses',
   'GET translations',
   'GET translations',
   'GET translations',

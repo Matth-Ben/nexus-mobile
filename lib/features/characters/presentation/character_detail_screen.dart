@@ -25,6 +25,7 @@ import '../domain/character_feat_summary.dart';
 import '../domain/character_detail.dart';
 import '../domain/character_failure.dart';
 import '../domain/character_inventory_item.dart';
+import '../domain/character_racial_trait.dart';
 import '../domain/character_spell_entry.dart';
 import '../domain/character_spell_slot.dart';
 import '../domain/condition_type.dart';
@@ -397,6 +398,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// (ticket Project #7 #372).
   final Set<int> _queuedFeatIds = {};
 
+  /// Équivalent EXACT de [_queuedFeatIds] pour
+  /// [_localRaceTraitUsesRemaining] (ticket Project #7 #373).
+  final Set<int> _queuedRaceTraitIds = {};
+
   /// Conditions optimistes locales (P6), affichées dès l'enregistrement du
   /// sélecteur d'états puis relâchées par le `ref.listen` de [build] dès que
   /// la fiche relue les porte ; remise à sa valeur précédente si l'écriture
@@ -465,6 +470,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// #7 #372) — `CharacterRepository.useFeat` écrit lui aussi une valeur
   /// absolue de `uses_remaining`.
   bool _isUsingFeat = false;
+
+  /// Équivalent EXACT de [_isUsingFeat] pour [_useRacialTrait] (ticket
+  /// Project #7 #373) — `CharacterRepository.useRacialTrait` écrit lui
+  /// aussi une valeur absolue de `uses_remaining`.
+  bool _isUsingRaceTrait = false;
 
   /// `true` dès le début de l'appel réseau de toute écriture de l'onglet
   /// "Inventaire" (Utiliser/Équiper/Retirer un objet, ajuster une monnaie,
@@ -579,6 +589,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// #7 #372) — `{feat_id: uses_remaining}`, [CharacterFeatSummary.id]. Voir
   /// [_useFeat]/[_effectiveDetail].
   Map<int, int> _localFeatUsesRemaining = {};
+
+  /// Équivalent EXACT de [_localFeatUsesRemaining] pour les traits raciaux à
+  /// usage limité par repos (`character_race_trait_uses.uses_remaining`,
+  /// ticket Project #7 #373) — `{race_trait_limited_use_id: uses_remaining}`,
+  /// [CharacterRacialTrait.id]. Voir [_useRacialTrait]/[_effectiveDetail].
+  Map<int, int> _localRaceTraitUsesRemaining = {};
 
   /// État optimiste local des usages dépensés des sorts innés de niveau >= 1
   /// (`character_spells.innate_uses_spent`) — `{spell_id:
@@ -707,6 +723,20 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
               feat.copyWithUsesRemaining(remaining)
             else
               feat,
+        ],
+      );
+    }
+
+    // Ticket Project #7 #373 : équivalent EXACT du bloc ci-dessus pour les
+    // traits raciaux à usage limité par repos.
+    if (_localRaceTraitUsesRemaining.isNotEmpty) {
+      result = result.copyWith(
+        racialTraits: [
+          for (final trait in result.racialTraits)
+            if (_localRaceTraitUsesRemaining[trait.id] case final remaining?)
+              trait.copyWithUsesRemaining(remaining)
+            else
+              trait,
         ],
       );
     }
@@ -1618,6 +1648,137 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     } catch (_) {
       ref.invalidate(characterDetailProvider(widget.characterId));
       _showSnackBar(l10n.characterDetailFeatSyncErrorMessage);
+    } finally {
+      if (mounted) setState(() => _isApplyingRest = false);
+    }
+  }
+
+  /// Action "Utiliser" un trait racial à usage limité par repos (panneau
+  /// "Infos" du trait, `presentation/widgets/racial_trait_info_panel.dart`,
+  /// bouton "Utiliser") — ticket Project #7 #373, équivalent EXACT de
+  /// [_useFeat] pour un trait racial plutôt qu'un don (même garde-fou
+  /// [_restGeneration], voir sa documentation).
+  ///
+  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
+  /// même règle que [_useFeat].
+  Future<void> _useRacialTrait(
+    CharacterDetail detail,
+    CharacterRacialTrait trait,
+  ) async {
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    CharacterRacialTrait? current;
+    for (final candidate in detail.racialTraits) {
+      if (candidate.id == trait.id) {
+        current = candidate;
+        break;
+      }
+    }
+    current ??= trait;
+    final remaining = current.usesRemaining ?? current.usesMax;
+    // Ne devrait pas arriver : "Utiliser" est désactivé en amont si
+    // `remaining <= 0` (voir le panneau "Infos" du trait).
+    if (remaining == null || remaining <= 0) return;
+
+    final newRemaining = remaining - 1;
+    final previousOverride = _localRaceTraitUsesRemaining[trait.id];
+    final myRestGeneration = _restGeneration;
+    _queuedRaceTraitIds.remove(trait.id);
+    setState(() {
+      _localRaceTraitUsesRemaining = {
+        ..._localRaceTraitUsesRemaining,
+        trait.id: newRemaining,
+      };
+      _isUsingRaceTrait = true;
+    });
+
+    try {
+      final outcome = await ref
+          .read(characterRepositoryProvider)
+          .useRacialTrait(
+            characterId: widget.characterId,
+            raceTraitLimitedUseId: trait.id,
+            usesRemaining: newRemaining,
+          );
+      if (_restGeneration != myRestGeneration) {
+        await _reassertRaceTraitUsesState(trait.id);
+        return;
+      }
+      if (outcome == WriteOutcome.queued) {
+        // D11 : voir le commentaire équivalent de [_useFeat] — mise en file
+        // réelle désormais, état optimiste conservé tel quel.
+        _queuedRaceTraitIds.add(trait.id);
+        _showSnackBar(_offlineQueuedMessage(l10n));
+        return;
+      }
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(l10n.characterDetailRaceTraitUseSuccessMessage(trait.name));
+    } on CharacterFailure catch (failure) {
+      if (mounted && _restGeneration == myRestGeneration) {
+        setState(
+          () => _localRaceTraitUsesRemaining = _withRevertedOverride(
+            _localRaceTraitUsesRemaining,
+            trait.id,
+            previousOverride,
+          ),
+        );
+      }
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      if (mounted && _restGeneration == myRestGeneration) {
+        setState(
+          () => _localRaceTraitUsesRemaining = _withRevertedOverride(
+            _localRaceTraitUsesRemaining,
+            trait.id,
+            previousOverride,
+          ),
+        );
+      }
+      _showSnackBar(l10n.characterDetailRaceTraitUseErrorMessage);
+    } finally {
+      if (mounted) setState(() => _isUsingRaceTrait = false);
+    }
+  }
+
+  /// Réécrit en base `character_race_trait_uses.uses_remaining` de
+  /// [raceTraitLimitedUseId] avec l'état actuellement affiché — équivalent
+  /// EXACT de [_reassertFeatUsesState] pour un trait racial plutôt qu'un
+  /// don, voir sa documentation pour le rationale complet.
+  Future<void> _reassertRaceTraitUsesState(int raceTraitLimitedUseId) async {
+    if (!mounted) return;
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    final latest = ref.read(characterDetailProvider(widget.characterId)).value;
+    if (latest == null) return;
+    final effective = _effectiveDetail(latest);
+    CharacterRacialTrait? trait;
+    for (final candidate in effective.racialTraits) {
+      if (candidate.id == raceTraitLimitedUseId) {
+        trait = candidate;
+        break;
+      }
+    }
+    if (trait == null) return;
+    final remaining = trait.usesRemaining ?? trait.usesMax;
+    if (remaining == null) return;
+
+    setState(() => _isApplyingRest = true);
+    try {
+      await ref
+          .read(characterRepositoryProvider)
+          .useRacialTrait(
+            characterId: widget.characterId,
+            raceTraitLimitedUseId: raceTraitLimitedUseId,
+            usesRemaining: remaining,
+          );
+    } on CharacterFailure catch (failure) {
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(l10n.characterDetailRaceTraitSyncErrorMessage);
     } finally {
       if (mounted) setState(() => _isApplyingRest = false);
     }
@@ -2627,6 +2788,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     // ci-dessous (repos court ET long), donc même nécessité de revert en cas
     // d'échec de l'appel réseau.
     final previousFeatUsesOverride = _localFeatUsesRemaining;
+    // Équivalent EXACT de [previousFeatUsesOverride] pour les traits
+    // raciaux à usage limité ([_localRaceTraitUsesRemaining], ticket
+    // Project #7 #373) — même zéroisation optimiste ci-dessous (repos court
+    // ET long), donc même nécessité de revert en cas d'échec de l'appel
+    // réseau.
+    final previousRaceTraitUsesOverride = _localRaceTraitUsesRemaining;
     // Magie de pacte : recharge au repos COURT ET long (RAW 5e unique à
     // l'Occultiste, contrairement aux emplacements classiques ci-dessus) —
     // purgée/revertie dans les deux branches ci-dessous, jamais seulement la
@@ -2667,6 +2834,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         _localSpellSlotsUsed = {};
         _localFeatureUsesRemaining = {};
         _localFeatUsesRemaining = {};
+        _localRaceTraitUsesRemaining = {};
         _localPactSlotUsed = null;
         _localInnateUsesSpent = {};
       });
@@ -2674,6 +2842,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       setState(() {
         _localFeatureUsesRemaining = {};
         _localFeatUsesRemaining = {};
+        _localRaceTraitUsesRemaining = {};
         _localPactSlotUsed = null;
         if (appliedGain > 0) {
           final baseState = _hpStateOf(detail);
@@ -2757,6 +2926,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         setState(() {
           _localFeatureUsesRemaining = previousFeatureUsesOverride;
           _localFeatUsesRemaining = previousFeatUsesOverride;
+          _localRaceTraitUsesRemaining = previousRaceTraitUsesOverride;
           _localPactSlotUsed = previousPactSlotOverride;
           if (type == RestType.long) {
             _localInnateUsesSpent = _innateOverrideBeforeRest ?? {};
@@ -2776,6 +2946,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         setState(() {
           _localFeatureUsesRemaining = previousFeatureUsesOverride;
           _localFeatUsesRemaining = previousFeatUsesOverride;
+          _localRaceTraitUsesRemaining = previousRaceTraitUsesOverride;
           _localPactSlotUsed = previousPactSlotOverride;
           if (type == RestType.long) {
             _localInnateUsesSpent = _innateOverrideBeforeRest ?? {};
@@ -2998,6 +3169,25 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           );
           if (remaining.length != _localFeatUsesRemaining.length) {
             _localFeatUsesRemaining = remaining;
+            shouldSetState = true;
+          }
+        }
+
+        // Ticket Project #7 #373 : équivalent EXACT du bloc ci-dessus pour
+        // [_localRaceTraitUsesRemaining]/[_queuedRaceTraitIds].
+        if (_localRaceTraitUsesRemaining.isNotEmpty) {
+          final remaining = _confirmedEntriesRemoved(
+            _localRaceTraitUsesRemaining,
+            (raceTraitLimitedUseId, usesRemaining) =>
+                _queuedRaceTraitIds.remove(raceTraitLimitedUseId) ||
+                detail.racialTraits.any(
+                  (trait) =>
+                      trait.id == raceTraitLimitedUseId &&
+                      trait.usesRemaining == usesRemaining,
+                ),
+          );
+          if (remaining.length != _localRaceTraitUsesRemaining.length) {
+            _localRaceTraitUsesRemaining = remaining;
             shouldSetState = true;
           }
         }
@@ -3272,7 +3462,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onUseFeature: (feature) =>
             _useClassFeature(_effectiveDetail(detail), feature),
         onUseFeat: (feat) => _useFeat(_effectiveDetail(detail), feat),
-        actionsDisabled: _isApplyingRest || _isUsingFeature || _isUsingFeat,
+        onUseTrait: (trait) => _useRacialTrait(_effectiveDetail(detail), trait),
+        actionsDisabled:
+            _isApplyingRest ||
+            _isUsingFeature ||
+            _isUsingFeat ||
+            _isUsingRaceTrait,
         searchFocusNode: _skillsSearchFocusNode,
         searchController: _skillsSearchController,
       ),

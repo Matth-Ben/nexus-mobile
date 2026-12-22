@@ -151,6 +151,7 @@ class CharacterSkillsTabBody extends StatefulWidget {
     required this.detail,
     required this.onUseFeature,
     required this.onUseFeat,
+    this.onUseTrait,
     this.actionsDisabled = false,
     this.searchFocusNode,
     this.searchController,
@@ -164,6 +165,13 @@ class CharacterSkillsTabBody extends StatefulWidget {
   /// #372) — délégué tel quel à [CharacterFeatsCard], même principe EXACT
   /// que [onUseFeature].
   final UseFeatSummaryCallback onUseFeat;
+
+  /// Action "Utiliser" un trait racial à usage limité par repos (ticket
+  /// Project #7 #373) — délégué tel quel à [CharacterRacialTraitsCard],
+  /// même principe EXACT que [onUseFeat]. `null` par défaut : comportement
+  /// historique inchangé (aucun bouton "Utiliser") pour tout appelant qui ne
+  /// le fournit pas encore (ex. `shared_character_view_screen.dart`).
+  final UseRacialTraitCallback? onUseTrait;
   final bool actionsDisabled;
 
   /// Focus programmatique du champ de recherche (icône loupe du bandeau
@@ -287,6 +295,7 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
                 detail: widget.detail,
                 onUseFeature: widget.onUseFeature,
                 onUseFeat: widget.onUseFeat,
+                onUseTrait: widget.onUseTrait,
                 actionsDisabled: widget.actionsDisabled,
               ),
             ],
@@ -383,12 +392,14 @@ class _AbilitiesSubTabBody extends StatelessWidget {
     required this.detail,
     required this.onUseFeature,
     required this.onUseFeat,
+    required this.onUseTrait,
     required this.actionsDisabled,
   });
 
   final CharacterDetail detail;
   final UseClassFeatureCallback onUseFeature;
   final UseFeatSummaryCallback onUseFeat;
+  final UseRacialTraitCallback? onUseTrait;
   final bool actionsDisabled;
 
   @override
@@ -410,6 +421,8 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             raceId: detail.raceId,
             lineageId: detail.lineageId,
             characterLevel: detail.totalLevel,
+            onUseTrait: onUseTrait,
+            actionsDisabled: actionsDisabled,
           ),
           const SizedBox(height: AppSpacing.md),
         ],
