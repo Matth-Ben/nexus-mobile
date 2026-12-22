@@ -25,6 +25,26 @@ CharacterFailure mapCharacterError(PostgrestException error) {
     );
   }
 
+  // Codes stables renvoyés par la RPC `set_character_infused_item` (ticket
+  // Project #7 #375, lève D93, voir la migration DeepCore
+  // `20261222220000_character_infused_items.sql`) — même principe que
+  // `group_character_reassignment_error_mapper.dart` (switch sur
+  // `error.message`, un code Postgrest par cas métier plutôt qu'un SQLSTATE
+  // générique).
+  switch (error.message) {
+    case 'inventory_item_already_infused':
+      return const CharacterFailure(
+        'Cet objet porte déjà une autre infusion.',
+        code: CharacterErrorCode.itemAlreadyInfused,
+      );
+    case 'infused_items_limit_reached':
+      return const CharacterFailure(
+        "Plafond d'objets infusés atteint : retirez une infusion avant d'en "
+        'poser une nouvelle.',
+        code: CharacterErrorCode.infusedItemsLimitReached,
+      );
+  }
+
   if (error.message.isEmpty) {
     return const CharacterFailure(
       _genericErrorMessage,

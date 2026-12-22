@@ -27,6 +27,8 @@ void main() {
       activation: 'action_bonus',
       reactionTrigger: 'Déclencheur de test',
       range: '9 m',
+      counterKind: 'plafond_concurrence',
+      choiceType: 'infusion',
     );
 
     final copy = original.copyWithUsesRemaining(0);
@@ -42,6 +44,11 @@ void main() {
     expect(copy.activation, original.activation);
     expect(copy.reactionTrigger, original.reactionTrigger);
     expect(copy.range, original.range);
+    // Ticket Project #7 #375 (lève D93) : `choiceType` doit survivre à la
+    // copie comme `counterKind` (tous deux déjà présents avant ce champ) —
+    // même discipline que les autres champs ajoutés après coup.
+    expect(copy.counterKind, original.counterKind);
+    expect(copy.choiceType, original.choiceType);
   });
 
   test('copyWithUsesRemaining sur une aptitude passive (usesMax/restType '
@@ -61,5 +68,60 @@ void main() {
     expect(copy.activation, 'passive');
     expect(copy.reactionTrigger, isNull);
     expect(copy.range, isNull);
+    expect(copy.counterKind, isNull);
+    expect(copy.choiceType, isNull);
+  });
+
+  group('isConcurrencyCap / isInfusionManagement (ticket Project #7 #374/'
+      '#375)', () {
+    test('isConcurrencyCap vrai seulement pour counterKind == '
+        "'plafond_concurrence'", () {
+      const concurrencyCap = CharacterClassFeature(
+        id: 1,
+        name: 'Bricolage magique',
+        level: 1,
+        counterKind: 'plafond_concurrence',
+      );
+      const ordinary = CharacterClassFeature(
+        id: 2,
+        name: 'Aptitude ordinaire',
+        level: 1,
+        counterKind: 'repos',
+      );
+      const noCounterKind = CharacterClassFeature(
+        id: 3,
+        name: 'Ancien cache hors-ligne',
+        level: 1,
+      );
+
+      expect(concurrencyCap.isConcurrencyCap, isTrue);
+      expect(ordinary.isConcurrencyCap, isFalse);
+      expect(noCounterKind.isConcurrencyCap, isFalse);
+    });
+
+    test("isInfusionManagement vrai seulement pour choiceType == 'infusion', "
+        'jamais câblé en dur sur un id', () {
+      const infusion = CharacterClassFeature(
+        id: 1296,
+        name: "Infusion d'objets",
+        level: 2,
+        choiceType: 'infusion',
+      );
+      const otherChoiceType = CharacterClassFeature(
+        id: 747,
+        name: 'Manœuvres',
+        level: 3,
+        choiceType: 'manoeuvre',
+      );
+      const noChoiceType = CharacterClassFeature(
+        id: 3,
+        name: 'Ancien cache hors-ligne',
+        level: 1,
+      );
+
+      expect(infusion.isInfusionManagement, isTrue);
+      expect(otherChoiceType.isInfusionManagement, isFalse);
+      expect(noChoiceType.isInfusionManagement, isFalse);
+    });
   });
 }

@@ -2025,4 +2025,113 @@ void main() {
       expect(detail.feats, isEmpty);
     });
   });
+
+  group('CharacterDetailRowMapper.infusedItemRowsOf/parseKnownInfusions '
+      '(ticket Project #7 #375, lève D93)', () {
+    test('infusedItemRowsOf : lignes brutes character_infused_items, liste '
+        'vide si absente', () {
+      final row = {
+        'character_infused_items': [
+          {'character_class_option_id': 'cco-1', 'inventory_id': 'inv-1'},
+        ],
+      };
+      expect(CharacterDetailRowMapper.infusedItemRowsOf(row), [
+        {'character_class_option_id': 'cco-1', 'inventory_id': 'inv-1'},
+      ]);
+      expect(CharacterDetailRowMapper.infusedItemRowsOf({}), isEmpty);
+    });
+
+    test('parseKnownInfusions : infusionFeatureId null -> liste vide '
+        '(ligne class_features introuvable, même convention que '
+        'fetchKnownInfusionNames)', () {
+      final result = CharacterDetailRowMapper.parseKnownInfusions(
+        [
+          {
+            'id': 'cco-1',
+            'class_feature_id': 1296,
+            'chosen_value': 'Armure renforcée',
+          },
+        ],
+        const [],
+        infusionFeatureId: null,
+      );
+      expect(result, isEmpty);
+    });
+
+    test('parseKnownInfusions : ne garde que les lignes dont '
+        'class_feature_id correspond (ignore les autres choix de classe, '
+        "ex. Style de combat/Ennemi juré)", () {
+      final result = CharacterDetailRowMapper.parseKnownInfusions(
+        [
+          {
+            'id': 'cco-style',
+            'class_feature_id': 10,
+            'chosen_value': 'Arme à deux mains',
+          },
+          {
+            'id': 'cco-1',
+            'class_feature_id': 1296,
+            'chosen_value': 'Armure renforcée',
+            'class_option_id': 501,
+          },
+        ],
+        const [],
+        infusionFeatureId: 1296,
+      );
+
+      expect(result, hasLength(1));
+      expect(result.single.characterClassOptionId, 'cco-1');
+      expect(result.single.name, 'Armure renforcée');
+      expect(result.single.classOptionId, 501);
+      expect(result.single.assignedInventoryItemId, isNull);
+      expect(result.single.isAssigned, isFalse);
+    });
+
+    test('parseKnownInfusions : joint character_infused_items par '
+        'character_class_option_id pour résoudre assignedInventoryItemId', () {
+      final result = CharacterDetailRowMapper.parseKnownInfusions(
+        [
+          {
+            'id': 'cco-1',
+            'class_feature_id': 1296,
+            'chosen_value': 'Armure renforcée',
+          },
+          {
+            'id': 'cco-2',
+            'class_feature_id': 1296,
+            'chosen_value': "Œil de l'aigle",
+          },
+        ],
+        [
+          {'character_class_option_id': 'cco-1', 'inventory_id': 'inv-1'},
+        ],
+        infusionFeatureId: 1296,
+      );
+
+      expect(result, hasLength(2));
+      final assigned = result.firstWhere(
+        (infusion) => infusion.characterClassOptionId == 'cco-1',
+      );
+      final unassigned = result.firstWhere(
+        (infusion) => infusion.characterClassOptionId == 'cco-2',
+      );
+      expect(assigned.assignedInventoryItemId, 'inv-1');
+      expect(assigned.isAssigned, isTrue);
+      expect(unassigned.assignedInventoryItemId, isNull);
+      expect(unassigned.isAssigned, isFalse);
+    });
+
+    test('parseKnownInfusions : ligne sans id ou sans chosen_value ignorée '
+        '(ne devrait pas arriver)', () {
+      final result = CharacterDetailRowMapper.parseKnownInfusions(
+        [
+          {'id': null, 'class_feature_id': 1296, 'chosen_value': 'X'},
+          {'id': 'cco-1', 'class_feature_id': 1296, 'chosen_value': null},
+        ],
+        const [],
+        infusionFeatureId: 1296,
+      );
+      expect(result, isEmpty);
+    });
+  });
 }

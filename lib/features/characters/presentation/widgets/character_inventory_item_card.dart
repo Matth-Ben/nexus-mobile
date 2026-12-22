@@ -32,6 +32,7 @@ class CharacterInventoryItemCard extends StatelessWidget {
     required this.item,
     this.onTap,
     this.notProficient = false,
+    this.infusionName,
     super.key,
   });
 
@@ -41,6 +42,13 @@ class CharacterInventoryItemCard extends StatelessWidget {
   /// (`domain/armor_proficiency_rules.dart`, P10/F16) : pastille
   /// [NotProficientBadge] à côté du nom, équipé ou non. Purement informatif.
   final bool notProficient;
+
+  /// Nom de l'infusion (Artificier) actuellement posée sur [item]
+  /// (`CharacterDetail.knownInfusions`, résolu par l'appelant via
+  /// `assignedInventoryItemId == item.id`) — ticket Project #7 #375, lève
+  /// D93. `null` : aucune ligne supplémentaire (immense majorité des
+  /// objets), comportement inchangé.
+  final String? infusionName;
 
   final VoidCallback? onTap;
 
@@ -185,6 +193,23 @@ class CharacterInventoryItemCard extends StatelessWidget {
                         color: AppColors.textMuted,
                       ),
                     ),
+                    // Ticket Project #7 #375 (lève D93) : ligne "Infusion :
+                    // {nom}" sous le sous-titre, visible sur "Sac" (ce
+                    // widget) comme demandé par le critère d'acceptation
+                    // "Perso/Apt./Sac" — un `Text` simple plutôt qu'un badge
+                    // (le nom d'infusion peut être long, contrairement aux
+                    // badges courts déjà présents sur cette carte).
+                    if (infusionName != null)
+                      Text(
+                        l10n.characterInventoryItemCardInfusedLabel(
+                          infusionName!,
+                        ),
+                        style: AppTypography.body(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.accentVioletDark,
+                        ),
+                      ),
                     if (stacked)
                       Align(
                         alignment: Alignment.centerLeft,

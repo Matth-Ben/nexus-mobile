@@ -72,6 +72,17 @@ enum CharacterErrorCode {
   /// aussi par le dépôt, voir `domain/custom_item_edit_rules.dart`).
   customItemKindChangeBlocked,
 
+  /// Une autre infusion porte déjà sur cet objet (RAW : un objet ne porte
+  /// jamais plus d'une infusion active à la fois) — erreur serveur
+  /// `inventory_item_already_infused` de la RPC `set_character_infused_item`
+  /// (ticket Project #7 #375, lève D93).
+  itemAlreadyInfused,
+
+  /// Plafond RAW d'objets infusés simultanément déjà atteint — erreur
+  /// serveur `infused_items_limit_reached` de la RPC
+  /// `set_character_infused_item` (voir `domain/infused_items_cap.dart`).
+  infusedItemsLimitReached,
+
   /// Tout le reste : code Postgrest non mappé explicitement, ou erreur sans
   /// code exploitable, ou `CharacterFailure` construite directement par un
   /// appelant qui ne précise pas [code]. [CharacterFailure.message] reste

@@ -60,10 +60,20 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     required this.activeSlot,
     this.onTapViewBag,
     this.onSetActiveSlot,
+    this.infusedItemNames = const {},
     super.key,
   });
 
   final List<CharacterInventoryItem> weapons;
+
+  /// `{inventory_id: nom de l'infusion}` pour chaque arme équipée qui porte
+  /// actuellement une infusion active (Artificier, ticket Project #7 #375 —
+  /// lève D93) — `CharacterDetail.knownInfusions`, déjà résolu par
+  /// l'appelant (`character_personnage_tab_body.dart`). Vide par défaut :
+  /// aucune ligne supplémentaire pour l'immense majorité des personnages.
+  /// Critère d'acceptation "affichée sur Perso/Apt./Sac" : voir aussi
+  /// `character_inventory_item_card.dart` pour l'onglet "Sac".
+  final Map<String, String> infusedItemNames;
 
   /// Voir `CharacterDetail.abilityScores` — utilisé par
   /// [WeaponAttackCalculator] pour dériver le modificateur de caractéristique
@@ -152,6 +162,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               abilityScores: abilityScores,
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
+              infusedItemNames: infusedItemNames,
             ),
             const SizedBox(height: AppSpacing.sm),
             const SheetActionDivider(),
@@ -168,6 +179,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               abilityScores: abilityScores,
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
+              infusedItemNames: infusedItemNames,
             ),
           ],
         ],
@@ -229,6 +241,7 @@ class _WeaponSlotSection extends StatelessWidget {
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
     this.onSetActiveSlot,
+    this.infusedItemNames = const {},
   });
 
   final String title;
@@ -245,6 +258,7 @@ class _WeaponSlotSection extends StatelessWidget {
   final int proficiencyBonus;
   final List<String> weaponProficiencyNames;
   final ValueChanged<WeaponSlot>? onSetActiveSlot;
+  final Map<String, String> infusedItemNames;
 
   @override
   Widget build(BuildContext context) {
@@ -292,6 +306,7 @@ class _WeaponSlotSection extends StatelessWidget {
               abilityScores: abilityScores,
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
+              infusionName: infusedItemNames[weapons[i].id],
             ),
             if (i < weapons.length - 1) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -389,12 +404,18 @@ class _Weapon extends StatelessWidget {
     required this.abilityScores,
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
+    this.infusionName,
   });
 
   final CharacterInventoryItem item;
   final Map<String, int> abilityScores;
   final int proficiencyBonus;
   final List<String> weaponProficiencyNames;
+
+  /// Nom de l'infusion active posée sur [item] (ticket Project #7 #375,
+  /// lève D93), `null` si aucune — voir
+  /// `CharacterEquippedWeaponsCard.infusedItemNames`.
+  final String? infusionName;
 
   @override
   Widget build(BuildContext context) {
@@ -450,6 +471,12 @@ class _Weapon extends StatelessWidget {
     if (range != null) {
       semanticsLabel.write(
         l10n.characterEquippedWeaponsCardSemanticsRangeSuffix(range),
+      );
+    }
+    final infusionName = this.infusionName;
+    if (infusionName != null) {
+      semanticsLabel.write(
+        ', ${l10n.characterInventoryItemCardInfusedLabel(infusionName)}',
       );
     }
 
@@ -545,6 +572,21 @@ class _Weapon extends StatelessWidget {
                           style: AppTypography.body(
                             fontSize: 11,
                             color: AppColors.textMuted,
+                          ),
+                        ),
+                      // Ticket Project #7 #375 (lève D93) : critère
+                      // d'acceptation "affichée sur Perso/Apt./Sac" — voir
+                      // aussi `character_inventory_item_card.dart` (onglet
+                      // "Sac").
+                      if (infusionName != null)
+                        Text(
+                          l10n.characterInventoryItemCardInfusedLabel(
+                            infusionName,
+                          ),
+                          style: AppTypography.body(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accentVioletDark,
                           ),
                         ),
                     ],

@@ -2603,6 +2603,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterClassFeaturesCardMagicalTinkeringUseLabel => 'Utiliser';
 
   @override
+  String get characterClassFeaturesCardInfusionManagementManageLabel => 'Gérer';
+
+  @override
   String get characterFeatsCardTitle => 'DONS';
 
   @override
@@ -2839,6 +2842,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get magicalTinkeringItemPickerSheetTitle => 'CHOISIR UN OBJET';
+
+  @override
+  String get infusionManagementSheetTitle => 'GÉRER MES INFUSIONS';
+
+  @override
+  String infusionManagementSheetCapLabel(int activeCount, int cap) {
+    return '$activeCount/$cap objets infusés';
+  }
+
+  @override
+  String infusionManagementSheetCapSemanticLabel(int activeCount, int cap) {
+    return '$activeCount objets infusés sur $cap';
+  }
+
+  @override
+  String get infusionManagementSheetRawReminder =>
+      'Rappel RAW : une infusion ne peut être posée ou déplacée qu\'à la fin d\'un repos long.';
+
+  @override
+  String get infusionManagementSheetUnassignedLabel => 'Non assignée';
+
+  @override
+  String get infusionItemPickerSheetTitle => 'CHOISIR UN OBJET';
+
+  @override
+  String get infusionItemPickerSheetEmptyMessage =>
+      'Aucun objet non magique dans l\'inventaire.';
 
   @override
   String get magicalTinkeringItemPickerSheetEmptyMessage =>
@@ -4584,6 +4614,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'non maîtrisé : désavantage aux tests, sauvegardes et attaques de Force ou Dextérité, sorts impossibles';
 
   @override
+  String characterInventoryItemCardInfusedLabel(String infusionName) {
+    return 'Infusion : $infusionName';
+  }
+
+  @override
   String get inventoryNotProficientArmorBanner =>
       'Armure non maîtrisée : désavantage aux tests, sauvegardes et attaques de Force/Dextérité ; sorts impossibles.';
 
@@ -4992,6 +5027,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get characterShieldAlreadyEquippedErrorMessage =>
       'Vous portez déjà un bouclier : déséquipez-le d\'abord pour en équiper un autre.';
+
+  @override
+  String get characterItemAlreadyInfusedErrorMessage =>
+      'Cet objet porte déjà une autre infusion.';
+
+  @override
+  String get characterInfusedItemsLimitReachedErrorMessage =>
+      'Plafond d\'objets infusés atteint : retirez une infusion avant d\'en poser une nouvelle.';
 
   @override
   String get groupAccessDeniedErrorMessage =>

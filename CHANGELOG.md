@@ -95,6 +95,16 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   des objets d'inventaire non magiques du personnage. Nécessite la migration DeepCore
   (PR #91, appliquée en production par le chef de projet) qui classe cette aptitude en
   `counter_kind = 'plafond_concurrence'`.
+- "Infusion d'objets" (aptitude Artificier, carte "APTITUDES DE CLASSE" de l'onglet "Apt.",
+  ticket #375, lève D93) : la ligne porte désormais un bouton "Gérer" ouvrant une nouvelle
+  sheet "Gérer mes infusions" qui assigne chaque infusion connue à un objet précis de
+  l'inventaire (n'importe quel objet non magique possédé, équipé ou non, RAW) — affichée
+  ensuite sur Perso/Apt./Sac. Plafond RAW d'objets infusés simultanément par niveau
+  d'Artificier (2/3/4/5/6 aux niveaux 2/6/10/14/18) affiché en tête ("X/Y objets infusés"),
+  avec un rappel textuel de la fenêtre RAW "fin de repos long uniquement" (non bloquant côté
+  client, décision produit — seul le plafond réel refuse réellement une action, erreur
+  serveur). Nécessite les migrations DeepCore `20261222210000_character_class_options_stable_fk.sql`/
+  `20261222220000_character_infused_items.sql` (PR DeepCore #92, appliquées en production).
 
 ### Modifié
 

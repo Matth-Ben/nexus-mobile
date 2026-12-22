@@ -41,6 +41,7 @@ class CharacterClassFeature {
     this.reactionTrigger,
     this.range,
     this.counterKind,
+    this.choiceType,
   });
 
   final int id;
@@ -131,6 +132,22 @@ class CharacterClassFeature {
   /// usage limité rechargée par repos ou une aptitude réellement passive.
   bool get isConcurrencyCap => counterKind == 'plafond_concurrence';
 
+  /// `class_features.choice_type` — texte libre identifiant le type de choix
+  /// nommé que cette aptitude propose (`'infusion'`, `'manoeuvre'`,
+  /// `'metamagie'`...), `null` pour une aptitude sans choix nommé (l'immense
+  /// majorité). `null` aussi pour un ancien cache hors-ligne écrit avant
+  /// l'ajout de cette colonne au mapping (jamais de crash, voir
+  /// [isInfusionManagement]).
+  final String? choiceType;
+
+  /// `true` pour "Infusion d'objets" (Artificier, ticket Project #7 #375,
+  /// lève D93) — repérée par [choiceType] SEUL, jamais un `id` câblé en dur
+  /// (même principe que [isConcurrencyCap]/`counterKind`). Pilote
+  /// l'affichage du bouton "Gérer" à la place du chevron générique sur cette
+  /// ligne précise, et l'ouverture de `showInfusionManagementSheet` au tap
+  /// (voir `presentation/widgets/character_class_features_card.dart`).
+  bool get isInfusionManagement => choiceType == 'infusion';
+
   /// Copie avec un autre compteur d'utilisations restantes — surcouche
   /// optimiste de `character_detail_screen.dart::_effectiveDetail` après un
   /// "Utiliser" réussi. Reconduit tous les autres champs tels quels (même
@@ -151,5 +168,6 @@ class CharacterClassFeature {
         reactionTrigger: reactionTrigger,
         range: range,
         counterKind: counterKind,
+        choiceType: choiceType,
       );
 }

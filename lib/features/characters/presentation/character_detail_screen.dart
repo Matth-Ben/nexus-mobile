@@ -68,6 +68,7 @@ import 'widgets/character_story_screen.dart';
 import 'widgets/conditions_sheet.dart';
 import 'widgets/free_dice_roll_button.dart';
 import 'widgets/hp_adjustment_sheet.dart';
+import 'widgets/infusion_management_sheet.dart';
 import 'widgets/magical_tinkering_item_picker_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
@@ -3593,6 +3594,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onUseTrait: (trait) => _useRacialTrait(_effectiveDetail(detail), trait),
         onOpenMagicalTinkering: (feature) =>
             _openMagicalTinkeringPicker(_effectiveDetail(detail), feature),
+        onOpenInfusionManagement: (feature) => showInfusionManagementSheet(
+          context,
+          character: _effectiveDetail(detail),
+        ),
         actionsDisabled:
             _isApplyingRest ||
             _isUsingFeature ||

@@ -542,6 +542,77 @@ void main() {
         'class_feature_id': infusionFeatureId,
         'level': 2,
         'chosen_value': 'Armure renforcée',
+        // Ticket #375 (lève D93) : `class_option_id` toujours présent dans
+        // le payload d'insertion, `null` ici faute de catalogue
+        // `class_options`/`translations` dans cette fixture (aucune
+        // correspondance possible — jamais bloquant, voir le test suivant
+        // pour le cas résolu).
+        'class_option_id': null,
+      });
+    });
+
+    test('infusionNames résout class_option_id par correspondance de nom '
+        '(insensible à la casse) contre class_options/translations '
+        '(ticket #375, lève D93)', () async {
+      final recorded = <_Recorded>[];
+      final repo = await repository(
+        recorded: recorded,
+        rows: {
+          'character_classes': [
+            {'id': 'cc-1', 'class_id': artificerClassId, 'level': 1},
+          ],
+          'characters': [
+            {'max_hp': 10, 'current_hp': 10},
+          ],
+          'class_features': [
+            {
+              'id': infusionFeatureId,
+              'class_id': artificerClassId,
+              'subclass_id': null,
+              'choice_type': 'infusion',
+            },
+          ],
+          'class_options': [
+            {
+              'id': 501,
+              'class_id': artificerClassId,
+              'option_type': 'infusion',
+            },
+          ],
+          'translations': [
+            // Casse différente du nom choisi ('Armure renforcée' plus bas) :
+            // correspondance voulue insensible à la casse, même convention
+            // que le backfill SQL.
+            {'entity_id': '501', 'value': 'armure renforcée'},
+          ],
+        },
+      );
+
+      await repo.applyLevelUp(
+        characterId: characterId,
+        classId: artificerClassId,
+        className: 'Artificier',
+        isMulticlassing: false,
+        hpRolled: 4,
+        hpMethod: 'roll',
+        hpGain: 4,
+        infusionNames: const ['Armure renforcée'],
+      );
+
+      final optionWrites = recorded
+          .where(
+            (r) => r.table == 'character_class_options' && r.method != 'GET',
+          )
+          .toList();
+      expect(optionWrites, hasLength(1));
+      final insertedRows = (optionWrites.single.body! as List)
+          .cast<Map<String, dynamic>>();
+      expect(insertedRows.single, {
+        'character_id': characterId,
+        'class_feature_id': infusionFeatureId,
+        'level': 2,
+        'chosen_value': 'Armure renforcée',
+        'class_option_id': 501,
       });
     });
 
@@ -660,6 +731,8 @@ void main() {
         'class_feature_id': infusionFeatureId,
         'level': 5,
         'chosen_value': 'Lame enchantée',
+        // Ticket #375 (lève D93) : voir le commentaire du test précédent.
+        'class_option_id': null,
       });
     });
 

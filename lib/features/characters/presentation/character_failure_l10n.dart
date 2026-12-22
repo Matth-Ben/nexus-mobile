@@ -41,6 +41,10 @@ extension CharacterFailureL10n on CharacterFailure {
         return l10n.characterShieldAlreadyEquippedErrorMessage;
       case CharacterErrorCode.customItemKindChangeBlocked:
         return l10n.customItemKindChangeBlockedEquipped;
+      case CharacterErrorCode.itemAlreadyInfused:
+        return l10n.characterItemAlreadyInfusedErrorMessage;
+      case CharacterErrorCode.infusedItemsLimitReached:
+        return l10n.characterInfusedItemsLimitReachedErrorMessage;
       case CharacterErrorCode.generic:
         return message;
     }

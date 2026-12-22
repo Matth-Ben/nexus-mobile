@@ -193,6 +193,16 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
         ArmorProficiencyProfile.fromDetail(widget.detail),
       );
 
+  /// Nom de l'infusion actuellement posée sur [item]
+  /// (`CharacterDetail.knownInfusions`, ticket Project #7 #375 — lève D93),
+  /// `null` si aucune — voir [CharacterInventoryItemCard.infusionName].
+  String? _infusionNameFor(CharacterInventoryItem item) {
+    for (final infusion in widget.detail.knownInfusions) {
+      if (infusion.assignedInventoryItemId == item.id) return infusion.name;
+    }
+    return null;
+  }
+
   /// Bonus d'attaque/modificateur de dégâts d'une arme (voir
   /// `domain/weapon_attack_calculator.dart::WeaponAttackCalculator`) —
   /// factorisé pour [_openItemActions] et [_openItemInfo], qui en ont tous
@@ -434,6 +444,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
             CharacterInventoryItemCard(
               item: item,
               notProficient: _isNotProficient(item),
+              infusionName: _infusionNameFor(item),
               // Lecture seule : le tap ouvre toujours le panneau "Infos" en
               // lecture seule plutôt que de bloquer le tap entièrement — voir
               // [_openItemInfo].

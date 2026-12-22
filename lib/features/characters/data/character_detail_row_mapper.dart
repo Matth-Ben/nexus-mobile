@@ -12,6 +12,7 @@ import '../domain/character_skill_row.dart';
 import '../domain/character_spell_entry.dart';
 import '../domain/character_spell_slot.dart';
 import '../domain/condition_type.dart';
+import '../domain/known_infusion.dart';
 import '../domain/magical_tinkering_property.dart';
 import '../domain/multiclass_proficiencies.dart';
 import '../domain/pact_weapon_option.dart';
@@ -632,6 +633,65 @@ abstract final class CharacterDetailRowMapper {
     return choices;
   }
 
+  /// Lignes brutes `public.character_infused_items`
+  /// (`character_class_option_id, inventory_id`), embarquées dans [row] au
+  /// même titre que [magicalTinkeringRowsOf] — ticket Project #7 #375 (lève
+  /// D93). Liste vide pour un personnage sans infusion assignée, ou pour un
+  /// ancien cache hors-ligne écrit avant l'ajout de cette relation.
+  static List<Map<String, dynamic>> infusedItemRowsOf(
+    Map<String, dynamic> row,
+  ) {
+    final raw = row['character_infused_items'] as List<dynamic>?;
+    return raw?.cast<Map<String, dynamic>>() ?? const [];
+  }
+
+  /// Construit les [KnownInfusion] (sheet "Gérer mes infusions",
+  /// `presentation/widgets/infusion_management_sheet.dart`) à partir des
+  /// lignes `character_class_options` dont `class_feature_id ==
+  /// [infusionFeatureId]` (voir [classOptionRowsOf], et
+  /// `data/character_repository.dart` pour la résolution de
+  /// [infusionFeatureId] via `choice_type = 'infusion'`) et des lignes
+  /// [infusedItemRows] ([infusedItemRowsOf]), jointes par
+  /// `character_class_option_id`. [infusionFeatureId] `null` (ligne
+  /// `class_features` introuvable, cas défensif) donne toujours une liste
+  /// vide — même rationale que `fetchKnownInfusionNames`. Une ligne
+  /// `character_class_options` sans `id` (ne devrait pas arriver, colonne
+  /// `not null`) est ignorée plutôt que de produire un identifiant
+  /// inexploitable pour `setCharacterInfusedItem`.
+  static List<KnownInfusion> parseKnownInfusions(
+    List<Map<String, dynamic>> classOptionRows,
+    List<Map<String, dynamic>> infusedItemRows, {
+    required Object? infusionFeatureId,
+  }) {
+    if (infusionFeatureId == null) return const [];
+    final assignedInventoryIdByOption = <String, String>{};
+    for (final row in infusedItemRows) {
+      final optionId = row['character_class_option_id'] as String?;
+      final inventoryId = row['inventory_id'] as String?;
+      if (optionId != null && inventoryId != null) {
+        assignedInventoryIdByOption[optionId] = inventoryId;
+      }
+    }
+    final infusions = <KnownInfusion>[];
+    for (final row in classOptionRows) {
+      if (row['class_feature_id']?.toString() != infusionFeatureId.toString()) {
+        continue;
+      }
+      final id = row['id'] as String?;
+      final chosenValue = row['chosen_value'] as String?;
+      if (id == null || chosenValue == null) continue;
+      infusions.add(
+        KnownInfusion(
+          characterClassOptionId: id,
+          name: chosenValue,
+          classOptionId: (row['class_option_id'] as num?)?.toInt(),
+          assignedInventoryItemId: assignedInventoryIdByOption[id],
+        ),
+      );
+    }
+    return infusions;
+  }
+
   static List<Map<String, dynamic>> raceChoiceRowsOf(Map<String, dynamic> row) {
     final raw = row['character_race_choices'] as List<dynamic>?;
     return raw?.cast<Map<String, dynamic>>() ?? const [];
@@ -1188,6 +1248,7 @@ abstract final class CharacterDetailRowMapper {
     List<CharacterSkillRow> skills = const [],
     List<CharacterClassFeature> classFeatures = const [],
     List<MagicalTinkeringProperty> magicalTinkeringActiveProperties = const [],
+    List<KnownInfusion> knownInfusions = const [],
     List<CharacterRacialTrait> racialTraits = const [],
     List<CharacterClassChoice> classChoices = const [],
     List<String> raceSkillChoiceNames = const [],
@@ -1267,6 +1328,7 @@ abstract final class CharacterDetailRowMapper {
       skills: skills,
       classFeatures: classFeatures,
       magicalTinkeringActiveProperties: magicalTinkeringActiveProperties,
+      knownInfusions: knownInfusions,
       racialTraits: racialTraits,
       armorProficiencyNames: mergeArmorProficiencyNames(parsedClasses),
       weaponProficiencyNames: mergeWeaponProficiencyNames(parsedClasses),
