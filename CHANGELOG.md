@@ -66,6 +66,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   réel à ce jour (voir `docs/dette-technique.md`). Le panneau "Infos" d'une aptitude de
   classe et d'un don affiche désormais son activation (Action/Action bonus/Réaction/Passif),
   son déclencheur de réaction et sa portée quand renseignés (ticket #371).
+- Suivi d'usage limité par repos étendu aux dons (carte "DONS" de l'onglet "Apt.", ticket
+  #372) : un don comme Chanceux (3/repos long) affiche désormais ses pastilles de charges
+  et un badge "Épuisée", avec un bouton "Utiliser" dans son panneau "Infos" — même matrice
+  d'états et même mécanique de recharge au repos (court/long) que les aptitudes de classe
+  du ticket #371. Nécessite la migration DeepCore de contenu
+  `20261222150000_feats_uses_per_rest_seed.sql` (peuplement de `feats.uses_per_rest` pour
+  Chanceux/Initié à la magie/Adepte martial), appliquée séparément par Matthias.
 
 ### Modifié
 

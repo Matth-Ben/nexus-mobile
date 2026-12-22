@@ -42,6 +42,7 @@ import 'package:personnages/features/characters/domain/character_class_feature.d
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
+import 'package:personnages/features/characters/domain/character_feat_summary.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
@@ -150,6 +151,14 @@ class _FakeCharacterRepository implements CharacterRepository {
   int useClassFeatureCallCount = 0;
   Object? useClassFeatureErrorToThrow;
   WriteOutcome useClassFeatureOutcomeToReturn = WriteOutcome.synced;
+
+  /// Ticket Project #7 #372 — équivalent EXACT des 5 champs ci-dessus pour
+  /// [useFeat] plutôt que [useClassFeature].
+  int? lastUsedFeatId;
+  int? lastUsedFeatRemaining;
+  int useFeatCallCount = 0;
+  Object? useFeatErrorToThrow;
+  WriteOutcome useFeatOutcomeToReturn = WriteOutcome.synced;
 
   String? lastUpdatedStoryAppearanceText;
   int updateStoryFieldsCallCount = 0;
@@ -649,6 +658,19 @@ class _FakeCharacterRepository implements CharacterRepository {
     lastUsedFeatureRemaining = usesRemaining;
     return useClassFeatureOutcomeToReturn;
   }
+
+  @override
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  }) async {
+    useFeatCallCount++;
+    if (useFeatErrorToThrow != null) throw useFeatErrorToThrow!;
+    lastUsedFeatId = featId;
+    lastUsedFeatRemaining = usesRemaining;
+    return useFeatOutcomeToReturn;
+  }
 }
 
 const _baseDetail = CharacterDetail(
@@ -690,6 +712,24 @@ const _baseDetail = CharacterDetail(
 List<String> _rageUsageLabels(WidgetTester tester) {
   final row = find
       .ancestor(of: find.text('Rage'), matching: find.byType(Row))
+      .first;
+  return tester
+      .widgetList<Semantics>(
+        find.descendant(of: row, matching: find.byType(Semantics)),
+      )
+      .map((s) => s.properties.label)
+      .whereType<String>()
+      .where((label) => label.contains('/'))
+      .toList();
+}
+
+/// Équivalent EXACT de [_rageUsageLabels] pour la carte "DONS" (ticket
+/// Project #7 #372, `character_feats_card.dart::_UsagePipsTrailing`) —
+/// dupliqué plutôt que généralisé (un paramètre de nom suffirait, mais même
+/// rationale de duplication que le reste de ce dépôt/fichier).
+List<String> _luckyFeatUsageLabels(WidgetTester tester) {
+  final row = find
+      .ancestor(of: find.text('Chanceux'), matching: find.byType(Row))
       .first;
   return tester
       .widgetList<Semantics>(
@@ -3821,6 +3861,158 @@ void main() {
         expect(labels, isNot(contains('0 / 2 · repos long')));
       },
     );
+  });
+
+  group('utiliser un don à usage limité par repos (ticket Project #7 '
+      '#372) — même principe EXACT que le groupe précédent, pour un don '
+      'plutôt qu\'une aptitude de classe', () {
+    Future<void> pumpSkillsTab(WidgetTester tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        feats: const [
+          CharacterFeatSummary(
+            id: 11,
+            name: 'Chanceux',
+            description: 'Vous avez des points de chance.',
+            usesMax: 3,
+            usesRemaining: 1,
+            restType: 'repos_long',
+          ),
+        ],
+      );
+
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('APT.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chanceux'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('UTILISER'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('appelle useFeat avec le nouveau total restant, affiche une '
+        'confirmation', (tester) async {
+      await pumpSkillsTab(tester);
+
+      expect(fakeRepository.useFeatCallCount, 1);
+      expect(fakeRepository.lastUsedFeatId, 11);
+      expect(fakeRepository.lastUsedFeatRemaining, 0);
+      expect(find.text('Chanceux utilisé.'), findsOneWidget);
+    });
+
+    testWidgets('hors ligne (queued) : message de mise en file, état optimiste '
+        'conservé (même principe que useClassFeature, D11)', (tester) async {
+      fakeRepository.useFeatOutcomeToReturn = WriteOutcome.queued;
+
+      await pumpSkillsTab(tester);
+
+      expect(
+        find.text(
+          'Hors ligne : sera synchronisé dès que la connexion revient.',
+        ),
+        findsOneWidget,
+      );
+      expect(_luckyFeatUsageLabels(tester), contains('0 / 3 · repos long'));
+    });
+
+    testWidgets('échec : affiche un message d\'erreur dédié', (tester) async {
+      fakeRepository.useFeatErrorToThrow = const CharacterFailure(
+        "Impossible d'utiliser ce don. Réessayez.",
+      );
+
+      await pumpSkillsTab(tester);
+
+      expect(
+        find.text("Impossible d'utiliser ce don. Réessayez."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+      "échec : l'état optimiste revient au compteur d'usage d'avant, pas "
+      "seulement le message d'erreur",
+      (tester) async {
+        fakeRepository.useFeatErrorToThrow = const CharacterFailure(
+          "Impossible d'utiliser ce don. Réessayez.",
+        );
+
+        await pumpSkillsTab(tester);
+
+        final labels = _luckyFeatUsageLabels(tester);
+        expect(
+          labels,
+          contains('1 / 3 · repos long'),
+          reason:
+              "L'état optimiste (0 / 3) ne doit pas rester affiché après "
+              "l'échec de l'appel réseau.",
+        );
+        expect(labels, isNot(contains('0 / 3 · repos long')));
+      },
+    );
+
+    // Ticket Project #7 #372 (suite — correctif symétrique à celui déjà
+    // appliqué côté aptitudes de classe) : `_applyRest` purge
+    // `_localFeatUsesRemaining` de façon optimiste AVANT l'appel réseau
+    // (voir sa documentation dans `character_detail_screen.dart`), ce qui
+    // efface la surcouche locale posée juste au-dessus par `UTILISER` sur
+    // "Chanceux" (0 / 3). Sans la restauration de cette surcouche dans le
+    // chemin d'échec du repos (symétrique à `previousFeatureUsesOverride`),
+    // un repos qui échoue APRÈS un don déjà consommé réaffiche à tort ce
+    // don comme disponible (retombe sur la valeur serveur pas encore
+    // resynchronisée), alors que le serveur n'a lui jamais rien réinitialisé
+    // puisque le repos a échoué.
+    testWidgets("un repos qui échoue après qu'un don à usage limité a déjà été "
+        "consommé ne doit pas réafficher ce don comme disponible", (
+      tester,
+    ) async {
+      // "Chanceux" déjà utilisé juste avant : surcouche locale à 0 / 3.
+      await pumpSkillsTab(tester);
+      expect(_luckyFeatUsageLabels(tester), contains('0 / 3 · repos long'));
+      // Laisse le SnackBar "Chanceux utilisé." (durée par défaut) se
+      // dissiper complètement : `_showSnackBar` ne purge jamais le
+      // précédent (`ScaffoldMessenger.showSnackBar` sans
+      // `hideCurrentSnackBar`), un second SnackBar mis en file pendant
+      // que celui-ci est encore affiché n'apparaît qu'une fois celui-ci
+      // réellement écoulé.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      fakeRepository.applyRestErrorToThrow = const CharacterFailure(
+        "Impossible d'effectuer le repos. Réessayez.",
+      );
+
+      await tester.tap(find.text('PERSO'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Repos'));
+      await tester.pumpAndSettle();
+      // Segment "Repos long" par défaut — même type que `restType` de
+      // "Chanceux" (`repos_long`).
+      await tester.tap(find.text('APPLIQUER'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text("Impossible d'effectuer le repos. Réessayez."),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('APT.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
+
+      final labels = _luckyFeatUsageLabels(tester);
+      expect(
+        labels,
+        contains('0 / 3 · repos long'),
+        reason:
+            "Le don déjà consommé avant la tentative de repos doit rester "
+            "affiché comme consommé (0 / 3) après l'échec du repos : le "
+            "serveur n'a rien réinitialisé.",
+      );
+      expect(labels, isNot(contains('1 / 3 · repos long')));
+    });
   });
 
   group('locale anglaise', () {

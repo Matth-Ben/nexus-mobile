@@ -460,6 +460,27 @@ abstract class CharacterRepository {
     required int usesRemaining,
   });
 
+  /// Écrit (upsert) `character_feat_uses.uses_remaining` pour
+  /// [characterId]/[featId] avec [usesRemaining] (déjà calculé par
+  /// l'appelant — valeur actuelle - 1, voir
+  /// `presentation/character_detail_screen.dart::_useFeat`) : même principe
+  /// EXACT que [useClassFeature], pour un don (`feats.uses_per_rest`,
+  /// `character_feat_uses` miroir de `character_feature_uses`, ticket
+  /// Project #7 #372) plutôt qu'une aptitude de classe.
+  ///
+  /// Upsert (jamais un simple `UPDATE`) : même rationale que
+  /// [useClassFeature] — un don jamais encore utilisé n'a pas de ligne
+  /// `character_feat_uses` existante.
+  ///
+  /// Mode hors-ligne : mêmes règles exactement que [useClassFeature] (voir
+  /// sa documentation, y compris D11) — mise en file réelle, kind
+  /// [PendingCharacterWriteKind.feat], `targetId` = [featId].
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  });
+
   /// Action "Utiliser" un objet consommable de l'onglet "Inventaire" (sheet
   /// d'actions d'objet, `presentation/widgets/item_action_sheet.dart`) :
   /// écrit `character_inventory.quantity = newQuantity` si
@@ -1958,6 +1979,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
             character_race_choices(kind, skill_id, tool_id),
             character_invocations(invocation_id),
             character_feats(feat_id, level_taken),
+            character_feat_uses(feat_id, uses_remaining),
             character_inventory(
               id, item_id, custom_name, quantity, equipped, weapon_slot, is_attuned, notes,
               custom_description, custom_damage_dice, custom_damage_type, custom_properties,
@@ -2209,6 +2231,25 @@ class SupabaseCharacterRepository implements CharacterRepository {
                     )
                   else
                     feature,
+              ],
+            );
+          case PendingCharacterWriteKind.feat:
+            // Ticket Project #7 #372 : `feature.copyWithUsesRemaining` (et
+            // non une reconstruction manuelle de [CharacterFeatSummary]) —
+            // voir le cas [PendingCharacterWriteKind.classFeature]
+            // ci-dessus pour la régression silencieuse que cette méthode
+            // évite (dette technique signalée au chef de projet plutôt que
+            // corrigée ici, hors périmètre de ce ticket).
+            final featId = write.payload['featId'];
+            final featUsesRemaining = write.payload['usesRemaining'];
+            if (featId is! num || featUsesRemaining is! num) break;
+            result = result.copyWith(
+              feats: [
+                for (final feat in result.feats)
+                  if (feat.id == featId.toInt())
+                    feat.copyWithUsesRemaining(featUsesRemaining.toInt())
+                  else
+                    feat,
               ],
             );
           case PendingCharacterWriteKind.currency:
@@ -4664,6 +4705,88 @@ class SupabaseCharacterRepository implements CharacterRepository {
         return WriteOutcome.queued;
       }
       // Remonté à Crashlytics (dette D13) : même rationale que [updateHp].
+      reportNonFatal(error, stackTrace);
+      throw mapUnknownCharacterError();
+    }
+  }
+
+  @override
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  }) async {
+    final ownerId = _requireOwnerId();
+    final targetId = featId.toString();
+
+    // D11 : mise en file réelle, même principe que [useClassFeature].
+    if (!await _connectivityChecker.hasConnection()) {
+      await _pendingWrites.enqueue(
+        characterId: characterId,
+        ownerId: ownerId,
+        kind: PendingCharacterWriteKind.feat,
+        targetId: targetId,
+        payload: {'featId': featId, 'usesRemaining': usesRemaining},
+      );
+      return WriteOutcome.queued;
+    }
+
+    try {
+      await _pendingWrites.runExclusive(
+        characterId: characterId,
+        kind: PendingCharacterWriteKind.feat,
+        targetId: targetId,
+        action: () async {
+          final characterRow = await _client
+              .from('characters')
+              .select('id')
+              .eq('id', characterId)
+              .eq('owner_id', ownerId)
+              .maybeSingle();
+          if (characterRow == null) {
+            throw const CharacterFailure(
+              'Personnage introuvable.',
+              code: CharacterErrorCode.characterNotFound,
+            );
+          }
+
+          final supersededWrite = await _pendingWriteBeforeOnlineWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            kind: PendingCharacterWriteKind.feat,
+            targetId: targetId,
+          );
+          await _client.from('character_feat_uses').upsert({
+            'character_id': characterId,
+            'feat_id': featId,
+            'uses_remaining': usesRemaining,
+          }, onConflict: 'character_id,feat_id');
+          await _recordConfirmedWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            columns: null,
+            supersededWrite: supersededWrite,
+          );
+        },
+      );
+      return WriteOutcome.synced;
+    } on CharacterFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw mapCharacterError(error);
+    } catch (error, stackTrace) {
+      if (isTransportFailure(error)) {
+        // Dette D12 : même rationale que [useClassFeature].
+        await _pendingWrites.enqueue(
+          characterId: characterId,
+          ownerId: ownerId,
+          kind: PendingCharacterWriteKind.feat,
+          targetId: targetId,
+          payload: {'featId': featId, 'usesRemaining': usesRemaining},
+        );
+        return WriteOutcome.queued;
+      }
+      // Remonté à Crashlytics (dette D13) : même rationale que [useClassFeature].
       reportNonFatal(error, stackTrace);
       throw mapUnknownCharacterError();
     }
@@ -7821,6 +7944,18 @@ class SupabaseCharacterRepository implements CharacterRepository {
         onlyShortRest: type == RestType.short,
       );
     }
+
+    // Ticket Project #7 #372 : recharge des dons à usage limité par repos
+    // (`feats.uses_per_rest`/`character_feat_uses`) — chemin RÉEL de reset
+    // (ce `applyRestOnline`, pas la RPC SQL `apply_rest`, voir la
+    // documentation de [applyRest]), hors du `if (classRows.isNotEmpty)`
+    // ci-dessus : un don n'est jamais lié à une classe (contrairement aux
+    // aptitudes de classe), ce bloc doit s'exécuter même pour un personnage
+    // sans classe connue (ne devrait pas arriver en pratique).
+    await _resetFeatUses(
+      characterId: characterId,
+      onlyShortRest: type == RestType.short,
+    );
   }
 
   /// Écrit `character_classes.hit_dice_spent` pour chaque ligne de
@@ -8150,6 +8285,84 @@ class SupabaseCharacterRepository implements CharacterRepository {
       return null;
     }
     return ClassFeatureRowMapper.effectiveUsesMax(row, ownerLevel: ownerLevel);
+  }
+
+  /// Réinitialise (upsert) `character_feat_uses.uses_remaining` pour les
+  /// dons à usage limité ([CharacterFeatSummary.isPassive] faux) possédés
+  /// par [characterId] (`character_feats`) — ticket Project #7 #372,
+  /// équivalent EXACT de [_resetFeatureUses] pour les dons plutôt que les
+  /// aptitudes de classe : même structure, même upsert (jamais un simple
+  /// `UPDATE`, un don jamais encore utilisé n'a pas de ligne
+  /// `character_feat_uses` existante), même onConflict sur la clé primaire
+  /// composite réelle de la table (`character_id, feat_id`).
+  ///
+  /// Volontairement plus simple que [_resetFeatureUses] : un don n'est
+  /// jamais lié à une classe/sous-classe (pas de [ClassFeatureRowMapper
+  /// .filterAttained]/`ownerLevel` à résoudre, pas d'override comme celui du
+  /// Guerrier Maître de guerre — [_rechargedFeatAmount] lit directement
+  /// `uses_per_rest->>'amount'`), et un personnage possède directement ses
+  /// dons (`character_feats`, sans notion de niveau atteint : un don
+  /// possédé l'est pour de bon, jamais filtré par niveau comme une aptitude
+  /// de classe).
+  ///
+  /// [onlyShortRest] détermine quels dons à usage limité sont rechargés
+  /// (voir [_rechargedFeatAmount]) : `false` pour un repos long (tous, quel
+  /// que soit leur `rest_type`), `true` pour un repos court (seulement
+  /// `rest_type == 'repos_court'` — ex. "Adepte martial", validé RAW par
+  /// `regles-dnd` au sens strict "se recharge aussi à un repos long" grâce à
+  /// cette même règle : `onlyShortRest` ne vaut jamais `true` pour un repos
+  /// long, donc un repos long recharge bien TOUT don à usage limité, y
+  /// compris ceux tagués `repos_court`).
+  Future<void> _resetFeatUses({
+    required String characterId,
+    required bool onlyShortRest,
+  }) async {
+    final ownedRows = await _client
+        .from('character_feats')
+        .select('feat_id')
+        .eq('character_id', characterId);
+    if (ownedRows.isEmpty) return;
+    final featIds = <Object>{
+      for (final row in ownedRows)
+        if (row['feat_id'] != null) row['feat_id'] as Object,
+    };
+    if (featIds.isEmpty) return;
+
+    final featRows = await _client
+        .from('feats')
+        .select('id, uses_per_rest')
+        .inFilter('id', featIds.toList());
+
+    final payload = [
+      for (final row in featRows)
+        if (_rechargedFeatAmount(row, onlyShortRest: onlyShortRest)
+            case final amount?)
+          {
+            'character_id': characterId,
+            'feat_id': row['id'],
+            'uses_remaining': amount,
+          },
+    ];
+    if (payload.isEmpty) return;
+
+    await _client
+        .from('character_feat_uses')
+        .upsert(payload, onConflict: 'character_id,feat_id');
+  }
+
+  /// Total d'utilisations à écrire pour le don décrit par [row] si ce repos
+  /// doit le recharger, `null` sinon — même principe que [_rechargedAmount],
+  /// sans `ownerLevel`/override (voir la documentation de [_resetFeatUses]).
+  int? _rechargedFeatAmount(
+    Map<String, dynamic> row, {
+    required bool onlyShortRest,
+  }) {
+    final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
+    if (usesPerRest == null) return null;
+    if (onlyShortRest && usesPerRest['rest_type'] != 'repos_court') {
+      return null;
+    }
+    return (usesPerRest['amount'] as num?)?.toInt();
   }
 
   /// Recalcule `character_spell_slots` pour [afterClasses] (TOUTES les
@@ -8811,12 +9024,21 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // #371, "Fiche V3") : panneau "Infos" d'un don
     // (`presentation/widgets/feat_info_panel.dart`) — voir
     // `CharacterDetailRowMapper.parseFeatActivations`/
-    // `parseFeatReactionTriggers`/`parseFeatRanges`.
+    // `parseFeatReactionTriggers`/`parseFeatRanges`. `uses_per_rest` ajoutée
+    // (ticket Project #7 #372) : compteur d'usage limité par repos, carte
+    // "DONS" — voir `CharacterDetailRowMapper.parseFeatUsesMax`/
+    // `parseFeatRestTypes`. `counter_kind` volontairement PAS lue ici (seule
+    // la valeur `'repos'` est peuplée à ce stade, voir sa documentation côté
+    // migration ; `plafond_concurrence`/`pool_variable` sont une
+    // infrastructure pour plus tard, hors périmètre de ce ticket).
     final featPrerequisiteRows = featIds.isEmpty
         ? const <Map<String, dynamic>>[]
         : await _client
               .from('feats')
-              .select('id, prerequisites, activation, reaction_trigger, range')
+              .select(
+                'id, prerequisites, activation, reaction_trigger, range, '
+                'uses_per_rest',
+              )
               .inFilter('id', featIds.map(int.parse).toList());
 
     // Les 18 [CharacterSkillRow] de l'onglet "Compétences" : `skills` est
@@ -9267,6 +9489,13 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // retombe alors sur une description vide et aucun prérequis, jamais de
     // crash (voir `CharacterDetailRowMapper.parseFeats`).
     final featMetaRows = _rowsOf(payload['featPrerequisiteRows']);
+    // Ticket Project #7 #372 : absent (maps vides) d'un cache écrit avant
+    // l'ajout de `uses_per_rest`/`character_feat_uses` — chaque don retombe
+    // alors sur [CharacterFeatSummary.isPassive], jamais de crash (même
+    // convention que le reste de cette méthode).
+    final featUsesRemaining = CharacterDetailRowMapper.parseFeatUsesRemaining(
+      CharacterDetailRowMapper.featUsesRowsOf(row),
+    );
     final feats = CharacterDetailRowMapper.parseFeats(
       CharacterDetailRowMapper.featRowsOf(row),
       names: featNameMap,
@@ -9281,6 +9510,9 @@ class SupabaseCharacterRepository implements CharacterRepository {
         featMetaRows,
       ),
       ranges: CharacterDetailRowMapper.parseFeatRanges(featMetaRows),
+      usesMax: CharacterDetailRowMapper.parseFeatUsesMax(featMetaRows),
+      restTypes: CharacterDetailRowMapper.parseFeatRestTypes(featMetaRows),
+      usesRemaining: featUsesRemaining,
     );
 
     final skillNames = CharacterRowMapper.parseTranslatedNames(

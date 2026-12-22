@@ -202,6 +202,13 @@ class FakeRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> useInventoryItem({
     required String characterId,
     required String inventoryId,

@@ -110,8 +110,9 @@ abstract class _CharacterSkillsSearchControllerTarget {
 ///   tâche qui a introduit cette scission.
 ///
 /// [onUseFeature]/[actionsDisabled] délégués tels quels à
-/// [CharacterClassFeaturesCard] — voir sa documentation de classe. Le reste
-/// de l'onglet demeure en lecture seule.
+/// [CharacterClassFeaturesCard] — voir sa documentation de classe.
+/// [onUseFeat]/[actionsDisabled] (ticket Project #7 #372) délégués de même à
+/// [CharacterFeatsCard]. Le reste de l'onglet demeure en lecture seule.
 ///
 /// `CharacterClassChoicesCard` (sous-classe/choix de classe résolus) n'est
 /// plus insérée ici depuis le recettage du 13/09 — absente de la maquette
@@ -149,6 +150,7 @@ class CharacterSkillsTabBody extends StatefulWidget {
   const CharacterSkillsTabBody({
     required this.detail,
     required this.onUseFeature,
+    required this.onUseFeat,
     this.actionsDisabled = false,
     this.searchFocusNode,
     this.searchController,
@@ -157,6 +159,11 @@ class CharacterSkillsTabBody extends StatefulWidget {
 
   final CharacterDetail detail;
   final UseClassFeatureCallback onUseFeature;
+
+  /// Action "Utiliser" un don à usage limité par repos (ticket Project #7
+  /// #372) — délégué tel quel à [CharacterFeatsCard], même principe EXACT
+  /// que [onUseFeature].
+  final UseFeatSummaryCallback onUseFeat;
   final bool actionsDisabled;
 
   /// Focus programmatique du champ de recherche (icône loupe du bandeau
@@ -279,6 +286,7 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
               _AbilitiesSubTabBody(
                 detail: widget.detail,
                 onUseFeature: widget.onUseFeature,
+                onUseFeat: widget.onUseFeat,
                 actionsDisabled: widget.actionsDisabled,
               ),
             ],
@@ -374,11 +382,13 @@ class _AbilitiesSubTabBody extends StatelessWidget {
   const _AbilitiesSubTabBody({
     required this.detail,
     required this.onUseFeature,
+    required this.onUseFeat,
     required this.actionsDisabled,
   });
 
   final CharacterDetail detail;
   final UseClassFeatureCallback onUseFeature;
+  final UseFeatSummaryCallback onUseFeat;
   final bool actionsDisabled;
 
   @override
@@ -408,7 +418,11 @@ class _AbilitiesSubTabBody extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
         ],
         if (detail.feats.isNotEmpty) ...[
-          CharacterFeatsCard(feats: detail.feats),
+          CharacterFeatsCard(
+            feats: detail.feats,
+            onUseFeat: onUseFeat,
+            actionsDisabled: actionsDisabled,
+          ),
           const SizedBox(height: AppSpacing.md),
         ],
         if (detail.knownInvocationNames.isNotEmpty)

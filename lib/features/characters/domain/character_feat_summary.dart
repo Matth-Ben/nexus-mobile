@@ -20,11 +20,27 @@ class CharacterFeatSummary {
   const CharacterFeatSummary({
     required this.name,
     required this.description,
+    this.id = 0,
     this.prerequisiteText,
     this.activation = 'passive',
     this.reactionTrigger,
     this.range,
+    this.usesMax,
+    this.usesRemaining,
+    this.restType,
   });
+
+  /// `character_feats.feat_id` — `0` par défaut (jamais une vraie valeur
+  /// serveur, qui commence à 1) : repli pour les nombreux appels qui ne le
+  /// fournissent pas encore (dons sans usage limité affichés en lecture
+  /// seule pure, où aucune action n'a jamais besoin de cet identifiant —
+  /// voir la doc de classe). Requis en pratique dès qu'[usesMax] est non nul
+  /// (l'action "Utiliser", voir
+  /// `presentation/widgets/character_feats_card.dart`, en a besoin pour
+  /// appeler `CharacterRepository.useFeat`) : c'est au mapper
+  /// (`data/character_detail_row_mapper.dart::parseFeats`) de toujours le
+  /// fournir.
+  final int id;
 
   final String name;
 
@@ -52,4 +68,48 @@ class CharacterFeatSummary {
   /// renseigné"/valeur forcée) — même sémantique que
   /// `CharacterSpellEntry.range`.
   final String? range;
+
+  /// `feats.uses_per_rest->>'amount'`, `null` pour un don sans usage limité
+  /// (immense majorité des 42 dons PHB 2014 peuplés — voir ticket Project
+  /// #7 #372) — affiché sans compteur plutôt qu'un compteur à "0 / 0". Même
+  /// convention que `CharacterClassFeature.usesMax`/[isPassive].
+  final int? usesMax;
+
+  /// `character_feat_uses.uses_remaining` pour ce personnage/ce don, `null`
+  /// si aucune ligne `character_feat_uses` n'existe encore (don jamais
+  /// utilisé depuis le dernier repos qui l'a rechargé, ou jamais utilisé du
+  /// tout) — c'est à l'affichage (`ClassFeatureUsageFormatter.formatCounts`,
+  /// réutilisé tel quel, voir `presentation/widgets/character_feats_card.dart`)
+  /// de retomber sur [usesMax] dans ce cas, pas à ce modèle. Même convention
+  /// que `CharacterClassFeature.usesRemaining`.
+  final int? usesRemaining;
+
+  /// `feats.uses_per_rest->>'rest_type'` : `'repos_court'` ou
+  /// `'repos_long'`. Même convention que `CharacterClassFeature.restType`.
+  final String? restType;
+
+  /// Vrai si le don n'a pas d'usage limité (`uses_per_rest` nul côté base)
+  /// — même convention que `CharacterClassFeature.isPassive`.
+  bool get isPassive => usesMax == null;
+
+  /// Copie avec un autre compteur d'utilisations restantes — surcouche
+  /// optimiste de `character_detail_screen.dart::_effectiveDetail` après un
+  /// "Utiliser" réussi, même rationale et même précédent que
+  /// `CharacterClassFeature.copyWithUsesRemaining` (voir sa documentation
+  /// pour la régression silencieuse que cette méthode évite : reconduit tous
+  /// les autres champs tels quels plutôt que de les reconstruire à la main
+  /// au point d'appel).
+  CharacterFeatSummary copyWithUsesRemaining(int usesRemaining) =>
+      CharacterFeatSummary(
+        id: id,
+        name: name,
+        description: description,
+        prerequisiteText: prerequisiteText,
+        activation: activation,
+        reactionTrigger: reactionTrigger,
+        range: range,
+        usesMax: usesMax,
+        usesRemaining: usesRemaining,
+        restType: restType,
+      );
 }

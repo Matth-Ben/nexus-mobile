@@ -21,6 +21,7 @@ import '../../xml_export/presentation/character_xml_export_action.dart';
 import '../data/character_repository.dart';
 import '../domain/armor_slot_rules.dart';
 import '../domain/character_class_feature.dart';
+import '../domain/character_feat_summary.dart';
 import '../domain/character_detail.dart';
 import '../domain/character_failure.dart';
 import '../domain/character_inventory_item.dart';
@@ -392,6 +393,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   final Set<int> _queuedInnateSpellIds = {};
   final Set<int> _queuedFeatureIds = {};
 
+  /// Équivalent EXACT de [_queuedFeatureIds] pour [_localFeatUsesRemaining]
+  /// (ticket Project #7 #372).
+  final Set<int> _queuedFeatIds = {};
+
   /// Conditions optimistes locales (P6), affichées dès l'enregistrement du
   /// sélecteur d'états puis relâchées par le `ref.listen` de [build] dès que
   /// la fiche relue les porte ; remise à sa valeur précédente si l'écriture
@@ -455,6 +460,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// .useClassFeature` écrit lui aussi une valeur absolue de
   /// `uses_remaining`).
   bool _isUsingFeature = false;
+
+  /// Équivalent EXACT de [_isUsingFeature] pour [_useFeat] (ticket Project
+  /// #7 #372) — `CharacterRepository.useFeat` écrit lui aussi une valeur
+  /// absolue de `uses_remaining`.
+  bool _isUsingFeat = false;
 
   /// `true` dès le début de l'appel réseau de toute écriture de l'onglet
   /// "Inventaire" (Utiliser/Équiper/Retirer un objet, ajuster une monnaie,
@@ -563,6 +573,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// uses_remaining}`, même principe que [_localSpellSlotsUsed] mais pour
   /// [CharacterClassFeature.id]. Voir [_useClassFeature]/[_effectiveDetail].
   Map<int, int> _localFeatureUsesRemaining = {};
+
+  /// Équivalent EXACT de [_localFeatureUsesRemaining] pour les dons à usage
+  /// limité par repos (`character_feat_uses.uses_remaining`, ticket Project
+  /// #7 #372) — `{feat_id: uses_remaining}`, [CharacterFeatSummary.id]. Voir
+  /// [_useFeat]/[_effectiveDetail].
+  Map<int, int> _localFeatUsesRemaining = {};
 
   /// État optimiste local des usages dépensés des sorts innés de niveau >= 1
   /// (`character_spells.innate_uses_spent`) — `{spell_id:
@@ -677,6 +693,20 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
               feature.copyWithUsesRemaining(remaining)
             else
               feature,
+        ],
+      );
+    }
+
+    // Ticket Project #7 #372 : équivalent EXACT du bloc ci-dessus pour les
+    // dons à usage limité par repos.
+    if (_localFeatUsesRemaining.isNotEmpty) {
+      result = result.copyWith(
+        feats: [
+          for (final feat in result.feats)
+            if (_localFeatUsesRemaining[feat.id] case final remaining?)
+              feat.copyWithUsesRemaining(remaining)
+            else
+              feat,
         ],
       );
     }
@@ -1457,6 +1487,137 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     } catch (_) {
       ref.invalidate(characterDetailProvider(widget.characterId));
       _showSnackBar(l10n.characterDetailFeatureSyncErrorMessage);
+    } finally {
+      if (mounted) setState(() => _isApplyingRest = false);
+    }
+  }
+
+  /// Action "Utiliser" un don à usage limité par repos (panneau "Infos" du
+  /// don, `presentation/widgets/feat_info_panel.dart`, bouton "Utiliser") —
+  /// ticket Project #7 #372, équivalent EXACT de [_useClassFeature] pour un
+  /// don plutôt qu'une aptitude de classe (même garde-fou [_restGeneration],
+  /// voir sa documentation).
+  ///
+  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
+  /// même règle que [_useClassFeature].
+  Future<void> _useFeat(
+    CharacterDetail detail,
+    CharacterFeatSummary feat,
+  ) async {
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    CharacterFeatSummary? current;
+    for (final candidate in detail.feats) {
+      if (candidate.id == feat.id) {
+        current = candidate;
+        break;
+      }
+    }
+    current ??= feat;
+    final remaining = current.usesRemaining ?? current.usesMax;
+    // Ne devrait pas arriver : "Utiliser" est désactivé en amont si
+    // `remaining <= 0` (voir le panneau "Infos" du don).
+    if (remaining == null || remaining <= 0) return;
+
+    final newRemaining = remaining - 1;
+    final previousOverride = _localFeatUsesRemaining[feat.id];
+    final myRestGeneration = _restGeneration;
+    _queuedFeatIds.remove(feat.id);
+    setState(() {
+      _localFeatUsesRemaining = {
+        ..._localFeatUsesRemaining,
+        feat.id: newRemaining,
+      };
+      _isUsingFeat = true;
+    });
+
+    try {
+      final outcome = await ref
+          .read(characterRepositoryProvider)
+          .useFeat(
+            characterId: widget.characterId,
+            featId: feat.id,
+            usesRemaining: newRemaining,
+          );
+      if (_restGeneration != myRestGeneration) {
+        await _reassertFeatUsesState(feat.id);
+        return;
+      }
+      if (outcome == WriteOutcome.queued) {
+        // D11 : voir le commentaire équivalent de [_useClassFeature] — mise
+        // en file réelle désormais, état optimiste conservé tel quel.
+        _queuedFeatIds.add(feat.id);
+        _showSnackBar(_offlineQueuedMessage(l10n));
+        return;
+      }
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(l10n.characterDetailFeatUseSuccessMessage(feat.name));
+    } on CharacterFailure catch (failure) {
+      if (mounted && _restGeneration == myRestGeneration) {
+        setState(
+          () => _localFeatUsesRemaining = _withRevertedOverride(
+            _localFeatUsesRemaining,
+            feat.id,
+            previousOverride,
+          ),
+        );
+      }
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      if (mounted && _restGeneration == myRestGeneration) {
+        setState(
+          () => _localFeatUsesRemaining = _withRevertedOverride(
+            _localFeatUsesRemaining,
+            feat.id,
+            previousOverride,
+          ),
+        );
+      }
+      _showSnackBar(l10n.characterDetailFeatUseErrorMessage);
+    } finally {
+      if (mounted) setState(() => _isUsingFeat = false);
+    }
+  }
+
+  /// Réécrit en base `character_feat_uses.uses_remaining` de [featId] avec
+  /// l'état actuellement affiché — équivalent EXACT de
+  /// [_reassertFeatureUsesState] pour un don plutôt qu'une aptitude de
+  /// classe, voir sa documentation pour le rationale complet.
+  Future<void> _reassertFeatUsesState(int featId) async {
+    if (!mounted) return;
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    final latest = ref.read(characterDetailProvider(widget.characterId)).value;
+    if (latest == null) return;
+    final effective = _effectiveDetail(latest);
+    CharacterFeatSummary? feat;
+    for (final candidate in effective.feats) {
+      if (candidate.id == featId) {
+        feat = candidate;
+        break;
+      }
+    }
+    if (feat == null) return;
+    final remaining = feat.usesRemaining ?? feat.usesMax;
+    if (remaining == null) return;
+
+    setState(() => _isApplyingRest = true);
+    try {
+      await ref
+          .read(characterRepositoryProvider)
+          .useFeat(
+            characterId: widget.characterId,
+            featId: featId,
+            usesRemaining: remaining,
+          );
+    } on CharacterFailure catch (failure) {
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(l10n.characterDetailFeatSyncErrorMessage);
     } finally {
       if (mounted) setState(() => _isApplyingRest = false);
     }
@@ -2461,6 +2622,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     // dernier lancer n'a plus d'objet.
     _dismissUndoSnackBar();
     final previousFeatureUsesOverride = _localFeatureUsesRemaining;
+    // Équivalent EXACT de [previousFeatureUsesOverride] pour les dons à
+    // usage limité ([_localFeatUsesRemaining]) : même zéroisation optimiste
+    // ci-dessous (repos court ET long), donc même nécessité de revert en cas
+    // d'échec de l'appel réseau.
+    final previousFeatUsesOverride = _localFeatUsesRemaining;
     // Magie de pacte : recharge au repos COURT ET long (RAW 5e unique à
     // l'Occultiste, contrairement aux emplacements classiques ci-dessus) —
     // purgée/revertie dans les deux branches ci-dessous, jamais seulement la
@@ -2500,12 +2666,14 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         );
         _localSpellSlotsUsed = {};
         _localFeatureUsesRemaining = {};
+        _localFeatUsesRemaining = {};
         _localPactSlotUsed = null;
         _localInnateUsesSpent = {};
       });
     } else {
       setState(() {
         _localFeatureUsesRemaining = {};
+        _localFeatUsesRemaining = {};
         _localPactSlotUsed = null;
         if (appliedGain > 0) {
           final baseState = _hpStateOf(detail);
@@ -2588,6 +2756,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       if (mounted && _restGeneration == myRestGeneration) {
         setState(() {
           _localFeatureUsesRemaining = previousFeatureUsesOverride;
+          _localFeatUsesRemaining = previousFeatUsesOverride;
           _localPactSlotUsed = previousPactSlotOverride;
           if (type == RestType.long) {
             _localInnateUsesSpent = _innateOverrideBeforeRest ?? {};
@@ -2606,6 +2775,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       if (mounted && _restGeneration == myRestGeneration) {
         setState(() {
           _localFeatureUsesRemaining = previousFeatureUsesOverride;
+          _localFeatUsesRemaining = previousFeatUsesOverride;
           _localPactSlotUsed = previousPactSlotOverride;
           if (type == RestType.long) {
             _localInnateUsesSpent = _innateOverrideBeforeRest ?? {};
@@ -2810,6 +2980,24 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           );
           if (remaining.length != _localFeatureUsesRemaining.length) {
             _localFeatureUsesRemaining = remaining;
+            shouldSetState = true;
+          }
+        }
+
+        // Ticket Project #7 #372 : équivalent EXACT du bloc ci-dessus pour
+        // [_localFeatUsesRemaining]/[_queuedFeatIds].
+        if (_localFeatUsesRemaining.isNotEmpty) {
+          final remaining = _confirmedEntriesRemoved(
+            _localFeatUsesRemaining,
+            (featId, usesRemaining) =>
+                _queuedFeatIds.remove(featId) ||
+                detail.feats.any(
+                  (feat) =>
+                      feat.id == featId && feat.usesRemaining == usesRemaining,
+                ),
+          );
+          if (remaining.length != _localFeatUsesRemaining.length) {
+            _localFeatUsesRemaining = remaining;
             shouldSetState = true;
           }
         }
@@ -3083,7 +3271,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         detail: _effectiveDetail(detail),
         onUseFeature: (feature) =>
             _useClassFeature(_effectiveDetail(detail), feature),
-        actionsDisabled: _isApplyingRest || _isUsingFeature,
+        onUseFeat: (feat) => _useFeat(_effectiveDetail(detail), feat),
+        actionsDisabled: _isApplyingRest || _isUsingFeature || _isUsingFeat,
         searchFocusNode: _skillsSearchFocusNode,
         searchController: _skillsSearchController,
       ),

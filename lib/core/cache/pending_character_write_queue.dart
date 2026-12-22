@@ -7,8 +7,10 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'app_database.dart';
 import 'app_database.dart' as drift_rows show PendingCharacterWrite;
 
-/// Les douze types d'écriture rendus hors-ligne-capables — voir la doc de
-/// classe de [PendingCharacterWrites]. Périmètre étendu le 09/10/2026 (D11 du
+/// Les treize types d'écriture rendus hors-ligne-capables — voir la doc de
+/// classe de [PendingCharacterWrites]. [feat] ajouté ticket Project #7 #372
+/// (suivi d'usage limité par repos pour les dons, même principe EXACT que
+/// [classFeature]). Périmètre étendu le 09/10/2026 (D11 du
 /// registre de dette technique, catégorie A « bloque la mise en production ») :
 /// `castSpell`/`setInnateSpellUsesSpent`/`useClassFeature`/`applyRest`
 /// rejoignent `hp` dans une vraie file persistée — avant cette
@@ -45,6 +47,13 @@ enum PendingCharacterWriteKind {
   /// usage limité. Plusieurs entrées possibles (aptitudes différentes),
   /// distinguées par `targetId` (`classFeatureId`).
   classFeature('class_feature'),
+
+  /// `SupabaseCharacterRepository.useFeat` — un don à usage limité (ticket
+  /// Project #7 #372). Même principe EXACT que [classFeature], pour
+  /// `character_feat_uses` plutôt que `character_feature_uses`. Plusieurs
+  /// entrées possibles (dons différents), distinguées par `targetId`
+  /// (`featId`).
+  feat('feat'),
 
   /// `SupabaseCharacterRepository.applyRest` — un repos court ou long. Au
   /// plus une entrée par personnage (`targetId` toujours vide, même principe

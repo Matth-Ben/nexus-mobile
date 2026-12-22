@@ -1582,6 +1582,65 @@ void main() {
     });
   });
 
+  group(
+    'CharacterDetailRowMapper.parseFeatUsesMax (ticket Project #7 #372)',
+    () {
+      test('extrait uses_per_rest->>amount par id de don, ignore une ligne '
+          'sans id/uses_per_rest/amount exploitable', () {
+        final usesMax = CharacterDetailRowMapper.parseFeatUsesMax([
+          {
+            'id': 10,
+            'uses_per_rest': {'amount': 3, 'rest_type': 'repos_long'},
+          },
+          {'id': 20, 'uses_per_rest': null},
+          {
+            'id': 30,
+            'uses_per_rest': {'rest_type': 'repos_court'},
+          },
+          {
+            'uses_per_rest': {'amount': 1},
+          },
+        ]);
+
+        expect(usesMax, {'10': 3});
+      });
+    },
+  );
+
+  group('CharacterDetailRowMapper.parseFeatRestTypes (ticket Project #7 '
+      '#372)', () {
+    test('extrait uses_per_rest->>rest_type par id de don', () {
+      final restTypes = CharacterDetailRowMapper.parseFeatRestTypes([
+        {
+          'id': 10,
+          'uses_per_rest': {'amount': 1, 'rest_type': 'repos_court'},
+        },
+        {'id': 20, 'uses_per_rest': null},
+      ]);
+
+      expect(restTypes, {'10': 'repos_court'});
+    });
+  });
+
+  group('CharacterDetailRowMapper.featUsesRowsOf/parseFeatUsesRemaining '
+      '(ticket Project #7 #372)', () {
+    test('featUsesRowsOf : relation absente -> liste vide (ancien cache '
+        'hors-ligne écrit avant character_feat_uses)', () {
+      expect(CharacterDetailRowMapper.featUsesRowsOf(const {}), isEmpty);
+    });
+
+    test('parseFeatUsesRemaining : extrait uses_remaining par feat_id, '
+        'ignore une ligne sans feat_id/uses_remaining exploitable', () {
+      final remaining = CharacterDetailRowMapper.parseFeatUsesRemaining([
+        {'feat_id': 10, 'uses_remaining': 1},
+        {'feat_id': 20, 'uses_remaining': null},
+        {'uses_remaining': 3},
+      ]);
+
+      expect(remaining, {'10': 1});
+    });
+  });
+
   group('CharacterDetailRowMapper.parseFeats', () {
     test('construit un CharacterFeatSummary par don possédé, nom/'
         'description/prérequis résolus via les maps fournies', () {
@@ -1696,6 +1755,57 @@ void main() {
       expect(withoutActivation.activation, 'passive');
       expect(withoutActivation.reactionTrigger, isNull);
       expect(withoutActivation.range, isNull);
+    });
+
+    test('ticket #372 : résout usesMax/restType/usesRemaining depuis les '
+        'maps fournies, usesMax absent -> don passif (usesRemaining jamais '
+        'lu dans ce cas)', () {
+      final feats = CharacterDetailRowMapper.parseFeats(
+        [
+          {'feat_id': 1, 'level_taken': 4},
+          {'feat_id': 2, 'level_taken': 4},
+        ],
+        names: const {'1': 'Chanceux', '2': 'Robuste'},
+        descriptions: const {},
+        prerequisiteTexts: const {},
+        usesMax: const {'1': 3},
+        restTypes: const {'1': 'repos_long'},
+        usesRemaining: const {'1': 1, '2': 0},
+      );
+
+      final limited = feats.firstWhere((f) => f.name == 'Chanceux');
+      expect(limited.usesMax, 3);
+      expect(limited.restType, 'repos_long');
+      expect(limited.usesRemaining, 1);
+      expect(limited.isPassive, isFalse);
+
+      final passive = feats.firstWhere((f) => f.name == 'Robuste');
+      expect(passive.usesMax, isNull);
+      expect(passive.restType, isNull);
+      expect(
+        passive.usesRemaining,
+        isNull,
+        reason:
+            'usesRemaining ne doit jamais être lu pour un don sans '
+            'usesMax, même si une entrée existe dans la map (même '
+            'convention que ClassFeatureRowMapper.toCharacterClassFeature).',
+      );
+      expect(passive.isPassive, isTrue);
+    });
+
+    test('ticket #372 : sans les nouveaux paramètres (ancien appelant), un '
+        'don reste passif — comportement historique inchangé', () {
+      final feats = CharacterDetailRowMapper.parseFeats(
+        [
+          {'feat_id': 1, 'level_taken': 4},
+        ],
+        names: const {'1': 'Chanceux'},
+        descriptions: const {},
+        prerequisiteTexts: const {},
+      );
+
+      expect(feats.single.usesMax, isNull);
+      expect(feats.single.isPassive, isTrue);
     });
   });
 

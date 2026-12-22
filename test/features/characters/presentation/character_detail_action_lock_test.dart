@@ -100,6 +100,13 @@ class FakeRepository implements CharacterRepository {
   }
 
   @override
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> applyRest({
     required String characterId,
     required RestType type,

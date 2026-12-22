@@ -565,6 +565,76 @@ abstract final class CharacterDetailRowMapper {
     return raw?.cast<Map<String, dynamic>>() ?? const [];
   }
 
+  /// Lignes brutes `character_feat_uses` (`feat_id, uses_remaining`),
+  /// embarquées dans [row] au même titre que [featureUsesRowsOf] pour
+  /// `character_feature_uses` — ticket Project #7 #372. Liste vide pour un
+  /// ancien cache hors-ligne écrit avant l'ajout de cette relation (jamais
+  /// de crash, voir [parseFeatUsesRemaining]).
+  static List<Map<String, dynamic>> featUsesRowsOf(Map<String, dynamic> row) {
+    final raw = row['character_feat_uses'] as List<dynamic>?;
+    return raw?.cast<Map<String, dynamic>>() ?? const [];
+  }
+
+  /// `{feat_id: uses_remaining}` depuis les lignes brutes
+  /// `character_feat_uses` embarquées sous `characters` (voir
+  /// [featUsesRowsOf]) — même principe que
+  /// `ClassFeatureRowMapper.parseUsesRemaining`. Une ligne sans
+  /// `feat_id`/`uses_remaining` exploitable est ignorée.
+  static Map<String, int> parseFeatUsesRemaining(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final result = <String, int>{};
+    for (final row in rows) {
+      final featId = row['feat_id'];
+      final usesRemaining = row['uses_remaining'];
+      if (featId != null && usesRemaining is num) {
+        result[featId.toString()] = usesRemaining.toInt();
+      }
+    }
+    return result;
+  }
+
+  /// `{feat_id: uses_per_rest->>'amount'}` depuis les lignes brutes `feats`
+  /// (`id, uses_per_rest`, voir
+  /// `SupabaseCharacterRepository._buildCharacterDetailPayload`) — ticket
+  /// Project #7 #372. `null` (don absent de la map) pour un don sans usage
+  /// limité (`uses_per_rest` nul côté base) ou dont `amount` n'est pas
+  /// exploitable — c'est à [parseFeats] de retomber sur un don passif dans
+  /// ce cas, même convention que [parseFeatActivations].
+  static Map<String, int> parseFeatUsesMax(List<Map<String, dynamic>> rows) {
+    final result = <String, int>{};
+    for (final row in rows) {
+      final id = row['id'];
+      if (id == null) continue;
+      final usesPerRest = row['uses_per_rest'];
+      if (usesPerRest is! Map) continue;
+      final amount = usesPerRest['amount'];
+      if (amount is num) {
+        result[id.toString()] = amount.toInt();
+      }
+    }
+    return result;
+  }
+
+  /// `{feat_id: uses_per_rest->>'rest_type'}` — même principe que
+  /// [parseFeatUsesMax], pour le type de repos qui recharge le don.
+  static Map<String, String> parseFeatRestTypes(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final result = <String, String>{};
+    for (final row in rows) {
+      final id = row['id'];
+      if (id == null) continue;
+      final usesPerRest = row['uses_per_rest'];
+      if (usesPerRest is! Map) continue;
+      final restType = usesPerRest['rest_type'];
+      if (restType is String && restType.isNotEmpty) {
+        result[id.toString()] = restType;
+      }
+    }
+    return result;
+  }
+
   /// Identifiants de dons (`character_feats.feat_id`) à résoudre via
   /// `translations` (`entity_type = 'feat'`).
   static Set<String> collectFeatIds(List<Map<String, dynamic>> rows) => {
@@ -670,6 +740,15 @@ abstract final class CharacterDetailRowMapper {
   /// historique inchangé pour tout appelant qui ne les fournit pas encore —
   /// `activation` retombe alors sur `'passive'`, `reactionTrigger`/`range`
   /// restent `null`).
+  ///
+  /// [usesMax]/[restType] (ticket Project #7 #372, voir [parseFeatUsesMax]/
+  /// [parseFeatRestTypes]) et [usesRemaining] (voir
+  /// [parseFeatUsesRemaining]) : vides par défaut (comportement historique
+  /// inchangé pour tout appelant qui ne les fournit pas encore — don
+  /// toujours passif dans ce cas, voir [CharacterFeatSummary.isPassive]).
+  /// Même convention que `ClassFeatureRowMapper.toCharacterClassFeature` :
+  /// [usesRemaining] n'est lu pour ce don que si [usesMax] en a une valeur
+  /// (jamais pour un don passif, même sans ligne existante).
   static List<CharacterFeatSummary> parseFeats(
     List<Map<String, dynamic>> rows, {
     required Map<String, String> names,
@@ -678,6 +757,9 @@ abstract final class CharacterDetailRowMapper {
     Map<String, String> activations = const {},
     Map<String, String> reactionTriggers = const {},
     Map<String, String> ranges = const {},
+    Map<String, int> usesMax = const {},
+    Map<String, String> restTypes = const {},
+    Map<String, int> usesRemaining = const {},
   }) {
     final sortedRows = [...rows]
       ..sort((a, b) {
@@ -694,14 +776,19 @@ abstract final class CharacterDetailRowMapper {
       final featId = row['feat_id'];
       if (featId == null) continue;
       final key = featId.toString();
+      final maxUses = usesMax[key];
       feats.add(
         CharacterFeatSummary(
+          id: (featId as num).toInt(),
           name: names[key] ?? 'Don #$key',
           description: descriptions[key] ?? '',
           prerequisiteText: prerequisiteTexts[key],
           activation: activations[key] ?? 'passive',
           reactionTrigger: reactionTriggers[key],
           range: ranges[key],
+          usesMax: maxUses,
+          restType: restTypes[key],
+          usesRemaining: maxUses != null ? usesRemaining[key] : null,
         ),
       );
     }

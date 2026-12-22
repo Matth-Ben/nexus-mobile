@@ -1533,6 +1533,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de synchroniser les aptitudes de classe. Réessayez.';
 
   @override
+  String characterDetailFeatUseSuccessMessage(String featName) {
+    return '$featName utilisé.';
+  }
+
+  @override
+  String get characterDetailFeatUseErrorMessage =>
+      'Impossible d\'utiliser ce don. Réessayez.';
+
+  @override
+  String get characterDetailFeatSyncErrorMessage =>
+      'Impossible de synchroniser les dons. Réessayez.';
+
+  @override
   String get characterDetailOfflineQueuedMessage =>
       'Hors ligne : sera synchronisé dès que la connexion revient.';
 
@@ -2561,6 +2574,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterFeatsCardTitle => 'DONS';
 
   @override
+  String get characterFeatsCardExhaustedBadge => 'Épuisée';
+
+  @override
   String get characterRacialTraitsCardTitle => 'TRAITS RACIAUX';
 
   @override
@@ -2710,6 +2726,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get featInfoPanelDescriptionLabel => 'DESCRIPTION';
+
+  @override
+  String get featInfoPanelUsesLabel => 'Utilisations';
+
+  @override
+  String get featInfoPanelUseButton => 'Utiliser';
 
   @override
   String get racialTraitInfoPanelDescriptionLabel => 'DESCRIPTION';

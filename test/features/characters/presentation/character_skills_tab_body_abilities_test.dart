@@ -70,6 +70,7 @@ Future<void> _pump(
   WidgetTester tester,
   CharacterDetail detail, {
   void Function(CharacterClassFeature)? onUseFeature,
+  void Function(CharacterFeatSummary)? onUseFeat,
   bool actionsDisabled = false,
   Locale locale = const Locale('fr'),
 }) async {
@@ -82,6 +83,7 @@ Future<void> _pump(
         body: CharacterSkillsTabBody(
           detail: detail,
           onUseFeature: onUseFeature ?? (_) {},
+          onUseFeat: onUseFeat ?? (_) {},
           actionsDisabled: actionsDisabled,
         ),
       ),
@@ -330,6 +332,91 @@ void main() {
 
       expect(find.text('DONS'), findsOneWidget);
       expect(find.text('Robuste'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ticket Project #7 #372 : un don à usage limité par repos affiche ses '
+    'pastilles de charges, "Utiliser" dans le panneau "Infos" appelle '
+    'onUseFeat',
+    (tester) async {
+      CharacterFeatSummary? used;
+      await _pump(
+        tester,
+        _detail(
+          feats: const [
+            CharacterFeatSummary(
+              id: 9,
+              name: 'Chanceux',
+              description: 'Vous avez des points de chance.',
+              usesMax: 3,
+              usesRemaining: 1,
+            ),
+          ],
+        ),
+        onUseFeat: (feat) => used = feat,
+      );
+
+      expect(find.text('DONS'), findsOneWidget);
+      expect(find.text('Épuisée'), findsNothing);
+
+      await tester.tap(find.text('Chanceux'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('UTILISER'));
+      await tester.pumpAndSettle();
+
+      expect(used?.id, 9);
+    },
+  );
+
+  testWidgets(
+    'ticket Project #7 #372 : un don épuisé affiche le badge "Épuisée", le '
+    'bouton "Utiliser" est désactivé (même principe que les aptitudes de '
+    'classe : affiché mais inerte, jamais masqué)',
+    (tester) async {
+      CharacterFeatSummary? used;
+      await _pump(
+        tester,
+        _detail(
+          feats: const [
+            CharacterFeatSummary(
+              id: 9,
+              name: 'Chanceux',
+              description: 'Vous avez des points de chance.',
+              usesMax: 3,
+              usesRemaining: 0,
+            ),
+          ],
+        ),
+        onUseFeat: (feat) => used = feat,
+      );
+
+      expect(find.text('Épuisée'), findsOneWidget);
+
+      await tester.tap(find.text('Chanceux'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('UTILISER'));
+      await tester.pumpAndSettle();
+
+      expect(used, isNull, reason: 'bouton désactivé : aucun appel déclenché');
+    },
+  );
+
+  testWidgets(
+    'un don passif (sans usage limité) n\'affiche ni pastille ni badge '
+    '"Épuisée" — comportement historique inchangé',
+    (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          feats: const [
+            CharacterFeatSummary(name: 'Robuste', description: '+2 PV.'),
+          ],
+        ),
+      );
+
+      expect(find.text('Épuisée'), findsNothing);
+      expect(find.text('Passive'), findsNothing);
     },
   );
 
