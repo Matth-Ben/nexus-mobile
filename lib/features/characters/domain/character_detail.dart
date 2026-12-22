@@ -18,6 +18,8 @@ import 'character_spell_entry.dart';
 import 'character_spell_slot.dart';
 import 'condition_type.dart';
 import 'inventory_weight_calculator.dart';
+import 'magical_tinkering_cap.dart';
+import 'magical_tinkering_property.dart';
 import 'pact_weapon_option.dart';
 import 'pact_weapon_rules.dart';
 import 'warlock_pact.dart';
@@ -233,6 +235,15 @@ abstract class CharacterDetail with _$CharacterDetail {
     /// exacte.
     @Default(<CharacterClassFeature>[])
     List<CharacterClassFeature> classFeatures,
+
+    /// Objets actuellement actifs de "Bricolage magique" (Artificier,
+    /// `character_magical_tinkering_properties`, ticket Project #7 #374) —
+    /// voir [magicalTinkeringState] pour la vue consommée par la carte
+    /// "APTITUDES DE CLASSE" (plafond dynamique déjà combiné). Liste vide
+    /// pour tout personnage sans cette aptitude, ou pour un ancien cache
+    /// hors-ligne écrit avant l'ajout de cette relation.
+    @Default(<MagicalTinkeringProperty>[])
+    List<MagicalTinkeringProperty> magicalTinkeringActiveProperties,
 
     /// Traits raciaux de la race (puis, si le personnage a une sous-race, de
     /// la sous-race à la suite) — onglet "Aptitudes", carte "TRAITS RACIAUX"
@@ -595,6 +606,18 @@ abstract class CharacterDetail with _$CharacterDetail {
   /// bascule inverse — reste toujours possible, elle ne fait jamais
   /// augmenter ce compte).
   static const int attunementCap = 3;
+
+  /// [magicalTinkeringActiveProperties] + le plafond dynamique
+  /// (`MagicalTinkeringCap.capFor`, modificateur d'Intelligence courant,
+  /// minimum 1) déjà combinés — vue consommée par la carte "APTITUDES DE
+  /// CLASSE" pour "Bricolage magique" (ticket Project #7 #374). Jamais une
+  /// valeur stockée : recalculée à chaque lecture depuis [abilityScores],
+  /// pour ne jamais désynchroniser si l'Intelligence change (amélioration de
+  /// caractéristiques, objet magique...).
+  MagicalTinkeringState get magicalTinkeringState => MagicalTinkeringState(
+    activeProperties: magicalTinkeringActiveProperties,
+    cap: MagicalTinkeringCap.capFor(abilityScores['int'] ?? 10),
+  );
 
   /// `true` si au moins un objet actuellement équipé porte un désavantage
   /// aux tests de Discrétion (`CharacterInventoryItem.armorProperties

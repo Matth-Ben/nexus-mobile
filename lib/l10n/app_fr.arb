@@ -3415,6 +3415,34 @@
   "@characterClassFeaturesCardExhaustedBadge": {
     "description": "Badge affiché quand une aptitude de classe à usage limité n'a plus de charge disponible (matrice d'états, ticket Project #7 #371 — libellé \"Épuisée\", jamais \"Utilisée\", décision de Matthias), carte `CharacterClassFeaturesCard`."
   },
+  "characterClassFeaturesCardConcurrencyCapCounter": "{activeCount}/{cap}",
+  "@characterClassFeaturesCardConcurrencyCapCounter": {
+    "description": "Compteur \"X/Y\" (objets actifs / plafond dynamique) de \"Bricolage magique\" (Artificier, plafond de concurrence, ticket Project #7 #374) — jamais une valeur figée, [cap] suit le modificateur d'Intelligence courant. Carte `CharacterClassFeaturesCard`.",
+    "placeholders": {
+      "activeCount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "characterClassFeaturesCardConcurrencyCapSemanticLabel": "Bricolage magique : {activeCount} objet(s) actif(s) sur {cap}",
+  "@characterClassFeaturesCardConcurrencyCapSemanticLabel": {
+    "description": "Lu par un lecteur d'écran à la place du compteur \"X/Y\" muet (même convention que `ClassFeatureUsageFormatter.format` ailleurs sur cette carte), ticket Project #7 #374.",
+    "placeholders": {
+      "activeCount": {
+        "type": "int"
+      },
+      "cap": {
+        "type": "int"
+      }
+    }
+  },
+  "characterClassFeaturesCardMagicalTinkeringUseLabel": "Utiliser",
+  "@characterClassFeaturesCardMagicalTinkeringUseLabel": {
+    "description": "Libellé \"Utiliser\" affiché à droite du compteur \"X/Y\" de \"Bricolage magique\" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt)."
+  },
   "characterFeatsCardTitle": "DONS",
   "@characterFeatsCardTitle": {
     "description": "Titre de `CharacterFeatsCard`, onglet \"Aptitudes\"."
@@ -3727,6 +3755,27 @@
   "weaponSlotPickerSheetEmptyLabel": "Vide",
   "@weaponSlotPickerSheetEmptyLabel": {
     "description": "Texte affiché en fin de ligne pour un set sans arme équipée, `showWeaponSlotPickerSheet`."
+  },
+  "magicalTinkeringItemPickerSheetTitle": "CHOISIR UN OBJET",
+  "@magicalTinkeringItemPickerSheetTitle": {
+    "description": "Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action \"Utiliser\" de \"Bricolage magique\", ticket Project #7 #374)."
+  },
+  "magicalTinkeringItemPickerSheetEmptyMessage": "Aucun objet non magique dans l'inventaire.",
+  "@magicalTinkeringItemPickerSheetEmptyMessage": {
+    "description": "Message affiché quand aucun objet d'inventaire n'est éligible (`MagicalTinkeringEligibleItems.filter` vide), `showMagicalTinkeringItemPickerSheet`."
+  },
+  "characterDetailMagicalTinkeringUseSuccessMessage": "{itemName} investi.",
+  "@characterDetailMagicalTinkeringUseSuccessMessage": {
+    "description": "SnackBar de succès de `_useMagicalTinkering` (onglet \"Aptitudes\", investissement de \"Bricolage magique\" dans un objet, ticket Project #7 #374) — même principe que `characterDetailFeatureUseSuccessMessage`.",
+    "placeholders": {
+      "itemName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterDetailMagicalTinkeringUseErrorMessage": "Impossible d'investir cet objet. Réessayez.",
+  "@characterDetailMagicalTinkeringUseErrorMessage": {
+    "description": "SnackBar d'échec de `_useMagicalTinkering`."
   },
   "characterInventoryTabBodyFilterButtonLabel": "Filtre : {filterLabel}",
   "@characterInventoryTabBodyFilterButtonLabel": {

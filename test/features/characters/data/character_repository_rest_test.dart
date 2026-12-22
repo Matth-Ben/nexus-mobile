@@ -1514,6 +1514,43 @@ void main() {
       expect(upserts.map((row) => row['class_feature_id']), [10]);
     });
   });
+
+  group('applyRest — ne touche JAMAIS character_magical_tinkering_properties '
+      '("Bricolage magique", ticket #374) : plafond de concurrence pur, '
+      'sans aucune recharge par repos — test négatif explicite côté Flutter, '
+      'symétrique du test pgTAP négatif côté DeepCore', () {
+    test('repos long', () async {
+      final recorded = await applyRest(
+        classes: [(className: 'Magicien', level: 5)],
+      );
+
+      expect(
+        recorded.where(
+          (r) => r.table == 'character_magical_tinkering_properties',
+        ),
+        isEmpty,
+        reason:
+            'un repos long ne doit émettre aucune requête (lecture ou '
+            'écriture) vers cette table — le plafond est dérivé du '
+            'modificateur d\'Intelligence courant, jamais rechargé',
+      );
+    });
+
+    test('repos court', () async {
+      final recorded = await applyRest(
+        type: RestType.short,
+        classes: [(className: 'Magicien', level: 5)],
+      );
+
+      expect(
+        recorded.where(
+          (r) => r.table == 'character_magical_tinkering_properties',
+        ),
+        isEmpty,
+        reason: 'même garantie qu\'un repos long, voir le test ci-dessus',
+      );
+    });
+  });
 }
 
 /// Une requête PostgREST observée par le double de test.

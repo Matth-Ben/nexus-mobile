@@ -40,6 +40,7 @@ class CharacterClassFeature {
     this.activation = 'passive',
     this.reactionTrigger,
     this.range,
+    this.counterKind,
   });
 
   final int id;
@@ -107,6 +108,29 @@ class CharacterClassFeature {
   /// `CharacterSpellEntry.range`.
   final String? range;
 
+  /// `class_features.counter_kind` — `'repos'` (valeur par défaut, immense
+  /// majorité des aptitudes à usage limité, recharge gérée par
+  /// [usesMax]/[usesRemaining]/[restType] ci-dessus) ou
+  /// `'plafond_concurrence'` (ticket Project #7 #374, "Bricolage magique" de
+  /// l'Artificier, `class_features.id = 1294` — jamais câblé en dur ici,
+  /// repéré SEULEMENT par cette colonne, même principe que
+  /// `SuperiorityDiceProgression.choiceType`) : un plafond de concurrence
+  /// pur, jamais rechargé par repos, dérivé dynamiquement côté client (voir
+  /// [isConcurrencyCap]/`domain/magical_tinkering_cap.dart`) — [usesMax]
+  /// reste `null` pour ce genre d'aptitude (`uses_per_rest` lui-même `NULL`
+  /// en base), donc [isPassive] reste vrai techniquement : c'est à
+  /// l'appelant (`presentation/widgets/character_class_features_card.dart`)
+  /// de tester [isConcurrencyCap] AVANT [isPassive] pour lui appliquer son
+  /// affichage/action dédiés plutôt que "Passive". `null` pour un ancien
+  /// cache hors-ligne écrit avant l'ajout de cette colonne, jamais de crash
+  /// (retombe sur le comportement [isPassive] historique).
+  final String? counterKind;
+
+  /// `true` si cette aptitude est un plafond de concurrence pur (RAW
+  /// confirmée par `regles-dnd`, ticket #374) plutôt qu'une aptitude à
+  /// usage limité rechargée par repos ou une aptitude réellement passive.
+  bool get isConcurrencyCap => counterKind == 'plafond_concurrence';
+
   /// Copie avec un autre compteur d'utilisations restantes — surcouche
   /// optimiste de `character_detail_screen.dart::_effectiveDetail` après un
   /// "Utiliser" réussi. Reconduit tous les autres champs tels quels (même
@@ -126,5 +150,6 @@ class CharacterClassFeature {
         activation: activation,
         reactionTrigger: reactionTrigger,
         range: range,
+        counterKind: counterKind,
       );
 }

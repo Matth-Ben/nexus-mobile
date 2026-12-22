@@ -4198,6 +4198,30 @@ abstract class AppLocalizations {
   /// **'Épuisée'**
   String get characterClassFeaturesCardExhaustedBadge;
 
+  /// Compteur "X/Y" (objets actifs / plafond dynamique) de "Bricolage magique" (Artificier, plafond de concurrence, ticket Project #7 #374) — jamais une valeur figée, [cap] suit le modificateur d'Intelligence courant. Carte `CharacterClassFeaturesCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{activeCount}/{cap}'**
+  String characterClassFeaturesCardConcurrencyCapCounter(
+    int activeCount,
+    int cap,
+  );
+
+  /// Lu par un lecteur d'écran à la place du compteur "X/Y" muet (même convention que `ClassFeatureUsageFormatter.format` ailleurs sur cette carte), ticket Project #7 #374.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bricolage magique : {activeCount} objet(s) actif(s) sur {cap}'**
+  String characterClassFeaturesCardConcurrencyCapSemanticLabel(
+    int activeCount,
+    int cap,
+  );
+
+  /// Libellé "Utiliser" affiché à droite du compteur "X/Y" de "Bricolage magique" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt).
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser'**
+  String get characterClassFeaturesCardMagicalTinkeringUseLabel;
+
   /// Titre de `CharacterFeatsCard`, onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
@@ -4620,6 +4644,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vide'**
   String get weaponSlotPickerSheetEmptyLabel;
+
+  /// Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action "Utiliser" de "Bricolage magique", ticket Project #7 #374).
+  ///
+  /// In fr, this message translates to:
+  /// **'CHOISIR UN OBJET'**
+  String get magicalTinkeringItemPickerSheetTitle;
+
+  /// Message affiché quand aucun objet d'inventaire n'est éligible (`MagicalTinkeringEligibleItems.filter` vide), `showMagicalTinkeringItemPickerSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun objet non magique dans l\'inventaire.'**
+  String get magicalTinkeringItemPickerSheetEmptyMessage;
+
+  /// SnackBar de succès de `_useMagicalTinkering` (onglet "Aptitudes", investissement de "Bricolage magique" dans un objet, ticket Project #7 #374) — même principe que `characterDetailFeatureUseSuccessMessage`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{itemName} investi.'**
+  String characterDetailMagicalTinkeringUseSuccessMessage(String itemName);
+
+  /// SnackBar d'échec de `_useMagicalTinkering`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'investir cet objet. Réessayez.'**
+  String get characterDetailMagicalTinkeringUseErrorMessage;
 
   /// Libellé du bouton "Filtre" en tête de liste de l'onglet "Inventaire" (`CompactActionButton`) — `filterLabel` reste `InventoryCategoryFilter.label`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
   ///

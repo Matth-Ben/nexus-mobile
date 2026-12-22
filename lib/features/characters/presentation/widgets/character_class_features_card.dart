@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
+import '../../domain/magical_tinkering_property.dart';
 import 'class_feature_action_sheet.dart';
 import 'class_feature_info_panel.dart';
 import 'limited_use_pips_row.dart';
@@ -35,6 +36,8 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   const CharacterClassFeaturesCard({
     required this.features,
     required this.onUseFeature,
+    this.magicalTinkeringState,
+    this.onOpenMagicalTinkering,
     this.actionsDisabled = false,
     this.title,
     super.key,
@@ -42,6 +45,24 @@ class CharacterClassFeaturesCard extends StatelessWidget {
 
   final List<CharacterClassFeature> features;
   final UseClassFeatureCallback onUseFeature;
+
+  /// `CharacterDetail.magicalTinkeringState` — plafond dynamique + objets
+  /// actuellement actifs de "Bricolage magique" (ticket Project #7 #374),
+  /// consommé UNIQUEMENT par la ligne dont [CharacterClassFeature
+  /// .isConcurrencyCap] est vrai (au plus une à ce jour, voir sa
+  /// documentation). `null` : repli défensif sur un plafond de 1 sans objet
+  /// actif plutôt qu'un crash (ne devrait arriver que pour un appelant qui
+  /// ne le fournit pas encore, ex. `character_spells_tab_body.dart`, dont le
+  /// filtre aux aptitudes non passives exclut de toute façon cette ligne).
+  final MagicalTinkeringState? magicalTinkeringState;
+
+  /// Callback de l'action "Utiliser" d'une aptitude dont
+  /// [CharacterClassFeature.isConcurrencyCap] est vrai — ouvre le sélecteur
+  /// d'objet (`magical_tinkering_item_picker_sheet.dart`) plutôt que
+  /// d'appeler [onUseFeature] (qui suppose un compteur `usesRemaining`,
+  /// absent ici). `null` : la ligne reste tappable mais n'ouvre rien (repli
+  /// défensif, même rationale que [magicalTinkeringState]).
+  final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
 
   /// `null` : résolu vers [AppLocalizations.characterClassFeaturesCardTitle]
   /// dans [build] — un paramètre de constructeur `const` ne peut pas appeler
@@ -79,6 +100,8 @@ class CharacterClassFeaturesCard extends StatelessWidget {
             _FeatureRow(
               feature: feature,
               onUseFeature: onUseFeature,
+              magicalTinkeringState: magicalTinkeringState,
+              onOpenMagicalTinkering: onOpenMagicalTinkering,
               enabled: !actionsDisabled,
             ),
         ],
@@ -91,16 +114,63 @@ class _FeatureRow extends StatelessWidget {
   const _FeatureRow({
     required this.feature,
     required this.onUseFeature,
+    required this.magicalTinkeringState,
+    required this.onOpenMagicalTinkering,
     required this.enabled,
   });
 
   final CharacterClassFeature feature;
   final UseClassFeatureCallback onUseFeature;
+  final MagicalTinkeringState? magicalTinkeringState;
+  final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+
+    // Ticket Project #7 #374 : "Bricolage magique" (plafond de concurrence)
+    // ouvre directement le sélecteur d'objet au tap, jamais le panneau
+    // "Infos" générique — celui-ci suppose un compteur `usesRemaining`/
+    // `usesMax`, absent pour cette aptitude (voir `CharacterClassFeature
+    // .isConcurrencyCap`). Retour direction-artistique (22/12/2026) : jamais
+    // le chevron générique ici (signifiant trompeur — il n'ouvre pas un
+    // panneau d'infos) ; [_ConcurrencyCapTrailing] porte lui-même le libellé
+    // "Utiliser" à la place.
+    if (feature.isConcurrencyCap) {
+      final callback = onOpenMagicalTinkering;
+      final concurrencyRow = Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                feature.name,
+                style: AppTypography.body(fontSize: 14),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: _ConcurrencyCapTrailing(
+                state: magicalTinkeringState,
+                l10n: l10n,
+              ),
+            ),
+          ],
+        ),
+      );
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled && callback != null ? () => callback(feature) : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: concurrencyRow,
+          ),
+        ),
+      );
+    }
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
@@ -156,6 +226,13 @@ class _FeatureRow extends StatelessWidget {
 ///    en 5. — [feature.isPassive] faux, voir [_UsagePipsTrailing]. Le bouton
 ///    "Utiliser" reste exclusivement dans le panneau "Infos"
 ///    (`class_feature_info_panel.dart`), jamais dupliqué sur la carte.
+///
+/// Cas additionnel, hors matrice #371 (ticket Project #7 #374) : plafond de
+/// concurrence ([feature.isConcurrencyCap]), **jamais construit par ce
+/// widget** — `_FeatureRow.build` le court-circuite entièrement pour cette
+/// aptitude (ligne dédiée avec [_ConcurrencyCapTrailing] et sans chevron,
+/// voir sa documentation) : gardé seulement en commentaire pour situer ce
+/// cas dans la matrice d'états d'ensemble.
 class _FeatureTrailing extends StatelessWidget {
   const _FeatureTrailing({required this.feature, required this.l10n});
 
@@ -175,6 +252,77 @@ class _FeatureTrailing extends StatelessWidget {
     }
     return _LevelBadge(
       label: l10n.characterClassFeaturesCardLevelBadge(feature.level),
+    );
+  }
+}
+
+/// "Bricolage magique" (ticket Project #7 #374) : compteur "X/Y" (objets
+/// actifs / plafond dynamique), JAMAIS de badge "Épuisée" — contrairement à
+/// [_UsagePipsTrailing], cette aptitude reste toujours utilisable même au
+/// plafond (investir un nouvel objet y éteint alors automatiquement le plus
+/// ancien, voir `character_detail_screen.dart::_openMagicalTinkeringPicker`).
+/// [state] `null` (appelant qui ne le fournit pas encore) retombe sur "0/1"
+/// plutôt que de crasher.
+///
+/// Porte aussi le libellé "Utiliser" (retour direction-artistique du
+/// 22/12/2026, ticket #374) : le mot "Utiliser" n'apparaissait nulle part
+/// dans le flux pour cette aptitude (contrairement à la matrice #371/#372/
+/// #373, où le panneau "Infos" ouvert au tap porte ce bouton — "Bricolage
+/// magique" supprime cette étape intermédiaire SANS réintroduire le
+/// libellé ailleurs). Calqué EXACTEMENT sur `_ManageLink` de
+/// `character_ready_spells_card.dart` (même style de texte) : un `Text`
+/// simple, PAS un `InkWell`/`Material` séparé — aucun nouveau point de tap,
+/// ce libellé reste à l'intérieur de l'unique `InkWell` qui couvre déjà
+/// toute la ligne (`_FeatureRow.build`), remplaçant le chevron générique
+/// trompeur (il n'ouvre pas un panneau d'infos ici, mais directement le
+/// sélecteur d'objet).
+class _ConcurrencyCapTrailing extends StatelessWidget {
+  const _ConcurrencyCapTrailing({required this.state, required this.l10n});
+
+  final MagicalTinkeringState? state;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeCount = state?.activeCount ?? 0;
+    final cap = state?.cap ?? 1;
+    final counterLabel = l10n.characterClassFeaturesCardConcurrencyCapCounter(
+      activeCount,
+      cap,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          label: l10n.characterClassFeaturesCardConcurrencyCapSemanticLabel(
+            activeCount,
+            cap,
+          ),
+          container: true,
+          excludeSemantics: true,
+          child: Text(
+            counterLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          l10n.characterClassFeaturesCardMagicalTinkeringUseLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTypography.body(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

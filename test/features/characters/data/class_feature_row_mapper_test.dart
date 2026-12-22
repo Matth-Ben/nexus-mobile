@@ -482,6 +482,50 @@ void main() {
       expect(defaults.reactionTrigger, isNull);
       expect(defaults.range, isNull);
     });
+
+    test('ticket #374 : counter_kind transmis tel quel, '
+        'isConcurrencyCap vrai seulement pour "plafond_concurrence"', () {
+      final concurrencyCap = ClassFeatureRowMapper.toCharacterClassFeature(
+        {
+          'id': 1294,
+          'class_id': 11,
+          'level': 1,
+          'counter_kind': 'plafond_concurrence',
+        },
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(concurrencyCap.counterKind, 'plafond_concurrence');
+      expect(concurrencyCap.isConcurrencyCap, isTrue);
+      // Reste techniquement "passive" (usesMax null, uses_per_rest absent
+      // en base pour cette aptitude) : voir la documentation de
+      // `CharacterClassFeature.counterKind`.
+      expect(concurrencyCap.isPassive, isTrue);
+
+      final rest = ClassFeatureRowMapper.toCharacterClassFeature(
+        {
+          'id': 10,
+          'class_id': 5,
+          'level': 1,
+          'counter_kind': 'repos',
+          'uses_per_rest': {'amount': 2, 'rest_type': 'repos_long'},
+        },
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(rest.isConcurrencyCap, isFalse);
+
+      final absent = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 11, 'class_id': 5, 'level': 1},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(absent.counterKind, isNull);
+      expect(absent.isConcurrencyCap, isFalse);
+    });
   });
 
   group('ClassFeatureRowMapper.ownerLevelOf', () {

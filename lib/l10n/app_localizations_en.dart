@@ -2552,6 +2552,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterClassFeaturesCardExhaustedBadge => 'Exhausted';
 
   @override
+  String characterClassFeaturesCardConcurrencyCapCounter(
+    int activeCount,
+    int cap,
+  ) {
+    return '$activeCount/$cap';
+  }
+
+  @override
+  String characterClassFeaturesCardConcurrencyCapSemanticLabel(
+    int activeCount,
+    int cap,
+  ) {
+    return 'Magical Tinkering: $activeCount active item(s) out of $cap';
+  }
+
+  @override
+  String get characterClassFeaturesCardMagicalTinkeringUseLabel => 'Use';
+
+  @override
   String get characterFeatsCardTitle => 'FEATS';
 
   @override
@@ -2786,6 +2805,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weaponSlotPickerSheetEmptyLabel => 'Empty';
+
+  @override
+  String get magicalTinkeringItemPickerSheetTitle => 'CHOOSE AN ITEM';
+
+  @override
+  String get magicalTinkeringItemPickerSheetEmptyMessage =>
+      'No nonmagical item in the inventory.';
+
+  @override
+  String characterDetailMagicalTinkeringUseSuccessMessage(String itemName) {
+    return '$itemName imbued.';
+  }
+
+  @override
+  String get characterDetailMagicalTinkeringUseErrorMessage =>
+      'Unable to imbue this item. Please try again.';
 
   @override
   String characterInventoryTabBodyFilterButtonLabel(String filterLabel) {

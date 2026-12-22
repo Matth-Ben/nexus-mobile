@@ -14,6 +14,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
+import 'package:personnages/features/characters/domain/magical_tinkering_property.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_features_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -243,6 +244,177 @@ void main() {
       );
 
       expect(find.text('CLASS FEATURES'), findsOneWidget);
+    });
+  });
+
+  group('"Bricolage magique" (plafond de concurrence, ticket Project #7 '
+      '#374)', () {
+    const concurrencyCapFeature = CharacterClassFeature(
+      id: 1294,
+      name: 'Bricolage magique',
+      level: 1,
+      counterKind: 'plafond_concurrence',
+    );
+
+    testWidgets('compteur "X/Y" affiché (pas "Niv. 1", pas "Passive"), le '
+        'plafond suit le modificateur d\'Intelligence fourni — pas une '
+        'valeur figée à +4', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 2,
+          ),
+        ),
+      );
+
+      expect(find.text('0/2'), findsOneWidget);
+      expect(find.text('Niv. 1'), findsNothing);
+    });
+
+    testWidgets('libellé "Utiliser" affiché à droite du compteur (retour '
+        'direction-artistique du 22/12/2026), jamais le chevron générique '
+        'sur cette ligne', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 2,
+          ),
+        ),
+      );
+
+      expect(find.text('Utiliser'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('locale anglaise : libellé "Use"', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 2,
+          ),
+        ),
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Use'), findsOneWidget);
+    });
+
+    testWidgets('plafond différent (+4 d\'Intelligence) affiche bien "X/4", '
+        'jamais une capture figée', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 4,
+          ),
+        ),
+      );
+
+      expect(find.text('0/4'), findsOneWidget);
+    });
+
+    testWidgets('au plafond : toujours "X/Y", JAMAIS le badge "Épuisée"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          magicalTinkeringState: MagicalTinkeringState(
+            activeProperties: [
+              MagicalTinkeringProperty(
+                inventoryItemId: 'item-1',
+                createdAt: DateTime(2026, 12, 1),
+              ),
+            ],
+            cap: 1,
+          ),
+        ),
+      );
+
+      expect(find.text('1/1'), findsOneWidget);
+      expect(find.text('Épuisée'), findsNothing);
+    });
+
+    testWidgets('tap sur la ligne appelle onOpenMagicalTinkering, jamais '
+        'onUseFeature ni le panneau "Infos" générique', (tester) async {
+      CharacterClassFeature? openedFeature;
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: (_) => fail(
+            'onUseFeature ne doit jamais être appelé pour cette '
+            'aptitude',
+          ),
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 1,
+          ),
+          onOpenMagicalTinkering: (feature) => openedFeature = feature,
+        ),
+      );
+
+      await tester.tap(find.text('Bricolage magique'));
+      await tester.pumpAndSettle();
+
+      expect(openedFeature, concurrencyCapFeature);
+      // Jamais le panneau "Infos" générique (sa ligne "Obtenue au niveau
+      // {N}." n'apparaît jamais pour cette aptitude).
+      expect(find.text('Obtenue au niveau 1.'), findsNothing);
+    });
+
+    testWidgets('tap désactivé (actionsDisabled) : n\'ouvre rien', (
+      tester,
+    ) async {
+      var opened = false;
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+          actionsDisabled: true,
+          magicalTinkeringState: const MagicalTinkeringState(
+            activeProperties: [],
+            cap: 1,
+          ),
+          onOpenMagicalTinkering: (_) => opened = true,
+        ),
+      );
+
+      await tester.tap(find.text('Bricolage magique'));
+      await tester.pumpAndSettle();
+
+      expect(opened, isFalse);
+    });
+
+    testWidgets('magicalTinkeringState null (appelant qui ne le fournit pas '
+        'encore) : repli défensif "0/1", jamais de crash', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [concurrencyCapFeature],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('0/1'), findsOneWidget);
     });
   });
 }

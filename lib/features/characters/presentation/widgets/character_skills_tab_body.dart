@@ -5,6 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/character_class_feature.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/proficiency_token_resolver.dart';
@@ -152,6 +153,7 @@ class CharacterSkillsTabBody extends StatefulWidget {
     required this.onUseFeature,
     required this.onUseFeat,
     this.onUseTrait,
+    this.onOpenMagicalTinkering,
     this.actionsDisabled = false,
     this.searchFocusNode,
     this.searchController,
@@ -160,6 +162,15 @@ class CharacterSkillsTabBody extends StatefulWidget {
 
   final CharacterDetail detail;
   final UseClassFeatureCallback onUseFeature;
+
+  /// Action "Utiliser" de "Bricolage magique" (Artificier, plafond de
+  /// concurrence, ticket Project #7 #374) — délégué tel quel à
+  /// [CharacterClassFeaturesCard.onOpenMagicalTinkering], ouvre le
+  /// sélecteur d'objet plutôt que de décompter [onUseFeature]. `null` par
+  /// défaut : même convention que [onUseTrait] (comportement inchangé pour
+  /// tout appelant qui ne le fournit pas encore, ex.
+  /// `shared_character_view_screen.dart`).
+  final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
 
   /// Action "Utiliser" un don à usage limité par repos (ticket Project #7
   /// #372) — délégué tel quel à [CharacterFeatsCard], même principe EXACT
@@ -296,6 +307,7 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
                 onUseFeature: widget.onUseFeature,
                 onUseFeat: widget.onUseFeat,
                 onUseTrait: widget.onUseTrait,
+                onOpenMagicalTinkering: widget.onOpenMagicalTinkering,
                 actionsDisabled: widget.actionsDisabled,
               ),
             ],
@@ -393,6 +405,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
     required this.onUseFeature,
     required this.onUseFeat,
     required this.onUseTrait,
+    required this.onOpenMagicalTinkering,
     required this.actionsDisabled,
   });
 
@@ -400,6 +413,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
   final UseClassFeatureCallback onUseFeature;
   final UseFeatSummaryCallback onUseFeat;
   final UseRacialTraitCallback? onUseTrait;
+  final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
   final bool actionsDisabled;
 
   @override
@@ -411,6 +425,8 @@ class _AbilitiesSubTabBody extends StatelessWidget {
           CharacterClassFeaturesCard(
             features: detail.classFeatures,
             onUseFeature: onUseFeature,
+            magicalTinkeringState: detail.magicalTinkeringState,
+            onOpenMagicalTinkering: onOpenMagicalTinkering,
             actionsDisabled: actionsDisabled,
           ),
           const SizedBox(height: AppSpacing.md),
