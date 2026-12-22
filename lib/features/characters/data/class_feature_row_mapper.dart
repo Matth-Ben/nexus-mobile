@@ -256,6 +256,12 @@ abstract final class ClassFeatureRowMapper {
       // ex. `fetchLevelUpLevelData`) ou un ancien cache hors-ligne écrit
       // avant son ajout, jamais de crash.
       counterKind: row['counter_kind'] as String?,
+      // Ticket Project #7 #375 (lève D93) : repère "Infusion d'objets"
+      // (Artificier) SANS dépendre d'un `id` câblé en dur — voir
+      // `CharacterClassFeature.choiceType`/`.isInfusionManagement`. `null`
+      // pour toute ligne qui ne sélectionne pas cette colonne ou un ancien
+      // cache hors-ligne écrit avant son ajout, jamais de crash.
+      choiceType: row['choice_type'] as String?,
     );
   }
 }

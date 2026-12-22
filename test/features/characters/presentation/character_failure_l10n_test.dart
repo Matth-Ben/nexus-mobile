@@ -83,6 +83,16 @@ void main() {
         "Déséquipez l'objet avant de changer son type",
         'Unequip the item before changing its type',
       ),
+      CharacterErrorCode.itemAlreadyInfused: (
+        'Cet objet porte déjà une autre infusion.',
+        'This item already carries another infusion.',
+      ),
+      CharacterErrorCode.infusedItemsLimitReached: (
+        "Plafond d'objets infusés atteint : retirez une infusion avant d'en "
+            'poser une nouvelle.',
+        'Infused items limit reached: remove an infusion before adding a '
+            'new one.',
+      ),
     };
 
     test('chaque code (hors generic) a un texte FR et EN attendu', () {

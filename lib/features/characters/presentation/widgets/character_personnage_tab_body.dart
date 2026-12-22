@@ -237,6 +237,14 @@ class CharacterPersonnageTabBody extends StatelessWidget {
           activeSlot: vitalsDetail.activeWeaponSlot,
           onSetActiveSlot: onSetActiveWeaponSlot,
           onTapViewBag: onTapViewBag,
+          // Ticket Project #7 #375 (lève D93) : critère d'acceptation
+          // "affichée sur Perso/Apt./Sac" — voir aussi
+          // `character_inventory_item_card.dart` (onglet "Sac").
+          infusedItemNames: {
+            for (final infusion in vitalsDetail.knownInfusions)
+              if (infusion.assignedInventoryItemId != null)
+                infusion.assignedInventoryItemId!: infusion.name,
+          },
         ),
         if (vitalsDetail.hasBladePact) ...[
           const SizedBox(height: AppSpacing.md),

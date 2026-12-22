@@ -56,6 +56,7 @@ Future<void> _pumpCard(
   VoidCallback? onTapViewBag,
   WeaponSlot activeSlot = WeaponSlot.principal,
   ValueChanged<WeaponSlot>? onSetActiveSlot,
+  Map<String, String> infusedItemNames = const {},
 }) => tester.pumpWidget(
   MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -71,6 +72,7 @@ Future<void> _pumpCard(
           activeSlot: activeSlot,
           onSetActiveSlot: onSetActiveSlot,
           onTapViewBag: onTapViewBag,
+          infusedItemNames: infusedItemNames,
         ),
       ),
     ),
@@ -529,4 +531,36 @@ void main() {
       expect(decoration.boxShadow, isNull);
     },
   );
+
+  group('infusion active (Artificier, ticket Project #7 #375, lève D93)', () {
+    testWidgets('arme équipée dont l\'id est dans infusedItemNames : ligne '
+        '"Infusion : {nom}" affichée', (tester) async {
+      await _pumpCard(
+        tester,
+        [_longbow],
+        infusedItemNames: const {'inv-1': 'Arme perçante'},
+      );
+
+      expect(find.text('Infusion : Arme perçante'), findsOneWidget);
+    });
+
+    testWidgets('infusedItemNames vide (défaut) : aucune ligne "Infusion"', (
+      tester,
+    ) async {
+      await _pumpCard(tester, [_longbow]);
+
+      expect(find.textContaining('Infusion :'), findsNothing);
+    });
+
+    testWidgets('infusedItemNames ne cible pas cette arme : aucune ligne '
+        '"Infusion"', (tester) async {
+      await _pumpCard(
+        tester,
+        [_longbow],
+        infusedItemNames: const {'inv-999': 'Arme perçante'},
+      );
+
+      expect(find.textContaining('Infusion :'), findsNothing);
+    });
+  });
 }

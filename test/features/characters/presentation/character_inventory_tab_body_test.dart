@@ -18,6 +18,7 @@ import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
+import 'package:personnages/features/characters/domain/known_infusion.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
@@ -39,6 +40,7 @@ CharacterDetail _detail({
   int currencyCp = 0,
   List<CharacterInventoryItem> inventory = const [],
   Map<String, int> abilityScores = const {},
+  List<KnownInfusion> knownInfusions = const [],
 }) {
   return CharacterDetail(
     id: '1',
@@ -54,6 +56,7 @@ CharacterDetail _detail({
     currencySp: currencySp,
     currencyCp: currencyCp,
     inventory: inventory,
+    knownInfusions: knownInfusions,
   );
 }
 
@@ -1221,6 +1224,47 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('No item in this category.'), findsOneWidget);
+    });
+  });
+
+  group('infusion active (Artificier, ticket Project #7 #375, lève D93)', () {
+    testWidgets('objet assigné à une infusion connue : ligne "Infusion : '
+        '{nom}" sous le sous-titre', (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          inventory: [_dagger],
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-1',
+              name: 'Armure renforcée',
+              assignedInventoryItemId: 'inv-1',
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Infusion : Armure renforcée'), findsOneWidget);
+    });
+
+    testWidgets('objet sans infusion assignée : aucune ligne "Infusion"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _detail(
+          inventory: [_dagger],
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-1',
+              name: 'Armure renforcée',
+              assignedInventoryItemId: 'inv-999',
+            ),
+          ],
+        ),
+      );
+
+      expect(find.textContaining('Infusion :'), findsNothing);
     });
   });
 }

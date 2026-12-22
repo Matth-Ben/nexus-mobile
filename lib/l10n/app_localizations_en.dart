@@ -2571,6 +2571,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterClassFeaturesCardMagicalTinkeringUseLabel => 'Use';
 
   @override
+  String get characterClassFeaturesCardInfusionManagementManageLabel =>
+      'Manage';
+
+  @override
   String get characterFeatsCardTitle => 'FEATS';
 
   @override
@@ -2808,6 +2812,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get magicalTinkeringItemPickerSheetTitle => 'CHOOSE AN ITEM';
+
+  @override
+  String get infusionManagementSheetTitle => 'MANAGE MY INFUSIONS';
+
+  @override
+  String infusionManagementSheetCapLabel(int activeCount, int cap) {
+    return '$activeCount/$cap infused items';
+  }
+
+  @override
+  String infusionManagementSheetCapSemanticLabel(int activeCount, int cap) {
+    return '$activeCount infused items out of $cap';
+  }
+
+  @override
+  String get infusionManagementSheetRawReminder =>
+      'RAW reminder: an infusion can only be placed or moved at the end of a long rest.';
+
+  @override
+  String get infusionManagementSheetUnassignedLabel => 'Unassigned';
+
+  @override
+  String get infusionItemPickerSheetTitle => 'CHOOSE AN ITEM';
+
+  @override
+  String get infusionItemPickerSheetEmptyMessage =>
+      'No nonmagical item in the inventory.';
 
   @override
   String get magicalTinkeringItemPickerSheetEmptyMessage =>
@@ -4542,6 +4573,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'not proficient: disadvantage on Strength or Dexterity checks, saves and attacks, can\'t cast spells';
 
   @override
+  String characterInventoryItemCardInfusedLabel(String infusionName) {
+    return 'Infusion: $infusionName';
+  }
+
+  @override
   String get inventoryNotProficientArmorBanner =>
       'Not proficient with this armor: disadvantage on Strength/Dexterity checks, saves and attacks; can\'t cast spells.';
 
@@ -4950,6 +4986,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterShieldAlreadyEquippedErrorMessage =>
       'You\'re already using a shield: unequip it first to equip another.';
+
+  @override
+  String get characterItemAlreadyInfusedErrorMessage =>
+      'This item already carries another infusion.';
+
+  @override
+  String get characterInfusedItemsLimitReachedErrorMessage =>
+      'Infused items limit reached: remove an infusion before adding a new one.';
 
   @override
   String get groupAccessDeniedErrorMessage =>

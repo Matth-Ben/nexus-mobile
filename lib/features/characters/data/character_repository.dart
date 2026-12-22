@@ -539,6 +539,36 @@ abstract class CharacterRepository {
     String? removedInventoryItemId,
   });
 
+  /// Sheet "Gérer mes infusions" (Artificier, carte "APTITUDES DE CLASSE",
+  /// ticket Project #7 #375 — lève D93) : assigne [characterClassOptionId]
+  /// (`character_class_options.id`, LE CHOIX précis de ce personnage — PAS
+  /// `class_options.id` du catalogue) à l'objet [inventoryId], ou retire son
+  /// assignation si [inventoryId] est `null`. RPC `set_character_infused_item`
+  /// (SECURITY DEFINER, migration DeepCore
+  /// `20261222220000_character_infused_items.sql`) : vérifie le propriétaire,
+  /// applique le plafond RAW d'objets infusés simultanément par niveau
+  /// d'Artificier (voir `domain/infused_items_cap.dart`), lève une
+  /// [CharacterFailure] de code [CharacterErrorCode.itemAlreadyInfused] si
+  /// [inventoryId] porte déjà une autre infusion, ou
+  /// [CharacterErrorCode.infusedItemsLimitReached] si le plafond est atteint.
+  ///
+  /// **Aucun mode hors ligne** (même principe que `combat_repository.dart` :
+  /// validation serveur complexe — plafond, exclusivité — qui ne peut pas
+  /// être rejouée à l'aveugle sur une donnée potentiellement périmée) :
+  /// refusé immédiatement (sans appel réseau) hors ligne, erreur
+  /// [CharacterErrorCode.network].
+  ///
+  /// La fenêtre "réassignable seulement en fin de repos long" (RAW) n'est
+  /// PAS vérifiée ici — décision de Matthias (22/12/2026), vérifiée côté
+  /// client uniquement comme simple rappel textuel (voir
+  /// `presentation/widgets/infusion_management_sheet.dart`), jamais un
+  /// filtre bloquant.
+  Future<void> setCharacterInfusedItem({
+    required String characterId,
+    required String characterClassOptionId,
+    String? inventoryId,
+  });
+
   /// Action "Utiliser" un objet consommable de l'onglet "Inventaire" (sheet
   /// d'actions d'objet, `presentation/widgets/item_action_sheet.dart`) :
   /// écrit `character_inventory.quantity = newQuantity` si
@@ -2034,7 +2064,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
             character_pact_slots(slot_level, slots_total, slots_used),
             character_feature_uses(class_feature_id, uses_remaining),
             character_magical_tinkering_properties(inventory_item_id, created_at),
-            character_class_options(class_feature_id, level, chosen_value),
+            character_class_options(id, class_feature_id, class_option_id, level, chosen_value),
+            character_infused_items(character_class_option_id, inventory_id),
             character_race_choices(kind, skill_id, tool_id),
             character_invocations(invocation_id),
             character_feats(feat_id, level_taken),
@@ -5119,6 +5150,37 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }, onConflict: 'character_id,inventory_item_id');
   }
 
+  /// Ticket Project #7 #375 (lève D93) : voir la documentation de
+  /// l'interface pour le rationale complet. RPC `set_character_infused_item`
+  /// directe — **aucune file de synchro** (même principe que
+  /// `combat_repository.dart::_write`) : refus immédiat hors ligne, sans
+  /// appel réseau.
+  @override
+  Future<void> setCharacterInfusedItem({
+    required String characterId,
+    required String characterClassOptionId,
+    String? inventoryId,
+  }) async {
+    if (!await _hasConnectionSafe()) {
+      throw mapUnknownCharacterError();
+    }
+    try {
+      await _client.rpc(
+        'set_character_infused_item',
+        params: {
+          'p_character_id': characterId,
+          'p_character_class_option_id': characterClassOptionId,
+          'p_inventory_id': inventoryId,
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw mapCharacterError(error);
+    } catch (error) {
+      if (error is CharacterFailure) rethrow;
+      throw mapUnknownCharacterError();
+    }
+  }
+
   @override
   Future<WriteOutcome> useInventoryItem({
     required String characterId,
@@ -7511,6 +7573,21 @@ class SupabaseCharacterRepository implements CharacterRepository {
         final infusionFeatureId = (infusionFeatureRows.first['id'] as num)
             .toInt();
 
+        // Ticket Project #7 #375 (lève D93) : ancrage `class_option_id`
+        // (PR DeepCore #92), résolu par correspondance de nom contre
+        // `class_options` (`option_type = 'infusion'`) — voir
+        // [_resolveInfusionClassOptionIds]. `null` pour un nom sans
+        // correspondance (jamais bloquant, `chosen_value` reste la source de
+        // vérité d'affichage).
+        final infusionClassOptionIdsByName =
+            await _resolveInfusionClassOptionIds(
+              classId: classId,
+              names: {
+                ...infusionNames,
+                if (infusionSwap != null) infusionSwap.addedName,
+              },
+            );
+
         if (infusionNames.isNotEmpty) {
           await _client.from('character_class_options').insert([
             for (final name in infusionNames)
@@ -7519,6 +7596,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 'class_feature_id': infusionFeatureId,
                 'level': newClassLevel,
                 'chosen_value': name,
+                'class_option_id':
+                    infusionClassOptionIdsByName[name.toLowerCase()],
               },
           ]);
         }
@@ -7558,6 +7637,9 @@ class SupabaseCharacterRepository implements CharacterRepository {
             'class_feature_id': infusionFeatureId,
             'level': newClassLevel,
             'chosen_value': infusionSwap.addedName,
+            'class_option_id':
+                infusionClassOptionIdsByName[infusionSwap.addedName
+                    .toLowerCase()],
           });
           await _client
               .from('character_class_options')
@@ -9280,6 +9362,46 @@ class SupabaseCharacterRepository implements CharacterRepository {
     return ownerId;
   }
 
+  /// Résout `class_options.id` (catalogue, `option_type = 'infusion'`,
+  /// `class_id` = [classId]) pour chacun des [names], par correspondance
+  /// EXACTE (insensible à la casse) du nom traduit (fr) — même convention
+  /// que le backfill SQL `20261222210000_character_class_options_stable_fk
+  /// .sql` ("ancrage stable `class_option_id`", ticket Project #7 #375, lève
+  /// D93). Alimente `character_class_options.class_option_id` à l'écriture
+  /// d'une infusion nouvellement choisie/échangée (voir [applyLevelUp],
+  /// [infusionNames]/[infusionSwap]) : contrairement à `chosen_value` (texte
+  /// libre, jamais revérifié), ne bloque JAMAIS l'écriture en cas d'absence
+  /// de correspondance — un nom absent de la map renvoyée laisse simplement
+  /// `class_option_id` NULL (dette documentée, sans perte d'affichage
+  /// puisque `chosen_value` reste la source de vérité).
+  ///
+  /// Une seule requête `class_options`/`translations` quel que soit le
+  /// nombre de [names] (jamais une requête par nom) — clés de la map
+  /// renvoyée déjà en minuscules, l'appelant fait `map[name.toLowerCase()]`.
+  /// Map vide sans requête si [names] est vide.
+  Future<Map<String, int>> _resolveInfusionClassOptionIds({
+    required Object classId,
+    required Set<String> names,
+  }) async {
+    if (names.isEmpty) return const {};
+    final optionRows = await _client
+        .from('class_options')
+        .select('id')
+        .eq('class_id', classId)
+        .eq('option_type', 'infusion');
+    final optionIds = LevelUpInfusionRowMapper.collectIds(optionRows);
+    final optionNames = await _fetchTranslatedNames(
+      entityType: 'class_option',
+      entityIds: optionIds,
+    );
+    final result = <String, int>{};
+    for (final entry in optionNames.entries) {
+      final id = int.tryParse(entry.key);
+      if (id != null) result[entry.value.toLowerCase()] = id;
+    }
+    return result;
+  }
+
   /// Récupère `{entity_id: name}` pour toutes les traductions `entityType`
   /// dont l'identifiant est dans [entityIds]. Retourne une map vide sans
   /// requête si [entityIds] est vide (rien à résoudre). Le parsing de la
@@ -10239,6 +10361,27 @@ class SupabaseCharacterRepository implements CharacterRepository {
       CharacterDetailRowMapper.magicalTinkeringRowsOf(row),
     );
 
+    // Ticket Project #7 #375 (lève D93) : "Infusion d'objets" (Artificier) —
+    // `class_feature_id` résolu via `choice_type = 'infusion'` SEUL, même
+    // convention que [fetchKnownInfusionNames]/[fetchAvailableInfusions],
+    // jamais un id câblé en dur — depuis les lignes `class_features` déjà
+    // chargées pour la carte "APTITUDES DE CLASSE" (`payload['classFeatureRows']`,
+    // aucune requête supplémentaire). `null` si introuvable (personnage sans
+    // classe d'Artificier, ou ancien cache hors-ligne écrit avant l'ajout de
+    // `choice_type`) — dans ce cas, [CharacterDetailRowMapper
+    // .parseKnownInfusions] renvoie toujours une liste vide.
+    final infusionFeatureRow = _rowsOf(payload['classFeatureRows'])
+        .cast<Map<String, dynamic>?>()
+        .firstWhere(
+          (featureRow) => featureRow?['choice_type'] == 'infusion',
+          orElse: () => null,
+        );
+    final knownInfusions = CharacterDetailRowMapper.parseKnownInfusions(
+      CharacterDetailRowMapper.classOptionRowsOf(row),
+      CharacterDetailRowMapper.infusedItemRowsOf(row),
+      infusionFeatureId: infusionFeatureRow?['id'],
+    );
+
     // Absente des payloads mis en cache avant l'arme de pacte : `null`.
     final pactWeaponItemRow = payload['pactWeaponItemRow'];
     final pactWeapon = pactWeaponItemRow is Map
@@ -10262,6 +10405,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
       skills: skills,
       classFeatures: classFeatures,
       magicalTinkeringActiveProperties: magicalTinkeringActiveProperties,
+      knownInfusions: knownInfusions,
       racialTraits: racialTraits,
       classChoices: classChoices,
       raceSkillChoiceNames: raceSkillChoiceNames,

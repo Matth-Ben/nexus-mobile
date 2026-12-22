@@ -68,6 +68,13 @@ class _FakeCharacterRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<void> setCharacterInfusedItem({
+    required String characterId,
+    required String characterClassOptionId,
+    String? inventoryId,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> useInventoryItem({
     required String characterId,
     required String inventoryId,

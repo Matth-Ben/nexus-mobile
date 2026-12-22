@@ -38,6 +38,7 @@ class CharacterClassFeaturesCard extends StatelessWidget {
     required this.onUseFeature,
     this.magicalTinkeringState,
     this.onOpenMagicalTinkering,
+    this.onOpenInfusionManagement,
     this.actionsDisabled = false,
     this.title,
     super.key,
@@ -63,6 +64,15 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   /// absent ici). `null` : la ligne reste tappable mais n'ouvre rien (repli
   /// défensif, même rationale que [magicalTinkeringState]).
   final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
+
+  /// Callback de la ligne "Infusion d'objets" (Artificier,
+  /// [CharacterClassFeature.isInfusionManagement], ticket Project #7 #375 —
+  /// lève D93) : ouvre `showInfusionManagementSheet` plutôt que le panneau
+  /// "Infos" générique (cette aptitude n'a pas de compteur `usesRemaining`/
+  /// `usesMax` exploitable, même rationale que [onOpenMagicalTinkering]).
+  /// `null` : la ligne reste tappable mais n'ouvre rien (repli défensif, même
+  /// convention que [onOpenMagicalTinkering]).
+  final ValueChanged<CharacterClassFeature>? onOpenInfusionManagement;
 
   /// `null` : résolu vers [AppLocalizations.characterClassFeaturesCardTitle]
   /// dans [build] — un paramètre de constructeur `const` ne peut pas appeler
@@ -102,6 +112,7 @@ class CharacterClassFeaturesCard extends StatelessWidget {
               onUseFeature: onUseFeature,
               magicalTinkeringState: magicalTinkeringState,
               onOpenMagicalTinkering: onOpenMagicalTinkering,
+              onOpenInfusionManagement: onOpenInfusionManagement,
               enabled: !actionsDisabled,
             ),
         ],
@@ -116,6 +127,7 @@ class _FeatureRow extends StatelessWidget {
     required this.onUseFeature,
     required this.magicalTinkeringState,
     required this.onOpenMagicalTinkering,
+    required this.onOpenInfusionManagement,
     required this.enabled,
   });
 
@@ -123,6 +135,7 @@ class _FeatureRow extends StatelessWidget {
   final UseClassFeatureCallback onUseFeature;
   final MagicalTinkeringState? magicalTinkeringState;
   final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
+  final ValueChanged<CharacterClassFeature>? onOpenInfusionManagement;
   final bool enabled;
 
   @override
@@ -167,6 +180,50 @@ class _FeatureRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: concurrencyRow,
+          ),
+        ),
+      );
+    }
+
+    // Ticket Project #7 #375 (lève D93) : "Infusion d'objets" (Artificier)
+    // ouvre directement `showInfusionManagementSheet` au tap, jamais le
+    // panneau "Infos" générique — même rationale que [feature
+    // .isConcurrencyCap] ci-dessus (aptitude sans compteur `usesRemaining`/
+    // `usesMax` exploitable). Bouton "Gérer" à la place du chevron générique
+    // trompeur (décision chef de projet, même précédent que le libellé
+    // "Utiliser" de "Bricolage magique").
+    if (feature.isInfusionManagement) {
+      final callback = onOpenInfusionManagement;
+      final infusionRow = Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                feature.name,
+                style: AppTypography.body(fontSize: 14),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              l10n.characterClassFeaturesCardInfusionManagementManageLabel,
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled && callback != null ? () => callback(feature) : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: infusionRow,
           ),
         ),
       );

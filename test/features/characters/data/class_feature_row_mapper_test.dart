@@ -526,6 +526,35 @@ void main() {
       expect(absent.counterKind, isNull);
       expect(absent.isConcurrencyCap, isFalse);
     });
+
+    test('ticket #375 (lève D93) : choice_type transmis tel quel, '
+        "isInfusionManagement vrai seulement pour 'infusion'", () {
+      final infusion = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 1296, 'class_id': 13, 'level': 2, 'choice_type': 'infusion'},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(infusion.choiceType, 'infusion');
+      expect(infusion.isInfusionManagement, isTrue);
+
+      final otherChoiceType = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 747, 'class_id': 4, 'level': 3, 'choice_type': 'manoeuvre'},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(otherChoiceType.isInfusionManagement, isFalse);
+
+      final absent = ClassFeatureRowMapper.toCharacterClassFeature(
+        {'id': 11, 'class_id': 5, 'level': 1},
+        names: const {},
+        descriptions: const {},
+        usesRemaining: const {},
+      );
+      expect(absent.choiceType, isNull);
+      expect(absent.isInfusionManagement, isFalse);
+    });
   });
 
   group('ClassFeatureRowMapper.ownerLevelOf', () {

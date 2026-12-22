@@ -17,7 +17,9 @@ import 'character_skill_row.dart';
 import 'character_spell_entry.dart';
 import 'character_spell_slot.dart';
 import 'condition_type.dart';
+import 'infused_items_cap.dart';
 import 'inventory_weight_calculator.dart';
+import 'known_infusion.dart';
 import 'magical_tinkering_cap.dart';
 import 'magical_tinkering_property.dart';
 import 'pact_weapon_option.dart';
@@ -244,6 +246,16 @@ abstract class CharacterDetail with _$CharacterDetail {
     /// hors-ligne écrit avant l'ajout de cette relation.
     @Default(<MagicalTinkeringProperty>[])
     List<MagicalTinkeringProperty> magicalTinkeringActiveProperties,
+
+    /// Infusions connues de l'Artificier (`character_class_options` dont la
+    /// ligne `class_features` associée porte `choice_type = 'infusion'`),
+    /// avec leur éventuelle assignation à un objet d'inventaire précis
+    /// (`character_infused_items`, ticket Project #7 #375 — lève D93). Voir
+    /// [infusedItemsState] pour la vue consommée par la sheet "Gérer mes
+    /// infusions" (plafond dynamique déjà combiné). Liste vide pour tout
+    /// personnage sans cette aptitude, ou pour un ancien cache hors-ligne
+    /// écrit avant l'ajout de cette relation.
+    @Default(<KnownInfusion>[]) List<KnownInfusion> knownInfusions,
 
     /// Traits raciaux de la race (puis, si le personnage a une sous-race, de
     /// la sous-race à la suite) — onglet "Aptitudes", carte "TRAITS RACIAUX"
@@ -617,6 +629,23 @@ abstract class CharacterDetail with _$CharacterDetail {
   MagicalTinkeringState get magicalTinkeringState => MagicalTinkeringState(
     activeProperties: magicalTinkeringActiveProperties,
     cap: MagicalTinkeringCap.capFor(abilityScores['int'] ?? 10),
+  );
+
+  /// [knownInfusions] + le plafond RAW d'objets infusés simultanément
+  /// (`InfusedItemsCap.capFor`, niveau d'Artificier courant) déjà combinés —
+  /// vue consommée par la sheet "Gérer mes infusions" (ticket Project #7
+  /// #375, lève D93). Jamais une valeur stockée : recalculée à chaque
+  /// lecture depuis [classes], pour ne jamais désynchroniser si le niveau
+  /// d'Artificier change (montée de niveau). `0` si le personnage n'a pas
+  /// (encore) de niveau d'Artificier — même repli que
+  /// `InfusedItemsCap.capFor` pour un niveau nul/négatif.
+  InfusedItemsState get infusedItemsState => InfusedItemsState(
+    knownInfusions: knownInfusions,
+    cap: InfusedItemsCap.capFor(
+      classes
+          .where((classRow) => classRow.className == InfusedItemsCap.className)
+          .fold(0, (level, classRow) => level + classRow.level),
+    ),
   );
 
   /// `true` si au moins un objet actuellement équipé porte un désavantage

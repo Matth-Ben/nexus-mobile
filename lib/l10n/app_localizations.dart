@@ -4222,6 +4222,12 @@ abstract class AppLocalizations {
   /// **'Utiliser'**
   String get characterClassFeaturesCardMagicalTinkeringUseLabel;
 
+  /// Libellé "Gérer" affiché à droite de la ligne "Infusion d'objets" (Artificier, ticket Project #7 #375, lève D93) — remplace le chevron générique trompeur, même précédent que `characterClassFeaturesCardMagicalTinkeringUseLabel`. Ouvre `showInfusionManagementSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gérer'**
+  String get characterClassFeaturesCardInfusionManagementManageLabel;
+
   /// Titre de `CharacterFeatsCard`, onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
@@ -4650,6 +4656,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'CHOISIR UN OBJET'**
   String get magicalTinkeringItemPickerSheetTitle;
+
+  /// Titre de la sheet "Gérer mes infusions" (Artificier, ligne "Infusion d'objets" de la carte "Aptitudes de classe", ticket Project #7 #375, lève D93).
+  ///
+  /// In fr, this message translates to:
+  /// **'GÉRER MES INFUSIONS'**
+  String get infusionManagementSheetTitle;
+
+  /// Plafond affiché en tête de la sheet "Gérer mes infusions" (ticket Project #7 #375) : nombre d'objets portant actuellement une infusion active / plafond RAW par niveau d'Artificier (`domain/infused_items_cap.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'{activeCount}/{cap} objets infusés'**
+  String infusionManagementSheetCapLabel(int activeCount, int cap);
+
+  /// Lu par un lecteur d'écran à la place du compteur "X/Y" muet (même convention que `characterClassFeaturesCardConcurrencyCapSemanticLabel`), ticket Project #7 #375.
+  ///
+  /// In fr, this message translates to:
+  /// **'{activeCount} objets infusés sur {cap}'**
+  String infusionManagementSheetCapSemanticLabel(int activeCount, int cap);
+
+  /// Rappel textuel de la fenêtre de réassignation RAW (décision de Matthias, 22/12/2026, ticket Project #7 #375) — purement informatif, ne bloque jamais le tap d'une ligne (vérifié côté client nulle part, même précédent que l'exclusivité armure/bouclier).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel RAW : une infusion ne peut être posée ou déplacée qu\'à la fin d\'un repos long.'**
+  String get infusionManagementSheetRawReminder;
+
+  /// `trailingText` d'une ligne d'infusion connue sans objet assigné (ticket Project #7 #375).
+  ///
+  /// In fr, this message translates to:
+  /// **'Non assignée'**
+  String get infusionManagementSheetUnassignedLabel;
+
+  /// Titre de la feuille "CHOISIR UN OBJET" de la sheet "Gérer mes infusions" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte).
+  ///
+  /// In fr, this message translates to:
+  /// **'CHOISIR UN OBJET'**
+  String get infusionItemPickerSheetTitle;
+
+  /// Message affiché quand l'inventaire ne contient aucun objet non magique à infuser (ticket Project #7 #375) — même texte que `magicalTinkeringItemPickerSheetEmptyMessage`, clé dédiée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun objet non magique dans l\'inventaire.'**
+  String get infusionItemPickerSheetEmptyMessage;
 
   /// Message affiché quand aucun objet d'inventaire n'est éligible (`MagicalTinkeringEligibleItems.filter` vide), `showMagicalTinkeringItemPickerSheet`.
   ///
@@ -7395,6 +7443,12 @@ abstract class AppLocalizations {
   /// **'non maîtrisé : désavantage aux tests, sauvegardes et attaques de Force ou Dextérité, sorts impossibles'**
   String get characterInventoryItemCardNotProficientSemantics;
 
+  /// Ligne affichée sous le sous-titre d'une carte d'objet de l'onglet "Inventaire" (Sac) quand cet objet porte actuellement une infusion active (Artificier, ticket Project #7 #375, lève D93) — critère d'acceptation "affichée sur Perso/Apt./Sac".
+  ///
+  /// In fr, this message translates to:
+  /// **'Infusion : {infusionName}'**
+  String characterInventoryItemCardInfusedLabel(String infusionName);
+
   /// Bannière informative (`InfoBanner`) au-dessus du bouton Équiper/Déséquiper d'une armure non maîtrisée (feuille d'actions et panneau Infos). RAW, identique 2014/2024 ; rien sur la CA.
   ///
   /// In fr, this message translates to:
@@ -8019,6 +8073,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vous portez déjà un bouclier : déséquipez-le d\'abord pour en équiper un autre.'**
   String get characterShieldAlreadyEquippedErrorMessage;
+
+  /// `CharacterErrorCode.itemAlreadyInfused` : erreur serveur `inventory_item_already_infused` de la RPC `set_character_infused_item` (ticket Project #7 #375, lève D93).
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet objet porte déjà une autre infusion.'**
+  String get characterItemAlreadyInfusedErrorMessage;
+
+  /// `CharacterErrorCode.infusedItemsLimitReached` : erreur serveur `infused_items_limit_reached` de la RPC `set_character_infused_item`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plafond d\'objets infusés atteint : retirez une infusion avant d\'en poser une nouvelle.'**
+  String get characterInfusedItemsLimitReachedErrorMessage;
 
   /// `GroupErrorCode.accessDenied` (D141).
   ///

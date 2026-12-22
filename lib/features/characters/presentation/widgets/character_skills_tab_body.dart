@@ -154,6 +154,7 @@ class CharacterSkillsTabBody extends StatefulWidget {
     required this.onUseFeat,
     this.onUseTrait,
     this.onOpenMagicalTinkering,
+    this.onOpenInfusionManagement,
     this.actionsDisabled = false,
     this.searchFocusNode,
     this.searchController,
@@ -171,6 +172,14 @@ class CharacterSkillsTabBody extends StatefulWidget {
   /// tout appelant qui ne le fournit pas encore, ex.
   /// `shared_character_view_screen.dart`).
   final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
+
+  /// Action "Gérer" de "Infusion d'objets" (Artificier, ticket Project #7
+  /// #375 — lève D93) — délégué tel quel à
+  /// [CharacterClassFeaturesCard.onOpenInfusionManagement], même principe
+  /// EXACT que [onOpenMagicalTinkering]. `null` par défaut : même convention
+  /// (comportement inchangé pour tout appelant qui ne le fournit pas
+  /// encore, ex. `shared_character_view_screen.dart`).
+  final ValueChanged<CharacterClassFeature>? onOpenInfusionManagement;
 
   /// Action "Utiliser" un don à usage limité par repos (ticket Project #7
   /// #372) — délégué tel quel à [CharacterFeatsCard], même principe EXACT
@@ -308,6 +317,7 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
                 onUseFeat: widget.onUseFeat,
                 onUseTrait: widget.onUseTrait,
                 onOpenMagicalTinkering: widget.onOpenMagicalTinkering,
+                onOpenInfusionManagement: widget.onOpenInfusionManagement,
                 actionsDisabled: widget.actionsDisabled,
               ),
             ],
@@ -406,6 +416,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
     required this.onUseFeat,
     required this.onUseTrait,
     required this.onOpenMagicalTinkering,
+    required this.onOpenInfusionManagement,
     required this.actionsDisabled,
   });
 
@@ -414,6 +425,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
   final UseFeatSummaryCallback onUseFeat;
   final UseRacialTraitCallback? onUseTrait;
   final ValueChanged<CharacterClassFeature>? onOpenMagicalTinkering;
+  final ValueChanged<CharacterClassFeature>? onOpenInfusionManagement;
   final bool actionsDisabled;
 
   @override
@@ -427,6 +439,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             onUseFeature: onUseFeature,
             magicalTinkeringState: detail.magicalTinkeringState,
             onOpenMagicalTinkering: onOpenMagicalTinkering,
+            onOpenInfusionManagement: onOpenInfusionManagement,
             actionsDisabled: actionsDisabled,
           ),
           const SizedBox(height: AppSpacing.md),

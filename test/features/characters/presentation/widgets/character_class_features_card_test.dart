@@ -417,6 +417,103 @@ void main() {
       expect(find.text('0/1'), findsOneWidget);
     });
   });
+
+  group('"Infusion d\'objets" (Artificier, ticket Project #7 #375 — lève '
+      'D93)', () {
+    const infusionFeature = CharacterClassFeature(
+      id: 1296,
+      name: "Infusion d'objets",
+      level: 2,
+      choiceType: 'infusion',
+    );
+
+    testWidgets('libellé "Gérer" affiché, jamais le chevron générique sur '
+        'cette ligne', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [infusionFeature],
+          onUseFeature: _noop,
+        ),
+      );
+
+      expect(find.text('Gérer'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+    });
+
+    testWidgets('locale anglaise : libellé "Manage"', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [infusionFeature],
+          onUseFeature: _noop,
+        ),
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Manage'), findsOneWidget);
+    });
+
+    testWidgets('tap sur la ligne appelle onOpenInfusionManagement, jamais '
+        'onUseFeature ni le panneau "Infos" générique', (tester) async {
+      CharacterClassFeature? openedFeature;
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [infusionFeature],
+          onUseFeature: (_) => fail(
+            'onUseFeature ne doit jamais être appelé pour cette aptitude',
+          ),
+          onOpenInfusionManagement: (feature) => openedFeature = feature,
+        ),
+      );
+
+      await tester.tap(find.text("Infusion d'objets"));
+      await tester.pumpAndSettle();
+
+      expect(openedFeature, infusionFeature);
+      // Jamais le panneau "Infos" générique (sa ligne "Obtenue au niveau
+      // {N}." n'apparaît jamais pour cette aptitude).
+      expect(find.text('Obtenue au niveau 2.'), findsNothing);
+    });
+
+    testWidgets('tap désactivé (actionsDisabled) : n\'ouvre rien', (
+      tester,
+    ) async {
+      var opened = false;
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [infusionFeature],
+          onUseFeature: _noop,
+          actionsDisabled: true,
+          onOpenInfusionManagement: (_) => opened = true,
+        ),
+      );
+
+      await tester.tap(find.text("Infusion d'objets"));
+      await tester.pumpAndSettle();
+
+      expect(opened, isFalse);
+    });
+
+    testWidgets('onOpenInfusionManagement null (appelant qui ne le fournit '
+        'pas) : la ligne reste tappable mais n\'ouvre rien, jamais de '
+        'crash', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [infusionFeature],
+          onUseFeature: _noop,
+        ),
+      );
+
+      await tester.tap(find.text("Infusion d'objets"));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
 
 void _noop(CharacterClassFeature feature) {}
