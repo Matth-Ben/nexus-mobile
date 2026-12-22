@@ -64,6 +64,7 @@ import 'package:personnages/features/characters/domain/level_up_draconic_ancestr
 import 'package:personnages/features/characters/domain/level_up_rune_option.dart';
 import 'package:personnages/features/characters/domain/level_up_choice_selection.dart';
 import 'package:personnages/features/characters/domain/level_up_level_data.dart';
+import 'package:personnages/features/characters/domain/magical_tinkering_property.dart';
 import 'package:personnages/features/characters/domain/rest_type.dart';
 import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
@@ -159,6 +160,15 @@ class _FakeCharacterRepository implements CharacterRepository {
   int useFeatCallCount = 0;
   Object? useFeatErrorToThrow;
   WriteOutcome useFeatOutcomeToReturn = WriteOutcome.synced;
+
+  /// Ticket Project #7 #374 — équivalent de [lastUsedFeatId]/etc. pour
+  /// [investMagicalTinkeringProperty].
+  String? lastInvestedInventoryItemId;
+  String? lastRemovedInventoryItemId;
+  DateTime? lastInvestedCreatedAt;
+  int investMagicalTinkeringCallCount = 0;
+  Object? investMagicalTinkeringErrorToThrow;
+  WriteOutcome investMagicalTinkeringOutcomeToReturn = WriteOutcome.synced;
 
   String? lastUpdatedStoryAppearanceText;
   int updateStoryFieldsCallCount = 0;
@@ -665,6 +675,23 @@ class _FakeCharacterRepository implements CharacterRepository {
     required int raceTraitLimitedUseId,
     required int usesRemaining,
   }) => throw UnimplementedError();
+
+  @override
+  Future<WriteOutcome> investMagicalTinkeringProperty({
+    required String characterId,
+    required String inventoryItemId,
+    required DateTime createdAt,
+    String? removedInventoryItemId,
+  }) async {
+    investMagicalTinkeringCallCount++;
+    if (investMagicalTinkeringErrorToThrow != null) {
+      throw investMagicalTinkeringErrorToThrow!;
+    }
+    lastInvestedInventoryItemId = inventoryItemId;
+    lastRemovedInventoryItemId = removedInventoryItemId;
+    lastInvestedCreatedAt = createdAt;
+    return investMagicalTinkeringOutcomeToReturn;
+  }
 
   @override
   Future<WriteOutcome> useFeat({
@@ -4019,6 +4046,172 @@ void main() {
             "serveur n'a rien réinitialisé.",
       );
       expect(labels, isNot(contains('1 / 3 · repos long')));
+    });
+  });
+
+  group('investir "Bricolage magique" (ticket Project #7 #374) — tap sur la '
+      'ligne ouvre directement le sélecteur d\'objet, pas de sheet '
+      'intermédiaire', () {
+    const feature = CharacterClassFeature(
+      id: 1294,
+      name: 'Bricolage magique',
+      level: 1,
+      counterKind: 'plafond_concurrence',
+    );
+    final eligibleItem = CharacterInventoryItem(
+      id: 'inv-eligible',
+      name: 'Gourdin',
+      category: 'arme',
+      quantity: 1,
+      equipped: false,
+    );
+
+    Future<void> pumpSkillsTabAndOpenPicker(WidgetTester tester) async {
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('APT.'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bricolage magique'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'tap ouvre directement le sélecteur (titre "CHOISIR UN OBJET"), '
+      'sélectionner un objet investit la propriété (sans objet à éteindre, '
+      'plafond — Intelligence 18 -> 4 — pas encore atteint) et affiche une '
+      'confirmation',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          classFeatures: [feature],
+          inventory: [eligibleItem],
+        );
+
+        await pumpSkillsTabAndOpenPicker(tester);
+
+        expect(find.text('CHOISIR UN OBJET'), findsOneWidget);
+
+        await tester.tap(find.text('Gourdin'));
+        await tester.pumpAndSettle();
+
+        expect(fakeRepository.investMagicalTinkeringCallCount, 1);
+        expect(fakeRepository.lastInvestedInventoryItemId, 'inv-eligible');
+        expect(
+          fakeRepository.lastRemovedInventoryItemId,
+          isNull,
+          reason:
+              'premier investissement, plafond (4) pas encore atteint : '
+              'aucun effet à éteindre',
+        );
+        expect(find.text('Gourdin investi.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'plafond déjà atteint (Intelligence 10 -> plafond 1, un objet déjà '
+      'actif) : investir un NOUVEL objet éteint automatiquement le plus '
+      'ancien, dans le même appel',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          abilityScores: {..._baseDetail.abilityScores, 'int': 10},
+          classFeatures: [feature],
+          inventory: [eligibleItem],
+          magicalTinkeringActiveProperties: [
+            MagicalTinkeringProperty(
+              inventoryItemId: 'inv-old',
+              createdAt: DateTime(2026, 12, 1),
+            ),
+          ],
+        );
+
+        await pumpSkillsTabAndOpenPicker(tester);
+        await tester.tap(find.text('Gourdin'));
+        await tester.pumpAndSettle();
+
+        expect(fakeRepository.lastInvestedInventoryItemId, 'inv-eligible');
+        expect(fakeRepository.lastRemovedInventoryItemId, 'inv-old');
+      },
+    );
+
+    testWidgets('réinvestir dans un objet DÉJÀ actif ne calcule jamais de '
+        "removedInventoryItemId (ce n'est pas un nouvel objet)", (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        abilityScores: {..._baseDetail.abilityScores, 'int': 10},
+        classFeatures: [feature],
+        inventory: [eligibleItem],
+        magicalTinkeringActiveProperties: [
+          MagicalTinkeringProperty(
+            inventoryItemId: 'inv-eligible',
+            createdAt: DateTime(2026, 12, 1),
+          ),
+        ],
+      );
+
+      await pumpSkillsTabAndOpenPicker(tester);
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+
+      expect(fakeRepository.lastInvestedInventoryItemId, 'inv-eligible');
+      expect(fakeRepository.lastRemovedInventoryItemId, isNull);
+    });
+
+    testWidgets(
+      'échec réseau : message d\'erreur dédié ET rollback de la surcouche '
+      'optimiste (compteur revient à "0/4", pas seulement le message)',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          classFeatures: [feature],
+          inventory: [eligibleItem],
+        );
+        fakeRepository.investMagicalTinkeringErrorToThrow =
+            const CharacterFailure(
+              "Impossible d'investir cet objet. Réessayez.",
+            );
+
+        await pumpSkillsTabAndOpenPicker(tester);
+        await tester.tap(find.text('Gourdin'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text("Impossible d'investir cet objet. Réessayez."),
+          findsOneWidget,
+        );
+        expect(
+          find.text('0/4'),
+          findsOneWidget,
+          reason:
+              "La bascule optimiste (1/4) ne doit pas rester affichée "
+              "après l'échec de l'appel réseau.",
+        );
+        expect(find.text('1/4'), findsNothing);
+      },
+    );
+
+    testWidgets('hors ligne (queued) : message de mise en file, état '
+        'optimiste conservé (même principe que useFeat/useClassFeature, '
+        'D11)', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        classFeatures: [feature],
+        inventory: [eligibleItem],
+      );
+      fakeRepository.investMagicalTinkeringOutcomeToReturn =
+          WriteOutcome.queued;
+
+      await pumpSkillsTabAndOpenPicker(tester);
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Hors ligne : sera synchronisé dès que la connexion '
+          'revient.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('1/4'), findsOneWidget);
     });
   });
 

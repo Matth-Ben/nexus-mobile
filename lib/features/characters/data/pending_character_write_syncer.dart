@@ -8,6 +8,7 @@ import '../../../core/rules/spell_status.dart';
 import '../domain/currency_kind.dart';
 import '../domain/offline_inventory_writes.dart';
 import '../domain/offline_journal_writes.dart';
+import '../domain/offline_magical_tinkering_writes.dart';
 import '../domain/offline_state_writes.dart';
 import '../domain/rest_type.dart';
 import 'character_detail_cache.dart';
@@ -666,6 +667,24 @@ class PendingCharacterWriteSyncer {
           appliedGain: appliedGain,
           hitDiceRecoveredByClassId: hitDiceRecoveredByClassId,
         );
+      case PendingCharacterWriteKind.magicalTinkering:
+        // Ticket Project #7 #374 : même principe que `spellState`/
+        // `inventoryState` ci-dessus — délègue à
+        // `SupabaseCharacterRepository.investMagicalTinkeringProperty`
+        // (upsert + suppression de l'effet éteint dans la même action),
+        // [createdAt] est celui choisi par le client au moment de la mise en
+        // file (jamais `now()` au rejeu, pour rester cohérent avec la
+        // surcouche optimiste déjà affichée pendant la fenêtre hors ligne).
+        final magicalTinkeringWrite = parseMagicalTinkeringPayload(
+          write.payload,
+        )!;
+        await _restWriter.investMagicalTinkeringPropertyOnline(
+          characterId: write.characterId,
+          ownerId: ownerId,
+          inventoryItemId: magicalTinkeringWrite.inventoryItemId,
+          createdAt: magicalTinkeringWrite.createdAt,
+          removedInventoryItemId: magicalTinkeringWrite.removedInventoryItemId,
+        );
     }
   }
 
@@ -727,6 +746,8 @@ class PendingCharacterWriteSyncer {
       PendingCharacterWriteKind.characterFlags => 'vos réglages de personnage',
       PendingCharacterWriteKind.journalEntry => 'votre journal',
       PendingCharacterWriteKind.inventoryItem => 'votre inventaire',
+      PendingCharacterWriteKind.magicalTinkering =>
+        'une utilisation de Bricolage magique',
     };
     return 'Un ajustement de $label resté en attente a été refusé par le '
         'serveur et a été abandonné (personnage supprimé, accès retiré, ou '
@@ -789,6 +810,7 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.feat:
       case PendingCharacterWriteKind.raceTrait:
       case PendingCharacterWriteKind.rest:
+      case PendingCharacterWriteKind.magicalTinkering:
         return null;
     }
   }
@@ -813,6 +835,9 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.inventoryItem:
         return isValidInventoryItemTargetId(write.targetId) &&
             parseInventoryItemPayload(write.payload) != null;
+      case PendingCharacterWriteKind.magicalTinkering:
+        return isValidMagicalTinkeringTargetId(write.targetId) &&
+            parseMagicalTinkeringPayload(write.payload) != null;
       case PendingCharacterWriteKind.hp:
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
@@ -872,6 +897,7 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.conditions:
       case PendingCharacterWriteKind.currency:
       case PendingCharacterWriteKind.characterFlags:
+      case PendingCharacterWriteKind.magicalTinkering:
         break;
     }
   }

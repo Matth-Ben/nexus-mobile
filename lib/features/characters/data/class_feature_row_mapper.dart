@@ -249,6 +249,13 @@ abstract final class ClassFeatureRowMapper {
       activation: row['activation'] as String? ?? 'passive',
       reactionTrigger: row['reaction_trigger'] as String?,
       range: row['range'] as String?,
+      // Ticket Project #7 #374 : repère "Bricolage magique" (Artificier)
+      // SANS dépendre d'un `id` câblé en dur — voir
+      // `CharacterClassFeature.counterKind`/`.isConcurrencyCap`. `null` pour
+      // toute ligne qui ne sélectionne pas cette colonne (ancien appelant,
+      // ex. `fetchLevelUpLevelData`) ou un ancien cache hors-ligne écrit
+      // avant son ajout, jamais de crash.
+      counterKind: row['counter_kind'] as String?,
     );
   }
 }

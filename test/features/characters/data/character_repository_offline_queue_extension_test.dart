@@ -329,6 +329,259 @@ void main() {
     });
   });
 
+  group('investMagicalTinkeringProperty (mode hors-ligne, D11 — ticket '
+      '#374, "Bricolage magique")', () {
+    final createdAt = DateTime.utc(2026, 12, 22, 10);
+
+    test('connectivité absente -> met en file (kind magicalTinkering, '
+        'targetId = inventoryItemId) sans tenter le réseau, retourne '
+        'queued', () async {
+      final recorded = <_Recorded>[];
+      final client = await _buildSignedInFakeSupabaseClient(
+        ownerId: _ownerId,
+        recorded: recorded,
+      );
+      final repository = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        _FakeConnectivityChecker(connected: false),
+      );
+
+      final outcome = await repository.investMagicalTinkeringProperty(
+        characterId: _characterId,
+        inventoryItemId: 'item-new',
+        createdAt: createdAt,
+        removedInventoryItemId: 'item-old',
+      );
+
+      expect(outcome, WriteOutcome.queued);
+      expect(recorded, isEmpty);
+      final pending = await pendingWrites.allForOwner(_ownerId);
+      expect(pending, hasLength(1));
+      expect(pending.single.kind, PendingCharacterWriteKind.magicalTinkering);
+      expect(pending.single.targetId, 'item-new');
+      expect(pending.single.payload, {
+        'inventoryItemId': 'item-new',
+        'createdAt': createdAt.toIso8601String(),
+        'removedInventoryItemId': 'item-old',
+      });
+    });
+
+    test('connectivité présente, aucun objet à éteindre (plafond pas encore '
+        'atteint) -> synced, upsert envoyé SANS DELETE préalable', () async {
+      final recorded = <_Recorded>[];
+      final client = await _buildSignedInFakeSupabaseClient(
+        ownerId: _ownerId,
+        recorded: recorded,
+        tableRows: baseRows(),
+      );
+      final repository = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        _FakeConnectivityChecker(connected: true),
+      );
+
+      final outcome = await repository.investMagicalTinkeringProperty(
+        characterId: _characterId,
+        inventoryItemId: 'item-1',
+        createdAt: createdAt,
+      );
+
+      expect(outcome, WriteOutcome.synced);
+      expect(
+        recorded.where(
+          (r) => r.table == 'character_magical_tinkering_properties',
+        ),
+        hasLength(1),
+        reason: 'aucun DELETE : removedInventoryItemId non fourni',
+      );
+      final upsert = recorded.singleWhere(
+        (r) => r.table == 'character_magical_tinkering_properties',
+      );
+      expect(upsert.method, 'POST');
+      expect(upsert.body, {
+        'character_id': _characterId,
+        'inventory_item_id': 'item-1',
+        'created_at': createdAt.toIso8601String(),
+      });
+      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+    });
+
+    test('connectivité présente, plafond déjà atteint -> le plus ancien est '
+        'supprimé ET le nouveau est investi dans la MÊME action', () async {
+      final recorded = <_Recorded>[];
+      final client = await _buildSignedInFakeSupabaseClient(
+        ownerId: _ownerId,
+        recorded: recorded,
+        tableRows: baseRows(),
+      );
+      final repository = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        _FakeConnectivityChecker(connected: true),
+      );
+
+      final outcome = await repository.investMagicalTinkeringProperty(
+        characterId: _characterId,
+        inventoryItemId: 'item-new',
+        createdAt: createdAt,
+        removedInventoryItemId: 'item-old',
+      );
+
+      expect(outcome, WriteOutcome.synced);
+      final requestsOnTable = recorded.where(
+        (r) => r.table == 'character_magical_tinkering_properties',
+      );
+      final delete = requestsOnTable.firstWhere((r) => r.method == 'DELETE');
+      expect(delete.query['inventory_item_id'], 'eq.item-old');
+      final upsert = requestsOnTable.firstWhere((r) => r.method == 'POST');
+      expect(upsert.body, {
+        'character_id': _characterId,
+        'inventory_item_id': 'item-new',
+        'created_at': createdAt.toIso8601String(),
+      });
+      // Le DELETE précède l'upsert (voir la documentation de
+      // `SupabaseCharacterRepository.investMagicalTinkeringProperty`).
+      expect(
+        requestsOnTable.toList().indexOf(delete) <
+            requestsOnTable.toList().indexOf(upsert),
+        isTrue,
+      );
+    });
+
+    test('deux objets différents du même personnage ne coalescent jamais et '
+        'ne se verrouillent jamais mutuellement', () async {
+      await pendingWrites.enqueue(
+        characterId: _characterId,
+        ownerId: _ownerId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: 'item-1',
+        payload: {
+          'inventoryItemId': 'item-1',
+          'createdAt': createdAt.toIso8601String(),
+        },
+      );
+      await pendingWrites.enqueue(
+        characterId: _characterId,
+        ownerId: _ownerId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: 'item-2',
+        payload: {
+          'inventoryItemId': 'item-2',
+          'createdAt': createdAt.toIso8601String(),
+        },
+      );
+
+      final pending = await pendingWrites.allForOwner(_ownerId);
+      expect(pending, hasLength(2));
+    });
+
+    test('fetchCharacterDetail : une entrée magicalTinkering en file est '
+        'superposée à magicalTinkeringActiveProperties (retrait de l\'objet '
+        'éteint + ajout du nouveau)', () async {
+      await pendingWrites.enqueue(
+        characterId: _characterId,
+        ownerId: _ownerId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: 'item-new',
+        payload: {
+          'inventoryItemId': 'item-new',
+          'createdAt': createdAt.toIso8601String(),
+          'removedInventoryItemId': 'item-old',
+        },
+      );
+      final client = await _buildSignedInFakeSupabaseClient(
+        ownerId: _ownerId,
+        recorded: [],
+        tableRows: {
+          'characters': [
+            {
+              'id': _characterId,
+              'name': 'Grix',
+              'xp': 0,
+              'current_hp': 10,
+              'max_hp': 10,
+              'temporary_hp': 0,
+              'character_magical_tinkering_properties': [
+                {
+                  'inventory_item_id': 'item-old',
+                  'created_at': createdAt
+                      .subtract(const Duration(days: 1))
+                      .toIso8601String(),
+                },
+              ],
+            },
+          ],
+        },
+      );
+      final repository = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        _FakeConnectivityChecker(connected: true),
+      );
+
+      final detail = await repository.fetchCharacterDetail(_characterId);
+
+      expect(
+        detail.magicalTinkeringActiveProperties.map((p) => p.inventoryItemId),
+        ['item-new'],
+        reason: 'item-old retiré (éteint), item-new ajouté',
+      );
+    });
+
+    test('PendingCharacterWriteSyncer.sync : rejoue l\'upsert (+ le DELETE '
+        'éventuel) sur character_magical_tinkering_properties et retire '
+        "l'entrée", () async {
+      await pendingWrites.enqueue(
+        characterId: _characterId,
+        ownerId: _ownerId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: 'item-new',
+        payload: {
+          'inventoryItemId': 'item-new',
+          'createdAt': createdAt.toIso8601String(),
+          'removedInventoryItemId': 'item-old',
+        },
+      );
+      final recorded = <_Recorded>[];
+      final client = await _buildSignedInFakeSupabaseClient(
+        ownerId: _ownerId,
+        recorded: recorded,
+        tableRows: baseRows(),
+      );
+      final repository = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        _FakeConnectivityChecker(connected: true),
+      );
+      final syncer = PendingCharacterWriteSyncer(
+        client,
+        pendingWrites,
+        cache,
+        repository,
+      );
+
+      await syncer.sync();
+
+      final requestsOnTable = recorded.where(
+        (r) => r.table == 'character_magical_tinkering_properties',
+      );
+      expect(requestsOnTable.any((r) => r.method == 'DELETE'), isTrue);
+      final upsert = requestsOnTable.singleWhere((r) => r.method == 'POST');
+      expect(upsert.body, {
+        'character_id': _characterId,
+        'inventory_item_id': 'item-new',
+        'created_at': createdAt.toIso8601String(),
+      });
+      expect(await pendingWrites.allForOwner(_ownerId), isEmpty);
+    });
+  });
+
   group('applyRest (mode hors-ligne, D11)', () {
     test(
       'connectivité absente -> met en file (kind rest, targetId vide) sans '

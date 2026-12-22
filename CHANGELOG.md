@@ -85,6 +85,16 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   extraction complète de `races.traits`/`traits_2024`). Nécessite les migrations DeepCore
   `20261222160000_race_trait_limited_uses.sql`/`20261222170000_apply_rest_race_trait_uses.sql`/
   `20261222180000_race_trait_limited_uses_seed.sql`, appliquées séparément par Matthias.
+- "Bricolage magique" (aptitude Artificier, carte "APTITUDES DE CLASSE" de l'onglet "Apt.",
+  ticket #374) : affiche désormais un compteur "X/Y" (objets actuellement actifs / plafond)
+  et un bouton "Utiliser" — contrairement aux dons/traits/autres aptitudes à usage limité
+  des tickets #371/#372/#373, Y suit dynamiquement le modificateur d'Intelligence courant du
+  personnage (jamais une valeur figée, recalculé à chaque affichage) et ce n'est jamais une
+  recharge par repos (plafond de concurrence pur, RAW) : investir un nouvel objet au-delà du
+  plafond éteint automatiquement le plus ancien effet actif. "Utiliser" ouvre un sélecteur
+  des objets d'inventaire non magiques du personnage. Nécessite la migration DeepCore
+  (PR #91, appliquée en production par le chef de projet) qui classe cette aptitude en
+  `counter_kind = 'plafond_concurrence'`.
 
 ### Modifié
 

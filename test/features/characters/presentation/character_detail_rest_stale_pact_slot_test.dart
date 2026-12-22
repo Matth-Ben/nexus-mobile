@@ -459,6 +459,14 @@ class FakeRepository implements CharacterRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<WriteOutcome> investMagicalTinkeringProperty({
+    required String characterId,
+    required String inventoryItemId,
+    required DateTime createdAt,
+    String? removedInventoryItemId,
+  }) => throw UnimplementedError();
+
+  @override
   Future<WriteOutcome> useFeat({
     required String characterId,
     required int featId,

@@ -2584,6 +2584,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterClassFeaturesCardExhaustedBadge => 'Épuisée';
 
   @override
+  String characterClassFeaturesCardConcurrencyCapCounter(
+    int activeCount,
+    int cap,
+  ) {
+    return '$activeCount/$cap';
+  }
+
+  @override
+  String characterClassFeaturesCardConcurrencyCapSemanticLabel(
+    int activeCount,
+    int cap,
+  ) {
+    return 'Bricolage magique : $activeCount objet(s) actif(s) sur $cap';
+  }
+
+  @override
+  String get characterClassFeaturesCardMagicalTinkeringUseLabel => 'Utiliser';
+
+  @override
   String get characterFeatsCardTitle => 'DONS';
 
   @override
@@ -2817,6 +2836,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get weaponSlotPickerSheetEmptyLabel => 'Vide';
+
+  @override
+  String get magicalTinkeringItemPickerSheetTitle => 'CHOISIR UN OBJET';
+
+  @override
+  String get magicalTinkeringItemPickerSheetEmptyMessage =>
+      'Aucun objet non magique dans l\'inventaire.';
+
+  @override
+  String characterDetailMagicalTinkeringUseSuccessMessage(String itemName) {
+    return '$itemName investi.';
+  }
+
+  @override
+  String get characterDetailMagicalTinkeringUseErrorMessage =>
+      'Impossible d\'investir cet objet. Réessayez.';
 
   @override
   String characterInventoryTabBodyFilterButtonLabel(String filterLabel) {

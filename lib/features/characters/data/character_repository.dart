@@ -54,6 +54,7 @@ import '../domain/level_up_subclass_option.dart';
 import '../domain/multiclass_prerequisites.dart';
 import '../domain/offline_inventory_writes.dart';
 import '../domain/offline_journal_writes.dart';
+import '../domain/offline_magical_tinkering_writes.dart';
 import '../domain/offline_state_writes.dart';
 import '../domain/portrait_storage_path_resolver.dart';
 import '../domain/prepared_caster_spell_list.dart';
@@ -86,6 +87,7 @@ import 'level_up_invocation_row_mapper.dart';
 import 'level_up_maneuver_row_mapper.dart';
 import 'level_up_metamagic_row_mapper.dart';
 import 'level_up_rune_row_mapper.dart';
+import 'magical_tinkering_row_mapper.dart';
 import 'pact_weapon_row_mapper.dart';
 import 'pending_character_write_syncer.dart';
 
@@ -503,6 +505,38 @@ abstract class CharacterRepository {
     required String characterId,
     required int raceTraitLimitedUseId,
     required int usesRemaining,
+  });
+
+  /// Action "Utiliser" de "Bricolage magique" (Artificier, carte "APTITUDES
+  /// DE CLASSE", ticket Project #7 #374) : investit la propriété dans
+  /// [inventoryItemId] — upsert `character_magical_tinkering_properties`
+  /// (`on conflict (character_id, inventory_item_id) do update set
+  /// created_at = [createdAt]` : un réinvestissement dans un objet déjà
+  /// actif met simplement à jour sa date, jamais un doublon). Si
+  /// [removedInventoryItemId] est fourni (plafond déjà atteint, voir
+  /// `MagicalTinkeringState.oldestInventoryItemId`, calculé par
+  /// l'appelant), sa ligne est supprimée dans la MÊME action — l'effet le
+  /// plus ancien s'éteint automatiquement.
+  ///
+  /// [createdAt] est choisi par l'appelant (même convention que
+  /// `addJournalEntry`) plutôt que `now()` côté serveur : la même valeur
+  /// sert à la fois à l'écriture réelle et à la surcouche optimiste locale
+  /// (voir `domain/offline_magical_tinkering_writes.dart`), pour qu'elles
+  /// restent exactement cohérentes.
+  ///
+  /// **Jamais touché par [applyRest]** (ni court ni long) : plafond de
+  /// concurrence pur, pas une recharge par repos — RAW confirmée par
+  /// `regles-dnd` (ticket #374), voir le test négatif explicite de
+  /// `test/features/characters/data/character_repository_rest_test.dart`.
+  ///
+  /// Mode hors ligne (même discipline que [useClassFeature], D11) : mis en
+  /// file (`magicalTinkering`, `targetId` = [inventoryItemId]),
+  /// [WriteOutcome.queued].
+  Future<WriteOutcome> investMagicalTinkeringProperty({
+    required String characterId,
+    required String inventoryItemId,
+    required DateTime createdAt,
+    String? removedInventoryItemId,
   });
 
   /// Action "Utiliser" un objet consommable de l'onglet "Inventaire" (sheet
@@ -1999,6 +2033,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
             character_spell_slots(slot_level, slots_total, slots_used),
             character_pact_slots(slot_level, slots_total, slots_used),
             character_feature_uses(class_feature_id, uses_remaining),
+            character_magical_tinkering_properties(inventory_item_id, created_at),
             character_class_options(class_feature_id, level, chosen_value),
             character_race_choices(kind, skill_id, tool_id),
             character_invocations(invocation_id),
@@ -2398,6 +2433,24 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 write.targetId,
                 itemWrite,
                 catalog,
+              ),
+            );
+          case PendingCharacterWriteKind.magicalTinkering:
+            // Ticket Project #7 #374 : voir
+            // `domain/offline_magical_tinkering_writes.dart::applyMagicalTinkeringWrite`
+            // pour la logique de superposition (retrait de l'effet éteint +
+            // ajout/remplacement de l'effet investi).
+            final magicalTinkeringWrite = parseMagicalTinkeringPayload(
+              write.payload,
+            );
+            if (magicalTinkeringWrite == null ||
+                !isValidMagicalTinkeringTargetId(write.targetId)) {
+              break;
+            }
+            result = result.copyWith(
+              magicalTinkeringActiveProperties: applyMagicalTinkeringWrite(
+                result.magicalTinkeringActiveProperties,
+                magicalTinkeringWrite,
               ),
             );
           case PendingCharacterWriteKind.rest:
@@ -4926,6 +4979,144 @@ class SupabaseCharacterRepository implements CharacterRepository {
       reportNonFatal(error, stackTrace);
       throw mapUnknownCharacterError();
     }
+  }
+
+  /// Ticket Project #7 #374 : "Bricolage magique" — voir la documentation de
+  /// l'interface pour le rationale complet (jamais touché par [applyRest],
+  /// [createdAt] choisi par l'appelant, suppression de
+  /// [removedInventoryItemId] dans la MÊME action).
+  ///
+  /// Délègue le corps réel de l'écriture à [investMagicalTinkeringPropertyOnline]
+  /// (public, comme [applySpellStateOnline]/[applyInventoryStateOnline]) —
+  /// **jamais dupliqué dans `_applyWrite`** (contrairement à
+  /// [useClassFeature]/[useFeat]/[useRacialTrait], qui réimplémentent leur
+  /// upsert pour éviter d'appeler une méthode qui acquiert elle-même
+  /// `runExclusive` depuis l'intérieur du verrou déjà tenu par le
+  /// synchroniseur) : `investMagicalTinkeringPropertyOnline` n'acquiert
+  /// JAMAIS ce verrou elle-même, seule cette méthode-ci le fait.
+  @override
+  Future<WriteOutcome> investMagicalTinkeringProperty({
+    required String characterId,
+    required String inventoryItemId,
+    required DateTime createdAt,
+    String? removedInventoryItemId,
+  }) async {
+    final ownerId = _requireOwnerId();
+    final targetId = inventoryItemId;
+    final write = MagicalTinkeringWrite(
+      inventoryItemId: inventoryItemId,
+      createdAt: createdAt,
+      removedInventoryItemId: removedInventoryItemId,
+    );
+
+    // D11 : mise en file réelle, même principe que [useClassFeature].
+    if (!await _connectivityChecker.hasConnection()) {
+      await _pendingWrites.enqueue(
+        characterId: characterId,
+        ownerId: ownerId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: targetId,
+        payload: write.toPayload(),
+      );
+      return WriteOutcome.queued;
+    }
+
+    try {
+      await _pendingWrites.runExclusive(
+        characterId: characterId,
+        kind: PendingCharacterWriteKind.magicalTinkering,
+        targetId: targetId,
+        action: () async {
+          final supersededWrite = await _pendingWriteBeforeOnlineWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            kind: PendingCharacterWriteKind.magicalTinkering,
+            targetId: targetId,
+          );
+          await investMagicalTinkeringPropertyOnline(
+            characterId: characterId,
+            ownerId: ownerId,
+            inventoryItemId: inventoryItemId,
+            createdAt: createdAt,
+            removedInventoryItemId: removedInventoryItemId,
+          );
+          await _recordConfirmedWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            columns: null,
+            supersededWrite: supersededWrite,
+          );
+        },
+      );
+      return WriteOutcome.synced;
+    } on CharacterFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw mapCharacterError(error);
+    } catch (error, stackTrace) {
+      if (isTransportFailure(error)) {
+        // Dette D12 : même rationale que [useClassFeature].
+        await _pendingWrites.enqueue(
+          characterId: characterId,
+          ownerId: ownerId,
+          kind: PendingCharacterWriteKind.magicalTinkering,
+          targetId: targetId,
+          payload: write.toPayload(),
+        );
+        return WriteOutcome.queued;
+      }
+      // Remonté à Crashlytics (dette D13) : même rationale que [useClassFeature].
+      reportNonFatal(error, stackTrace);
+      throw mapUnknownCharacterError();
+    }
+  }
+
+  /// Corps réel de l'écriture de [investMagicalTinkeringProperty] — public
+  /// et appelable directement par [PendingCharacterWriteSyncer] (rejeu d'une
+  /// entrée `magicalTinkering`, déjà protégé par SON PROPRE verrou
+  /// `runExclusive` autour de `_applyWrite`) : **n'acquiert jamais elle-même
+  /// ce verrou**, voir la documentation de [investMagicalTinkeringProperty]
+  /// pour le rationale complet (même principe que
+  /// [applySpellStateOnline]/[applyInventoryStateOnline]/
+  /// [applyJournalWriteOnline]).
+  Future<void> investMagicalTinkeringPropertyOnline({
+    required String characterId,
+    required String ownerId,
+    required String inventoryItemId,
+    required DateTime createdAt,
+    String? removedInventoryItemId,
+  }) async {
+    final characterRow = await _client
+        .from('characters')
+        .select('id')
+        .eq('id', characterId)
+        .eq('owner_id', ownerId)
+        .maybeSingle();
+    if (characterRow == null) {
+      throw const CharacterFailure(
+        'Personnage introuvable.',
+        code: CharacterErrorCode.characterNotFound,
+      );
+    }
+
+    // L'extinction du plus ancien effet est faite AVANT l'upsert du
+    // nouveau : si [removedInventoryItemId] == [inventoryItemId] (ne
+    // devrait jamais arriver, l'appelant ne calcule jamais le plus ancien
+    // pour un objet déjà actif), l'upsert qui suit resterait de toute
+    // façon la dernière écriture, sans effet visible.
+    if (removedInventoryItemId != null &&
+        removedInventoryItemId != inventoryItemId) {
+      await _client
+          .from('character_magical_tinkering_properties')
+          .delete()
+          .eq('character_id', characterId)
+          .eq('inventory_item_id', removedInventoryItemId);
+    }
+    await _client.from('character_magical_tinkering_properties').upsert({
+      'character_id': characterId,
+      'inventory_item_id': inventoryItemId,
+      'created_at': createdAt.toUtc().toIso8601String(),
+    }, onConflict: 'character_id,inventory_item_id');
   }
 
   @override
@@ -9405,9 +9596,17 @@ class SupabaseCharacterRepository implements CharacterRepository {
       // et champs "Activation"/"Portée" du panneau "Infos"
       // (`class_feature_info_panel.dart`) — voir
       // `ClassFeatureRowMapper.toCharacterClassFeature`.
+      //
+      // `counter_kind` ajoutée (ticket Project #7 #374, "Bricolage
+      // magique") : colonne confirmée directement en base par le chef de
+      // projet (lecture seule) — `'repos'` par défaut (comportement
+      // inchangé pour toute aptitude existante), `'plafond_concurrence'`
+      // pour la seule ligne "Bricolage magique" (id 1294, jamais câblé en
+      // dur ici, voir `CharacterClassFeature.isConcurrencyCap`).
       const featureSelect =
           'id, class_id, subclass_id, level, uses_per_rest, choice_type, '
-          'edition, innate_spell_id, activation, reaction_trigger, range';
+          'edition, innate_spell_id, activation, reaction_trigger, range, '
+          'counter_kind';
       final featureRowsById = <Object, Map<String, dynamic>>{};
       final baseRows = await _client
           .from('class_features')
@@ -10032,6 +10231,14 @@ class SupabaseCharacterRepository implements CharacterRepository {
       ),
     ];
 
+    // Ticket Project #7 #374 : "Bricolage magique" — liste vide pour tout
+    // personnage sans cette aptitude ou pour un ancien cache hors-ligne
+    // écrit avant l'ajout de cette relation, jamais de crash (voir
+    // `CharacterDetailRowMapper.magicalTinkeringRowsOf`).
+    final magicalTinkeringActiveProperties = MagicalTinkeringRowMapper.parse(
+      CharacterDetailRowMapper.magicalTinkeringRowsOf(row),
+    );
+
     // Absente des payloads mis en cache avant l'arme de pacte : `null`.
     final pactWeaponItemRow = payload['pactWeaponItemRow'];
     final pactWeapon = pactWeaponItemRow is Map
@@ -10054,6 +10261,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
       subclassNames: subclassNames,
       skills: skills,
       classFeatures: classFeatures,
+      magicalTinkeringActiveProperties: magicalTinkeringActiveProperties,
       racialTraits: racialTraits,
       classChoices: classChoices,
       raceSkillChoiceNames: raceSkillChoiceNames,

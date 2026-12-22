@@ -114,6 +114,17 @@ enum PendingCharacterWriteKind {
   /// `domain/offline_journal_writes.dart`.
   journalEntry('journal_entry'),
 
+  /// `SupabaseCharacterRepository.investMagicalTinkeringProperty` ("Bricolage
+  /// magique" de l'Artificier, ticket Project #7 #374) : l'investissement
+  /// voulu dans un objet d'inventaire (`targetId` = `inventoryItemId`, l'objet
+  /// qui reçoit la propriété). Payload `{"inventoryItemId", "createdAt",
+  /// "removedInventoryItemId"?}` — voir `domain/offline_magical_tinkering_writes
+  /// .dart`. Plusieurs entrées possibles (objets différents), "dernière
+  /// valeur gagnante" pour le même objet. Jamais touché par
+  /// `SupabaseCharacterRepository.applyRest` (plafond de concurrence pur,
+  /// jamais rechargé par repos).
+  magicalTinkering('magical_tinkering'),
+
   /// `addCustomInventoryItem`/`removeInventoryItem` (T5b-1, P15) : état voulu
   /// d'une ligne `character_inventory` (`targetId` = UUID de la ligne, généré
   /// côté client à l'ajout). Payload `{"op": "add", "customName", "quantity",

@@ -37,6 +37,8 @@ import '../domain/hit_dice_pool.dart';
 import '../domain/hp_adjustment.dart';
 import '../domain/innate_spell_usage.dart';
 import '../domain/inventory_catalog_item.dart';
+import '../domain/magical_tinkering_eligible_items.dart';
+import '../domain/magical_tinkering_property.dart';
 import '../domain/rest_type.dart';
 import '../domain/reward_item_draft.dart';
 import '../domain/weapon_slot.dart';
@@ -66,6 +68,7 @@ import 'widgets/character_story_screen.dart';
 import 'widgets/conditions_sheet.dart';
 import 'widgets/free_dice_roll_button.dart';
 import 'widgets/hp_adjustment_sheet.dart';
+import 'widgets/magical_tinkering_item_picker_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
 import 'widgets/prepare_spells_sheet.dart';
@@ -476,6 +479,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// aussi une valeur absolue de `uses_remaining`.
   bool _isUsingRaceTrait = false;
 
+  /// `true` dès le début de l'appel réseau de [_useMagicalTinkering] (ticket
+  /// Project #7 #374) — même rationale que [_isUsingFeature], verrouille
+  /// toute la carte "APTITUDES DE CLASSE" (voir `actionsDisabled` de
+  /// `CharacterSkillsTabBody`) le temps de l'investissement.
+  bool _isUsingMagicalTinkering = false;
+
   /// `true` dès le début de l'appel réseau de toute écriture de l'onglet
   /// "Inventaire" (Utiliser/Équiper/Retirer un objet, ajuster une monnaie,
   /// ajouter un objet du catalogue/personnalisé, ajouter une récompense),
@@ -595,6 +604,19 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// ticket Project #7 #373) — `{race_trait_limited_use_id: uses_remaining}`,
   /// [CharacterRacialTrait.id]. Voir [_useRacialTrait]/[_effectiveDetail].
   Map<int, int> _localRaceTraitUsesRemaining = {};
+
+  /// État optimiste local des objets actifs de "Bricolage magique"
+  /// (`character_magical_tinkering_properties`, ticket Project #7 #374) —
+  /// `null` tant qu'aucun investissement n'est en vol ou récemment résolu
+  /// (même convention que [_localPactSlotUsed] : un champ simple plutôt
+  /// qu'une map, un seul jeu de propriétés actives possible par personnage).
+  /// Contrairement à [_localFeatureUsesRemaining]/[_localFeatUsesRemaining]/
+  /// [_localRaceTraitUsesRemaining], **jamais purgé par un repos** — cette
+  /// aptitude n'est jamais réinitialisée au repos (voir [_useMagicalTinkering]),
+  /// aucun jeton `_restGeneration` n'est donc nécessaire ici : un repos ne
+  /// peut jamais entrer en course avec un investissement en vol, par
+  /// construction RAW.
+  List<MagicalTinkeringProperty>? _localMagicalTinkeringActiveProperties;
 
   /// État optimiste local des usages dépensés des sorts innés de niveau >= 1
   /// (`character_spells.innate_uses_spent`) — `{spell_id:
@@ -738,6 +760,15 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             else
               trait,
         ],
+      );
+    }
+
+    // Ticket Project #7 #374 : "Bricolage magique" — jamais purgé par un
+    // repos (voir la documentation de [_localMagicalTinkeringActiveProperties]).
+    final localMagicalTinkering = _localMagicalTinkeringActiveProperties;
+    if (localMagicalTinkering != null) {
+      result = result.copyWith(
+        magicalTinkeringActiveProperties: localMagicalTinkering,
       );
     }
 
@@ -1781,6 +1812,103 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       _showSnackBar(l10n.characterDetailRaceTraitSyncErrorMessage);
     } finally {
       if (mounted) setState(() => _isApplyingRest = false);
+    }
+  }
+
+  /// Action "Utiliser" de "Bricolage magique" (carte "APTITUDES DE CLASSE",
+  /// ticket Project #7 #374) : ouvre le sélecteur d'objet
+  /// (`magical_tinkering_item_picker_sheet.dart`), filtré aux objets
+  /// NON magiques de l'inventaire ([MagicalTinkeringEligibleItems.filter]).
+  /// Fermer sans choisir ne fait rien. [detail] doit déjà être la valeur
+  /// *effective* (voir [_effectiveDetail]), même règle que
+  /// [_useClassFeature].
+  Future<void> _openMagicalTinkeringPicker(
+    CharacterDetail detail,
+    CharacterClassFeature feature,
+  ) async {
+    final eligibleItems = MagicalTinkeringEligibleItems.filter(
+      detail.inventory,
+    );
+    final selected = await showMagicalTinkeringItemPickerSheet(
+      context,
+      eligibleItems: eligibleItems,
+    );
+    if (selected == null || !mounted) return;
+    await _useMagicalTinkering(detail, selected);
+  }
+
+  /// Investit la propriété "Bricolage magique" dans [item] — supprime
+  /// automatiquement le plus ancien effet actif si le plafond dynamique
+  /// (`detail.magicalTinkeringState.cap`, modificateur d'Intelligence
+  /// courant) est déjà atteint, SAUF si [item] est déjà actif
+  /// (réinvestissement, voir `MagicalTinkeringState.isActiveFor`) : dans ce
+  /// cas, seule sa date est mise à jour, jamais un nouvel objet éteint.
+  ///
+  /// **Jamais de jeton `_restGeneration`** (contrairement à
+  /// [_useClassFeature]/[_useFeat]/[_useRacialTrait]) : ce compteur n'est
+  /// JAMAIS réinitialisé par un repos (RAW confirmée par `regles-dnd`,
+  /// voir le test négatif de `character_repository_rest_test.dart`), un
+  /// repos ne peut donc jamais entrer en course avec cet appel.
+  Future<void> _useMagicalTinkering(
+    CharacterDetail detail,
+    CharacterInventoryItem item,
+  ) async {
+    // Capturé avant le premier `await` — voir la doc de
+    // [_offlineQueuedMessage].
+    final l10n = AppLocalizations.of(context)!;
+    final state = detail.magicalTinkeringState;
+    final alreadyActive = state.isActiveFor(item.id);
+    final removedInventoryItemId = !alreadyActive && state.isAtCap
+        ? state.oldestInventoryItemId
+        : null;
+    final createdAt = DateTime.now();
+    final previousOverride = _localMagicalTinkeringActiveProperties;
+    final newActiveProperties = [
+      for (final property in detail.magicalTinkeringActiveProperties)
+        if (property.inventoryItemId != removedInventoryItemId &&
+            property.inventoryItemId != item.id)
+          property,
+      MagicalTinkeringProperty(inventoryItemId: item.id, createdAt: createdAt),
+    ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    setState(() {
+      _localMagicalTinkeringActiveProperties = newActiveProperties;
+      _isUsingMagicalTinkering = true;
+    });
+
+    try {
+      final outcome = await ref
+          .read(characterRepositoryProvider)
+          .investMagicalTinkeringProperty(
+            characterId: widget.characterId,
+            inventoryItemId: item.id,
+            createdAt: createdAt,
+            removedInventoryItemId: removedInventoryItemId,
+          );
+      if (outcome == WriteOutcome.queued) {
+        _showSnackBar(_offlineQueuedMessage(l10n));
+        return;
+      }
+      ref.invalidate(characterDetailProvider(widget.characterId));
+      _showSnackBar(
+        l10n.characterDetailMagicalTinkeringUseSuccessMessage(item.name),
+      );
+    } on CharacterFailure catch (failure) {
+      if (mounted) {
+        setState(
+          () => _localMagicalTinkeringActiveProperties = previousOverride,
+        );
+      }
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _localMagicalTinkeringActiveProperties = previousOverride,
+        );
+      }
+      _showSnackBar(l10n.characterDetailMagicalTinkeringUseErrorMessage);
+    } finally {
+      if (mounted) setState(() => _isUsingMagicalTinkering = false);
     }
   }
 
@@ -3463,11 +3591,14 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             _useClassFeature(_effectiveDetail(detail), feature),
         onUseFeat: (feat) => _useFeat(_effectiveDetail(detail), feat),
         onUseTrait: (trait) => _useRacialTrait(_effectiveDetail(detail), trait),
+        onOpenMagicalTinkering: (feature) =>
+            _openMagicalTinkeringPicker(_effectiveDetail(detail), feature),
         actionsDisabled:
             _isApplyingRest ||
             _isUsingFeature ||
             _isUsingFeat ||
-            _isUsingRaceTrait,
+            _isUsingRaceTrait ||
+            _isUsingMagicalTinkering,
         searchFocusNode: _skillsSearchFocusNode,
         searchController: _skillsSearchController,
       ),

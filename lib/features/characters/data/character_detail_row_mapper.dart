@@ -12,6 +12,7 @@ import '../domain/character_skill_row.dart';
 import '../domain/character_spell_entry.dart';
 import '../domain/character_spell_slot.dart';
 import '../domain/condition_type.dart';
+import '../domain/magical_tinkering_property.dart';
 import '../domain/multiclass_proficiencies.dart';
 import '../domain/pact_weapon_option.dart';
 import '../domain/spell_grant_source.dart';
@@ -574,6 +575,21 @@ abstract final class CharacterDetailRowMapper {
     Map<String, dynamic> row,
   ) {
     final raw = row['character_feature_uses'] as List<dynamic>?;
+    return raw?.cast<Map<String, dynamic>>() ?? const [];
+  }
+
+  /// Lignes brutes `character_magical_tinkering_properties`
+  /// (`inventory_item_id, created_at`), embarquées dans [row] au même titre
+  /// que [featureUsesRowsOf] — ticket Project #7 #374, "Bricolage magique"
+  /// de l'Artificier. Liste vide pour un personnage sans aucune propriété
+  /// active, ou pour un ancien cache hors-ligne écrit avant l'ajout de cette
+  /// relation (jamais de crash) — voir
+  /// `data/magical_tinkering_row_mapper.dart::MagicalTinkeringRowMapper.parse`
+  /// pour la suite du mapping.
+  static List<Map<String, dynamic>> magicalTinkeringRowsOf(
+    Map<String, dynamic> row,
+  ) {
+    final raw = row['character_magical_tinkering_properties'] as List<dynamic>?;
     return raw?.cast<Map<String, dynamic>>() ?? const [];
   }
 
@@ -1171,6 +1187,7 @@ abstract final class CharacterDetailRowMapper {
     Map<String, String> subclassNames = const {},
     List<CharacterSkillRow> skills = const [],
     List<CharacterClassFeature> classFeatures = const [],
+    List<MagicalTinkeringProperty> magicalTinkeringActiveProperties = const [],
     List<CharacterRacialTrait> racialTraits = const [],
     List<CharacterClassChoice> classChoices = const [],
     List<String> raceSkillChoiceNames = const [],
@@ -1249,6 +1266,7 @@ abstract final class CharacterDetailRowMapper {
       abilityScores: parseAbilityScores(row),
       skills: skills,
       classFeatures: classFeatures,
+      magicalTinkeringActiveProperties: magicalTinkeringActiveProperties,
       racialTraits: racialTraits,
       armorProficiencyNames: mergeArmorProficiencyNames(parsedClasses),
       weaponProficiencyNames: mergeWeaponProficiencyNames(parsedClasses),
