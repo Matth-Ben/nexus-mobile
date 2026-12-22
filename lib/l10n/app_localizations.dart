@@ -2651,6 +2651,24 @@ abstract class AppLocalizations {
   /// **'Impossible de synchroniser les aptitudes de classe. Réessayez.'**
   String get characterDetailFeatureSyncErrorMessage;
 
+  /// SnackBar de succès de `_useFeat` (ticket Project #7 #372, onglet "Aptitudes", utilisation d'un don à usage limité par repos) — même principe EXACT que `characterDetailFeatureUseSuccessMessage`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{featName} utilisé.'**
+  String characterDetailFeatUseSuccessMessage(String featName);
+
+  /// SnackBar d'échec de `_useFeat`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'utiliser ce don. Réessayez.'**
+  String get characterDetailFeatUseErrorMessage;
+
+  /// SnackBar d'échec de `_reassertFeatUsesState` (réaffirmation après un repos).
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de synchroniser les dons. Réessayez.'**
+  String get characterDetailFeatSyncErrorMessage;
+
   /// Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`.
   ///
   /// In fr, this message translates to:
@@ -4168,6 +4186,12 @@ abstract class AppLocalizations {
   /// **'DONS'**
   String get characterFeatsCardTitle;
 
+  /// Badge affiché quand un don à usage limité par repos n'a plus de charge disponible (ticket Project #7 #372, même matrice d'états que `characterClassFeaturesCardExhaustedBadge`), carte `CharacterFeatsCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épuisée'**
+  String get characterFeatsCardExhaustedBadge;
+
   /// Titre de `CharacterRacialTraitsCard`, onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
@@ -4434,6 +4458,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'DESCRIPTION'**
   String get featInfoPanelDescriptionLabel;
+
+  /// Libellé de la ligne "Utilisations" du panneau "Infos" d'un don à usage limité par repos (ticket Project #7 #372), `showFeatInfoPanel` — cette ligne n'est affichée que pour un don à usage limité, jamais pour un don passif (voir la doc de classe de `showFeatInfoPanel`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisations'**
+  String get featInfoPanelUsesLabel;
+
+  /// Bouton primaire de pied du panneau "Infos" d'un don à usage limité par repos (ticket Project #7 #372), `showFeatInfoPanel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser'**
+  String get featInfoPanelUseButton;
 
   /// Titre de section "DESCRIPTION" du panneau "Infos" d'un trait racial, `showRacialTraitInfoPanel`.
   ///

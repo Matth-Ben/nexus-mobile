@@ -538,6 +538,17 @@ class PendingCharacterWriteSyncer {
           'class_feature_id': classFeatureId,
           'uses_remaining': usesRemaining,
         }, onConflict: 'character_id,class_feature_id');
+      case PendingCharacterWriteKind.feat:
+        // Ticket Project #7 #372 : même principe EXACT que [classFeature]
+        // ci-dessus, pour `character_feat_uses`.
+        final featId = (write.payload['featId'] as num).toInt();
+        final featUsesRemaining = (write.payload['usesRemaining'] as num)
+            .toInt();
+        await _client.from('character_feat_uses').upsert({
+          'character_id': write.characterId,
+          'feat_id': featId,
+          'uses_remaining': featUsesRemaining,
+        }, onConflict: 'character_id,feat_id');
       case PendingCharacterWriteKind.conditions:
         // P6b : remplacement complet du tableau (valeur absolue, donc rejeu
         // idempotent), filtré id ET owner_id. Zéro ligne affectée = refus
@@ -694,6 +705,7 @@ class PendingCharacterWriteSyncer {
       PendingCharacterWriteKind.innateSpell => 'un lancer de sort inné',
       PendingCharacterWriteKind.classFeature =>
         'une utilisation d\'aptitude de classe',
+      PendingCharacterWriteKind.feat => 'une utilisation de don',
       PendingCharacterWriteKind.rest => 'un repos',
       PendingCharacterWriteKind.conditions => 'vos conditions',
       PendingCharacterWriteKind.currency => 'vos monnaies',
@@ -761,6 +773,7 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
       case PendingCharacterWriteKind.classFeature:
+      case PendingCharacterWriteKind.feat:
       case PendingCharacterWriteKind.rest:
         return null;
     }
@@ -790,6 +803,7 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
       case PendingCharacterWriteKind.classFeature:
+      case PendingCharacterWriteKind.feat:
       case PendingCharacterWriteKind.rest:
       case PendingCharacterWriteKind.conditions:
       case PendingCharacterWriteKind.currency:
@@ -837,6 +851,7 @@ class PendingCharacterWriteSyncer {
       case PendingCharacterWriteKind.spellSlot:
       case PendingCharacterWriteKind.innateSpell:
       case PendingCharacterWriteKind.classFeature:
+      case PendingCharacterWriteKind.feat:
       case PendingCharacterWriteKind.rest:
       case PendingCharacterWriteKind.conditions:
       case PendingCharacterWriteKind.currency:

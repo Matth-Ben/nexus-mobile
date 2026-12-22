@@ -78,6 +78,7 @@ Future<void> _pump(
         body: CharacterSkillsTabBody(
           detail: detail,
           onUseFeature: (_) {},
+          onUseFeat: (_) {},
           searchFocusNode: searchFocusNode,
           searchController: searchController,
         ),

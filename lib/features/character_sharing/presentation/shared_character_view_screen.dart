@@ -244,6 +244,7 @@ class _SharedCharacterViewScreenState
       CharacterDetailTab.skills => CharacterSkillsTabBody(
         detail: detail,
         onUseFeature: (_) {},
+        onUseFeat: (_) {},
         actionsDisabled: true,
       ),
       CharacterDetailTab.spells => CharacterSpellsTabBody(

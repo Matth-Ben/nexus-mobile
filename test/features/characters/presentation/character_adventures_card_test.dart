@@ -206,6 +206,15 @@ class _FakeCharacterRepository implements CharacterRepository {
   }
 
   @override
+  Future<WriteOutcome> useFeat({
+    required String characterId,
+    required int featId,
+    required int usesRemaining,
+  }) {
+    throw UnimplementedError();
+  }
+
+  @override
   Future<List<CharacterSummary>> fetchCharacters() async => const [];
 
   @override

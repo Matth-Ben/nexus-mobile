@@ -1863,6 +1863,23 @@
   "@characterDetailFeatureSyncErrorMessage": {
     "description": "SnackBar d'échec de `_reassertFeatureUsesState` (réaffirmation après un repos)."
   },
+  "characterDetailFeatUseSuccessMessage": "{featName} utilisé.",
+  "@characterDetailFeatUseSuccessMessage": {
+    "description": "SnackBar de succès de `_useFeat` (ticket Project #7 #372, onglet \"Aptitudes\", utilisation d'un don à usage limité par repos) — même principe EXACT que `characterDetailFeatureUseSuccessMessage`.",
+    "placeholders": {
+      "featName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterDetailFeatUseErrorMessage": "Impossible d'utiliser ce don. Réessayez.",
+  "@characterDetailFeatUseErrorMessage": {
+    "description": "SnackBar d'échec de `_useFeat`."
+  },
+  "characterDetailFeatSyncErrorMessage": "Impossible de synchroniser les dons. Réessayez.",
+  "@characterDetailFeatSyncErrorMessage": {
+    "description": "SnackBar d'échec de `_reassertFeatUsesState` (réaffirmation après un repos)."
+  },
   "characterDetailOfflineQueuedMessage": "Hors ligne : sera synchronisé dès que la connexion revient.",
   "@characterDetailOfflineQueuedMessage": {
     "description": "Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`."
@@ -3385,6 +3402,10 @@
   "@characterFeatsCardTitle": {
     "description": "Titre de `CharacterFeatsCard`, onglet \"Aptitudes\"."
   },
+  "characterFeatsCardExhaustedBadge": "Épuisée",
+  "@characterFeatsCardExhaustedBadge": {
+    "description": "Badge affiché quand un don à usage limité par repos n'a plus de charge disponible (ticket Project #7 #372, même matrice d'états que `characterClassFeaturesCardExhaustedBadge`), carte `CharacterFeatsCard`."
+  },
   "characterRacialTraitsCardTitle": "TRAITS RACIAUX",
   "@characterRacialTraitsCardTitle": {
     "description": "Titre de `CharacterRacialTraitsCard`, onglet \"Aptitudes\"."
@@ -3593,6 +3614,14 @@
   "featInfoPanelDescriptionLabel": "DESCRIPTION",
   "@featInfoPanelDescriptionLabel": {
     "description": "Titre de section \"DESCRIPTION\" du panneau \"Infos\" d'un don, `showFeatInfoPanel`."
+  },
+  "featInfoPanelUsesLabel": "Utilisations",
+  "@featInfoPanelUsesLabel": {
+    "description": "Libellé de la ligne \"Utilisations\" du panneau \"Infos\" d'un don à usage limité par repos (ticket Project #7 #372), `showFeatInfoPanel` — cette ligne n'est affichée que pour un don à usage limité, jamais pour un don passif (voir la doc de classe de `showFeatInfoPanel`)."
+  },
+  "featInfoPanelUseButton": "Utiliser",
+  "@featInfoPanelUseButton": {
+    "description": "Bouton primaire de pied du panneau \"Infos\" d'un don à usage limité par repos (ticket Project #7 #372), `showFeatInfoPanel`."
   },
   "racialTraitInfoPanelDescriptionLabel": "DESCRIPTION",
   "@racialTraitInfoPanelDescriptionLabel": {
