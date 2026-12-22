@@ -1388,6 +1388,190 @@ void main() {
     });
   });
 
+  group(
+    'CharacterDetailRowMapper.parseRaceTraits — usage limité (ticket Project '
+    '#7 #373)',
+    () {
+      test('un trait sans correspondance dans le catalogue reste passif '
+          '(immense majorité des traits)', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {'name': 'Vision dans le noir', 'description': '12 mètres.'},
+          ],
+          limitedUseCatalog: const [
+            {
+              'id': 1,
+              'trait_name': 'Mains guérisseuses',
+              'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+              'counter_kind': 'repos',
+              'min_level': null,
+            },
+          ],
+        );
+
+        expect(traits.single.isPassive, isTrue);
+        expect(traits.single.id, 0);
+      });
+
+      test('"Mains guérisseuses" (Aasimar) : correspondance exacte de nom -> '
+          'usesMax/restType/id résolus, minLevel nul', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {
+              'name': 'Mains guérisseuses',
+              'description': 'Vous pouvez soigner.',
+            },
+          ],
+          limitedUseCatalog: const [
+            {
+              'id': 101,
+              'trait_name': 'Mains guérisseuses',
+              'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+              'counter_kind': 'repos',
+              'min_level': null,
+            },
+          ],
+        );
+
+        final trait = traits.single;
+        expect(trait.id, 101);
+        expect(trait.usesMax, 1);
+        expect(trait.restType, 'repos_long');
+        expect(trait.minLevel, isNull);
+        expect(trait.isPassive, isFalse);
+      });
+
+      test('"Révélation céleste" (Aasimar) : minLevel 3 résolu depuis le '
+          'catalogue', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {
+              'name': 'Révélation céleste',
+              'description': 'À partir du niveau 3...',
+            },
+          ],
+          limitedUseCatalog: const [
+            {
+              'id': 102,
+              'trait_name': 'Révélation céleste',
+              'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+              'counter_kind': 'repos',
+              'min_level': 3,
+            },
+          ],
+        );
+
+        expect(traits.single.minLevel, 3);
+        expect(traits.single.usesMax, 1);
+      });
+
+      test(
+        'correspondance de nom insensible à la casse/aux espaces superflus',
+        () {
+          final traits = CharacterDetailRowMapper.parseRaceTraits(
+            [
+              {
+                'name': '  mains guérisseuses  ',
+                'description': 'Vous pouvez soigner.',
+              },
+            ],
+            limitedUseCatalog: const [
+              {
+                'id': 101,
+                'trait_name': 'Mains guérisseuses',
+                'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+                'counter_kind': 'repos',
+                'min_level': null,
+              },
+            ],
+          );
+
+          expect(traits.single.usesMax, 1);
+        },
+      );
+
+      test('counter_kind != "repos" (ex. futur plafond_concurrence) : trait '
+          'ignoré par ce rattachement, reste passif', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {
+              'name': 'Mains guérisseuses',
+              'description': 'Vous pouvez soigner.',
+            },
+          ],
+          limitedUseCatalog: const [
+            {
+              'id': 101,
+              'trait_name': 'Mains guérisseuses',
+              'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+              'counter_kind': 'plafond_concurrence',
+              'min_level': null,
+            },
+          ],
+        );
+
+        expect(traits.single.isPassive, isTrue);
+      });
+
+      test('usesRemaining résolu depuis la map {race_trait_limited_use_id: '
+          'uses_remaining} par id, jamais par nom', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {
+              'name': 'Mains guérisseuses',
+              'description': 'Vous pouvez soigner.',
+            },
+          ],
+          limitedUseCatalog: const [
+            {
+              'id': 101,
+              'trait_name': 'Mains guérisseuses',
+              'uses_per_rest': {'amount': 1, 'rest_type': 'repos_long'},
+              'counter_kind': 'repos',
+              'min_level': null,
+            },
+          ],
+          usesRemaining: const {'101': 0},
+        );
+
+        expect(traits.single.usesRemaining, 0);
+      });
+
+      test('un trait passif (sans correspondance) n\'expose jamais de '
+          'usesRemaining, même si la map en contient un pour son id par '
+          'coïncidence', () {
+        final traits = CharacterDetailRowMapper.parseRaceTraits(
+          [
+            {'name': 'Vision dans le noir', 'description': '12 mètres.'},
+          ],
+          usesRemaining: const {'0': 7},
+        );
+
+        expect(traits.single.usesRemaining, isNull);
+      });
+    },
+  );
+
+  group('CharacterDetailRowMapper.raceTraitUsesRowsOf/'
+      'parseRaceTraitUsesRemaining (ticket Project #7 #373)', () {
+    test('raceTraitUsesRowsOf : liste vide pour un ancien cache sans cette '
+        'relation', () {
+      expect(CharacterDetailRowMapper.raceTraitUsesRowsOf({}), isEmpty);
+    });
+
+    test('parseRaceTraitUsesRemaining : {race_trait_limited_use_id: '
+        'uses_remaining}, une ligne sans id/uses_remaining exploitable est '
+        'ignorée', () {
+      final result = CharacterDetailRowMapper.parseRaceTraitUsesRemaining([
+        {'race_trait_limited_use_id': 101, 'uses_remaining': 0},
+        {'race_trait_limited_use_id': 102, 'uses_remaining': 1},
+        {'uses_remaining': 5},
+      ]);
+
+      expect(result, {'101': 0, '102': 1});
+    });
+  });
+
   group('CharacterDetailRowMapper.preferredTraitsRaw (chantier différenciation '
       '2014/2024 pour les races, 24/10/2026)', () {
     test('entityRow null -> null (personnage sans race/sous-race)', () {

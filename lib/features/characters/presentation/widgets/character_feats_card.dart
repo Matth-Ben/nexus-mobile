@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_feat_summary.dart';
 import '../../domain/class_feature_usage_formatter.dart';
 import 'feat_info_panel.dart';
+import 'limited_use_pips_row.dart';
 
 /// Callback d'exécution de l'action "Utiliser" un don à usage limité par
 /// repos ([CharacterFeatSummary], ticket Project #7 #372) — délègue toute la
@@ -163,13 +164,13 @@ class _FeatRow extends StatelessWidget {
 /// Pastilles de charges pleines/vides d'un don à usage limité, suivies du
 /// badge [AppLocalizations.characterFeatsCardExhaustedBadge] ("Épuisée",
 /// jamais "Utilisée") quand [feat.usesRemaining] est épuisé — même matrice
-/// que `character_class_features_card.dart::_UsagePipsTrailing` (états 4/5
-/// de SA matrice d'états à 5 cas, ticket Project #7 #371), dupliquée ici
-/// plutôt que partagée (même rationale de duplication que le reste de ce
-/// dépôt) : un don n'a ni badge "Niv. {N}" ni badge "Sort : {nom}" (états 2/3
-/// de cette matrice, réservés aux aptitudes de classe), donc seulement ces
-/// 2 états pour un don (passif -> rien, voir [_FeatRow] ; à usage limité ->
-/// ce widget).
+/// que `character_class_features_card.dart`/`character_racial_traits_card
+/// .dart` (états 4/5 de LEUR matrice d'états à 5 cas, ticket Project #7
+/// #371), rendue par [LimitedUsePipsRow] (composant partagé depuis le
+/// ticket #373, voir sa documentation de classe) : un don n'a ni badge
+/// "Niv. {N}" ni badge "Sort : {nom}" (états 2/3 de cette matrice, réservés
+/// aux aptitudes de classe/traits raciaux), donc seulement ces 2 états pour
+/// un don (passif -> rien, voir [_FeatRow] ; à usage limité -> ce widget).
 class _UsagePipsTrailing extends StatelessWidget {
   const _UsagePipsTrailing({required this.feat, required this.l10n});
 
@@ -179,63 +180,15 @@ class _UsagePipsTrailing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final max = feat.usesMax!;
-    final total = max < 0 ? 0 : max;
-    final remaining = (feat.usesRemaining ?? max).clamp(0, total);
-    final exhausted = remaining <= 0;
-    final semanticLabel = ClassFeatureUsageFormatter.formatCounts(
-      remaining: remaining,
+    final remaining = feat.usesRemaining ?? max;
+    return LimitedUsePipsRow(
       usesMax: max,
-      restType: feat.restType,
-    );
-
-    return Semantics(
-      label: semanticLabel,
-      container: true,
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: 2),
-            _UsagePipDot(filled: i < remaining),
-          ],
-          if (exhausted) ...[
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(
-                l10n.characterFeatsCardExhaustedBadge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentBrick,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _UsagePipDot extends StatelessWidget {
-  const _UsagePipDot({required this.filled});
-
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: filled ? AppColors.goldEnd : Colors.transparent,
-        border: filled
-            ? null
-            : Border.all(color: AppColors.woodLight, width: 1.5),
+      usesRemaining: remaining,
+      exhaustedLabel: l10n.characterFeatsCardExhaustedBadge,
+      semanticLabel: ClassFeatureUsageFormatter.formatCounts(
+        remaining: remaining.clamp(0, max < 0 ? 0 : max),
+        usesMax: max,
+        restType: feat.restType,
       ),
     );
   }

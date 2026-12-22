@@ -9,6 +9,7 @@ import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
 import 'class_feature_action_sheet.dart';
 import 'class_feature_info_panel.dart';
+import 'limited_use_pips_row.dart';
 
 /// Carte "APTITUDES DE CLASSE" de l'onglet "Compétences" : une ligne par
 /// aptitude de classe déjà atteinte par le niveau actuel du personnage, avec
@@ -178,14 +179,14 @@ class _FeatureTrailing extends StatelessWidget {
   }
 }
 
-/// États 4/5 de la matrice : pastilles de charges pleines/vides (même
-/// visuel que `character_spells_section.dart::_SpellSlotDot`, dupliqué ici
-/// plutôt que partagé — même précédent de duplication que le reste de ce
-/// dépôt), suivies du badge [AppLocalizations.characterClassFeaturesCardExhaustedBadge]
-/// ("Épuisée", jamais "Utilisée") quand [feature.usesRemaining] est épuisé.
-/// Le compteur textuel historique ("X / Y · repos long") reste disponible
-/// dans le panneau "Infos" ([ClassFeatureUsageFormatter.format]), porté ici
-/// par le seul [Semantics.label] pour un lecteur d'écran.
+/// États 4/5 de la matrice : pastilles de charges pleines/vides, suivies du
+/// badge [AppLocalizations.characterClassFeaturesCardExhaustedBadge]
+/// ("Épuisée", jamais "Utilisée") quand [feature.usesRemaining] est épuisé —
+/// rendues par [LimitedUsePipsRow] (composant partagé depuis le ticket
+/// #373, voir sa documentation de classe ; auparavant dupliqué ici). Le
+/// compteur textuel historique ("X / Y · repos long") reste disponible dans
+/// le panneau "Infos" ([ClassFeatureUsageFormatter.format]), porté ici par
+/// le seul `Semantics.label` pour un lecteur d'écran.
 class _UsagePipsTrailing extends StatelessWidget {
   const _UsagePipsTrailing({required this.feature, required this.l10n});
 
@@ -195,60 +196,11 @@ class _UsagePipsTrailing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final max = feature.usesMax!;
-    final total = max < 0 ? 0 : max;
-    final remaining = (feature.usesRemaining ?? max).clamp(0, total);
-    final exhausted = remaining <= 0;
-    final semanticLabel = ClassFeatureUsageFormatter.format(feature) ?? '';
-
-    return Semantics(
-      label: semanticLabel,
-      container: true,
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: 2),
-            _UsagePipDot(filled: i < remaining),
-          ],
-          if (exhausted) ...[
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Text(
-                l10n.characterClassFeaturesCardExhaustedBadge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accentBrick,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _UsagePipDot extends StatelessWidget {
-  const _UsagePipDot({required this.filled});
-
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: filled ? AppColors.goldEnd : Colors.transparent,
-        border: filled
-            ? null
-            : Border.all(color: AppColors.woodLight, width: 1.5),
-      ),
+    return LimitedUsePipsRow(
+      usesMax: max,
+      usesRemaining: feature.usesRemaining ?? max,
+      exhaustedLabel: l10n.characterClassFeaturesCardExhaustedBadge,
+      semanticLabel: ClassFeatureUsageFormatter.format(feature) ?? '',
     );
   }
 }

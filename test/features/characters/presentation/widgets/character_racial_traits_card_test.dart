@@ -1,9 +1,19 @@
 // Tests de widget de `CharacterRacialTraitsCard` — voir sa documentation de
 // classe. Même approche que `character_class_features_card_test.dart` : un
 // simple `MaterialApp(home: ...)` suffit (pas de Riverpod, pas de réseau).
+//
+// Ticket Project #7 #373 ("Fiche V3", suivi d'usage limité par repos pour
+// les traits raciaux) : cette carte ne résout plus elle-même la décision
+// "toujours Passive" — elle affiche un compteur + bouton "Utiliser" pour
+// tout trait dont `CharacterRacialTrait.isUsableAtLevel(characterLevel)` est
+// vrai (résolution faite en amont, voir `character_detail_row_mapper.dart`),
+// et reste "Passive" sinon (trait réellement passif, OU trait à usage
+// limité pas encore atteint par niveau). Les cas Aasimar ("Mains
+// guérisseuses"/"Révélation céleste") reproduisent le seed réel.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_racial_trait.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_racial_traits_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -59,9 +69,9 @@ void main() {
   });
 
   testWidgets(
-    'un trait actif à usages limités (ex. Poussée d\'adrénaline de l\'Orc) '
-    'affiche quand même "Passive", sans compteur ni bouton "Utiliser" — '
-    'décision tranchée, voir la doc de classe de CharacterRacialTraitsCard',
+    'un trait sans correspondance dans race_trait_limited_uses (immense '
+    'majorité, ex. Poussée d\'adrénaline de l\'Orc, pas sur le seed réel) '
+    'affiche "Passive", sans compteur ni bouton "Utiliser"',
     (tester) async {
       await _pump(
         tester,
@@ -82,6 +92,190 @@ void main() {
       expect(find.textContaining('/'), findsNothing);
     },
   );
+
+  group('suivi d\'usage limité par repos (ticket Project #7 #373, seed réel '
+      'Aasimar)', () {
+    testWidgets(
+      '"Mains guérisseuses" (minLevel nul, disponible dès le niveau 1) : '
+      'compteur de pastilles affiché au lieu de "Passive"',
+      (tester) async {
+        await _pump(
+          tester,
+          const CharacterRacialTraitsCard(
+            characterLevel: 1,
+            traits: [
+              CharacterRacialTrait(
+                name: 'Mains guérisseuses',
+                description: 'Vous pouvez soigner.',
+                id: 1,
+                usesMax: 1,
+                usesRemaining: 1,
+                restType: 'repos_long',
+              ),
+            ],
+          ),
+        );
+
+        expect(find.text('Passive'), findsNothing);
+        expect(find.text('Mains guérisseuses'), findsOneWidget);
+      },
+    );
+
+    testWidgets('"Révélation céleste" (minLevel 3) à un niveau 1-2 : reste '
+        'EXACTEMENT un trait passif — "Passive", AUCUN compteur, AUCUN '
+        'bouton "Utiliser" visible au panneau "Infos"', (tester) async {
+      await _pump(
+        tester,
+        const CharacterRacialTraitsCard(
+          characterLevel: 2,
+          traits: [
+            CharacterRacialTrait(
+              name: 'Révélation céleste',
+              description: 'À partir du niveau 3...',
+              id: 2,
+              usesMax: 1,
+              usesRemaining: 1,
+              restType: 'repos_long',
+              minLevel: 3,
+            ),
+          ],
+        ),
+      );
+
+      expect(find.text('Passive'), findsOneWidget);
+      expect(find.textContaining('/'), findsNothing);
+
+      await tester.tap(find.text('Révélation céleste'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('UTILISER'), findsNothing);
+      expect(find.textContaining('Utilisations'), findsNothing);
+    });
+
+    testWidgets(
+      '"Révélation céleste" (minLevel 3) à partir du niveau 3 : compteur '
+      'affiché, panneau "Infos" porte le bouton "Utiliser"',
+      (tester) async {
+        await _pump(
+          tester,
+          const CharacterRacialTraitsCard(
+            characterLevel: 3,
+            traits: [
+              CharacterRacialTrait(
+                name: 'Révélation céleste',
+                description: 'À partir du niveau 3...',
+                id: 2,
+                usesMax: 1,
+                usesRemaining: 1,
+                restType: 'repos_long',
+                minLevel: 3,
+              ),
+            ],
+          ),
+        );
+
+        expect(find.text('Passive'), findsNothing);
+
+        await tester.tap(find.text('Révélation céleste'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('UTILISER'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'trait épuisé (usesRemaining 0) : badge "Épuisée" affiché, bouton '
+      '"Utiliser" désactivé au panneau "Infos"',
+      (tester) async {
+        await _pump(
+          tester,
+          const CharacterRacialTraitsCard(
+            characterLevel: 1,
+            traits: [
+              CharacterRacialTrait(
+                name: 'Mains guérisseuses',
+                description: 'Vous pouvez soigner.',
+                id: 1,
+                usesMax: 1,
+                usesRemaining: 0,
+                restType: 'repos_long',
+              ),
+            ],
+          ),
+        );
+
+        expect(find.text('Épuisée'), findsOneWidget);
+
+        await tester.tap(find.text('Mains guérisseuses'));
+        await tester.pumpAndSettle();
+
+        final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+        expect(button.onPressed, isNull);
+      },
+    );
+
+    testWidgets(
+      'tap "Utiliser" au panneau "Infos" déclenche onUseTrait avec le '
+      'trait concerné',
+      (tester) async {
+        CharacterRacialTrait? used;
+        await _pump(
+          tester,
+          CharacterRacialTraitsCard(
+            characterLevel: 1,
+            traits: const [
+              CharacterRacialTrait(
+                name: 'Mains guérisseuses',
+                description: 'Vous pouvez soigner.',
+                id: 1,
+                usesMax: 1,
+                usesRemaining: 1,
+                restType: 'repos_long',
+              ),
+            ],
+            onUseTrait: (trait) => used = trait,
+          ),
+        );
+
+        await tester.tap(find.text('Mains guérisseuses'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+        await tester.pumpAndSettle();
+
+        expect(used?.id, 1);
+        expect(used?.name, 'Mains guérisseuses');
+      },
+    );
+
+    testWidgets(
+      'actionsDisabled désactive le bouton "Utiliser" au panneau "Infos"',
+      (tester) async {
+        await _pump(
+          tester,
+          const CharacterRacialTraitsCard(
+            characterLevel: 1,
+            traits: [
+              CharacterRacialTrait(
+                name: 'Mains guérisseuses',
+                description: 'Vous pouvez soigner.',
+                id: 1,
+                usesMax: 1,
+                usesRemaining: 1,
+                restType: 'repos_long',
+              ),
+            ],
+            actionsDisabled: true,
+          ),
+        );
+
+        await tester.tap(find.text('Mains guérisseuses'));
+        await tester.pumpAndSettle();
+
+        final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+        expect(button.onPressed, isNull);
+      },
+    );
+  });
 
   testWidgets('taper un trait ouvre le panneau "Infos" (SheetHeaderBar + '
       'description), SANS ligne "Prérequis" ni "Obtenue au niveau X"', (

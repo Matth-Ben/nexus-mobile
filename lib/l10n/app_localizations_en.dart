@@ -1525,6 +1525,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to sync feats. Please try again.';
 
   @override
+  String characterDetailRaceTraitUseSuccessMessage(String traitName) {
+    return '$traitName used.';
+  }
+
+  @override
+  String get characterDetailRaceTraitUseErrorMessage =>
+      'Unable to use this trait. Please try again.';
+
+  @override
+  String get characterDetailRaceTraitSyncErrorMessage =>
+      'Unable to sync racial traits. Please try again.';
+
+  @override
   String get characterDetailOfflineQueuedMessage =>
       'Offline: will sync once you\'re back online.';
 
@@ -2551,6 +2564,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterRacialTraitsCardPassiveLabel => 'Passive';
 
   @override
+  String get characterRacialTraitsCardExhaustedBadge => 'Exhausted';
+
+  @override
   String characterRacialTraitsCardSpellBadgeSingular(String name) {
     return 'Spell: $name';
   }
@@ -2707,6 +2723,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get racialTraitInfoPanelDescriptionUnavailable =>
       'Description unavailable.';
+
+  @override
+  String get racialTraitInfoPanelUsesLabel => 'Uses';
+
+  @override
+  String get racialTraitInfoPanelUseButton => 'Use';
 
   @override
   String get proficiencyDetailPanelLoadErrorMessage =>

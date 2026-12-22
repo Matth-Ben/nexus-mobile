@@ -73,6 +73,18 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   du ticket #371. Nécessite la migration DeepCore de contenu
   `20261222150000_feats_uses_per_rest_seed.sql` (peuplement de `feats.uses_per_rest` pour
   Chanceux/Initié à la magie/Adepte martial), appliquée séparément par Matthias.
+- Suivi d'usage limité par repos étendu aux traits raciaux (carte "TRAITS RACIAUX" de
+  l'onglet "Apt.", ticket #373) : "Mains guérisseuses" et "Révélation céleste" de l'Aasimar
+  (2024) affichent désormais leurs pastilles de charges et un badge "Épuisée", avec un
+  bouton "Utiliser" dans leur panneau "Infos" — même matrice d'états et même mécanique de
+  recharge au repos (court/long) que les dons/aptitudes de classe des tickets #371/#372.
+  "Révélation céleste", utilisable seulement à partir du niveau 3 (RAW), reste affichée
+  EXACTEMENT comme un trait passif ("Passive", aucun compteur, aucun bouton) tant que ce
+  niveau n'est pas atteint. Tout autre trait racial continue d'afficher "Passive" sans
+  changement (table de « promotion » minimale `race_trait_limited_uses`, pas une
+  extraction complète de `races.traits`/`traits_2024`). Nécessite les migrations DeepCore
+  `20261222160000_race_trait_limited_uses.sql`/`20261222170000_apply_rest_race_trait_uses.sql`/
+  `20261222180000_race_trait_limited_uses_seed.sql`, appliquées séparément par Matthias.
 
 ### Modifié
 

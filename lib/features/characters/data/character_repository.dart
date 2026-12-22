@@ -481,6 +481,30 @@ abstract class CharacterRepository {
     required int usesRemaining,
   });
 
+  /// Écrit (upsert) `character_race_trait_uses.uses_remaining` pour
+  /// [characterId]/[raceTraitLimitedUseId] avec [usesRemaining] (déjà
+  /// calculé par l'appelant — valeur actuelle - 1, voir
+  /// `presentation/character_detail_screen.dart::_useRacialTrait`) : même
+  /// principe EXACT que [useFeat], pour un trait racial
+  /// (`race_trait_limited_uses`, `character_race_trait_uses` miroir de
+  /// `character_feat_uses`, ticket Project #7 #373) plutôt qu'un don.
+  /// [raceTraitLimitedUseId] = `CharacterRacialTrait.id`
+  /// (`race_trait_limited_uses.id`, PAS un id de race/trait jsonb).
+  ///
+  /// Upsert (jamais un simple `UPDATE`) : même rationale que [useFeat] — un
+  /// trait jamais encore utilisé n'a pas de ligne `character_race_trait_uses`
+  /// existante.
+  ///
+  /// Mode hors-ligne : mêmes règles exactement que [useFeat] (voir sa
+  /// documentation, y compris D11) — mise en file réelle, kind
+  /// [PendingCharacterWriteKind.raceTrait], `targetId` =
+  /// [raceTraitLimitedUseId].
+  Future<WriteOutcome> useRacialTrait({
+    required String characterId,
+    required int raceTraitLimitedUseId,
+    required int usesRemaining,
+  });
+
   /// Action "Utiliser" un objet consommable de l'onglet "Inventaire" (sheet
   /// d'actions d'objet, `presentation/widgets/item_action_sheet.dart`) :
   /// écrit `character_inventory.quantity = newQuantity` si
@@ -1980,6 +2004,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
             character_invocations(invocation_id),
             character_feats(feat_id, level_taken),
             character_feat_uses(feat_id, uses_remaining),
+            character_race_trait_uses(race_trait_limited_use_id, uses_remaining),
             character_inventory(
               id, item_id, custom_name, quantity, equipped, weapon_slot, is_attuned, notes,
               custom_description, custom_damage_dice, custom_damage_type, custom_properties,
@@ -2250,6 +2275,26 @@ class SupabaseCharacterRepository implements CharacterRepository {
                     feat.copyWithUsesRemaining(featUsesRemaining.toInt())
                   else
                     feat,
+              ],
+            );
+          case PendingCharacterWriteKind.raceTrait:
+            // Ticket Project #7 #373 : même principe EXACT que
+            // [PendingCharacterWriteKind.feat] ci-dessus, pour les traits
+            // raciaux à usage limité.
+            final raceTraitLimitedUseId =
+                write.payload['raceTraitLimitedUseId'];
+            final raceTraitUsesRemaining = write.payload['usesRemaining'];
+            if (raceTraitLimitedUseId is! num ||
+                raceTraitUsesRemaining is! num) {
+              break;
+            }
+            result = result.copyWith(
+              racialTraits: [
+                for (final trait in result.racialTraits)
+                  if (trait.id == raceTraitLimitedUseId.toInt())
+                    trait.copyWithUsesRemaining(raceTraitUsesRemaining.toInt())
+                  else
+                    trait,
               ],
             );
           case PendingCharacterWriteKind.currency:
@@ -4787,6 +4832,97 @@ class SupabaseCharacterRepository implements CharacterRepository {
         return WriteOutcome.queued;
       }
       // Remonté à Crashlytics (dette D13) : même rationale que [useClassFeature].
+      reportNonFatal(error, stackTrace);
+      throw mapUnknownCharacterError();
+    }
+  }
+
+  /// Ticket Project #7 #373 : équivalent EXACT de [useFeat] pour un trait
+  /// racial à usage limité plutôt qu'un don (`character_race_trait_uses`
+  /// plutôt que `character_feat_uses`).
+  @override
+  Future<WriteOutcome> useRacialTrait({
+    required String characterId,
+    required int raceTraitLimitedUseId,
+    required int usesRemaining,
+  }) async {
+    final ownerId = _requireOwnerId();
+    final targetId = raceTraitLimitedUseId.toString();
+
+    // D11 : mise en file réelle, même principe que [useFeat].
+    if (!await _connectivityChecker.hasConnection()) {
+      await _pendingWrites.enqueue(
+        characterId: characterId,
+        ownerId: ownerId,
+        kind: PendingCharacterWriteKind.raceTrait,
+        targetId: targetId,
+        payload: {
+          'raceTraitLimitedUseId': raceTraitLimitedUseId,
+          'usesRemaining': usesRemaining,
+        },
+      );
+      return WriteOutcome.queued;
+    }
+
+    try {
+      await _pendingWrites.runExclusive(
+        characterId: characterId,
+        kind: PendingCharacterWriteKind.raceTrait,
+        targetId: targetId,
+        action: () async {
+          final characterRow = await _client
+              .from('characters')
+              .select('id')
+              .eq('id', characterId)
+              .eq('owner_id', ownerId)
+              .maybeSingle();
+          if (characterRow == null) {
+            throw const CharacterFailure(
+              'Personnage introuvable.',
+              code: CharacterErrorCode.characterNotFound,
+            );
+          }
+
+          final supersededWrite = await _pendingWriteBeforeOnlineWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            kind: PendingCharacterWriteKind.raceTrait,
+            targetId: targetId,
+          );
+          await _client.from('character_race_trait_uses').upsert({
+            'character_id': characterId,
+            'race_trait_limited_use_id': raceTraitLimitedUseId,
+            'uses_remaining': usesRemaining,
+          }, onConflict: 'character_id,race_trait_limited_use_id');
+          await _recordConfirmedWrite(
+            characterId: characterId,
+            ownerId: ownerId,
+            columns: null,
+            supersededWrite: supersededWrite,
+          );
+        },
+      );
+      return WriteOutcome.synced;
+    } on CharacterFailure {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw mapCharacterError(error);
+    } catch (error, stackTrace) {
+      if (isTransportFailure(error)) {
+        // Dette D12 : même rationale que [useFeat].
+        await _pendingWrites.enqueue(
+          characterId: characterId,
+          ownerId: ownerId,
+          kind: PendingCharacterWriteKind.raceTrait,
+          targetId: targetId,
+          payload: {
+            'raceTraitLimitedUseId': raceTraitLimitedUseId,
+            'usesRemaining': usesRemaining,
+          },
+        );
+        return WriteOutcome.queued;
+      }
+      // Remonté à Crashlytics (dette D13) : même rationale que [useFeat].
       reportNonFatal(error, stackTrace);
       throw mapUnknownCharacterError();
     }
@@ -7956,6 +8092,17 @@ class SupabaseCharacterRepository implements CharacterRepository {
       characterId: characterId,
       onlyShortRest: type == RestType.short,
     );
+
+    // Ticket Project #7 #373 : équivalent EXACT du bloc ci-dessus pour les
+    // traits raciaux à usage limité (`race_trait_limited_uses`/
+    // `character_race_trait_uses`) — chemin RÉEL de reset, voir
+    // [_resetRaceTraitUses]. Un trait racial n'est jamais lié à une classe
+    // (comme un don), même rationale pour le placer hors du `if
+    // (classRows.isNotEmpty)` ci-dessus.
+    await _resetRaceTraitUses(
+      characterId: characterId,
+      onlyShortRest: type == RestType.short,
+    );
   }
 
   /// Écrit `character_classes.hit_dice_spent` pour chaque ligne de
@@ -8354,6 +8501,91 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// doit le recharger, `null` sinon — même principe que [_rechargedAmount],
   /// sans `ownerLevel`/override (voir la documentation de [_resetFeatUses]).
   int? _rechargedFeatAmount(
+    Map<String, dynamic> row, {
+    required bool onlyShortRest,
+  }) {
+    final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
+    if (usesPerRest == null) return null;
+    if (onlyShortRest && usesPerRest['rest_type'] != 'repos_court') {
+      return null;
+    }
+    return (usesPerRest['amount'] as num?)?.toInt();
+  }
+
+  /// Réinitialise (upsert) `character_race_trait_uses.uses_remaining` pour
+  /// les traits raciaux à usage limité de [characterId] — ticket Project #7
+  /// #373, équivalent EXACT de [_resetFeatUses] pour les traits raciaux
+  /// plutôt que les dons : même structure, même upsert (jamais un simple
+  /// `UPDATE`, un trait jamais encore utilisé n'a pas de ligne
+  /// `character_race_trait_uses` existante), même onConflict sur la clé
+  /// primaire composite réelle de la table (`character_id,
+  /// race_trait_limited_use_id`).
+  ///
+  /// Contrairement à [_resetFeatUses] (dons directement possédés via
+  /// `character_feats`), un trait racial à usage limité n'est jamais
+  /// "possédé" par une ligne de jonction dédiée : il est résolu depuis
+  /// `characters.race_id`/`subrace_id`/`edition` directement (voir le
+  /// commentaire de tête de `20261222170000_apply_rest_race_trait_uses.sql`
+  /// côté dépôt DeepCore — même jointure reproduite ici côté Dart). Un
+  /// personnage sans race connue (`race_id`/`subrace_id` tous deux `null`,
+  /// ne devrait pas arriver pour un personnage créé via l'assistant) ne
+  /// déclenche aucune requête supplémentaire.
+  ///
+  /// [onlyShortRest] : même convention EXACTE que [_resetFeatUses] — `false`
+  /// pour un repos long (tous, quel que soit leur `rest_type`), `true` pour
+  /// un repos court (seulement `rest_type == 'repos_court'`).
+  Future<void> _resetRaceTraitUses({
+    required String characterId,
+    required bool onlyShortRest,
+  }) async {
+    final characterRow = await _client
+        .from('characters')
+        .select('race_id, subrace_id, edition')
+        .eq('id', characterId)
+        .maybeSingle();
+    if (characterRow == null) return;
+    final raceId = characterRow['race_id'];
+    final subraceId = characterRow['subrace_id'];
+    if (raceId == null && subraceId == null) return;
+    final edition = CharacterDetailRowMapper.editionOf(characterRow);
+
+    final limitedUseRows = <Map<String, dynamic>>[
+      if (raceId != null)
+        ...await _client
+            .from('race_trait_limited_uses')
+            .select('id, uses_per_rest')
+            .eq('race_id', raceId)
+            .eq('edition', edition),
+      if (subraceId != null)
+        ...await _client
+            .from('race_trait_limited_uses')
+            .select('id, uses_per_rest')
+            .eq('subrace_id', subraceId)
+            .eq('edition', edition),
+    ];
+    if (limitedUseRows.isEmpty) return;
+
+    final payload = [
+      for (final row in limitedUseRows)
+        if (_rechargedRaceTraitAmount(row, onlyShortRest: onlyShortRest)
+            case final amount?)
+          {
+            'character_id': characterId,
+            'race_trait_limited_use_id': row['id'],
+            'uses_remaining': amount,
+          },
+    ];
+    if (payload.isEmpty) return;
+
+    await _client
+        .from('character_race_trait_uses')
+        .upsert(payload, onConflict: 'character_id,race_trait_limited_use_id');
+  }
+
+  /// Total d'utilisations à écrire pour le trait racial décrit par [row] si
+  /// ce repos doit le recharger, `null` sinon — même principe EXACT que
+  /// [_rechargedFeatAmount].
+  int? _rechargedRaceTraitAmount(
     Map<String, dynamic> row, {
     required bool onlyShortRest,
   }) {
@@ -8967,6 +9199,46 @@ class SupabaseCharacterRepository implements CharacterRepository {
               .select('id, traits, traits_2024')
               .eq('id', subraceId)
               .maybeSingle();
+    // Catalogue des traits raciaux à usage limité (ticket Project #7 #373) —
+    // table de « promotion » minimale `race_trait_limited_uses`, filtrée à
+    // l'édition ET à la race/sous-race de CE personnage (jamais toute la
+    // table : même discipline que [raceRow]/[subraceRow] ci-dessus).
+    // `character_race_trait_uses.uses_remaining` est directement embarquée
+    // dans [row] (voir le `select` principal) : ce catalogue ne porte que les
+    // colonnes qui ne varient jamais par personnage. Deux requêtes distinctes
+    // (race puis sous-race) plutôt qu'un filtre `.or(...)` — jamais utilisé
+    // ailleurs dans ce dépôt, voir le rapport de tâche de ce ticket — et
+    // chacune des deux est sautée si le personnage n'a pas l'identifiant
+    // correspondant. Gardées dans DEUX listes distinctes (jamais concaténées)
+    // pour que [CharacterDetailRowMapper.parseRaceTraits] ne matche les
+    // traits de race QUE contre le catalogue race, et les traits de sous-race
+    // QUE contre le catalogue sous-race — relecture `code-reviewer` du ticket
+    // #373 : un futur trait de race et un trait de sous-race du même
+    // personnage qui partageraient un nom identique ne doivent jamais
+    // s'attacher au mauvais enregistrement `race_trait_limited_uses`.
+    final raceTraitEdition = CharacterDetailRowMapper.editionOf(row);
+    final raceTraitLimitedUseRows = raceId == null
+        ? const <Map<String, dynamic>>[]
+        : List<Map<String, dynamic>>.from(
+            await _client
+                .from('race_trait_limited_uses')
+                .select(
+                  'id, trait_name, uses_per_rest, counter_kind, min_level',
+                )
+                .eq('race_id', raceId)
+                .eq('edition', raceTraitEdition),
+          );
+    final subraceTraitLimitedUseRows = subraceId == null
+        ? const <Map<String, dynamic>>[]
+        : List<Map<String, dynamic>>.from(
+            await _client
+                .from('race_trait_limited_uses')
+                .select(
+                  'id, trait_name, uses_per_rest, counter_kind, min_level',
+                )
+                .eq('subrace_id', subraceId)
+                .eq('edition', raceTraitEdition),
+          );
     final classNameRows = await _fetchTranslationRows(
       entityType: 'class',
       fieldName: 'name',
@@ -9351,6 +9623,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
       CharacterDetailCache.rowKey: row,
       'raceRow': raceRow,
       'subraceRow': subraceRow,
+      'raceTraitLimitedUseRows': raceTraitLimitedUseRows,
+      'subraceTraitLimitedUseRows': subraceTraitLimitedUseRows,
       'pactWeaponItemRow': pactWeaponItemRow,
       'pactWeaponNameRows': pactWeaponNameRows,
       'raceNameRows': raceNameRows,
@@ -9720,18 +9994,41 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // `CharacterDetailRowMapper.preferredTraitsRaw`.
     final subraceRow = payload['subraceRow'] as Map<String, dynamic>?;
     final traitsEdition = CharacterDetailRowMapper.editionOf(row);
+    // Ticket Project #7 #373 : catalogues des traits à usage limité (déjà
+    // filtrés à la race/sous-race/édition de ce personnage, voir
+    // [_buildCharacterDetailPayload]) et compteurs déjà consommés
+    // (`character_race_trait_uses`, embarqués dans [row]) — absents (listes/
+    // maps vides) d'un payload mis en cache avant cet ajout, jamais de
+    // crash : tout trait retombe alors sur son comportement historique
+    // (passif). DEUX catalogues distincts (jamais concaténés, relecture
+    // `code-reviewer` du ticket #373) : le catalogue race n'est passé qu'au
+    // parse des traits de race, le catalogue sous-race qu'au parse des
+    // traits de sous-race — un même nom de trait entre les deux ne peut donc
+    // jamais s'attacher au mauvais enregistrement `race_trait_limited_uses`.
+    final raceTraitLimitedUseRows = _rowsOf(payload['raceTraitLimitedUseRows']);
+    final subraceTraitLimitedUseRows = _rowsOf(
+      payload['subraceTraitLimitedUseRows'],
+    );
+    final raceTraitUsesRemaining =
+        CharacterDetailRowMapper.parseRaceTraitUsesRemaining(
+          CharacterDetailRowMapper.raceTraitUsesRowsOf(row),
+        );
     final racialTraits = [
       ...CharacterDetailRowMapper.parseRaceTraits(
         CharacterDetailRowMapper.preferredTraitsRaw(
           raceRow,
           edition: traitsEdition,
         ),
+        limitedUseCatalog: raceTraitLimitedUseRows,
+        usesRemaining: raceTraitUsesRemaining,
       ),
       ...CharacterDetailRowMapper.parseRaceTraits(
         CharacterDetailRowMapper.preferredTraitsRaw(
           subraceRow,
           edition: traitsEdition,
         ),
+        limitedUseCatalog: subraceTraitLimitedUseRows,
+        usesRemaining: raceTraitUsesRemaining,
       ),
     ];
 

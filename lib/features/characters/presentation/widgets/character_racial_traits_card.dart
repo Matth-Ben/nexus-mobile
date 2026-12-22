@@ -6,8 +6,18 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_racial_trait.dart';
+import '../../domain/class_feature_usage_formatter.dart';
 import '../../domain/racial_spell_badge_resolver.dart';
+import 'limited_use_pips_row.dart';
 import 'racial_trait_info_panel.dart';
+
+/// Callback d'exécution de l'action "Utiliser" un trait racial à usage
+/// limité par repos ([CharacterRacialTrait], ticket Project #7 #373) —
+/// délègue toute la logique d'écriture (optimiste + réseau + message) à
+/// l'appelant, voir `character_detail_screen.dart::_useRacialTrait`. Même
+/// principe EXACT que `UseFeatSummaryCallback`
+/// (`character_feats_card.dart`).
+typedef UseRacialTraitCallback = void Function(CharacterRacialTrait trait);
 
 /// Carte "TRAITS RACIAUX" de l'onglet "Aptitudes" : une ligne par trait
 /// racial de [traits] (`CharacterDetail.racialTraits` — race de base
@@ -16,21 +26,22 @@ import 'racial_trait_info_panel.dart';
 /// `character_class_features_card.dart`).
 ///
 /// Même coquille/ligne que `character_class_features_card.dart`
-/// (`_FeatureRow`) : nom à gauche, libellé "Passive" à droite en
-/// `fontSize:12/w600/textMuted`, chevron, `Material`+`InkWell`+
+/// (`_FeatureRow`) : nom à gauche, libellé "Passive" (ou compteur d'usage,
+/// voir plus bas) à droite, chevron, `Material`+`InkWell`+
 /// `ConstrainedBox(minHeight: 44)`, tap -> panneau "Infos"
 /// ([showRacialTraitInfoPanel]).
 ///
-/// **Décision tranchée, à respecter strictement** (consigne d'origine de ce
-/// chantier) : TOUS les traits affichent "Passive", y compris une aptitude
-/// active à usages limités comme "Poussée d'adrénaline" (Orc) — AUCUNE
-/// variante visuelle, AUCUN compteur, AUCUN bouton d'usage. Le suivi de
-/// ressources des traits raciaux (compteur d'usages restants, repos court/
-/// long, bouton "Utiliser"...) est explicitement HORS PÉRIMÈTRE de cette
-/// carte, à traiter dans un chantier séparé si un jour souhaité — ceci n'est
-/// PAS un oubli : ne pas "compléter" silencieusement cette implémentation
-/// sans en reparler au chef de projet. Le texte RAW de la limite d'usage
-/// reste dans la description du trait, lue au tap ([showRacialTraitInfoPanel]).
+/// **Suivi d'usage limité (ticket Project #7 #373)** : un trait dont
+/// [CharacterRacialTrait.isUsableAtLevel] est vrai pour [characterLevel]
+/// affiche la même matrice de pastilles/"Épuisée" que les dons/aptitudes de
+/// classe ([LimitedUsePipsRow], états 4/5 de la matrice #371) et porte un
+/// bouton "Utiliser" dans son panneau "Infos" — immense majorité des
+/// traits (sans usage limité RAW, ex. "Vision dans le noir") continuent
+/// d'afficher "Passive" EXACTEMENT comme avant ce ticket, de même qu'un
+/// trait dont [CharacterRacialTrait.minLevel] n'est pas encore atteint (ex.
+/// "Révélation céleste" de l'Aasimar avant le niveau 3) : ces deux cas ne
+/// doivent JAMAIS afficher un compteur ni un bouton, voir la documentation
+/// de [CharacterRacialTrait.isUsableAtLevel].
 ///
 /// N'affiche rien tant que [traits] est vide — appelant responsable de ne
 /// pas monter cette carte dans ce cas (voir `character_skills_tab_body.dart`).
@@ -40,6 +51,8 @@ class CharacterRacialTraitsCard extends StatelessWidget {
     required this.characterLevel,
     this.raceId,
     this.lineageId,
+    this.onUseTrait,
+    this.actionsDisabled = false,
     super.key,
   });
 
@@ -57,9 +70,24 @@ class CharacterRacialTraitsCard extends StatelessWidget {
 
   /// `CharacterDetail.totalLevel` — niveau total du personnage, utilisé par
   /// [RacialSpellBadgeResolver.resolve] pour n'afficher que les sorts déjà
-  /// acquis à ce niveau (correctif ticket #371 : un sort d'un palier
-  /// ultérieur ne doit jamais apparaître par anticipation).
+  /// acquis à ce niveau (correctif ticket #371) ET par
+  /// [CharacterRacialTrait.isUsableAtLevel] pour le gating par niveau d'un
+  /// trait à usage limité (ticket #373, voir la doc de classe).
   final int characterLevel;
+
+  /// `null` : aucun trait de [traits] n'a jamais d'usage limité pour cet
+  /// appel (ex. fiche partagée/vue MJ en lecture seule, qui ne transmet
+  /// jamais ce callback) — [showRacialTraitInfoPanel] n'affiche alors jamais
+  /// de bouton "Utiliser", comportement identique à avant le ticket #373.
+  /// Seul `character_skills_tab_body.dart` (fiche réellement ouverte) le
+  /// transmet.
+  final UseRacialTraitCallback? onUseTrait;
+
+  /// `true` pendant qu'un repos (court ou long) ou une autre utilisation est
+  /// en cours d'application — même principe EXACT que
+  /// `CharacterFeatsCard.actionsDisabled`/
+  /// `CharacterClassFeaturesCard.actionsDisabled`.
+  final bool actionsDisabled;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +116,8 @@ class CharacterRacialTraitsCard extends StatelessWidget {
               raceId: raceId,
               lineageId: lineageId,
               characterLevel: characterLevel,
+              onUseTrait: onUseTrait,
+              enabled: !actionsDisabled,
             ),
         ],
       ),
@@ -101,12 +131,16 @@ class _RacialTraitRow extends StatelessWidget {
     required this.raceId,
     required this.lineageId,
     required this.characterLevel,
+    required this.onUseTrait,
+    required this.enabled,
   });
 
   final CharacterRacialTrait trait;
   final int? raceId;
   final int? lineageId;
   final int characterLevel;
+  final UseRacialTraitCallback? onUseTrait;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +151,7 @@ class _RacialTraitRow extends StatelessWidget {
       traitName: trait.name,
       characterLevel: characterLevel,
     );
+    final isUsable = trait.isUsableAtLevel(characterLevel);
 
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs / 2),
@@ -152,17 +187,35 @@ class _RacialTraitRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          Text(
-            // Toujours "Passive" — voir la documentation de classe de
-            // [CharacterRacialTraitsCard], aucune exception.
-            l10n.characterRacialTraitsCardPassiveLabel,
-            textAlign: TextAlign.right,
-            style: AppTypography.body(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textMuted,
+          if (isUsable)
+            Flexible(
+              child: LimitedUsePipsRow(
+                usesMax: trait.usesMax!,
+                usesRemaining: trait.usesRemaining ?? trait.usesMax!,
+                exhaustedLabel: l10n.characterRacialTraitsCardExhaustedBadge,
+                semanticLabel: ClassFeatureUsageFormatter.formatCounts(
+                  remaining: (trait.usesRemaining ?? trait.usesMax!).clamp(
+                    0,
+                    trait.usesMax! < 0 ? 0 : trait.usesMax!,
+                  ),
+                  usesMax: trait.usesMax!,
+                  restType: trait.restType,
+                ),
+              ),
+            )
+          else
+            Text(
+              // "Passive" pour tout trait sans usage limité RAW, OU dont le
+              // niveau requis n'est pas encore atteint — voir la
+              // documentation de classe de [CharacterRacialTraitsCard].
+              l10n.characterRacialTraitsCardPassiveLabel,
+              textAlign: TextAlign.right,
+              style: AppTypography.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+              ),
             ),
-          ),
           const SizedBox(width: AppSpacing.xs / 2),
           const Icon(Icons.chevron_right, size: 18, color: AppColors.textMuted),
         ],
@@ -172,7 +225,13 @@ class _RacialTraitRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => showRacialTraitInfoPanel(context, trait: trait),
+        onTap: () => showRacialTraitInfoPanel(
+          context,
+          trait: trait,
+          isUsable: isUsable,
+          canUse: enabled,
+          onUseTrait: onUseTrait == null ? null : () => onUseTrait!(trait),
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: row,

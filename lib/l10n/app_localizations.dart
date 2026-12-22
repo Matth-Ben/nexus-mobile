@@ -2669,6 +2669,24 @@ abstract class AppLocalizations {
   /// **'Impossible de synchroniser les dons. Réessayez.'**
   String get characterDetailFeatSyncErrorMessage;
 
+  /// SnackBar de succès de `_useRacialTrait` (ticket Project #7 #373, onglet "Aptitudes", utilisation d'un trait racial à usage limité par repos) — même principe EXACT que `characterDetailFeatUseSuccessMessage`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{traitName} utilisé.'**
+  String characterDetailRaceTraitUseSuccessMessage(String traitName);
+
+  /// SnackBar d'échec de `_useRacialTrait`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'utiliser ce trait. Réessayez.'**
+  String get characterDetailRaceTraitUseErrorMessage;
+
+  /// SnackBar d'échec de `_reassertRaceTraitUsesState` (réaffirmation après un repos).
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de synchroniser les traits raciaux. Réessayez.'**
+  String get characterDetailRaceTraitSyncErrorMessage;
+
   /// Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`.
   ///
   /// In fr, this message translates to:
@@ -4198,11 +4216,17 @@ abstract class AppLocalizations {
   /// **'TRAITS RACIAUX'**
   String get characterRacialTraitsCardTitle;
 
-  /// Libellé affiché à droite de chaque trait racial, toujours "Passive" (décision tranchée, voir la doc de classe de `CharacterRacialTraitsCard`).
+  /// Libellé affiché à droite d'un trait racial quand `CharacterRacialTrait.isUsableAtLevel` est faux pour le niveau du personnage (ticket Project #7 #373) : soit le trait n'a aucun usage limité applicable (aucune correspondance dans `race_trait_limited_uses`), soit son `minLevel` requis n'est pas encore atteint (ex. "Révélation céleste" de l'Aasimar avant le niveau 3) — voir la doc de classe de `CharacterRacialTraitsCard`.
   ///
   /// In fr, this message translates to:
   /// **'Passive'**
   String get characterRacialTraitsCardPassiveLabel;
+
+  /// Badge affiché quand un trait racial à usage limité par repos n'a plus de charge disponible (ticket Project #7 #373, même matrice d'états que `characterFeatsCardExhaustedBadge`/`characterClassFeaturesCardExhaustedBadge`), carte `CharacterRacialTraitsCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épuisée'**
+  String get characterRacialTraitsCardExhaustedBadge;
 
   /// Badge violet "Sort : {nom}" posé sur un trait racial rattaché à un seul sort inné (`RacialSpellBadgeResolver`, ticket Project #7 #371), carte `CharacterRacialTraitsCard`.
   ///
@@ -4482,6 +4506,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Description indisponible.'**
   String get racialTraitInfoPanelDescriptionUnavailable;
+
+  /// Libellé de la ligne "Utilisations" du panneau "Infos" d'un trait racial à usage limité par repos (ticket Project #7 #373), `showRacialTraitInfoPanel` — cette ligne n'est affichée que pour un trait à usage limité ET déjà utilisable au niveau du personnage (voir `CharacterRacialTrait.isUsableAtLevel`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisations'**
+  String get racialTraitInfoPanelUsesLabel;
+
+  /// Bouton primaire de pied du panneau "Infos" d'un trait racial à usage limité par repos (ticket Project #7 #373), `showRacialTraitInfoPanel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utiliser'**
+  String get racialTraitInfoPanelUseButton;
 
   /// Message d'erreur de chargement du catalogue, `showProficiencyDetailPanel`.
   ///

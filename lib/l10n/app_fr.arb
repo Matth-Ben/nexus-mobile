@@ -1880,6 +1880,23 @@
   "@characterDetailFeatSyncErrorMessage": {
     "description": "SnackBar d'échec de `_reassertFeatUsesState` (réaffirmation après un repos)."
   },
+  "characterDetailRaceTraitUseSuccessMessage": "{traitName} utilisé.",
+  "@characterDetailRaceTraitUseSuccessMessage": {
+    "description": "SnackBar de succès de `_useRacialTrait` (ticket Project #7 #373, onglet \"Aptitudes\", utilisation d'un trait racial à usage limité par repos) — même principe EXACT que `characterDetailFeatUseSuccessMessage`.",
+    "placeholders": {
+      "traitName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterDetailRaceTraitUseErrorMessage": "Impossible d'utiliser ce trait. Réessayez.",
+  "@characterDetailRaceTraitUseErrorMessage": {
+    "description": "SnackBar d'échec de `_useRacialTrait`."
+  },
+  "characterDetailRaceTraitSyncErrorMessage": "Impossible de synchroniser les traits raciaux. Réessayez.",
+  "@characterDetailRaceTraitSyncErrorMessage": {
+    "description": "SnackBar d'échec de `_reassertRaceTraitUsesState` (réaffirmation après un repos)."
+  },
   "characterDetailOfflineQueuedMessage": "Hors ligne : sera synchronisé dès que la connexion revient.",
   "@characterDetailOfflineQueuedMessage": {
     "description": "Voir `_CharacterDetailScreenState._offlineQueuedMessage` — écriture réellement mise en file (`PendingCharacterWriteQueue`) : promet une synchronisation future réelle, contrairement à `characterOfflineNotPersistedMessage`."
@@ -3412,7 +3429,11 @@
   },
   "characterRacialTraitsCardPassiveLabel": "Passive",
   "@characterRacialTraitsCardPassiveLabel": {
-    "description": "Libellé affiché à droite de chaque trait racial, toujours \"Passive\" (décision tranchée, voir la doc de classe de `CharacterRacialTraitsCard`)."
+    "description": "Libellé affiché à droite d'un trait racial quand `CharacterRacialTrait.isUsableAtLevel` est faux pour le niveau du personnage (ticket Project #7 #373) : soit le trait n'a aucun usage limité applicable (aucune correspondance dans `race_trait_limited_uses`), soit son `minLevel` requis n'est pas encore atteint (ex. \"Révélation céleste\" de l'Aasimar avant le niveau 3) — voir la doc de classe de `CharacterRacialTraitsCard`."
+  },
+  "characterRacialTraitsCardExhaustedBadge": "Épuisée",
+  "@characterRacialTraitsCardExhaustedBadge": {
+    "description": "Badge affiché quand un trait racial à usage limité par repos n'a plus de charge disponible (ticket Project #7 #373, même matrice d'états que `characterFeatsCardExhaustedBadge`/`characterClassFeaturesCardExhaustedBadge`), carte `CharacterRacialTraitsCard`."
   },
   "characterRacialTraitsCardSpellBadgeSingular": "Sort : {name}",
   "@characterRacialTraitsCardSpellBadgeSingular": {
@@ -3630,6 +3651,14 @@
   "racialTraitInfoPanelDescriptionUnavailable": "Description indisponible.",
   "@racialTraitInfoPanelDescriptionUnavailable": {
     "description": "Repli affiché quand la description du trait racial est vide, `showRacialTraitInfoPanel`."
+  },
+  "racialTraitInfoPanelUsesLabel": "Utilisations",
+  "@racialTraitInfoPanelUsesLabel": {
+    "description": "Libellé de la ligne \"Utilisations\" du panneau \"Infos\" d'un trait racial à usage limité par repos (ticket Project #7 #373), `showRacialTraitInfoPanel` — cette ligne n'est affichée que pour un trait à usage limité ET déjà utilisable au niveau du personnage (voir `CharacterRacialTrait.isUsableAtLevel`)."
+  },
+  "racialTraitInfoPanelUseButton": "Utiliser",
+  "@racialTraitInfoPanelUseButton": {
+    "description": "Bouton primaire de pied du panneau \"Infos\" d'un trait racial à usage limité par repos (ticket Project #7 #373), `showRacialTraitInfoPanel`."
   },
   "proficiencyDetailPanelLoadErrorMessage": "Impossible de charger le catalogue. Réessayez.",
   "@proficiencyDetailPanelLoadErrorMessage": {
