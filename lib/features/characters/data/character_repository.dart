@@ -8807,11 +8807,16 @@ class SupabaseCharacterRepository implements CharacterRepository {
       fieldName: 'description',
       entityIds: featIds,
     );
+    // `activation`/`reaction_trigger`/`range` ajoutées (ticket Project #7
+    // #371, "Fiche V3") : panneau "Infos" d'un don
+    // (`presentation/widgets/feat_info_panel.dart`) — voir
+    // `CharacterDetailRowMapper.parseFeatActivations`/
+    // `parseFeatReactionTriggers`/`parseFeatRanges`.
     final featPrerequisiteRows = featIds.isEmpty
         ? const <Map<String, dynamic>>[]
         : await _client
               .from('feats')
-              .select('id, prerequisites')
+              .select('id, prerequisites, activation, reaction_trigger, range')
               .inFilter('id', featIds.map(int.parse).toList());
 
     // Les 18 [CharacterSkillRow] de l'onglet "Compétences" : `skills` est
@@ -8874,6 +8879,13 @@ class SupabaseCharacterRepository implements CharacterRepository {
     var classFeatureRows = const <Map<String, dynamic>>[];
     var classFeatureNameRows = const <Map<String, dynamic>>[];
     var classFeatureDescriptionRows = const <Map<String, dynamic>>[];
+    // Noms des sorts innés liés par `innate_spell_id` (ticket Project #7
+    // #371, badge violet "Sort : {nom}") — résolus via `translations`
+    // (`entity_type = 'spell'`), même table que `spellNameRows` plus bas
+    // mais une requête séparée : un sort QUI N'EST PAS par ailleurs connu/
+    // préparé du personnage (ex. "Déguisement du basilic" de "Mille
+    // formes") ne serait sinon jamais dans `spellIds`.
+    var classFeatureInnateSpellNameRows = const <Map<String, dynamic>>[];
     if (classIds.isNotEmpty) {
       // Pas de colonne `description` directe sur `class_features` (vérifié
       // contre le schéma réel — une régression avait supposé le contraire,
@@ -8894,9 +8906,14 @@ class SupabaseCharacterRepository implements CharacterRepository {
       // spécifique à l'AUTRE édition que celle du personnage — affichant
       // alors EN DOUBLE toute aptitude dont le contenu diffère entre
       // éditions (ex. Métamagie, Expertise).
+      // `innate_spell_id`/`activation`/`reaction_trigger`/`range` ajoutées
+      // (ticket Project #7 #371, "Fiche V3") : badge violet "Sort : {nom}"
+      // et champs "Activation"/"Portée" du panneau "Infos"
+      // (`class_feature_info_panel.dart`) — voir
+      // `ClassFeatureRowMapper.toCharacterClassFeature`.
       const featureSelect =
           'id, class_id, subclass_id, level, uses_per_rest, choice_type, '
-          'edition';
+          'edition, innate_spell_id, activation, reaction_trigger, range';
       final featureRowsById = <Object, Map<String, dynamic>>{};
       final baseRows = await _client
           .from('class_features')
@@ -8935,6 +8952,11 @@ class SupabaseCharacterRepository implements CharacterRepository {
         entityType: 'class_feature',
         fieldName: 'description',
         entityIds: attainedIds,
+      );
+      classFeatureInnateSpellNameRows = await _fetchTranslationRows(
+        entityType: 'spell',
+        fieldName: 'name',
+        entityIds: ClassFeatureRowMapper.collectInnateSpellIds(attainedRows),
       );
     }
 
@@ -9124,6 +9146,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
       'classFeatureRows': classFeatureRows,
       'classFeatureNameRows': classFeatureNameRows,
       'classFeatureDescriptionRows': classFeatureDescriptionRows,
+      'classFeatureInnateSpellNameRows': classFeatureInnateSpellNameRows,
       'toolNameRows': toolNameRows,
       'languageNameRows': languageNameRows,
       'spellRows': spellRows,
@@ -9243,6 +9266,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // cache écrit avant l'ajout de la description/du prérequis : chaque don
     // retombe alors sur une description vide et aucun prérequis, jamais de
     // crash (voir `CharacterDetailRowMapper.parseFeats`).
+    final featMetaRows = _rowsOf(payload['featPrerequisiteRows']);
     final feats = CharacterDetailRowMapper.parseFeats(
       CharacterDetailRowMapper.featRowsOf(row),
       names: featNameMap,
@@ -9250,8 +9274,13 @@ class SupabaseCharacterRepository implements CharacterRepository {
         _rowsOf(payload['featDescriptionRows']),
       ),
       prerequisiteTexts: CharacterDetailRowMapper.parseFeatPrerequisiteTexts(
-        _rowsOf(payload['featPrerequisiteRows']),
+        featMetaRows,
       ),
+      activations: CharacterDetailRowMapper.parseFeatActivations(featMetaRows),
+      reactionTriggers: CharacterDetailRowMapper.parseFeatReactionTriggers(
+        featMetaRows,
+      ),
+      ranges: CharacterDetailRowMapper.parseFeatRanges(featMetaRows),
     );
 
     final skillNames = CharacterRowMapper.parseTranslatedNames(
@@ -9285,6 +9314,13 @@ class SupabaseCharacterRepository implements CharacterRepository {
     final usesRemaining = ClassFeatureRowMapper.parseUsesRemaining(
       CharacterDetailRowMapper.featureUsesRowsOf(row),
     );
+    // Ticket Project #7 #371, badge violet "Sort : {nom}" — absent (map
+    // vide) d'un cache écrit avant l'ajout de `innate_spell_id`, jamais de
+    // crash dans ce cas (voir `ClassFeatureRowMapper.toCharacterClassFeature`).
+    final classFeatureInnateSpellNames =
+        CharacterRowMapper.parseTranslatedNames(
+          _rowsOf(payload['classFeatureInnateSpellNameRows']),
+        );
     // Tri alphabétique (demande utilisateur, 2026-10-03) pour l'affichage
     // de la carte "APTITUDES DE CLASSE" — l'ordre `level` de la requête
     // ci-dessus reste utile pour la déterminisme du fetch lui-même (voir le
@@ -9308,6 +9344,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
             classLevels: classLevelsForFeatures,
             subclassLevels: subclassLevelsForFeatures,
           ),
+          innateSpellNames: classFeatureInnateSpellNames,
         ),
     ]..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name));
     final classChoices = CharacterDetailRowMapper.parseClassChoices(

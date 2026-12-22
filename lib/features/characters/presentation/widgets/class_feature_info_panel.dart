@@ -9,7 +9,9 @@ import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
+import '../../domain/feature_activation.dart';
 import 'class_feature_action_sheet.dart';
+import 'feature_activation_label.dart';
 
 /// Ouvre le panneau "Infos" d'une aptitude de classe (passive ou à usage
 /// limité ; ouvert directement au tap sur la ligne depuis le 2026-09-24,
@@ -55,6 +57,7 @@ class _ClassFeatureInfoPanelContent extends StatelessWidget {
     final isPassive = feature.isPassive;
     final remaining = isPassive ? 0 : feature.usesRemaining ?? feature.usesMax!;
     final exhausted = remaining <= 0;
+    final activation = FeatureActivation.fromRaw(feature.activation);
 
     return SafeArea(
       top: false,
@@ -87,6 +90,28 @@ class _ClassFeatureInfoPanelContent extends StatelessWidget {
                             ClassFeatureUsageFormatter.format(feature) ??
                             l10n.classFeatureInfoPanelPassiveLabel,
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      _FeatureInfoRow(
+                        label: l10n.classFeatureInfoPanelActivationLabel,
+                        value: featureActivationLabel(l10n, activation),
+                      ),
+                      if (activation == FeatureActivation.reaction &&
+                          feature.reactionTrigger != null &&
+                          feature.reactionTrigger!.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        _FeatureInfoRow(
+                          label: l10n.classFeatureInfoPanelReactionTriggerLabel,
+                          value: feature.reactionTrigger!,
+                        ),
+                      ],
+                      if (feature.range != null &&
+                          feature.range!.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        _FeatureInfoRow(
+                          label: l10n.classFeatureInfoPanelRangeLabel,
+                          value: feature.range!,
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.md),
                       DisplayText(
                         l10n.classFeatureInfoPanelDescriptionLabel,

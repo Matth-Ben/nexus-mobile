@@ -580,6 +580,15 @@ void main() {
 
       await tester.tap(find.text('APT.'));
       await tester.pumpAndSettle();
+      // Segment "Aptitudes" du `SegmentedToggle` en tête de cet onglet
+      // (ticket Project #7 #371, "Fiche V3") : "Compétences" est sélectionné
+      // par défaut, les aptitudes de classe (dont "Rage") vivent désormais
+      // dans "Aptitudes". `widgetWithText(InkWell, ...)` : le titre
+      // `WoodBackHeader` de cet onglet est LUI AUSSI littéralement
+      // "APTITUDES" (`characterDetailTabSkillsTitle`), `find.text` seul y
+      // serait ambigu — seul le segment lui-même est enrobé d'un `InkWell`.
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Rage'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('UTILISER'));

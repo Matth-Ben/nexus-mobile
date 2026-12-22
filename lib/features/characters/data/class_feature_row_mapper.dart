@@ -25,6 +25,21 @@ abstract final class ClassFeatureRowMapper {
     return ids;
   }
 
+  /// Identifiants (`class_features.innate_spell_id`) à résoudre via
+  /// `translations` (`entity_type = 'spell'`) pour le badge violet "Sort :
+  /// {nom}" (ticket Project #7 #371) — une ligne sans `innate_spell_id`
+  /// (immense majorité) n'y contribue pas.
+  static Set<String> collectInnateSpellIds(List<Map<String, dynamic>> rows) {
+    final ids = <String>{};
+    for (final row in rows) {
+      final innateSpellId = row['innate_spell_id'];
+      if (innateSpellId != null) {
+        ids.add(innateSpellId.toString());
+      }
+    }
+    return ids;
+  }
+
   /// Ne garde que les lignes `class_features` dont le niveau est atteint —
   /// par la classe correspondante pour une ligne de classe de base
   /// (`row['class_id']` non nul, [classLevels] associe un `class_id`
@@ -208,10 +223,17 @@ abstract final class ClassFeatureRowMapper {
     required Map<String, String> descriptions,
     required Map<String, int> usesRemaining,
     int? ownerLevel,
+    // Résolu via [collectInnateSpellIds] + `translations` (`entity_type =
+    // 'spell'`) — vide par défaut, comportement historique inchangé pour
+    // tout appelant qui ne le fournit pas encore (badge "Sort : {nom}"
+    // simplement absent dans ce cas, jamais de crash, voir
+    // `CharacterClassFeature.innateSpellName`).
+    Map<String, String> innateSpellNames = const {},
   }) {
     final id = (row['id'] as num).toInt();
     final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
     final usesMax = effectiveUsesMax(row, ownerLevel: ownerLevel);
+    final innateSpellId = row['innate_spell_id'];
 
     return CharacterClassFeature(
       id: id,
@@ -221,6 +243,12 @@ abstract final class ClassFeatureRowMapper {
       usesRemaining: usesMax != null ? usesRemaining[id.toString()] : null,
       restType: usesPerRest?['rest_type'] as String?,
       description: descriptions[id.toString()] ?? '',
+      innateSpellName: innateSpellId == null
+          ? null
+          : innateSpellNames[innateSpellId.toString()],
+      activation: row['activation'] as String? ?? 'passive',
+      reactionTrigger: row['reaction_trigger'] as String?,
+      range: row['range'] as String?,
     );
   }
 }

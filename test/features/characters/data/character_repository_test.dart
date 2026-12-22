@@ -665,6 +665,72 @@ void main() {
       });
 
       test(
+        'ticket Project #7 #371 ("Fiche V3") : innate_spell_id/activation/'
+        'reaction_trigger/range de class_features, activation/'
+        'reaction_trigger/range de feats sont bien résolus de bout en bout',
+        () async {
+          final enrichedRows =
+              Map<String, List<Map<String, dynamic>>>.from(tableRows)
+                ..['characters'] = [
+                  {
+                    ...tableRows['characters']!.single,
+                    'character_feats': [
+                      {'feat_id': 60, 'level_taken': 4},
+                    ],
+                  },
+                ]
+                ..['translations'] = [
+                  ...tableRows['translations']!,
+                  {'entity_id': '70', 'value': 'Déguisement du basilic'},
+                  {'entity_id': '60', 'value': 'Esquive bondissante'},
+                ]
+                ..['class_features'] = [
+                  {
+                    ...tableRows['class_features']!.single,
+                    'innate_spell_id': 70,
+                    'activation': 'reaction',
+                    'reaction_trigger': 'Tu subis des dégâts.',
+                    'range': '3 mètres',
+                  },
+                ]
+                ..['feats'] = [
+                  {
+                    'id': 60,
+                    'prerequisites': <String, dynamic>{},
+                    'activation': 'reaction',
+                    'reaction_trigger': 'Tu subis des dégâts de chute.',
+                    'range': 'Personnelle',
+                  },
+                ];
+
+          final client = await _buildSignedInFakeSupabaseClient(
+            ownerId: ownerId,
+            tableRows: enrichedRows,
+          );
+          final repository = SupabaseCharacterRepository(
+            client,
+            cache,
+            pendingWrites,
+            _AlwaysOnlineConnectivityChecker(),
+          );
+
+          final detail = await repository.fetchCharacterDetail(characterId);
+
+          final feature = detail.classFeatures.single;
+          expect(feature.innateSpellName, 'Déguisement du basilic');
+          expect(feature.activation, 'reaction');
+          expect(feature.reactionTrigger, 'Tu subis des dégâts.');
+          expect(feature.range, '3 mètres');
+
+          final feat = detail.feats.single;
+          expect(feat.name, 'Esquive bondissante');
+          expect(feat.activation, 'reaction');
+          expect(feat.reactionTrigger, 'Tu subis des dégâts de chute.');
+          expect(feat.range, 'Personnelle');
+        },
+      );
+
+      test(
         'isolation par utilisateur : un changement de compte sur le même '
         'appareil ne peut jamais lire l\'entrée de cache d\'un autre joueur',
         () async {

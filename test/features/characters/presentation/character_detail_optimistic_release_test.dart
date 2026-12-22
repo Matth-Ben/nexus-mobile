@@ -395,6 +395,17 @@ void main() {
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
+    // Segment "Aptitudes" du `SegmentedToggle` en tête de l'onglet "Apt."
+    // (ticket Project #7 #371, "Fiche V3") : "Compétences" est sélectionné
+    // par défaut, les aptitudes de classe (dont "Rage") vivent désormais
+    // dans "Aptitudes". `widgetWithText(InkWell, ...)` : le titre
+    // `WoodBackHeader` de cet onglet est LUI AUSSI littéralement
+    // "APTITUDES" (`characterDetailTabSkillsTitle`), `find.text` seul y
+    // serait ambigu — seul le segment lui-même est enrobé d'un `InkWell`.
+    if (label == 'APT.') {
+      await tester.tap(find.widgetWithText(InkWell, 'APTITUDES'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> castInnate(WidgetTester tester) async {
@@ -417,22 +428,31 @@ void main() {
   }
 
   Future<void> useRage(WidgetTester tester) async {
+    // [openTab] a déjà basculé sur le segment "Aptitudes" (ticket Project
+    // #7 #371) avant chaque appel à cette fonction.
     await tester.tap(find.text('Rage'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('UTILISER'));
     await tester.pumpAndSettle();
   }
 
-  /// Libellé d'usage de « Rage » dans la carte d'aptitudes (texte voisin du
-  /// nom, dans la même ligne).
+  /// Libellé d'usage de « Rage » dans la carte d'aptitudes — depuis le
+  /// remplacement du compteur textuel par des pastilles de charges (matrice
+  /// d'états, ticket Project #7 #371), lu via le `Semantics.label` porté
+  /// par `_UsagePipsTrailing` (même format littéral qu'avant, voir
+  /// `ClassFeatureUsageFormatter.format`) plutôt que par un `Text` enfant de
+  /// la ligne.
   String featureLabel(WidgetTester tester) {
     final row = find
         .ancestor(of: find.text('Rage'), matching: find.byType(Row))
         .first;
     return tester
-        .widgetList<Text>(find.descendant(of: row, matching: find.byType(Text)))
-        .map((t) => t.data)
+        .widgetList<Semantics>(
+          find.descendant(of: row, matching: find.byType(Semantics)),
+        )
+        .map((s) => s.properties.label)
         .whereType<String>()
+        .where((label) => label.contains('/'))
         .join('|');
   }
 

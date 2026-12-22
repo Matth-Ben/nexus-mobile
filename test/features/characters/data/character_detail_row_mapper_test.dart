@@ -1547,6 +1547,41 @@ void main() {
     });
   });
 
+  group('CharacterDetailRowMapper.parseFeatActivations', () {
+    test('extrait activation par id de don, ignore une ligne sans id/'
+        'activation exploitable', () {
+      final activations = CharacterDetailRowMapper.parseFeatActivations([
+        {'id': 10, 'activation': 'action_bonus'},
+        {'id': 20, 'activation': null},
+        {'activation': 'reaction'},
+      ]);
+
+      expect(activations, {'10': 'action_bonus'});
+    });
+  });
+
+  group('CharacterDetailRowMapper.parseFeatReactionTriggers', () {
+    test('extrait reaction_trigger par id de don', () {
+      final triggers = CharacterDetailRowMapper.parseFeatReactionTriggers([
+        {'id': 10, 'reaction_trigger': 'Tu es touché par une attaque.'},
+        {'id': 20, 'reaction_trigger': null},
+      ]);
+
+      expect(triggers, {'10': 'Tu es touché par une attaque.'});
+    });
+  });
+
+  group('CharacterDetailRowMapper.parseFeatRanges', () {
+    test('extrait range par id de don', () {
+      final ranges = CharacterDetailRowMapper.parseFeatRanges([
+        {'id': 10, 'range': '9 mètres'},
+        {'id': 20, 'range': ''},
+      ]);
+
+      expect(ranges, {'10': '9 mètres'});
+    });
+  });
+
   group('CharacterDetailRowMapper.parseFeats', () {
     test('construit un CharacterFeatSummary par don possédé, nom/'
         'description/prérequis résolus via les maps fournies', () {
@@ -1633,6 +1668,34 @@ void main() {
       );
 
       expect(feats, isEmpty);
+    });
+
+    test('ticket #371 : résout activation/reaction_trigger/range depuis les '
+        'maps fournies, activation retombe sur "passive" si absente', () {
+      final feats = CharacterDetailRowMapper.parseFeats(
+        [
+          {'feat_id': 1, 'level_taken': 4},
+          {'feat_id': 2, 'level_taken': 4},
+        ],
+        names: const {'1': 'Esquive bondissante', '2': 'Robuste'},
+        descriptions: const {},
+        prerequisiteTexts: const {},
+        activations: const {'1': 'reaction'},
+        reactionTriggers: const {'1': 'Tu subis des dégâts de chute.'},
+        ranges: const {'1': 'Personnelle'},
+      );
+
+      final withActivation = feats.firstWhere(
+        (f) => f.name == 'Esquive bondissante',
+      );
+      expect(withActivation.activation, 'reaction');
+      expect(withActivation.reactionTrigger, 'Tu subis des dégâts de chute.');
+      expect(withActivation.range, 'Personnelle');
+
+      final withoutActivation = feats.firstWhere((f) => f.name == 'Robuste');
+      expect(withoutActivation.activation, 'passive');
+      expect(withoutActivation.reactionTrigger, isNull);
+      expect(withoutActivation.range, isNull);
     });
   });
 

@@ -2873,6 +2873,18 @@ abstract class AppLocalizations {
   /// **'Cheveux'**
   String get characterAppearanceCardHairLabel;
 
+  /// Segment "Compétences" du `SegmentedToggle` en tête de l'onglet Apt. (ticket Project #7 #371, "Fiche V3"), `character_skills_tab_body.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compétences'**
+  String get characterSkillsTabBodySegmentSkills;
+
+  /// Segment "Aptitudes" du `SegmentedToggle` en tête de l'onglet Apt. (ticket Project #7 #371, "Fiche V3"), `character_skills_tab_body.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aptitudes'**
+  String get characterSkillsTabBodySegmentAbilities;
+
   /// `hintText` du champ de recherche "LES 18 COMPÉTENCES" de l'onglet "Aptitudes" (`_SkillSearchField`).
   ///
   /// In fr, this message translates to:
@@ -4132,6 +4144,24 @@ abstract class AppLocalizations {
   /// **'Passive'**
   String get characterClassFeaturesCardPassiveLabel;
 
+  /// Badge "Niv. {N}" d'une aptitude de classe passive sans sort inné (matrice d'états, ticket Project #7 #371), carte `CharacterClassFeaturesCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niv. {level}'**
+  String characterClassFeaturesCardLevelBadge(int level);
+
+  /// Badge violet "Sort : {nom}" d'une aptitude de classe liée à un seul sort inné (`class_features.innate_spell_id`, matrice d'états, ticket Project #7 #371), carte `CharacterClassFeaturesCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sort : {name}'**
+  String characterClassFeaturesCardSpellBadgeSingular(String name);
+
+  /// Badge affiché quand une aptitude de classe à usage limité n'a plus de charge disponible (matrice d'états, ticket Project #7 #371 — libellé "Épuisée", jamais "Utilisée", décision de Matthias), carte `CharacterClassFeaturesCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Épuisée'**
+  String get characterClassFeaturesCardExhaustedBadge;
+
   /// Titre de `CharacterFeatsCard`, onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
@@ -4149,6 +4179,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Passive'**
   String get characterRacialTraitsCardPassiveLabel;
+
+  /// Badge violet "Sort : {nom}" posé sur un trait racial rattaché à un seul sort inné (`RacialSpellBadgeResolver`, ticket Project #7 #371), carte `CharacterRacialTraitsCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sort : {name}'**
+  String characterRacialTraitsCardSpellBadgeSingular(String name);
+
+  /// Badge violet "Sorts : {nom1}, {nom2}…" posé sur un trait racial rattaché à 2+ sorts innés à des paliers différents (ex. Tieffelin), `names` déjà joints par l'appelant (triés par niveau de personnage croissant), tronqué visuellement par l'ellipse du widget (`maxLines: 1`) plutôt que par ce message — carte `CharacterRacialTraitsCard`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sorts : {names}'**
+  String characterRacialTraitsCardSpellBadgePlural(String names);
 
   /// Titre de `CharacterRaceChoicesCard`, onglet "Compétences".
   ///
@@ -4321,11 +4363,71 @@ abstract class AppLocalizations {
   /// **'Utiliser'**
   String get classFeatureInfoPanelUseButton;
 
+  /// Libellé de la ligne "Activation" du panneau "Infos" d'une aptitude de classe (ticket Project #7 #371), `showClassFeatureInfoPanel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activation'**
+  String get classFeatureInfoPanelActivationLabel;
+
+  /// Libellé de la ligne "Déclencheur" du panneau "Infos" d'une aptitude de classe à réaction (ticket Project #7 #371), `showClassFeatureInfoPanel` — même libellé que `spellInfoPanelReactionTriggerLabel`, clé séparée (voir le rationale de duplication de ce panneau).
+  ///
+  /// In fr, this message translates to:
+  /// **'Déclencheur'**
+  String get classFeatureInfoPanelReactionTriggerLabel;
+
+  /// Libellé de la ligne "Portée" du panneau "Infos" d'une aptitude de classe (ticket Project #7 #371), `showClassFeatureInfoPanel`, quand `class_features.range` est renseigné.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portée'**
+  String get classFeatureInfoPanelRangeLabel;
+
+  /// Libellé FR/EN de `FeatureActivation.action` (ticket Project #7 #371), partagé par les panneaux "Infos" d'une aptitude de classe et d'un don — voir `feature_activation_label.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action'**
+  String get featureActivationActionLabel;
+
+  /// Libellé FR/EN de `FeatureActivation.actionBonus` (ticket Project #7 #371) — voir `feature_activation_label.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action bonus'**
+  String get featureActivationActionBonusLabel;
+
+  /// Libellé FR/EN de `FeatureActivation.reaction` (ticket Project #7 #371) — voir `feature_activation_label.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réaction'**
+  String get featureActivationReactionLabel;
+
+  /// Libellé FR/EN de `FeatureActivation.passive` (ticket Project #7 #371) — voir `feature_activation_label.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passif'**
+  String get featureActivationPassiveLabel;
+
   /// Ligne "Prérequis" du panneau "Infos" d'un don, `showFeatInfoPanel`, quand renseigné.
   ///
   /// In fr, this message translates to:
   /// **'Prérequis : {prerequisite}'**
   String featInfoPanelPrerequisiteLabel(String prerequisite);
+
+  /// Libellé de la ligne "Activation" du panneau "Infos" d'un don (ticket Project #7 #371), `showFeatInfoPanel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activation'**
+  String get featInfoPanelActivationLabel;
+
+  /// Libellé de la ligne "Déclencheur" du panneau "Infos" d'un don à réaction (ticket Project #7 #371), `showFeatInfoPanel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déclencheur'**
+  String get featInfoPanelReactionTriggerLabel;
+
+  /// Libellé de la ligne "Portée" du panneau "Infos" d'un don (ticket Project #7 #371), `showFeatInfoPanel`, quand `feats.range` est renseigné.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portée'**
+  String get featInfoPanelRangeLabel;
 
   /// Titre de section "DESCRIPTION" du panneau "Infos" d'un don, `showFeatInfoPanel`.
   ///

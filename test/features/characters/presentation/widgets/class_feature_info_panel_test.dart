@@ -114,6 +114,130 @@ void main() {
     expect(find.text('Description indisponible.'), findsOneWidget);
   });
 
+  group('"Activation"/"Déclencheur"/"Portée" (ticket Project #7 #371, '
+      '"Fiche V3")', () {
+    testWidgets('activation par défaut ("passive") -> "Activation : Passif"'
+        ', pas de ligne "Déclencheur" ni "Portée"', (tester) async {
+      await pumpPanel(tester, feature: _passiveFeature);
+
+      expect(find.text('Activation'), findsOneWidget);
+      expect(find.text('Passif'), findsOneWidget);
+      expect(find.text('Déclencheur'), findsNothing);
+      expect(find.text('Portée'), findsNothing);
+    });
+
+    testWidgets('activation "reaction" + reactionTrigger renseigné -> '
+        'ligne "Déclencheur" affichée', (tester) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 4,
+          name: 'Parade',
+          level: 1,
+          activation: 'reaction',
+          reactionTrigger: 'Tu es touché par une attaque au corps à corps.',
+        ),
+      );
+
+      expect(find.text('Réaction'), findsOneWidget);
+      expect(find.text('Déclencheur'), findsOneWidget);
+      expect(
+        find.text('Tu es touché par une attaque au corps à corps.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('activation "reaction" SANS reactionTrigger renseigné : pas '
+        'de ligne "Déclencheur" (jamais de "Non renseigné")', (tester) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 4,
+          name: 'Parade',
+          level: 1,
+          activation: 'reaction',
+        ),
+      );
+
+      expect(find.text('Réaction'), findsOneWidget);
+      expect(find.text('Déclencheur'), findsNothing);
+    });
+
+    testWidgets('range renseigné -> ligne "Portée" affichée', (tester) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 5,
+          name: 'Souffle',
+          level: 1,
+          range: '9 mètres (cône)',
+        ),
+      );
+
+      expect(find.text('Portée'), findsOneWidget);
+      expect(find.text('9 mètres (cône)'), findsOneWidget);
+    });
+
+    testWidgets('range nul : pas de ligne "Portée" (jamais de "Non '
+        'renseigné"/"Personnelle" forcé)', (tester) async {
+      await pumpPanel(tester, feature: _passiveFeature);
+
+      expect(find.text('Portée'), findsNothing);
+    });
+
+    testWidgets('activation "action" traduite correctement', (tester) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 6,
+          name: 'Attaque supplémentaire',
+          level: 5,
+          activation: 'action',
+        ),
+      );
+      expect(find.text('Action'), findsOneWidget);
+    });
+
+    testWidgets('activation "action_bonus" traduite correctement', (
+      tester,
+    ) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 7,
+          name: 'Frappe sournoise',
+          level: 1,
+          activation: 'action_bonus',
+        ),
+      );
+      expect(find.text('Action bonus'), findsOneWidget);
+    });
+
+    testWidgets('locale anglaise : "Activation"/"Trigger"/"Range" traduits', (
+      tester,
+    ) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 4,
+          name: 'Parry',
+          level: 1,
+          activation: 'reaction',
+          reactionTrigger: 'You are hit by a melee attack.',
+          range: '30 feet',
+        ),
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Activation'), findsOneWidget);
+      expect(find.text('Reaction'), findsOneWidget);
+      expect(find.text('Trigger'), findsOneWidget);
+      expect(find.text('You are hit by a melee attack.'), findsOneWidget);
+      expect(find.text('Range'), findsOneWidget);
+      expect(find.text('30 feet'), findsOneWidget);
+    });
+  });
+
   testWidgets('canUse à faux : bouton "Utiliser" désactivé', (tester) async {
     await pumpPanel(tester, feature: _limitedFeature, canUse: false);
 
@@ -154,7 +278,11 @@ void main() {
         locale: const Locale('en'),
       );
 
-      expect(find.text('Passive'), findsOneWidget);
+      // "Passive" apparaît 2 fois depuis l'ajout de la ligne "Activation"
+      // (ticket Project #7 #371) : la ligne "Uses" (toujours "Passive" pour
+      // une aptitude sans usage limité) ET la nouvelle ligne "Activation"
+      // (`activation` par défaut `'passive'`).
+      expect(find.text('Passive'), findsNWidgets(2));
       expect(find.text('Description unavailable.'), findsOneWidget);
     });
   });

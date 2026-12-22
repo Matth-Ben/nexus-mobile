@@ -89,6 +89,9 @@ class _FeatRow extends StatelessWidget {
           name: feat.name,
           description: feat.description,
           prerequisiteText: feat.prerequisiteText,
+          activation: feat.activation,
+          reactionTrigger: feat.reactionTrigger,
+          range: feat.range,
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),

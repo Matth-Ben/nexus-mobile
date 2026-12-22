@@ -598,6 +598,61 @@ abstract final class CharacterDetailRowMapper {
     return texts;
   }
 
+  /// `{feat_id: activation}` depuis les lignes brutes `feats` (`id,
+  /// activation`, voir `SupabaseCharacterRepository._buildCharacterDetailPayload`)
+  /// — ticket Project #7 #371, panneau "Infos" d'un don
+  /// (`presentation/widgets/feat_info_panel.dart`). Une ligne sans
+  /// `activation` exploitable (ancien cache hors ligne écrit avant cette
+  /// colonne) est absente de la map plutôt qu'une entrée `null` — c'est à
+  /// [parseFeats] de retomber sur `'passive'` dans ce cas (même convention
+  /// que [parseFeatPrerequisiteTexts]).
+  static Map<String, String> parseFeatActivations(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final result = <String, String>{};
+    for (final row in rows) {
+      final id = row['id'];
+      if (id == null) continue;
+      final activation = row['activation'];
+      if (activation is String && activation.isNotEmpty) {
+        result[id.toString()] = activation;
+      }
+    }
+    return result;
+  }
+
+  /// `{feat_id: reaction_trigger}` — même principe que
+  /// [parseFeatActivations], pour `feats.reaction_trigger`.
+  static Map<String, String> parseFeatReactionTriggers(
+    List<Map<String, dynamic>> rows,
+  ) {
+    final result = <String, String>{};
+    for (final row in rows) {
+      final id = row['id'];
+      if (id == null) continue;
+      final reactionTrigger = row['reaction_trigger'];
+      if (reactionTrigger is String && reactionTrigger.isNotEmpty) {
+        result[id.toString()] = reactionTrigger;
+      }
+    }
+    return result;
+  }
+
+  /// `{feat_id: range}` — même principe que [parseFeatActivations], pour
+  /// `feats.range`.
+  static Map<String, String> parseFeatRanges(List<Map<String, dynamic>> rows) {
+    final result = <String, String>{};
+    for (final row in rows) {
+      final id = row['id'];
+      if (id == null) continue;
+      final range = row['range'];
+      if (range is String && range.isNotEmpty) {
+        result[id.toString()] = range;
+      }
+    }
+    return result;
+  }
+
   /// Construit les [CharacterFeatSummary] des dons déjà possédés
   /// (`character_feats`, voir [featRowsOf]) — [names]/[descriptions] déjà
   /// résolus via `translations` (`entity_type = 'feat'`), [prerequisiteTexts]
@@ -609,11 +664,20 @@ abstract final class CharacterDetailRowMapper {
   /// null`) est repoussée en fin de liste plutôt que de faire planter le
   /// tri. Un id sans nom résolu (ne devrait pas arriver) retombe sur un
   /// libellé générique ("Don #12") plutôt que de crasher ou de l'omettre.
+  ///
+  /// [activations]/[reactionTriggers]/[ranges] (ticket Project #7 #371,
+  /// voir [parseFeatActivations]) : vides par défaut (comportement
+  /// historique inchangé pour tout appelant qui ne les fournit pas encore —
+  /// `activation` retombe alors sur `'passive'`, `reactionTrigger`/`range`
+  /// restent `null`).
   static List<CharacterFeatSummary> parseFeats(
     List<Map<String, dynamic>> rows, {
     required Map<String, String> names,
     required Map<String, String> descriptions,
     required Map<String, String> prerequisiteTexts,
+    Map<String, String> activations = const {},
+    Map<String, String> reactionTriggers = const {},
+    Map<String, String> ranges = const {},
   }) {
     final sortedRows = [...rows]
       ..sort((a, b) {
@@ -635,6 +699,9 @@ abstract final class CharacterDetailRowMapper {
           name: names[key] ?? 'Don #$key',
           description: descriptions[key] ?? '',
           prerequisiteText: prerequisiteTexts[key],
+          activation: activations[key] ?? 'passive',
+          reactionTrigger: reactionTriggers[key],
+          range: ranges[key],
         ),
       );
     }
