@@ -4216,7 +4216,7 @@ abstract class AppLocalizations {
   /// **'TRAITS RACIAUX'**
   String get characterRacialTraitsCardTitle;
 
-  /// Libellé affiché à droite de chaque trait racial, toujours "Passive" (décision tranchée, voir la doc de classe de `CharacterRacialTraitsCard`).
+  /// Libellé affiché à droite d'un trait racial quand `CharacterRacialTrait.isUsableAtLevel` est faux pour le niveau du personnage (ticket Project #7 #373) : soit le trait n'a aucun usage limité applicable (aucune correspondance dans `race_trait_limited_uses`), soit son `minLevel` requis n'est pas encore atteint (ex. "Révélation céleste" de l'Aasimar avant le niveau 3) — voir la doc de classe de `CharacterRacialTraitsCard`.
   ///
   /// In fr, this message translates to:
   /// **'Passive'**
