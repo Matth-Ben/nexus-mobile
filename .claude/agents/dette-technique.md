@@ -98,6 +98,10 @@ point :
 Termine par les trois points à traiter en premier et, s'il y en a, la liste
 de ce que tu n'as pas pu vérifier.
 
+Les entrées ouvertes sont dans `docs/dette-technique.md`, les entrées traitées
+dans `docs/dette-technique-fait.md` : cherche dans les deux avant d'attribuer un
+nouvel identifiant ou de signaler un point comme neuf.
+
 ## Ce que tu ne fais pas
 
 - Tu ne modifies aucun fichier : tu produis un rapport, les corrections sont
