@@ -181,14 +181,43 @@ void main() {
       expect(r.total, 32);
     });
 
-    test('modificateur négatif possible, total peut être négatif', () {
+    test('modificateur négatif : total brut négatif, total des dégâts '
+        'ramené à 0 (décision du 23/12/2026, ticket #378)', () {
       final r = DiceRoller.rollDamage(
         count: 1,
         sides: 4,
         modifier: -10,
         random: _Seq([1]),
       );
-      expect(r.total, -9);
+      expect(r.total, -9, reason: 'total brut, jamais plafonné ici');
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: true), 0);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isTrue);
+      // Lancer libre : le total brut reste négatif.
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: false), -9);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: false), isFalse);
+    });
+
+    test('T14 FOR6 Gourdin, dé = 1 : total brut -1 -> 0', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 4,
+        modifier: -2,
+        random: _Seq([1]),
+      );
+      expect(r.total, -1);
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: true), 0);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isTrue);
+    });
+
+    test('total positif ou nul : jamais modifié', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 4,
+        modifier: -2,
+        random: _Seq([2]),
+      );
+      expect(r.total, 0);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isFalse);
     });
 
     test('sans Random injecté, résultat toujours dans la plage', () {

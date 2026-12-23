@@ -50,7 +50,7 @@ class RollDamageLink extends StatelessWidget {
   /// au point d'entrée qui déclenche une action réelle
   /// ([DieKind.fromSides], qui lève sans ce garde-fou en amont — voir le
   /// commentaire de code-reviewer sur la PR #330).
-  static const _standardSides = {4, 6, 8, 10, 12, 100};
+  static const _standardSides = StandardDieSides.rollable;
 
   /// `null` si [dice] n'est pas une notation "NdM" reconnaissable
   /// ([DiceNotationParser]), ou si le nombre de faces reconnu ne
@@ -108,6 +108,7 @@ class RollDamageLink extends StatelessWidget {
               damageType: damageType,
             ),
           ],
+          floorTotalAtZero: true,
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),

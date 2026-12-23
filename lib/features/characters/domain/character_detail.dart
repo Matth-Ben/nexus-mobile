@@ -548,11 +548,18 @@ abstract class CharacterDetail with _$CharacterDetail {
     inventory: inventory,
     classNames: {for (final row in classes) row.className},
     subclassNames: {for (final row in classes) ?row.subclassName},
-    fightingStyles: {
-      for (final choice in classChoices)
-        if (choice.featureName == 'Style de combat') choice.chosenValue,
-    },
+    fightingStyles: fightingStyles,
   );
+
+  /// Styles de combat choisis (`character_class_options` dont l'aptitude est
+  /// « Style de combat », `chosen_value` = un nom de
+  /// `LevelUpChoiceOptions.fightingStyles`) — lus par [armorClass]
+  /// (Défense) et par `WeaponAttackProfile.fromDetail` (Archerie, Combat à
+  /// deux armes ; ticket Project #7 #378).
+  Set<String> get fightingStyles => {
+    for (final choice in classChoices)
+      if (choice.featureName == 'Style de combat') choice.chosenValue,
+  };
 
   /// Bonus d'initiative (D&D 5e : modificateur de Dextérité), calculé à la
   /// volée — même repli à 10 que [armorClass] si la Dextérité est absente.

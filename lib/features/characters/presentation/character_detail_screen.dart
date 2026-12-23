@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/rules/character_class.dart';
 import '../../../core/rules/spell_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -3703,6 +3704,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             // via sa propre bascule segmentée.
             canChangePreparedSpells: detail.spells.any(
               SpellStatusFormatter.canTogglePrepared,
+            ),
+            // Même critère que `applyRestOnline` (une ligne de classe
+            // « Occultiste ») pour la recharge de la magie de pacte.
+            hasPactMagic: detail.classes.any(
+              (row) => row.className == CharacterClass.warlock.frenchName,
             ),
             onApply: (result) => _applyRestFromSheet(detail, result),
           );

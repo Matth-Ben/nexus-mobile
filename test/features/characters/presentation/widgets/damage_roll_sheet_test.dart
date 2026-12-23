@@ -48,6 +48,7 @@ Future<void> _open(
   Random? flightRandom,
   List<String>? announcements,
   Locale locale = const Locale('fr'),
+  bool floorTotalAtZero = true,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -69,6 +70,7 @@ Future<void> _open(
               context,
               label: label,
               rolls: rolls,
+              floorTotalAtZero: floorTotalAtZero,
               random: random,
               announcer: (_, text) => announcements?.add(text),
               shaderCache: _brokenShaders(),
@@ -357,6 +359,88 @@ void main() {
       );
       expect(find.text('3d6 +0 = 12 feu'), findsOneWidget);
       expect(announcements, hasLength(1));
+    });
+  });
+
+  group('plancher à 0 (ticket #378, décision du 23/12/2026)', () {
+    testWidgets('T14 FOR6 Gourdin, dé = 1 : 1d4 (1) −2 = 0 et mention', (
+      tester,
+    ) async {
+      final announcements = <String>[];
+      await _open(
+        tester,
+        rolls: const [
+          DamageRollSpec(
+            count: 1,
+            sides: 4,
+            modifier: -2,
+            damageType: 'contondant',
+          ),
+        ],
+        random: _Seq([1]),
+        announcements: announcements,
+      );
+      expect(find.text('1d4 (1) −2 = 0 contondant'), findsOneWidget);
+      expect(
+        find.text('Les dégâts ne descendent jamais sous 0.'),
+        findsOneWidget,
+      );
+      expect(announcements.single, contains('total 0'));
+      expect(
+        announcements.single,
+        endsWith('Les dégâts ne descendent jamais sous 0.'),
+      );
+    });
+
+    testWidgets('total brut nul ou positif : aucune mention', (tester) async {
+      await _open(
+        tester,
+        rolls: const [DamageRollSpec(count: 1, sides: 4, modifier: -2)],
+        random: _Seq([2]),
+      );
+      expect(find.text('1d4 (2) −2 = 0'), findsOneWidget);
+      expect(
+        find.text('Les dégâts ne descendent jamais sous 0.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('repli groupé : plancher appliqué aussi', (tester) async {
+      await _open(
+        tester,
+        rolls: const [DamageRollSpec(count: 3, sides: 4, modifier: -10)],
+        random: _Seq([1, 2, 1]),
+      );
+      expect(find.text('3d4 −10 = 0'), findsOneWidget);
+      expect(
+        find.text('Les dégâts ne descendent jamais sous 0.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('floorTotalAtZero: false (lancer libre) : total négatif '
+        'conservé, aucune mention', (tester) async {
+      await _open(
+        tester,
+        rolls: const [DamageRollSpec(count: 1, sides: 4, modifier: -2)],
+        random: _Seq([1]),
+        floorTotalAtZero: false,
+      );
+      expect(find.text('1d4 (1) −2 = -1'), findsOneWidget);
+      expect(
+        find.text('Les dégâts ne descendent jamais sous 0.'),
+        findsNothing,
+      );
+    });
+
+    testWidgets('anglais', (tester) async {
+      await _open(
+        tester,
+        rolls: const [DamageRollSpec(count: 1, sides: 4, modifier: -2)],
+        random: _Seq([1]),
+        locale: const Locale('en'),
+      );
+      expect(find.text('Damage never goes below 0.'), findsOneWidget);
     });
   });
 }

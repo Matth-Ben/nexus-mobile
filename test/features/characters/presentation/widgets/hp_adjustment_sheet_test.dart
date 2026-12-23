@@ -240,7 +240,9 @@ void main() {
       expect(applied.single.currentHp, 20);
     });
 
-    testWidgets('PV temporaires : maximum non cumulé', (tester) async {
+    testWidgets('PV temporaires : maximum non cumulé — « Ajouter » désactivé '
+        'quand le montant ne dépasse pas l\'actuel (décision du 23/12/2026, '
+        'ticket #378)', (tester) async {
       final applied = await openSheet(
         tester,
         state: const HpState(currentHp: 10, maxHp: 20, temporaryHp: 8),
@@ -250,10 +252,19 @@ void main() {
       await tester.pump();
       await tester.enterText(find.byType(TextField), '5');
       await tester.pump();
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        isNull,
+      );
       await tester.tap(find.text('AJOUTER'));
       await tester.pumpAndSettle();
+      expect(applied, isEmpty);
 
-      expect(applied.single.temporaryHp, 8);
+      await tester.enterText(find.byType(TextField), '9');
+      await tester.pump();
+      await tester.tap(find.text('AJOUTER'));
+      await tester.pumpAndSettle();
+      expect(applied.single.temporaryHp, 9);
     });
 
     testWidgets('PV temporaires absorbent d\'abord les dégâts', (tester) async {
@@ -312,6 +323,304 @@ void main() {
       await tester.tap(find.text('TEMP. HP'));
       await tester.pump();
       expect(find.text('ADD'), findsOneWidget);
+    });
+  });
+
+  group('montants rapides et aperçu en direct (ticket #378)', () {
+    Future<List<HpState>> open(
+      WidgetTester tester, {
+      required HpState state,
+      Locale locale = const Locale('fr'),
+    }) async {
+      final applied = <HpState>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => showHpAdjustmentSheet(
+                  context,
+                  state: state,
+                  onApply: applied.add,
+                ),
+                child: const Text('Ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ouvrir'));
+      await tester.pumpAndSettle();
+      return applied;
+    }
+
+    String primary(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const Key('hpAdjustmentPreviewPrimary')))
+        .data!;
+
+    Finder secondary() => find.byKey(const Key('hpAdjustmentPreviewSecondary'));
+
+    String secondaryText(WidgetTester tester) =>
+        tester.widget<Text>(secondary()).data!;
+
+    Future<void> amount(WidgetTester tester, int value) async {
+      await tester.enterText(find.byType(TextField), '$value');
+      await tester.pump();
+    }
+
+    Future<void> mode(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+
+    PrimaryButton applyButton(WidgetTester tester) =>
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+
+    testWidgets('puces de montant et aperçu centrés horizontalement (revue '
+        'direction-artistique)', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      await amount(tester, 8);
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      // Puce du milieu (8) et ligne principale de l'aperçu : centrées sur la
+      // feuille, pas calées à gauche.
+      expect(
+        tester.getCenter(find.byKey(const Key('hpQuickAmount8'))).dx,
+        moreOrLessEquals(sheet.center.dx, epsilon: 1),
+      );
+      expect(
+        tester
+            .getCenter(find.byKey(const Key('hpAdjustmentPreviewPrimary')))
+            .dx,
+        moreOrLessEquals(sheet.center.dx, epsilon: 1),
+      );
+    });
+
+    testWidgets('5 puces 1/5/8/10/20 ; un appui REMPLACE le montant et '
+        'marque la puce sélectionnée', (tester) async {
+      final handle = tester.ensureSemantics();
+      final applied = await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      for (final value in const [1, 5, 8, 10, 20]) {
+        expect(find.byKey(Key('hpQuickAmount$value')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const Key('hpQuickAmount5')));
+      await tester.pump();
+      expect(find.widgetWithText(TextField, '5'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('hpQuickAmount8')));
+      await tester.pump();
+      // Remplace (8), jamais additionne (13).
+      expect(find.widgetWithText(TextField, '8'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byKey(const Key('hpQuickAmount8'))),
+        matchesSemantics(
+          label: 'Montant 8',
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byKey(const Key('hpQuickAmount5'))),
+        matchesSemantics(
+          label: 'Montant 5',
+          isButton: true,
+          hasSelectedState: true,
+          hasTapAction: true,
+        ),
+      );
+      expect(find.bySemanticsLabel('Montants rapides'), findsOneWidget);
+
+      await tester.tap(find.text('INFLIGER'));
+      await tester.pumpAndSettle();
+      expect(applied.single.currentHp, 23);
+      handle.dispose();
+    });
+
+    testWidgets('puce : au moins 44×44', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      final size = tester.getSize(find.byKey(const Key('hpQuickAmount1')));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
+
+    testWidgets('montant 0 : « Saisissez un montant »', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      expect(primary(tester), 'Saisissez un montant');
+      expect(secondary(), findsNothing);
+    });
+
+    testWidgets('dégâts sans PV temporaires : « 31 PV → 23 PV », libellé '
+        'sémantique', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      await amount(tester, 8);
+      expect(primary(tester), '31 PV → 23 PV');
+      expect(secondary(), findsNothing);
+      expect(
+        find.bySemanticsLabel('Aperçu : 31 points de vie, deviendront 23'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('dégâts avec PV temporaires (5 temp., 10 dégâts) : « 31 PV → '
+        '26 PV » + « 5 PV temporaires absorbés (5 → 0) »', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 5),
+      );
+      await amount(tester, 10);
+      expect(primary(tester), '31 PV → 26 PV');
+      expect(secondaryText(tester), '5 PV temporaires absorbés (5 → 0)');
+    });
+
+    testWidgets('dégâts entièrement absorbés : « 31 PV (inchangés) » + « 4 PV '
+        'temporaires absorbés (8 → 4) »', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 8),
+      );
+      await amount(tester, 4);
+      expect(primary(tester), '31 PV (inchangés)');
+      expect(secondaryText(tester), '4 PV temporaires absorbés (8 → 4)');
+    });
+
+    testWidgets('un seul PV temporaire absorbé : singulier', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 8),
+      );
+      await amount(tester, 1);
+      expect(secondaryText(tester), '1 PV temporaire absorbé (8 → 7)');
+    });
+
+    testWidgets('soins : « 18 PV → 26 PV » ; plafonné : « Maximum atteint '
+        '(31) »', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 18, maxHp: 31, temporaryHp: 0),
+      );
+      await mode(tester, 'SOINS');
+      await amount(tester, 8);
+      expect(primary(tester), '18 PV → 26 PV');
+      expect(secondary(), findsNothing);
+
+      // Atteint le maximum sans le dépasser : pas plafonné.
+      await amount(tester, 13);
+      expect(primary(tester), '18 PV → 31 PV');
+      expect(secondary(), findsNothing);
+
+      await amount(tester, 20);
+      expect(primary(tester), '18 PV → 31 PV');
+      expect(secondaryText(tester), 'Maximum atteint (31)');
+    });
+
+    testWidgets('soins déjà au maximum : « 31 PV (déjà au maximum) »', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      await mode(tester, 'SOINS');
+      await amount(tester, 5);
+      expect(primary(tester), '31 PV (déjà au maximum)');
+      expect(secondary(), findsNothing);
+    });
+
+    testWidgets('PV temporaires, montant > actuel : « PV temporaires : 3 → 8 »'
+        ', « Ajouter » actif', (tester) async {
+      final applied = await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 3),
+      );
+      await mode(tester, 'PV TEMP.');
+      await tester.tap(find.byKey(const Key('hpQuickAmount8')));
+      await tester.pump();
+      expect(primary(tester), 'PV temporaires : 3 → 8');
+      expect(secondary(), findsNothing);
+      expect(applyButton(tester).onPressed, isNotNull);
+      await tester.tap(find.text('AJOUTER'));
+      await tester.pumpAndSettle();
+      expect(applied.single.temporaryHp, 8);
+    });
+
+    testWidgets('PV temporaires, montant ≤ actuel : « PV temporaires : 8 '
+        '(inchangés) » + explication, « Ajouter » désactivé', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 8),
+      );
+      await mode(tester, 'PV TEMP.');
+      for (final value in const [5, 8]) {
+        await amount(tester, value);
+        expect(primary(tester), 'PV temporaires : 8 (inchangés)');
+        expect(
+          secondaryText(tester),
+          'Les PV temporaires ne se cumulent pas : vous gardez le total le '
+          'plus élevé.',
+        );
+        expect(applyButton(tester).onPressed, isNull, reason: '$value');
+      }
+    });
+
+    testWidgets('le changement de mode recalcule l\'aperçu', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 18, maxHp: 31, temporaryHp: 0),
+      );
+      await amount(tester, 10);
+      expect(primary(tester), '18 PV → 8 PV');
+      await mode(tester, 'SOINS');
+      expect(primary(tester), '18 PV → 28 PV');
+      await mode(tester, 'PV TEMP.');
+      expect(primary(tester), 'PV temporaires : 0 → 10');
+    });
+
+    testWidgets('anglais', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 5),
+        locale: const Locale('en'),
+      );
+      expect(primary(tester), 'Enter an amount');
+      await amount(tester, 10);
+      expect(primary(tester), '31 HP → 26 HP');
+      expect(secondaryText(tester), '5 temporary HP absorbed (5 → 0)');
+    });
+
+    testWidgets('anglais : PV temporaires qui ne se cumulent pas', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 8),
+        locale: const Locale('en'),
+      );
+      await mode(tester, 'TEMP. HP');
+      await amount(tester, 5);
+      expect(
+        secondaryText(tester),
+        "Temporary HP don't stack: you keep the higher total.",
+      );
     });
   });
 }

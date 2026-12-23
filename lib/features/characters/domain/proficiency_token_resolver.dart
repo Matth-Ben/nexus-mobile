@@ -1,5 +1,6 @@
 import 'armor_proficiency_category.dart';
 import 'druid_non_metallic_equipment.dart';
+import 'french_name_singularizer.dart';
 import 'pact_weapon_rules.dart';
 import 'proficiency_catalog.dart';
 import 'proficiency_token_detail.dart';
@@ -157,16 +158,7 @@ abstract final class ProficiencyTokenResolver {
     final normalizedCatalog = PactWeaponRules.normalize(catalogName);
     final normalizedToken = PactWeaponRules.normalize(token);
     if (normalizedCatalog == normalizedToken) return true;
-    return _singularized(normalizedCatalog) == _singularized(normalizedToken);
-  }
-
-  static String _singularized(String normalized) =>
-      normalized.split(' ').map(_singularizedWord).join(' ');
-
-  static String _singularizedWord(String word) {
-    if (word.length <= 1) return word;
-    if (word.endsWith('x')) return word.substring(0, word.length - 1);
-    if (word.endsWith('s')) return word.substring(0, word.length - 1);
-    return word;
+    return FrenchNameSingularizer.singularize(normalizedCatalog) ==
+        FrenchNameSingularizer.singularize(normalizedToken);
   }
 }

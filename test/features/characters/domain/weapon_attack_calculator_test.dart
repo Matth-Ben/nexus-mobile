@@ -51,6 +51,63 @@ const catalogNames = <String>[
   'Filet',
 ];
 
+/// Remplace les anciens `WeaponAttackCalculator.abilityModifierFor` /
+/// `attackBonus` (supprimés au ticket #378, revue de code) : même calcul,
+/// passé par [WeaponAttackCalculator.statsFor] sur une arme du catalogue
+/// minimale (dé 1d6), sans style de combat ni Arts martiaux.
+WeaponAttackStats _testStats({
+  required String weaponName,
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  List<String> proficiencyTokens = const [],
+  int proficiencyBonus = 2,
+  String? weaponCategory,
+}) => WeaponAttackCalculator.statsFor(
+  item: CharacterInventoryItem(
+    id: 'test',
+    itemId: 1,
+    name: weaponName,
+    category: 'arme',
+    quantity: 1,
+    equipped: true,
+    weaponProperties: CharacterInventoryWeaponProperties(
+      damageDice: '1d6',
+      damageType: 'perforant',
+      properties: weaponProperties,
+      weaponCategory: weaponCategory,
+    ),
+  ),
+  abilityScores: abilityScores,
+  proficiencyTokens: proficiencyTokens,
+  proficiencyBonus: proficiencyBonus,
+)!;
+
+int _modifierFor({
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  String weaponName = 'Arme de test',
+}) => _testStats(
+  weaponName: weaponName,
+  weaponProperties: weaponProperties,
+  abilityScores: abilityScores,
+).abilityModifier;
+
+int _attackBonusFor({
+  required String weaponName,
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  required List<String> proficiencyTokens,
+  required int proficiencyBonus,
+  String? weaponCategory,
+}) => _testStats(
+  weaponName: weaponName,
+  weaponProperties: weaponProperties,
+  abilityScores: abilityScores,
+  proficiencyTokens: proficiencyTokens,
+  proficiencyBonus: proficiencyBonus,
+  weaponCategory: weaponCategory,
+).attackBonus;
+
 void main() {
   group('isProficient', () {
     test('token de catégorie "courantes" avec une arme simple -> true', () {
@@ -165,7 +222,7 @@ void main() {
     test(
       'arme à distance (munitions) -> Dextérité même si Force plus élevée',
       () {
-        final modifier = WeaponAttackCalculator.abilityModifierFor(
+        final modifier = _modifierFor(
           weaponProperties: const ['munitions(24/96)'],
           abilityScores: const {'str': 18, 'dex': 12},
         );
@@ -176,7 +233,7 @@ void main() {
     test(
       'arme corps à corps "finesse" -> meilleur des deux (Force > Dext)',
       () {
-        final modifier = WeaponAttackCalculator.abilityModifierFor(
+        final modifier = _modifierFor(
           weaponProperties: const ['finesse'],
           abilityScores: const {'str': 16, 'dex': 12},
         );
@@ -187,7 +244,7 @@ void main() {
     test(
       'arme corps à corps "finesse" -> meilleur des deux (Dext > Force)',
       () {
-        final modifier = WeaponAttackCalculator.abilityModifierFor(
+        final modifier = _modifierFor(
           weaponProperties: const ['finesse'],
           abilityScores: const {'str': 10, 'dex': 18},
         );
@@ -197,7 +254,7 @@ void main() {
 
     test('arme corps à corps sans "finesse" (même avec "lancer") -> Force '
         'uniquement', () {
-      final modifier = WeaponAttackCalculator.abilityModifierFor(
+      final modifier = _modifierFor(
         weaponProperties: const ['lancer', 'légère'],
         abilityScores: const {'str': 8, 'dex': 18},
       );
@@ -207,7 +264,7 @@ void main() {
     test(
       'caractéristique absente de la map -> repli sur 10 (modificateur 0)',
       () {
-        final modifier = WeaponAttackCalculator.abilityModifierFor(
+        final modifier = _modifierFor(
           weaponProperties: const [],
           abilityScores: const {},
         );
@@ -218,7 +275,7 @@ void main() {
 
   group('attackBonus', () {
     test('compétent -> modificateur + bonus de maîtrise', () {
-      final bonus = WeaponAttackCalculator.attackBonus(
+      final bonus = _attackBonusFor(
         weaponName: 'Dague',
         weaponProperties: const ['finesse', 'légère'],
         abilityScores: const {'str': 10, 'dex': 16},
@@ -229,7 +286,7 @@ void main() {
     });
 
     test('non compétent -> modificateur seul (pas de bonus de maîtrise)', () {
-      final bonus = WeaponAttackCalculator.attackBonus(
+      final bonus = _attackBonusFor(
         weaponName: 'Épée longue',
         weaponProperties: const [],
         abilityScores: const {'str': 16, 'dex': 10},
@@ -240,7 +297,7 @@ void main() {
     });
 
     test('modificateur négatif géré correctement', () {
-      final bonus = WeaponAttackCalculator.attackBonus(
+      final bonus = _attackBonusFor(
         weaponName: 'Dague',
         weaponProperties: const [],
         abilityScores: const {'str': 6, 'dex': 8},
@@ -252,7 +309,7 @@ void main() {
 
     test('arme naturelle (« naturelle ») -> toujours le bonus de maîtrise, '
         'même sans aucun token de maîtrise pertinent', () {
-      final bonus = WeaponAttackCalculator.attackBonus(
+      final bonus = _attackBonusFor(
         weaponName: 'Griffes félines',
         weaponProperties: const ['à deux mains', 'naturelle'],
         abilityScores: const {'str': 14, 'dex': 10},
@@ -284,7 +341,7 @@ void main() {
 
     test('Barbare FOR 16 (+3), maîtrise +2, martiales, Grande hache -> +5', () {
       expect(
-        WeaponAttackCalculator.attackBonus(
+        _attackBonusFor(
           weaponName: 'Grande hache',
           weaponProperties: const ['lourde', 'à deux mains'],
           abilityScores: const {'str': 16, 'dex': 10},
@@ -297,7 +354,7 @@ void main() {
 
     test('Faucille avec "courantes" -> compétent (maîtrise ajoutée)', () {
       expect(
-        WeaponAttackCalculator.attackBonus(
+        _attackBonusFor(
           weaponName: 'Faucille',
           weaponProperties: const ['légère'],
           abilityScores: const {'str': 10, 'dex': 10},
@@ -340,7 +397,7 @@ void main() {
     test('attackBonus : le bonus de maîtrise vient de weaponCategory, pas du '
         'nom ("Épée longue", de guerre par nom, reclassée "courante" par la '
         'donnée -> maîtrisée avec "courantes" seul)', () {
-      final bonus = WeaponAttackCalculator.attackBonus(
+      final bonus = _attackBonusFor(
         weaponName: 'Épée longue',
         weaponProperties: const [],
         abilityScores: const {'str': 16, 'dex': 10},

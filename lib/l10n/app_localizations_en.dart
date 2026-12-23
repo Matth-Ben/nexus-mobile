@@ -1785,7 +1785,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restores HP to maximum, resets spell slots and recharges all rechargeable abilities (both short and long rest).';
+      'Restores all your HP, removes temporary HP, recovers half of your hit dice (at least 1) and recharges your spell slots, innate spells, and limited-use class features, feats and racial traits.';
 
   @override
   String restSheetAfterRestHpLabel(int maxHp) {
@@ -2971,11 +2971,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String characterEquippedWeaponsCardSemanticsLabel(String name) {
     return 'Equipped weapon: $name';
-  }
-
-  @override
-  String characterEquippedWeaponsCardSemanticsAttackSuffix(String attackBonus) {
-    return ', Attack: $attackBonus';
   }
 
   @override
@@ -5999,6 +5994,327 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeDiceRollSheetRollButton => 'Roll';
+
+  @override
+  String get damageRollSheetFloorNote => 'Damage never goes below 0.';
+
+  @override
+  String get hpAdjustmentSheetQuickAmountsLabel => 'Quick amounts';
+
+  @override
+  String hpAdjustmentSheetQuickAmountLabel(int amount) {
+    return 'Amount $amount';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewEmpty => 'Enter an amount';
+
+  @override
+  String hpAdjustmentSheetPreviewChange(int from, int to) {
+    return '$from HP → $to HP';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewUnchanged(int hp) {
+    return '$hp HP (unchanged)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewAlreadyMax(int hp) {
+    return '$hp HP (already at maximum)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      absorbed,
+      locale: localeName,
+      other: '$absorbed temporary HP absorbed',
+      one: '1 temporary HP absorbed',
+    );
+    return '$_temp0 ($from → $to)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewMaxReached(int max) {
+    return 'Maximum reached ($max)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
+    return 'Temporary HP: $from → $to';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempUnchanged(int temp) {
+    return 'Temporary HP: $temp (unchanged)';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewTempNoStack =>
+      'Temporary HP don\'t stack: you keep the higher total.';
+
+  @override
+  String hpAdjustmentSheetPreviewSemantics(int current, int next) {
+    return 'Preview: $current hit points, will become $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempSemantics(int current, int next) {
+    return 'Preview: $current temporary hit points, will become $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewSemanticsGeneric(String text) {
+    return 'Preview: $text';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSuffix(int min, int max) {
+    return ' — result between $min and $max';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSemantics(int min, int max) {
+    return 'Result between $min and $max';
+  }
+
+  @override
+  String get restSheetShortHelpText =>
+      'Recharges the class features, feats and racial traits that recover on a short rest. You can spend hit dice to regain HP.';
+
+  @override
+  String get restSheetShortHelpTextWithoutHitDice =>
+      'Recharges the class features, feats and racial traits that recover on a short rest.';
+
+  @override
+  String get restSheetShortHelpPactSuffix =>
+      'Your pact magic slots are also recharged.';
+
+  @override
+  String characterEquippedWeaponsCardAttackRollSemantics(
+    String name,
+    String attackBonus,
+  ) {
+    return 'Attack roll: $name, $attackBonus';
+  }
+
+  @override
+  String characterEquippedWeaponsCardDetailsTooltip(String name) {
+    return 'Details: $name';
+  }
+
+  @override
+  String get weaponAttackSheetAttackBonusLabel => 'Attack bonus';
+
+  @override
+  String weaponAttackSheetDetailStrength(String modifier) {
+    return 'Strength $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterity(String modifier) {
+    return 'Dexterity $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityFinesse(String modifier) {
+    return 'Dexterity $modifier (finesse)';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityMartialArts(String modifier) {
+    return 'Dexterity $modifier (martial arts)';
+  }
+
+  @override
+  String weaponAttackSheetDetailProficiency(String modifier) {
+    return 'proficiency $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailMagic(String modifier) {
+    return 'magic $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailInfusion(String name, String modifier) {
+    return '$name $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailArchery(String modifier) {
+    return 'Archery $modifier';
+  }
+
+  @override
+  String weaponAttackSheetMagicSuspended(String bonus) {
+    return 'Magic bonus $bonus inactive: attunement required';
+  }
+
+  @override
+  String get weaponAttackSheetRemindersTitle => 'Keep in mind';
+
+  @override
+  String get weaponAttackSheetReminderHeavy =>
+      'Heavy weapon: disadvantage for a Small creature.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowStrength =>
+      'Heavy weapon and Strength below 13: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowDexterity =>
+      'Heavy weapon and Dexterity below 13: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientShield =>
+      'Shield without proficiency: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientArmor =>
+      'Armor without proficiency: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderPoisoned =>
+      'Poisoned: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderProne =>
+      'Prone: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderBlinded =>
+      'Blinded: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderRestrained =>
+      'Restrained: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderFrightened =>
+      'Frightened: disadvantage while the source of your fear is in sight.';
+
+  @override
+  String get weaponAttackSheetReminderBeyondRange =>
+      'Beyond normal range: disadvantage.';
+
+  @override
+  String get weaponAttackSheetReminderEnemyNearby =>
+      'An enemy within 5 feet who can see you and isn\'t incapacitated: disadvantage on ranged attacks (thrown included).';
+
+  @override
+  String get weaponAttackSheetCompareAc => 'Compare with the target\'s AC';
+
+  @override
+  String get weaponAttackSheetCriticalTitle => 'CRITICAL HIT';
+
+  @override
+  String get weaponAttackSheetCriticalBody =>
+      'Hits automatically, whatever the AC.';
+
+  @override
+  String get weaponAttackSheetFumbleTitle => 'AUTOMATIC MISS';
+
+  @override
+  String get weaponAttackSheetFumbleBody =>
+      'The attack misses, whatever the AC.';
+
+  @override
+  String weaponAttackSheetSemanticsResult(
+    int kept,
+    String modifier,
+    int total,
+  ) {
+    return 'Attack: d20 $kept, $modifier, total $total';
+  }
+
+  @override
+  String get weaponAttackSheetSemanticsCompare =>
+      'compare with the target\'s AC';
+
+  @override
+  String get weaponAttackSheetSemanticsCritical =>
+      'critical hit, hits automatically';
+
+  @override
+  String get weaponAttackSheetSemanticsFumble => 'automatic miss';
+
+  @override
+  String get weaponAttackSheetDamageTitle => 'Damage';
+
+  @override
+  String get weaponAttackSheetTwoHandedTitle => 'Two-handed (melee)';
+
+  @override
+  String weaponAttackSheetTwoHandedSubtitle(String versatile, String base) {
+    return '$versatile damage instead of $base';
+  }
+
+  @override
+  String get weaponAttackSheetTwoHandedShield =>
+      'Not possible: a shield is equipped.';
+
+  @override
+  String get weaponAttackSheetOffHandTitle => 'Bonus attack (off hand)';
+
+  @override
+  String get weaponAttackSheetOffHandSubtitle => 'No positive ability modifier';
+
+  @override
+  String get weaponAttackSheetOffHandTwoWeaponSubtitle =>
+      'Two-Weapon Fighting: modifier kept';
+
+  @override
+  String get weaponAttackSheetCriticalToggleTitle =>
+      'Critical: damage dice doubled';
+
+  @override
+  String get weaponAttackSheetCriticalToggleAuto =>
+      'Turned on by the natural 20';
+
+  @override
+  String get weaponAttackSheetCriticalToggleManual =>
+      'For a critical on 19-20, a paralyzed or unconscious target within 5 feet…';
+
+  @override
+  String weaponAttackSheetDiceDoubled(String formula) {
+    return '$formula (dice doubled)';
+  }
+
+  @override
+  String weaponAttackSheetFixedDamage(String formula) {
+    return '$formula (fixed, no dice to roll)';
+  }
+
+  @override
+  String get weaponAttackSheetFixedNotDoubled =>
+      'Fixed damage: not doubled on a critical.';
+
+  @override
+  String get weaponAttackSheetExtraBonusNote =>
+      'Bonuses not included (Sneak Attack, Divine Smite, Rage…): add them yourself.';
+
+  @override
+  String get weaponAttackSheetExtraBonusCriticalNote =>
+      'On a critical, their dice are doubled too.';
+
+  @override
+  String get weaponAttackSheetNetNote =>
+      'No damage roll. On a hit, a Large or smaller creature is restrained.';
+
+  @override
+  String get weaponAttackSheetCriticalDamageButton => 'Critical damage';
+
+  @override
+  String weaponAttackSheetDamageSheetTitle(String weapon) {
+    return 'Damage — $weapon';
+  }
+
+  @override
+  String weaponAttackSheetCriticalDamageSheetTitle(String weapon) {
+    return 'Critical damage — $weapon';
+  }
 
   @override
   String combatBannerTitle(int round) {

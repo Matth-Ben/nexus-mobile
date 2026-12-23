@@ -216,4 +216,66 @@ void main() {
       expect(formulaTexts, hasLength(1));
     });
   });
+
+  group('aperçu de plage (ticket #378)', () {
+    String preview(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const Key('freeDiceRollRangePreview')))
+        .textSpan!
+        .toPlainText();
+
+    Future<void> tapTimes(WidgetTester tester, String label, int times) async {
+      for (var i = 0; i < times; i++) {
+        await tester.tap(find.bySemanticsLabel(label));
+        await tester.pump();
+      }
+    }
+
+    testWidgets('défaut : « 1d20 — résultat entre 1 et 20 » (modificateur 0 '
+        'omis), dans le pied fixe au-dessus de LANCER', (tester) async {
+      await _open(tester);
+      expect(preview(tester), '1d20 — résultat entre 1 et 20');
+      expect(
+        tester
+            .getBottomLeft(find.byKey(const Key('freeDiceRollRangePreview')))
+            .dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const Key('freeDiceRollButton'))).dy,
+        ),
+      );
+    });
+
+    testWidgets('2d6 + 3 : « 2d6 + 3 — résultat entre 5 et 15 », sémantique '
+        '« Résultat entre 5 et 15 »', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+      await tester.tap(find.text('d6'));
+      await tester.pumpAndSettle();
+      await tapTimes(tester, 'Augmenter le nombre de dés', 1);
+      await tapTimes(tester, 'Augmenter le modificateur', 3);
+      expect(preview(tester), '2d6 + 3 — résultat entre 5 et 15');
+      expect(find.bySemanticsLabel('Résultat entre 5 et 15'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('bornes négatives permises (aucun plancher) : 1d4 − 5', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tester.tap(find.text('d4'));
+      await tester.pumpAndSettle();
+      await tapTimes(tester, 'Diminuer le modificateur', 5);
+      expect(preview(tester), '1d4 − 5 — résultat entre -4 et -1');
+    });
+
+    testWidgets('d100 : 1 + mod à 100 + mod, nombre de dés ignoré', (
+      tester,
+    ) async {
+      await _open(tester);
+      await tapTimes(tester, 'Augmenter le nombre de dés', 2);
+      await tester.tap(find.text('d100'));
+      await tester.pumpAndSettle();
+      await tapTimes(tester, 'Augmenter le modificateur', 2);
+      expect(preview(tester), '1d100 + 2 — résultat entre 3 et 102');
+    });
+  });
 }

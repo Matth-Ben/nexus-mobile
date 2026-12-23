@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -22,7 +21,9 @@ import 'dice/die_motion.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
 import 'dice/die_static_face.dart';
-import 'dice_roll_sheet.dart' show DiceFlightTrackBuilder, DiceRollAnnouncer;
+import 'dice/d20_roll_sheet_state.dart'
+    show DiceFlightTrackBuilder, DiceRollAnnouncer, defaultDiceRollAnnouncer;
+import 'dice/d20_roll_widgets.dart' show DiceEndFadeCurve;
 
 /// Ouvre le "mini lancer de dé virtuel" d'un jet de dégâts (arme équipée,
 /// arme de pacte — voir `roll_damage_link.dart`) : même coquille que
@@ -43,10 +44,18 @@ import 'dice_roll_sheet.dart' show DiceFlightTrackBuilder, DiceRollAnnouncer;
 /// Jamais de valeur de retour (contrairement à [showDiceRollSheet]/
 /// `useResultLabel`) : un jet de dégâts n'alimente aucun état du
 /// personnage, c'est un pur confort de jeu local.
+///
+/// [floorTotalAtZero] (paramètre explicite, ticket Project #7 #378) :
+/// `true` pour un vrai jet de DÉGÂTS — un total brut négatif s'affiche « = 0 »
+/// suivi de « Les dégâts ne descendent jamais sous 0. » (décision de
+/// Matthias du 23/12/2026) ; `false` pour le lancer libre
+/// (`free_dice_roll_sheet.dart`), qui réutilise cette feuille sans être un
+/// jet de dégâts et garde ses totaux négatifs.
 Future<void> showDamageRollSheet(
   BuildContext context, {
   required String label,
   required List<DamageRollSpec> rolls,
+  required bool floorTotalAtZero,
   @visibleForTesting Random? random,
   @visibleForTesting DiceRollAnnouncer? announcer,
   @visibleForTesting DieSkin skin = DieSkin.defaultSkin,
@@ -69,8 +78,9 @@ Future<void> showDamageRollSheet(
     builder: (sheetContext) => _DamageRollSheetContent(
       label: label,
       rolls: rolls,
+      floorTotalAtZero: floorTotalAtZero,
       random: random,
-      announcer: announcer ?? _defaultAnnouncer,
+      announcer: announcer ?? defaultDiceRollAnnouncer,
       skin: skin,
       shaderCache: shaderCache,
       paintProbe: paintProbe,
@@ -81,24 +91,21 @@ Future<void> showDamageRollSheet(
   );
 }
 
-void _defaultAnnouncer(BuildContext context, String text) {
-  // Même mécanisme que `dice_roll_sheet.dart::_defaultAnnouncer` (dupliqué
-  // ici tel quel, non exporté par ce fichier) : import différé pour éviter
-  // un cycle entre les deux feuilles.
-  SemanticsService.sendAnnouncement(
-    View.of(context),
-    text,
-    Directionality.of(context),
-  );
-}
-
 /// Un lancer déjà résolu (dés déjà tirés) : [values] sont les tirages BRUTS
 /// (1 par dé pour un lancer classique, [tensDie, unitsDie] pour un d100).
 class _ResolvedRoll {
-  _ResolvedRoll({required this.spec, required this.values, this.d100});
+  _ResolvedRoll({
+    required this.spec,
+    required this.values,
+    required this.floorAtZero,
+    this.d100,
+  });
 
   final DamageRollSpec spec;
   final List<int> values;
+
+  /// Voir `showDamageRollSheet.floorTotalAtZero`.
+  final bool floorAtZero;
 
   /// Non `null` seulement si `spec.sides == 100`.
   final D100RollResult? d100;
@@ -110,14 +117,25 @@ class _ResolvedRoll {
   bool get animated => values.length <= 2;
 
   int get diceTotal => d100?.diceTotal ?? values.fold(0, (a, b) => a + b);
-  int get total => diceTotal + spec.modifier;
+  int get rawTotal => diceTotal + spec.modifier;
 
-  static _ResolvedRoll roll(DamageRollSpec spec, Random? random) {
+  /// `true` si le total affiché a été ramené à 0 (jet de dégâts seulement).
+  bool get isFloored =>
+      DamageTotalFloor.isFloored(rawTotal, floorAtZero: floorAtZero);
+
+  int get total => DamageTotalFloor.apply(rawTotal, floorAtZero: floorAtZero);
+
+  static _ResolvedRoll roll(
+    DamageRollSpec spec,
+    Random? random, {
+    required bool floorAtZero,
+  }) {
     if (spec.sides == 100) {
       final r = DiceRoller.rollD100(modifier: spec.modifier, random: random);
       return _ResolvedRoll(
         spec: spec,
         values: [r.tensDie, r.unitsDie],
+        floorAtZero: floorAtZero,
         d100: r,
       );
     }
@@ -127,7 +145,7 @@ class _ResolvedRoll {
       modifier: spec.modifier,
       random: random,
     );
-    return _ResolvedRoll(spec: spec, values: r.dice, d100: null);
+    return _ResolvedRoll(spec: spec, values: r.dice, floorAtZero: floorAtZero);
   }
 }
 
@@ -135,6 +153,7 @@ class _DamageRollSheetContent extends StatefulWidget {
   const _DamageRollSheetContent({
     required this.label,
     required this.rolls,
+    required this.floorTotalAtZero,
     required this.announcer,
     required this.skin,
     this.random,
@@ -147,6 +166,7 @@ class _DamageRollSheetContent extends StatefulWidget {
 
   final String label;
   final List<DamageRollSpec> rolls;
+  final bool floorTotalAtZero;
   final DiceRollAnnouncer announcer;
   final Random? random;
   final DieSkin skin;
@@ -189,8 +209,11 @@ class _DamageRollSheetContentState extends State<_DamageRollSheetContent>
   DieSkipState _skipState = DieSkipState();
   bool _overlayFailed = false;
 
-  _ResolvedRoll _rollAt(int index) =>
-      _ResolvedRoll.roll(widget.rolls[index], widget.random);
+  _ResolvedRoll _rollAt(int index) => _ResolvedRoll.roll(
+    widget.rolls[index],
+    widget.random,
+    floorAtZero: widget.floorTotalAtZero,
+  );
 
   @override
   void initState() {
@@ -551,9 +574,15 @@ class _AnimatedRollBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         FadeTransition(
           opacity: controller.drive(
-            CurveTween(curve: _EndFadeCurve(durationSeconds)),
+            CurveTween(curve: DiceEndFadeCurve(durationSeconds)),
           ),
-          child: _FormulaText(_formula(AppLocalizations.of(context)!, roll)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _FormulaText(_formula(AppLocalizations.of(context)!, roll)),
+              if (roll.isFloored) const _FloorNote(),
+            ],
+          ),
         ),
       ],
     );
@@ -592,7 +621,26 @@ class _GroupedRollBody extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
           _FormulaText(_formula(AppLocalizations.of(context)!, roll)),
+          if (roll.isFloored) const _FloorNote(),
         ],
+      ),
+    );
+  }
+}
+
+/// « Les dégâts ne descendent jamais sous 0. » — sous la formule d'un jet de
+/// dégâts dont le total brut était négatif (ticket Project #7 #378).
+class _FloorNote extends StatelessWidget {
+  const _FloorNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Text(
+        AppLocalizations.of(context)!.damageRollSheetFloorNote,
+        textAlign: TextAlign.center,
+        style: AppTypography.body(fontSize: 12, color: AppColors.textSecondary),
       ),
     );
   }
@@ -661,18 +709,6 @@ String _semanticsLabel(AppLocalizations l10n, _ResolvedRoll roll) {
     l10n.damageRollSheetSemanticsTotal(roll.total),
     if (spec.damageType != null) l10n.damageRollSemanticsType(spec.damageType!),
   ];
-  return '${l10n.damageRollSheetResultLead} ${parts.join(', ')}';
-}
-
-/// Fondu de la formule : derniers 200 ms du contrôleur unique (dupliqué
-/// depuis `dice_roll_sheet.dart`, même rationale de duplication que le reste
-/// de ce dépôt pour un si petit utilitaire).
-class _EndFadeCurve extends Curve {
-  const _EndFadeCurve(this.totalSeconds);
-
-  final double totalSeconds;
-
-  @override
-  double transformInternal(double t) =>
-      ((t * totalSeconds - (totalSeconds - 0.2)) / 0.2).clamp(0.0, 1.0);
+  final label = '${l10n.damageRollSheetResultLead} ${parts.join(', ')}';
+  return roll.isFloored ? '$label. ${l10n.damageRollSheetFloorNote}' : label;
 }

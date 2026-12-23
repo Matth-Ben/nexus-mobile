@@ -53,6 +53,7 @@ void main() {
     int constitutionModifier = 0,
     RestType initialType = RestType.long,
     bool canChangePreparedSpells = false,
+    bool hasPactMagic = false,
     required ValueChanged<RestSheetResult> onApply,
     Locale locale = const Locale('fr'),
   }) async {
@@ -87,6 +88,7 @@ void main() {
                   constitutionModifier: constitutionModifier,
                   initialType: initialType,
                   canChangePreparedSpells: canChangePreparedSpells,
+                  hasPactMagic: hasPactMagic,
                   onApply: onApply,
                 ),
                 child: const Text('Ouvrir'),
@@ -149,9 +151,10 @@ void main() {
 
       expect(
         find.text(
-          'Restaure les PV au maximum, réinitialise les emplacements de '
-          'sorts et recharge toutes les aptitudes rechargeables (repos '
-          'court comme repos long).',
+          'Restaure tous vos PV, retire les PV temporaires, récupère la '
+          'moitié de vos dés de vie (au moins 1) et recharge vos '
+          'emplacements de sorts, sorts innés, aptitudes de classe, dons et '
+          'traits raciaux à usage limité.',
         ),
         findsOneWidget,
       );
@@ -970,6 +973,104 @@ void main() {
       expect(find.text('Current HP: 12 / 30'), findsOneWidget);
       expect(find.text('SHORT REST'), findsOneWidget);
       expect(find.text('LONG REST'), findsOneWidget);
+    });
+  });
+
+  group('aide du repos court (ticket #378)', () {
+    const shortHelp =
+        'Recharge les aptitudes de classe, dons et traits raciaux qui se '
+        'récupèrent au repos court. Vous pouvez dépenser des dés de vie pour '
+        'regagner des PV.';
+    const pactSuffix =
+        'Vos emplacements de magie de pacte sont aussi '
+        'rechargés.';
+
+    String helpText(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const Key('restSheetShortHelp'))).data!;
+
+    testWidgets('sous la bascule, avant le bloc des dés de vie, absente au '
+        'repos long', (tester) async {
+      await pumpSheet(
+        tester,
+        currentHp: 12,
+        maxHp: 30,
+        hitDie: 8,
+        hitDiceTotal: 3,
+        onApply: (_) {},
+      );
+      expect(find.byKey(const Key('restSheetShortHelp')), findsNothing);
+
+      await tester.tap(find.text('REPOS COURT'));
+      await tester.pumpAndSettle();
+      expect(helpText(tester), shortHelp);
+      final helpBottom = tester
+          .getBottomLeft(find.byKey(const Key('restSheetShortHelp')))
+          .dy;
+      expect(
+        helpBottom,
+        lessThan(
+          tester.getTopLeft(find.textContaining('Dés de vie disponibles')).dy,
+        ),
+      );
+      expect(
+        helpBottom,
+        greaterThan(tester.getBottomLeft(find.text('REPOS COURT')).dy),
+      );
+    });
+
+    testWidgets('affichée aussi sans pool de dés de vie, sans la phrase sur '
+        'leur dépense (qui serait fausse)', (tester) async {
+      await openShortRest(tester, currentHp: 12, maxHp: 30, onApply: (_) {});
+      expect(
+        helpText(tester),
+        'Recharge les aptitudes de classe, dons et traits raciaux qui se '
+        'récupèrent au repos court.',
+      );
+      expect(find.byType(StepperCounter), findsNothing);
+    });
+
+    testWidgets('Occultiste : suffixe magie de pacte', (tester) async {
+      await pumpSheet(
+        tester,
+        currentHp: 12,
+        maxHp: 30,
+        hitDie: 8,
+        hitDiceTotal: 3,
+        hasPactMagic: true,
+        onApply: (_) {},
+      );
+      await tester.tap(find.text('REPOS COURT'));
+      await tester.pumpAndSettle();
+      expect(helpText(tester), '$shortHelp $pactSuffix');
+    });
+
+    testWidgets('anglais : repos long et court', (tester) async {
+      await pumpSheet(
+        tester,
+        currentHp: 12,
+        maxHp: 30,
+        hitDie: 8,
+        hitDiceTotal: 3,
+        hasPactMagic: true,
+        onApply: (_) {},
+        locale: const Locale('en'),
+      );
+      expect(
+        find.text(
+          'Restores all your HP, removes temporary HP, recovers half of your '
+          'hit dice (at least 1) and recharges your spell slots, innate '
+          'spells, and limited-use class features, feats and racial traits.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('SHORT REST'));
+      await tester.pumpAndSettle();
+      expect(
+        helpText(tester),
+        'Recharges the class features, feats and racial traits that recover '
+        'on a short rest. You can spend hit dice to regain HP. Your pact '
+        'magic slots are also recharged.',
+      );
     });
   });
 }

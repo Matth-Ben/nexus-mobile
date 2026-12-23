@@ -7,6 +7,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/proficiency_bonus.dart';
+import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_damage_badge_formatter.dart';
 import '../../domain/weapon_slot.dart';
 
@@ -45,6 +46,9 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Une seule fois par construction de la rangée (comme
+    // `CharacterEquipmentRadialHub`).
+    final attackProfile = WeaponAttackProfile.fromDetail(detail);
     final inactiveSlot = detail.activeWeaponSlot == WeaponSlot.principal
         ? WeaponSlot.secondary
         : WeaponSlot.principal;
@@ -107,6 +111,7 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
                     abilityScores: detail.abilityScores,
                     weaponProficiencyNames: detail.weaponProficiencyNames,
                     proficiencyBonus: proficiencyBonus,
+                    profile: attackProfile,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -134,6 +139,7 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
     required Map<String, int> abilityScores,
     required List<String> weaponProficiencyNames,
     required int proficiencyBonus,
+    required WeaponAttackProfile profile,
   }) {
     if (weapons.isEmpty) {
       return l10n.characterInactiveWeaponSetRowEmptyValue;
@@ -147,6 +153,7 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
       abilityScores: abilityScores,
       weaponProficiencyNames: weaponProficiencyNames,
       proficiencyBonus: proficiencyBonus,
+      profile: profile,
     );
     return damage == null ? weapon.name : '${weapon.name} · $damage';
   }

@@ -9,6 +9,7 @@ import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';
+import '../../domain/free_dice_range.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'damage_roll_sheet.dart';
 
@@ -99,6 +100,9 @@ class _FreeDiceRollSheetContentState extends State<_FreeDiceRollSheetContent> {
       navigator.context,
       label: spec.notation.toUpperCase(),
       rolls: [spec],
+      // Lancer libre : pas un jet de dégâts, les totaux négatifs restent
+      // affichés tels quels (décision de Matthias du 23/12/2026).
+      floorTotalAtZero: false,
     );
   }
 
@@ -223,14 +227,84 @@ class _FreeDiceRollSheetContentState extends State<_FreeDiceRollSheetContent> {
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
-              child: PrimaryButton(
-                key: const Key('freeDiceRollButton'),
-                label: l10n.freeDiceRollSheetRollButton,
-                onPressed: _roll,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _RangePreview(
+                    count: _count,
+                    sides: _sides,
+                    modifier: _modifier,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  PrimaryButton(
+                    key: const Key('freeDiceRollButton'),
+                    label: l10n.freeDiceRollSheetRollButton,
+                    onPressed: _roll,
+                  ),
+                ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Ligne d'aperçu du pied fixe (ticket Project #7 #378, spec visuelle
+/// direction-artistique) : « 2d6 + 3 — résultat entre 5 et 15 », notation en
+/// body 14 w800 `textPrimary`, reste en body 14 `textSecondary`, centrée.
+/// Bornes : nombre de dés + modificateur / nombre de dés × faces +
+/// modificateur ; d100 (un seul jet) : 1 + modificateur / 100 +
+/// modificateur. Jamais de plancher ici : les bornes peuvent être négatives
+/// (le lancer libre n'est pas un jet de dégâts, décision de Matthias du
+/// 23/12/2026).
+class _RangePreview extends StatelessWidget {
+  const _RangePreview({
+    required this.count,
+    required this.sides,
+    required this.modifier,
+  });
+
+  final int count;
+  final int sides;
+  final int modifier;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final range = FreeDiceRange.of(
+      count: count,
+      sides: sides,
+      modifier: modifier,
+    );
+    return Semantics(
+      container: true,
+      label: l10n.freeDiceRollSheetRangeSemantics(range.min, range.max),
+      excludeSemantics: true,
+      child: Text.rich(
+        key: const Key('freeDiceRollRangePreview'),
+        TextSpan(
+          children: [
+            TextSpan(
+              text: range.notation,
+              style: AppTypography.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            TextSpan(
+              text: l10n.freeDiceRollSheetRangeSuffix(range.min, range.max),
+              style: AppTypography.body(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
       ),
     );
   }

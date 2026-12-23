@@ -1806,7 +1806,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes rechargeables (repos court comme repos long).';
+      'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.';
 
   @override
   String restSheetAfterRestHpLabel(int maxHp) {
@@ -3001,11 +3001,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String characterEquippedWeaponsCardSemanticsLabel(String name) {
     return 'Arme équipée : $name';
-  }
-
-  @override
-  String characterEquippedWeaponsCardSemanticsAttackSuffix(String attackBonus) {
-    return ', Attaque : $attackBonus';
   }
 
   @override
@@ -6055,6 +6050,328 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get freeDiceRollSheetRollButton => 'Lancer';
+
+  @override
+  String get damageRollSheetFloorNote =>
+      'Les dégâts ne descendent jamais sous 0.';
+
+  @override
+  String get hpAdjustmentSheetQuickAmountsLabel => 'Montants rapides';
+
+  @override
+  String hpAdjustmentSheetQuickAmountLabel(int amount) {
+    return 'Montant $amount';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewEmpty => 'Saisissez un montant';
+
+  @override
+  String hpAdjustmentSheetPreviewChange(int from, int to) {
+    return '$from PV → $to PV';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewUnchanged(int hp) {
+    return '$hp PV (inchangés)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewAlreadyMax(int hp) {
+    return '$hp PV (déjà au maximum)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      absorbed,
+      locale: localeName,
+      other: '$absorbed PV temporaires absorbés',
+      one: '1 PV temporaire absorbé',
+    );
+    return '$_temp0 ($from → $to)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewMaxReached(int max) {
+    return 'Maximum atteint ($max)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
+    return 'PV temporaires : $from → $to';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempUnchanged(int temp) {
+    return 'PV temporaires : $temp (inchangés)';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewTempNoStack =>
+      'Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.';
+
+  @override
+  String hpAdjustmentSheetPreviewSemantics(int current, int next) {
+    return 'Aperçu : $current points de vie, deviendront $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempSemantics(int current, int next) {
+    return 'Aperçu : $current points de vie temporaires, deviendront $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewSemanticsGeneric(String text) {
+    return 'Aperçu : $text';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSuffix(int min, int max) {
+    return ' — résultat entre $min et $max';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSemantics(int min, int max) {
+    return 'Résultat entre $min et $max';
+  }
+
+  @override
+  String get restSheetShortHelpText =>
+      'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.';
+
+  @override
+  String get restSheetShortHelpTextWithoutHitDice =>
+      'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court.';
+
+  @override
+  String get restSheetShortHelpPactSuffix =>
+      'Vos emplacements de magie de pacte sont aussi rechargés.';
+
+  @override
+  String characterEquippedWeaponsCardAttackRollSemantics(
+    String name,
+    String attackBonus,
+  ) {
+    return 'Jet d\'attaque : $name, $attackBonus';
+  }
+
+  @override
+  String characterEquippedWeaponsCardDetailsTooltip(String name) {
+    return 'Détails : $name';
+  }
+
+  @override
+  String get weaponAttackSheetAttackBonusLabel => 'Bonus d\'attaque';
+
+  @override
+  String weaponAttackSheetDetailStrength(String modifier) {
+    return 'Force $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterity(String modifier) {
+    return 'Dextérité $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityFinesse(String modifier) {
+    return 'Dextérité $modifier (finesse)';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityMartialArts(String modifier) {
+    return 'Dextérité $modifier (arts martiaux)';
+  }
+
+  @override
+  String weaponAttackSheetDetailProficiency(String modifier) {
+    return 'maîtrise $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailMagic(String modifier) {
+    return 'magique $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailInfusion(String name, String modifier) {
+    return '$name $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailArchery(String modifier) {
+    return 'Archerie $modifier';
+  }
+
+  @override
+  String weaponAttackSheetMagicSuspended(String bonus) {
+    return 'Bonus magique $bonus inactif : harmonisation requise';
+  }
+
+  @override
+  String get weaponAttackSheetRemindersTitle => 'À prendre en compte';
+
+  @override
+  String get weaponAttackSheetReminderHeavy =>
+      'Arme lourde : désavantage pour une créature de taille P.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowStrength =>
+      'Arme lourde et Force inférieure à 13 : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowDexterity =>
+      'Arme lourde et Dextérité inférieure à 13 : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientShield =>
+      'Bouclier non maîtrisé : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientArmor =>
+      'Armure non maîtrisée : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderPoisoned =>
+      'Empoisonné : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderProne =>
+      'À terre : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderBlinded =>
+      'Aveuglé : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderRestrained =>
+      'Entravé : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderFrightened =>
+      'Effrayé : désavantage tant que la source de votre peur est visible.';
+
+  @override
+  String get weaponAttackSheetReminderBeyondRange =>
+      'Au-delà de la portée normale : désavantage.';
+
+  @override
+  String get weaponAttackSheetReminderEnemyNearby =>
+      'Un ennemi à 1,5 m ou moins, qui vous voit et n\'est pas neutralisé : désavantage aux attaques à distance (y compris lancées).';
+
+  @override
+  String get weaponAttackSheetCompareAc => 'À comparer à la CA de la cible';
+
+  @override
+  String get weaponAttackSheetCriticalTitle => 'COUP CRITIQUE';
+
+  @override
+  String get weaponAttackSheetCriticalBody =>
+      'Touche automatiquement, quelle que soit la CA.';
+
+  @override
+  String get weaponAttackSheetFumbleTitle => 'ÉCHEC AUTOMATIQUE';
+
+  @override
+  String get weaponAttackSheetFumbleBody =>
+      'L\'attaque rate, quelle que soit la CA.';
+
+  @override
+  String weaponAttackSheetSemanticsResult(
+    int kept,
+    String modifier,
+    int total,
+  ) {
+    return 'Attaque : d20 $kept, $modifier, total $total';
+  }
+
+  @override
+  String get weaponAttackSheetSemanticsCompare =>
+      'à comparer à la CA de la cible';
+
+  @override
+  String get weaponAttackSheetSemanticsCritical =>
+      'coup critique, touche automatiquement';
+
+  @override
+  String get weaponAttackSheetSemanticsFumble => 'échec automatique';
+
+  @override
+  String get weaponAttackSheetDamageTitle => 'Dégâts';
+
+  @override
+  String get weaponAttackSheetTwoHandedTitle => 'À deux mains (corps à corps)';
+
+  @override
+  String weaponAttackSheetTwoHandedSubtitle(String versatile, String base) {
+    return 'Dégâts $versatile au lieu de $base';
+  }
+
+  @override
+  String get weaponAttackSheetTwoHandedShield =>
+      'Impossible : un bouclier est équipé.';
+
+  @override
+  String get weaponAttackSheetOffHandTitle => 'Attaque bonus (main secondaire)';
+
+  @override
+  String get weaponAttackSheetOffHandSubtitle =>
+      'Sans modificateur de caractéristique positif';
+
+  @override
+  String get weaponAttackSheetOffHandTwoWeaponSubtitle =>
+      'Combat à deux armes : modificateur conservé';
+
+  @override
+  String get weaponAttackSheetCriticalToggleTitle =>
+      'Critique : dés de dégâts doublés';
+
+  @override
+  String get weaponAttackSheetCriticalToggleAuto => 'Activé par le 20 naturel';
+
+  @override
+  String get weaponAttackSheetCriticalToggleManual =>
+      'Pour un critique sur 19-20, une cible paralysée ou inconsciente à 1,5 m…';
+
+  @override
+  String weaponAttackSheetDiceDoubled(String formula) {
+    return '$formula (dés doublés)';
+  }
+
+  @override
+  String weaponAttackSheetFixedDamage(String formula) {
+    return '$formula (fixes, aucun dé à lancer)';
+  }
+
+  @override
+  String get weaponAttackSheetFixedNotDoubled =>
+      'Dégâts fixes : non doublés au critique.';
+
+  @override
+  String get weaponAttackSheetExtraBonusNote =>
+      'Bonus non inclus (Attaque sournoise, Châtiment divin, Rage…) : ajoutez-les vous-même.';
+
+  @override
+  String get weaponAttackSheetExtraBonusCriticalNote =>
+      'Au critique, leurs dés sont aussi doublés.';
+
+  @override
+  String get weaponAttackSheetNetNote =>
+      'Pas de jet de dégâts. Si l\'attaque touche, une créature de taille G ou inférieure est entravée.';
+
+  @override
+  String get weaponAttackSheetCriticalDamageButton => 'Dégâts critiques';
+
+  @override
+  String weaponAttackSheetDamageSheetTitle(String weapon) {
+    return 'Dégâts — $weapon';
+  }
+
+  @override
+  String weaponAttackSheetCriticalDamageSheetTitle(String weapon) {
+    return 'Dégâts critiques — $weapon';
+  }
 
   @override
   String combatBannerTitle(int round) {

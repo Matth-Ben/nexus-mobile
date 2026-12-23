@@ -9,6 +9,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/equipment_radial_resolver.dart';
 import '../../domain/inventory_category_rules.dart';
+import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_damage_badge_formatter.dart';
 
 /// Côté d'un cercle d'équipement (66×66) — DOIT rester synchronisé avec
@@ -52,10 +53,15 @@ class CharacterEquipmentCircle extends StatelessWidget {
     required this.abilityScores,
     required this.weaponProficiencyNames,
     required this.proficiencyBonus,
+    this.attackProfile = WeaponAttackProfile.none,
     super.key,
   });
 
   final EquipmentRadialCircle circle;
+
+  /// Voir `WeaponAttackProfile.fromDetail` (ticket Project #7 #378) — même
+  /// modificateur de dégâts que la carte « Armes équipées ».
+  final WeaponAttackProfile attackProfile;
 
   /// Voir `CharacterDetail.abilityScores` — nécessaire au calcul du
   /// modificateur de dégâts affiché sous
@@ -307,6 +313,7 @@ class CharacterEquipmentCircle extends StatelessWidget {
               abilityScores: abilityScores,
               weaponProficiencyNames: weaponProficiencyNames,
               proficiencyBonus: proficiencyBonus,
+              profile: attackProfile,
             ) ??
             item.name;
       case EquipmentRadialSlotKind.armor:

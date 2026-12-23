@@ -4,13 +4,11 @@
 // `weapon_attack_calculator_test.dart` sans le dupliquer.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_attack_calculator.dart';
 
 int _modifier(List<String> properties, Map<String, int> scores) =>
-    WeaponAttackCalculator.abilityModifierFor(
-      weaponProperties: properties,
-      abilityScores: scores,
-    );
+    _modifierFor(weaponProperties: properties, abilityScores: scores);
 
 int _attack({
   required String name,
@@ -18,13 +16,70 @@ int _attack({
   Map<String, int> scores = const {'str': 10, 'dex': 10},
   List<String> tokens = const [],
   int proficiency = 2,
-}) => WeaponAttackCalculator.attackBonus(
+}) => _attackBonusFor(
   weaponName: name,
   weaponProperties: properties,
   abilityScores: scores,
   proficiencyTokens: tokens,
   proficiencyBonus: proficiency,
 );
+
+/// Remplace les anciens `WeaponAttackCalculator.abilityModifierFor` /
+/// `attackBonus` (supprimés au ticket #378, revue de code) : même calcul,
+/// passé par [WeaponAttackCalculator.statsFor] sur une arme du catalogue
+/// minimale (dé 1d6), sans style de combat ni Arts martiaux.
+WeaponAttackStats _testStats({
+  required String weaponName,
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  List<String> proficiencyTokens = const [],
+  int proficiencyBonus = 2,
+  String? weaponCategory,
+}) => WeaponAttackCalculator.statsFor(
+  item: CharacterInventoryItem(
+    id: 'test',
+    itemId: 1,
+    name: weaponName,
+    category: 'arme',
+    quantity: 1,
+    equipped: true,
+    weaponProperties: CharacterInventoryWeaponProperties(
+      damageDice: '1d6',
+      damageType: 'perforant',
+      properties: weaponProperties,
+      weaponCategory: weaponCategory,
+    ),
+  ),
+  abilityScores: abilityScores,
+  proficiencyTokens: proficiencyTokens,
+  proficiencyBonus: proficiencyBonus,
+)!;
+
+int _modifierFor({
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  String weaponName = 'Arme de test',
+}) => _testStats(
+  weaponName: weaponName,
+  weaponProperties: weaponProperties,
+  abilityScores: abilityScores,
+).abilityModifier;
+
+int _attackBonusFor({
+  required String weaponName,
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  required List<String> proficiencyTokens,
+  required int proficiencyBonus,
+  String? weaponCategory,
+}) => _testStats(
+  weaponName: weaponName,
+  weaponProperties: weaponProperties,
+  abilityScores: abilityScores,
+  proficiencyTokens: proficiencyTokens,
+  proficiencyBonus: proficiencyBonus,
+  weaponCategory: weaponCategory,
+).attackBonus;
 
 void main() {
   group('abilityModifierFor : choix de la caractéristique', () {
