@@ -6162,7 +6162,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get characterEquippedWeaponsCardDetailsTooltip => 'Détails de l\'arme';
+  String characterEquippedWeaponsCardDetailsTooltip(String name) {
+    return 'Détails : $name';
+  }
 
   @override
   String get weaponAttackSheetAttackBonusLabel => 'Bonus d\'attaque';

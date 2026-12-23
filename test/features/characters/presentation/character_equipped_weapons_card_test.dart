@@ -320,7 +320,7 @@ void main() {
           weaponProficiencyNames: const ['martiales'],
         );
 
-        await tester.tap(find.byTooltip("Détails de l'arme"));
+        await tester.tap(find.byTooltip('Détails : Arc long'));
         await tester.pumpAndSettle();
 
         expect(find.text('ARC LONG'), findsOneWidget);

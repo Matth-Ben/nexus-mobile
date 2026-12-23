@@ -9798,8 +9798,8 @@ abstract class AppLocalizations {
   /// Infobulle/libellé du bouton ⓘ d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.
   ///
   /// In fr, this message translates to:
-  /// **'Détails de l\'arme'**
-  String get characterEquippedWeaponsCardDetailsTooltip;
+  /// **'Détails : {name}'**
+  String characterEquippedWeaponsCardDetailsTooltip(String name);
 
   /// Feuille de jet d'attaque d'arme (`weapon_attack_sheet.dart`) : libellé de la ligne du bonus total.
   ///

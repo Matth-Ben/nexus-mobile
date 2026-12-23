@@ -659,7 +659,7 @@ class _Weapon extends StatelessWidget {
           height: 44,
           child: IconButton(
             key: ValueKey('weaponInfoButton-${item.id}'),
-            tooltip: l10n.characterEquippedWeaponsCardDetailsTooltip,
+            tooltip: l10n.characterEquippedWeaponsCardDetailsTooltip(item.name),
             padding: EdgeInsets.zero,
             onPressed: openInfoPanel,
             icon: const Icon(

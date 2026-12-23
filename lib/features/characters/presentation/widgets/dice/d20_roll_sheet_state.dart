@@ -120,6 +120,12 @@ mixin D20RollSheetMixin<T extends StatefulWidget>
   /// Durée du lancer courant (fondu de fin de la formule).
   double get rollDurationSeconds => _durationSeconds;
 
+  /// Clé à poser sur la région du résultat (`DiceResultLiveRegion`) : une
+  /// fois le dé posé, la zone défilante y est amenée si le résultat est sous
+  /// le pli (grande police, décision `direction-artistique` du 23/12/2026),
+  /// sans effet s'il est déjà visible.
+  final GlobalKey resultKey = GlobalKey(debugLabel: 'diceRollResult');
+
   /// Masque (ou réaffiche) le dé posé dans la couche racine.
   void setDiceOverlayHidden(bool hidden) => _overlayHidden.value = hidden;
 
@@ -346,6 +352,38 @@ mixin D20RollSheetMixin<T extends StatefulWidget>
     _haptics.settle();
     if (!_starting && mounted) setState(() {});
     _announceAfterFrame();
+    _revealResultAfterFrame();
+  }
+
+  /// Après la frame (comme l'annonce) : amène le résultat dans la zone
+  /// visible s'il est sous le pli, jamais d'effet s'il l'est déjà
+  /// (`keepVisibleAtEnd`). Instantané si le mouvement est réduit.
+  void _revealResultAfterFrame() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_settled) return;
+      final resultContext = resultKey.currentContext;
+      if (resultContext == null) return;
+      // Résultat plus haut que la zone visible (×3 avec pied fixe) : son
+      // haut (la formule et le total) passe avant son bas, sinon le total
+      // sortirait par le haut.
+      final box = resultContext.findRenderObject();
+      final viewport = Scrollable.maybeOf(resultContext)?.position;
+      final tallerThanViewport =
+          box is RenderBox &&
+          viewport != null &&
+          viewport.hasViewportDimension &&
+          box.size.height > viewport.viewportDimension;
+      Scrollable.ensureVisible(
+        resultContext,
+        alignmentPolicy: tallerThanViewport
+            ? ScrollPositionAlignmentPolicy.explicit
+            : ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: _reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   /// Tap pendant le lancer : glissement doux de 160 ms vers l'état posé.

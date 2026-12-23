@@ -227,6 +227,7 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
                     // Région live : vide tant que le dé roule, le libellé complet
                     // n'arrive (et n'est annoncé) qu'une fois le dé posé.
                     DiceResultLiveRegion(
+                      key: resultKey,
                       settled: rollSettled,
                       label: _semanticsLabel(l10n, result),
                       child: Column(

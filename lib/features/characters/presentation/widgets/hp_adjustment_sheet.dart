@@ -169,26 +169,33 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
               Semantics(
                 container: true,
                 label: l10n.hpAdjustmentSheetQuickAmountsLabel,
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    for (final amount in _quickAmounts)
-                      _QuickAmountChip(
-                        key: Key('hpQuickAmount$amount'),
-                        amount: amount,
-                        selected: amount == _amount,
-                        onTap: () => setState(() => _amount = amount),
-                      ),
-                  ],
+                // `Center` : la colonne parente est calée à gauche
+                // (`crossAxisAlignment.start`), `WrapAlignment.center` seul
+                // ne centrerait que les lignes à l'intérieur du Wrap.
+                child: Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final amount in _quickAmounts)
+                        _QuickAmountChip(
+                          key: Key('hpQuickAmount$amount'),
+                          amount: amount,
+                          selected: amount == _amount,
+                          onTap: () => setState(() => _amount = amount),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-              _HpAdjustmentPreview(
-                mode: _mode,
-                amount: _amount,
-                before: widget.state,
-                after: _preview,
+              Center(
+                child: _HpAdjustmentPreview(
+                  mode: _mode,
+                  amount: _amount,
+                  before: widget.state,
+                  after: _preview,
+                ),
               ),
               Row(
                 children: [

@@ -22,6 +22,7 @@ import 'package:personnages/features/characters/domain/weapon_attack_situation.d
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/damage_roll_sheet.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/d20_roll_widgets.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/die_flight_layer.dart';
 import 'package:personnages/features/characters/presentation/widgets/weapon_attack_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -225,6 +226,35 @@ Future<void> _reroll(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Le total ([result]) est entièrement dans la zone défilante visible ; le
+/// bas de la région du résultat aussi quand elle n'est pas plus haute que la
+/// zone.
+void _expectResultRevealed(WidgetTester tester, Finder result) {
+  final scrollView = find
+      .ancestor(of: result, matching: find.byType(SingleChildScrollView))
+      .first;
+  final viewport = tester.getRect(scrollView);
+  final rect = tester.getRect(result);
+  expect(rect.top, greaterThanOrEqualTo(viewport.top - 0.5));
+  expect(rect.bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
+  final region = tester.getRect(find.byType(DiceResultLiveRegion));
+  if (region.height <= viewport.height) {
+    expect(region.bottom, lessThanOrEqualTo(viewport.bottom + 0.5));
+  }
+}
+
+double _scrollOffset(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(SingleChildScrollView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position
+    .pixels;
+
 String _formula(WidgetTester tester) => tester
     .widget<Text>(find.byKey(const Key('weaponAttackDamageFormula')))
     .data!;
@@ -289,7 +319,7 @@ void main() {
     testWidgets('le bouton ⓘ ouvre toujours le panneau d\'infos, jamais la '
         'feuille d\'attaque', (tester) async {
       await pumpCard(tester, onSetActiveSlot: (_) {});
-      await tester.tap(find.byTooltip("Détails de l'arme"));
+      await tester.tap(find.byTooltip('Détails : Épée longue'));
       await tester.pumpAndSettle();
 
       expect(find.text('Propriétés'), findsOneWidget);
@@ -316,8 +346,8 @@ void main() {
         find.bySemanticsLabel(RegExp(r"^Jet d'attaque : Épée longue, \+6, ")),
       );
       expect(row.flagsCollection.isButton, isTrue);
-      final info = tester.getSemantics(find.byTooltip("Détails de l'arme"));
-      expect(info.tooltip, "Détails de l'arme");
+      final info = tester.getSemantics(find.byTooltip('Détails : Épée longue'));
+      expect(info.tooltip, 'Détails : Épée longue');
       expect(info.flagsCollection.isButton, isTrue);
       expect(info.id, isNot(row.id));
       handle.dispose();
@@ -348,11 +378,42 @@ void main() {
           ),
         ),
       );
-      expect(find.byTooltip("Détails de l'arme"), findsNothing);
+      expect(find.byTooltip(RegExp('^Détails')), findsNothing);
       await tester.tap(find.text('Objet bizarre'));
       await tester.pumpAndSettle();
       expect(find.text("Bonus d'attaque"), findsNothing);
     });
+  });
+
+  testWidgets('infobulle ⓘ nommée en anglais : « Details: {arme} »', (
+    tester,
+  ) async {
+    _setViewSize(tester, const Size(420, 1600));
+    await tester.pumpWidget(
+      _app(
+        locale: const Locale('en'),
+        home: SingleChildScrollView(
+          child: CharacterEquippedWeaponsCard(
+            weapons: [
+              _longsword,
+              _weapon(
+                'Dague',
+                dice: '1d4',
+                properties: const ['finesse', 'légère'],
+                id: 'inv-2',
+              ),
+            ],
+            abilityScores: _fighterScores,
+            proficiencyBonus: 3,
+            weaponProficiencyNames: _fighterTokens,
+            activeSlot: WeaponSlot.principal,
+          ),
+        ),
+      ),
+    );
+    // Un libellé distinct par arme (plus de « Détails de l'arme » répété).
+    expect(find.byTooltip('Details: Épée longue'), findsOneWidget);
+    expect(find.byTooltip('Details: Dague'), findsOneWidget);
   });
 
   group('jet du d20', () {
@@ -826,7 +887,7 @@ void main() {
       );
     });
 
-    for (final scale in [1.0, 2.0]) {
+    for (final scale in [1.0, 2.0, 3.0]) {
       testWidgets('ordre (×$scale) : rappels sous le résultat du d20 et avant '
           'les dégâts, 4+ rappels', (tester) async {
         await _openSheet(
@@ -864,23 +925,11 @@ void main() {
           greaterThan(tester.getTopLeft(remindersTitle).dy),
         );
 
-        // À ×1 sur 360 × 640, sans aucun défilement, le résultat est
-        // entièrement dans la zone défilante visible de la feuille (62 %). À
-        // ×2, le bonus et le sélecteur en colonne le poussent déjà sous le
-        // pli, rappels ou non : seul l'ordre est vérifié.
-        if (scale == 1.0) {
-          final viewport = tester.getRect(
-            find
-                .ancestor(
-                  of: result,
-                  matching: find.byType(SingleChildScrollView),
-                )
-                .first,
-          );
-          final rect = tester.getRect(result);
-          expect(rect.top, greaterThanOrEqualTo(viewport.top));
-          expect(rect.bottom, lessThanOrEqualTo(viewport.bottom));
-        }
+        // Une fois le dé posé, la feuille amène le résultat dans sa zone
+        // défilante visible (62 %, `D20RollSheetMixin.resultKey`) : le total
+        // est toujours entièrement visible, et le bas de la région du
+        // résultat aussi quand elle tient dans la zone (×1, ×2).
+        _expectResultRevealed(tester, result);
       });
     }
 
@@ -982,6 +1031,38 @@ void main() {
       expect(_formula(tester), '2d8 + 3 tranchant (dice doubled)');
       await _reroll(tester);
       expect(find.text('AUTOMATIC MISS'), findsOneWidget);
+    });
+  });
+
+  group("résultat amené à l'écran après la pose", () {
+    for (final scale in [2.0, 3.0]) {
+      testWidgets("×$scale sur 360 × 640 : défilement jusqu'au résultat", (
+        tester,
+      ) async {
+        await _openSheet(
+          tester,
+          random: _Seq([14]),
+          name: 'Épée longue',
+          stats: _stats(_longsword),
+          size: const Size(360, 640),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+        expect(_scrollOffset(tester), greaterThan(0));
+        _expectResultRevealed(tester, find.text('d20 (14) +6 = 20'));
+      });
+    }
+
+    testWidgets('×1 sur une vue haute : résultat déjà visible, aucun '
+        'défilement', (tester) async {
+      await _openSheet(
+        tester,
+        random: _Seq([14]),
+        name: 'Épée longue',
+        stats: _stats(_longsword),
+      );
+      expect(_scrollOffset(tester), 0);
+      _expectResultRevealed(tester, find.text('d20 (14) +6 = 20'));
     });
   });
 

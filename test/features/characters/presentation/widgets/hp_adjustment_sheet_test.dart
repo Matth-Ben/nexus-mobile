@@ -379,6 +379,28 @@ void main() {
     PrimaryButton applyButton(WidgetTester tester) =>
         tester.widget<PrimaryButton>(find.byType(PrimaryButton));
 
+    testWidgets('puces de montant et aperçu centrés horizontalement (revue '
+        'direction-artistique)', (tester) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 0),
+      );
+      await amount(tester, 8);
+      final sheet = tester.getRect(find.byType(BottomSheet));
+      // Puce du milieu (8) et ligne principale de l'aperçu : centrées sur la
+      // feuille, pas calées à gauche.
+      expect(
+        tester.getCenter(find.byKey(const Key('hpQuickAmount8'))).dx,
+        moreOrLessEquals(sheet.center.dx, epsilon: 1),
+      );
+      expect(
+        tester
+            .getCenter(find.byKey(const Key('hpAdjustmentPreviewPrimary')))
+            .dx,
+        moreOrLessEquals(sheet.center.dx, epsilon: 1),
+      );
+    });
+
     testWidgets('5 puces 1/5/8/10/20 ; un appui REMPLACE le montant et '
         'marque la puce sélectionnée', (tester) async {
       final handle = tester.ensureSemantics();

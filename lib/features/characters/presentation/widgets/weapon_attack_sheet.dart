@@ -283,6 +283,7 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
                     ),
                     const SizedBox(height: AppSpacing.md),
                     DiceResultLiveRegion(
+                      key: resultKey,
                       settled: rollSettled,
                       label: _attackSemantics(l10n, result),
                       child: _AttackResult(
@@ -399,7 +400,9 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
       const SheetActionDivider(),
       const SizedBox(height: AppSpacing.md),
     ];
-    if (_stats.isAttackOnly || formula == null) {
+    // Le texte du Filet ne vaut que pour une attaque seule ; toute autre arme
+    // sans formule (cas défensif) n'affiche simplement aucun bloc dégâts.
+    if (_stats.isAttackOnly) {
       return [
         ...header,
         Text(
@@ -411,6 +414,7 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
         ),
       ];
     }
+    if (formula == null) return const [];
 
     final versatile = _stats.versatileDice;
     final base = _stats.damageDice;

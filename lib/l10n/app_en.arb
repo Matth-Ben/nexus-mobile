@@ -1827,7 +1827,7 @@
   "restSheetShortHelpTextWithoutHitDice": "Recharges the class features, feats and racial traits that recover on a short rest.",
   "restSheetShortHelpPactSuffix": "Your pact magic slots are also recharged.",
   "characterEquippedWeaponsCardAttackRollSemantics": "Attack roll: {name}, {attackBonus}",
-  "characterEquippedWeaponsCardDetailsTooltip": "Weapon details",
+  "characterEquippedWeaponsCardDetailsTooltip": "Details: {name}",
   "weaponAttackSheetAttackBonusLabel": "Attack bonus",
   "weaponAttackSheetDetailStrength": "Strength {modifier}",
   "weaponAttackSheetDetailDexterity": "Dexterity {modifier}",
