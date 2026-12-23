@@ -1100,7 +1100,7 @@ void main() {
     ) async {
       await _openSheet(
         tester,
-        random: _Seq([1]),
+        random: _Seq([12]),
         name: 'Dague',
         stats: _stats(
           _dagger,
@@ -1112,6 +1112,16 @@ void main() {
         textScale: 2,
       );
       expect(tester.takeException(), isNull);
+      // QA #378 : un 1 naturel masquait tout le bloc dégâts, la bascule « main
+      // secondaire » n'était donc jamais rendue par ce test.
+      final offHand = find.byKey(const Key('weaponAttackOffHandToggle'));
+      expect(offHand, findsOneWidget);
+      await tester.ensureVisible(offHand);
+      await tester.pumpAndSettle();
+      await tester.tap(offHand);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_formula(tester), '1d4 perforant');
     });
   });
 }
