@@ -382,6 +382,7 @@ class _CharacterSpellsTabBodyState
             groups: spellGroups,
             spellSlots: detail.spellSlots,
             pactSlot: detail.pactSpellSlot,
+            spellcastingStatsByClass: detail.spellcastingStatsByClass,
             onCastSpell: widget.onCastSpell,
             onTogglePrepared: widget.onTogglePrepared,
             actionsDisabled: widget.actionsDisabled,

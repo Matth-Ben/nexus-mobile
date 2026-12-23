@@ -16,6 +16,7 @@ import '../../domain/spell_damage_dice_extractor.dart';
 import '../../domain/spell_name_filter.dart';
 import '../../domain/spell_status_formatter.dart';
 import '../../domain/spells_by_level_grouper.dart';
+import '../../domain/spellcasting_stats.dart';
 import 'character_spells_section.dart';
 import 'spell_action_sheet.dart';
 import 'spell_info_panel.dart';
@@ -50,6 +51,7 @@ Future<void> showPrepareSpellsSheet(
   required List<CharacterSpellSlot> spellSlots,
   CharacterSpellSlot? pactSlot,
   List<ClassPreparedSpells> classLimits = const [],
+  List<SpellcastingStats> spellcastingStatsByClass = const [],
   required ToggleSpellFlagCallback onTogglePrepared,
   required CastSpellCallback onCastSpell,
 }) {
@@ -62,6 +64,7 @@ Future<void> showPrepareSpellsSheet(
       spellSlots: spellSlots,
       pactSlot: pactSlot,
       classLimits: classLimits,
+      spellcastingStatsByClass: spellcastingStatsByClass,
       onTogglePrepared: onTogglePrepared,
       onCastSpell: onCastSpell,
     ),
@@ -74,6 +77,7 @@ class _PrepareSpellsSheetContent extends StatefulWidget {
     required this.spellSlots,
     this.pactSlot,
     this.classLimits = const [],
+    this.spellcastingStatsByClass = const [],
     required this.onTogglePrepared,
     required this.onCastSpell,
   });
@@ -82,6 +86,11 @@ class _PrepareSpellsSheetContent extends StatefulWidget {
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
   final List<ClassPreparedSpells> classLimits;
+
+  /// `CharacterDetail.spellcastingStatsByClass`, transmis tel quel à
+  /// [showSpellInfoPanel] via [_SpellCheckRow] (champ "Sauvegarde : [Carac] ·
+  /// DD [X]", ticket Project #7 #376).
+  final List<SpellcastingStats> spellcastingStatsByClass;
   final ToggleSpellFlagCallback onTogglePrepared;
   final CastSpellCallback onCastSpell;
 
@@ -357,6 +366,8 @@ class _PrepareSpellsSheetContentState
                               slot: slotsByLevel[groups[i].level],
                               spellSlots: widget.spellSlots,
                               pactSlot: widget.pactSlot,
+                              spellcastingStatsByClass:
+                                  widget.spellcastingStatsByClass,
                               isPrepared: _isPrepared,
                               canCheck: _canCheck,
                               onTogglePrepared: _togglePrepared,
@@ -465,6 +476,7 @@ class _SheetSpellLevelGroup extends StatelessWidget {
     required this.slot,
     required this.spellSlots,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     required this.isPrepared,
     required this.canCheck,
     required this.onTogglePrepared,
@@ -475,6 +487,7 @@ class _SheetSpellLevelGroup extends StatelessWidget {
   final CharacterSpellSlot? slot;
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
+  final List<SpellcastingStats> spellcastingStatsByClass;
   final bool Function(CharacterSpellEntry spell) isPrepared;
 
   /// Voir `_PrepareSpellsSheetContentState._canCheck` : `false` désactive la
@@ -514,6 +527,7 @@ class _SheetSpellLevelGroup extends StatelessWidget {
             canCheck: canCheck(spell),
             spellSlots: spellSlots,
             pactSlot: pactSlot,
+            spellcastingStatsByClass: spellcastingStatsByClass,
             togglePrepared: onTogglePrepared,
             onCastSpell: onCastSpell,
           ),
@@ -532,6 +546,7 @@ class _SpellCheckRow extends StatelessWidget {
     required this.canCheck,
     required this.spellSlots,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     required this.togglePrepared,
     required this.onCastSpell,
   });
@@ -545,6 +560,7 @@ class _SpellCheckRow extends StatelessWidget {
   final bool canCheck;
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
+  final List<SpellcastingStats> spellcastingStatsByClass;
   final ToggleSpellFlagCallback togglePrepared;
   final CastSpellCallback onCastSpell;
 
@@ -596,6 +612,7 @@ class _SpellCheckRow extends StatelessWidget {
               spell: spell,
               spellSlots: spellSlots,
               pactSlot: pactSlot,
+              spellcastingStatsByClass: spellcastingStatsByClass,
               onCastSpell: onCastSpell,
               onTogglePrepared: togglePrepared,
             ),

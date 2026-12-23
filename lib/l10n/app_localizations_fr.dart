@@ -3579,6 +3579,23 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get spellInfoPanelSaveLabel => 'Sauvegarde';
+
+  @override
+  String spellInfoPanelSaveValue(String ability, int dc) {
+    return '$ability · DD $dc';
+  }
+
+  @override
+  String spellInfoPanelSaveValueWithClass(
+    String ability,
+    int dc,
+    String className,
+  ) {
+    return '$ability · DD $dc ($className)';
+  }
+
+  @override
   String get spellInfoPanelUsagesLabel => 'Utilisations';
 
   @override

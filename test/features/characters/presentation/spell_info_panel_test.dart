@@ -25,6 +25,7 @@ import 'package:personnages/features/characters/domain/character_spell_entry.dar
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
+import 'package:personnages/features/characters/domain/spellcasting_stats.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -87,6 +88,7 @@ void main() {
     required CharacterSpellEntry spell,
     required List<CharacterSpellSlot> spellSlots,
     CharacterSpellSlot? pactSlot,
+    List<SpellcastingStats> spellcastingStatsByClass = const [],
     bool readOnly = false,
     Locale locale = const Locale('fr'),
   }) async {
@@ -108,6 +110,7 @@ void main() {
                   spell: spell,
                   spellSlots: spellSlots,
                   pactSlot: pactSlot,
+                  spellcastingStatsByClass: spellcastingStatsByClass,
                   readOnly: readOnly,
                   onCastSpell: (castSpell, slot) {
                     castCalls.add(castSpell);
@@ -295,6 +298,196 @@ void main() {
     expect(castSlots, hasLength(1));
     expect(castSlots.single!.isPact, isFalse);
     expect(castSlots.single!.level, 3);
+  });
+
+  // "Sauvegarde : [Carac] · DD [X]" (ticket Project #7 #376) — même calcul
+  // DD que la carte "Sorts prêts" de l'onglet "Personnage" (ticket #369,
+  // `SpellcastingStatsCalculator`) : ces tests construisent `SpellcastingStats`
+  // avec la MÊME méthode (`statsFor`) que `CharacterDetail
+  // .spellcastingStatsByClass`, pour prouver la non-divergence demandée par
+  // les critères d'acceptation, plutôt que de recalculer un DD indépendant.
+  group('ligne "Sauvegarde : [Carac] · DD [X]" (ticket #376, calcul mutualisé '
+      'avec #369)', () {
+    testWidgets(
+      'une seule classe lanceuse transmise : affiche sa caractéristique et '
+      'son DD, identiques à SpellcastingStatsCalculator (même source que '
+      'la carte "Sorts prêts")',
+      (tester) async {
+        final stats = SpellcastingStatsCalculator.statsFor(
+          classId: 1,
+          className: 'Magicien',
+          abilityScores: const {'int': 16},
+          proficiencyBonus: 3,
+        )!;
+        // Mod. INT 16 = +3 -> DD = 8 + 3 + 3 = 14.
+        expect(stats.saveDc, 14);
+
+        await pumpPanel(
+          tester,
+          spell: _fireball,
+          spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+          spellcastingStatsByClass: [stats],
+        );
+
+        expect(find.text('Sauvegarde'), findsOneWidget);
+        expect(find.text('Intelligence · DD 14'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'aucune classe lanceuse transmise (liste vide, défaut) : la ligne '
+      'est absente',
+      (tester) async {
+        await pumpPanel(
+          tester,
+          spell: _fireball,
+          spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+        );
+
+        expect(find.text('Sauvegarde'), findsNothing);
+      },
+    );
+
+    testWidgets('multiclassé : affiche le DD de la classe désignée par '
+        'sourceClassIds, pas celui de l\'autre classe lanceuse', (
+      tester,
+    ) async {
+      final wizard = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16, 'cha': 10},
+        proficiencyBonus: 2,
+      )!;
+      final warlock = SpellcastingStatsCalculator.statsFor(
+        classId: 2,
+        className: 'Occultiste',
+        abilityScores: const {'int': 16, 'cha': 18},
+        proficiencyBonus: 2,
+      )!;
+      // Mod. INT 16 = +3 -> DD magicien = 13 ; mod. CHA 18 = +4 -> DD
+      // occultiste = 14 : volontairement différents pour prouver que
+      // c'est bien le bon qui s'affiche.
+      expect(wizard.saveDc, 13);
+      expect(warlock.saveDc, 14);
+
+      final warlockSpell = CharacterSpellEntry(
+        id: 50,
+        name: 'Lames du bannissement',
+        level: 2,
+        school: 'Invocation',
+        status: SpellStatus.known,
+        sourceClassIds: const {2},
+      );
+
+      await pumpPanel(
+        tester,
+        spell: warlockSpell,
+        spellSlots: const [],
+        spellcastingStatsByClass: [wizard, warlock],
+      );
+
+      expect(find.text('Charisme · DD 14'), findsOneWidget);
+      expect(find.text('Intelligence · DD 13'), findsNothing);
+    });
+
+    // RAW confirmé par `regles-dnd` (Sage Advice Compendium, Jeremy
+    // Crawford) : un sort partagé entre PLUSIEURS classes lanceuses du
+    // personnage n'a pas de DD canonique unique — le joueur choisit la
+    // caractéristique à chaque lancer. Les DEUX lignes doivent donc
+    // apparaître (jamais une seule, « au hasard »).
+    testWidgets('multiclassé, sort PARTAGÉ entre les 2 classes lanceuses '
+        '(sourceClassIds contient les 2 classId) : affiche les DEUX lignes, '
+        'chacune avec le nom de sa classe entre parenthèses', (tester) async {
+      final wizard = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16, 'cha': 10},
+        proficiencyBonus: 2,
+      )!;
+      final warlock = SpellcastingStatsCalculator.statsFor(
+        classId: 2,
+        className: 'Occultiste',
+        abilityScores: const {'int': 16, 'cha': 18},
+        proficiencyBonus: 2,
+      )!;
+      expect(wizard.saveDc, 13);
+      expect(warlock.saveDc, 14);
+
+      final sharedSpell = CharacterSpellEntry(
+        id: 51,
+        name: 'Sort partagé',
+        level: 2,
+        school: 'Invocation',
+        status: SpellStatus.known,
+        sourceClassIds: const {1, 2},
+      );
+
+      await pumpPanel(
+        tester,
+        spell: sharedSpell,
+        spellSlots: const [],
+        spellcastingStatsByClass: [wizard, warlock],
+      );
+
+      // Les deux lignes, précisant chacune leur classe — jamais le format
+      // mono-classe (sans précision) ici, puisque 2 classes sont valides.
+      expect(find.text('Sauvegarde'), findsNWidgets(2));
+      expect(find.text('Intelligence · DD 13 (Magicien)'), findsOneWidget);
+      expect(find.text('Charisme · DD 14 (Occultiste)'), findsOneWidget);
+      expect(find.text('Intelligence · DD 13'), findsNothing);
+      expect(find.text('Charisme · DD 14'), findsNothing);
+    });
+
+    testWidgets(
+      'multiclassé, sort d\'origine inconnue (sourceClassIds vide) : la '
+      'ligne reste absente plutôt que de prêter le DD d\'une classe au '
+      'hasard',
+      (tester) async {
+        final wizard = SpellcastingStatsCalculator.statsFor(
+          classId: 1,
+          className: 'Magicien',
+          abilityScores: const {'int': 16},
+          proficiencyBonus: 2,
+        )!;
+        final warlock = SpellcastingStatsCalculator.statsFor(
+          classId: 2,
+          className: 'Occultiste',
+          abilityScores: const {'cha': 18},
+          proficiencyBonus: 2,
+        )!;
+
+        await pumpPanel(
+          tester,
+          spell: _fireball,
+          spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+          spellcastingStatsByClass: [wizard, warlock],
+        );
+
+        expect(find.text('Sauvegarde'), findsNothing);
+      },
+    );
+
+    testWidgets('anglais : libellé "Save" et "DC" au lieu de "DD"', (
+      tester,
+    ) async {
+      final stats = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16},
+        proficiencyBonus: 3,
+      )!;
+
+      await pumpPanel(
+        tester,
+        spell: _fireball,
+        spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
+        spellcastingStatsByClass: [stats],
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Intelligence · DC 14'), findsOneWidget);
+    });
   });
 
   group('distinction connu/préparé (SpellStatusFormatter)', () {

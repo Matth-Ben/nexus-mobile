@@ -31,6 +31,7 @@ void main() {
       expect(stats.saveDc, 14);
       expect(stats.classId, 1);
       expect(stats.className, 'Magicien');
+      expect(stats.abilityKey, 'int');
     });
 
     test('Occultiste (CHA, magie de pacte) : même formule', () {
@@ -141,6 +142,118 @@ void main() {
       );
       expect(stats, hasLength(1));
       expect(stats.single.className, 'Magicien');
+    });
+  });
+
+  group('SpellcastingStatsCalculator.statsForSpell', () {
+    test('aucune classe lanceuse : liste vide', () {
+      expect(
+        SpellcastingStatsCalculator.statsForSpell(
+          statsByClass: const [],
+          sourceClassIds: const {},
+        ),
+        isEmpty,
+      );
+    });
+
+    test(
+      'mono-classe : toujours cette classe, sans consulter sourceClassIds',
+      () {
+        final stats = SpellcastingStatsCalculator.statsFor(
+          classId: 1,
+          className: 'Magicien',
+          abilityScores: const {'int': 16},
+          proficiencyBonus: 3,
+        )!;
+        expect(
+          SpellcastingStatsCalculator.statsForSpell(
+            statsByClass: [stats],
+            sourceClassIds: const {},
+          ),
+          [same(stats)],
+        );
+        expect(
+          SpellcastingStatsCalculator.statsForSpell(
+            statsByClass: [stats],
+            sourceClassIds: {999},
+          ),
+          [same(stats)],
+        );
+      },
+    );
+
+    test('multiclassé : la classe dont sourceClassIds contient le classId', () {
+      final wizard = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16},
+        proficiencyBonus: 2,
+      )!;
+      final warlock = SpellcastingStatsCalculator.statsFor(
+        classId: 2,
+        className: 'Occultiste',
+        abilityScores: const {'cha': 14},
+        proficiencyBonus: 2,
+      )!;
+      expect(
+        SpellcastingStatsCalculator.statsForSpell(
+          statsByClass: [wizard, warlock],
+          sourceClassIds: {2},
+        ),
+        [same(warlock)],
+      );
+    });
+
+    test('multiclassé, origine inconnue : liste vide (jamais une classe au '
+        'hasard)', () {
+      final wizard = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16},
+        proficiencyBonus: 2,
+      )!;
+      final warlock = SpellcastingStatsCalculator.statsFor(
+        classId: 2,
+        className: 'Occultiste',
+        abilityScores: const {'cha': 14},
+        proficiencyBonus: 2,
+      )!;
+      expect(
+        SpellcastingStatsCalculator.statsForSpell(
+          statsByClass: [wizard, warlock],
+          sourceClassIds: const {},
+        ),
+        isEmpty,
+      );
+    });
+
+    // RAW confirmé par `regles-dnd` (Sage Advice Compendium, Jeremy
+    // Crawford) : un sort partagé entre PLUSIEURS classes lanceuses du
+    // personnage (sa liste figure dans `sourceClassIds` de ces deux classes)
+    // n'a pas de DD canonique unique — le joueur choisit la caractéristique
+    // à chaque lancer. Toutes les classes valides doivent donc être
+    // renvoyées, jamais seulement la première trouvée (bug corrigé).
+    test('multiclassé, sort partagé entre les 2 classes lanceuses : renvoie '
+        'les 2, PAS seulement la première', () {
+      final wizard = SpellcastingStatsCalculator.statsFor(
+        classId: 1,
+        className: 'Magicien',
+        abilityScores: const {'int': 16},
+        proficiencyBonus: 2,
+      )!;
+      final warlock = SpellcastingStatsCalculator.statsFor(
+        classId: 2,
+        className: 'Occultiste',
+        abilityScores: const {'cha': 14},
+        proficiencyBonus: 2,
+      )!;
+      expect(
+        SpellcastingStatsCalculator.statsForSpell(
+          statsByClass: [wizard, warlock],
+          sourceClassIds: {1, 2},
+        ),
+        [same(wizard), same(warlock)],
+      );
     });
   });
 }

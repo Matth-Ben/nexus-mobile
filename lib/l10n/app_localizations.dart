@@ -5825,6 +5825,28 @@ abstract class AppLocalizations {
   /// **'Niveau {level}'**
   String spellActionSheetSlotLevelLabel(int level);
 
+  /// Libellé de la ligne "Sauvegarde" du panneau "Infos" (ticket Project #7 #376) — jet de sauvegarde que la cible du sort doit réussir, DD calculé par la classe de lancement du personnage (même calcul que la carte "Sorts prêts" de l'onglet "Personnage", ticket #369).
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde'**
+  String get spellInfoPanelSaveLabel;
+
+  /// Valeur de la ligne "Sauvegarde" du panneau "Infos" — ability est déjà un libellé français de caractéristique ("Sagesse", "Intelligence", "Charisme"), dc le DD de sauvegarde. Utilisé seulement quand une SEULE classe lanceuse du personnage correspond à ce sort (cas le plus fréquent) ; sinon voir spellInfoPanelSaveValueWithClass.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ability} · DD {dc}'**
+  String spellInfoPanelSaveValue(String ability, int dc);
+
+  /// Variante de spellInfoPanelSaveValue quand un sort est partagé entre PLUSIEURS classes lanceuses du personnage (RAW : pas de DD canonique unique, voir SpellcastingStatsCalculator.statsForSpell) — une ligne par classe, className précise laquelle pour lever l'ambiguïté.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ability} · DD {dc} ({className})'**
+  String spellInfoPanelSaveValueWithClass(
+    String ability,
+    int dc,
+    String className,
+  );
+
   /// Libellé de la ligne "Utilisations" du panneau "Infos" (sort inné à charge).
   ///
   /// In fr, this message translates to:

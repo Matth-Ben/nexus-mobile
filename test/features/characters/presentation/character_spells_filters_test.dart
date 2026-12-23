@@ -127,6 +127,16 @@ Future<void> _tapOption(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+/// Un libellé DANS la feuille de filtres (`Key('spellFilterOptions')`),
+/// jamais le reste de l'écran — depuis le ticket #376 (onglet "Sorts"),
+/// chaque ligne de sort affiche aussi le libellé de son école, un texte
+/// désormais partagé avec les puces de cette feuille (ex. "Evocation",
+/// "Illusion"...).
+Finder _sheetOption(String text) => find.descendant(
+  of: find.byKey(const Key('spellFilterOptions')),
+  matching: find.text(text),
+);
+
 /// Applique via le bouton primaire de la feuille (dernier `PrimaryButton`).
 Future<void> _applySheet(WidgetTester tester) async {
   final apply = find.textContaining(RegExp('^APPLIQUER|^APPLY'));
@@ -387,8 +397,11 @@ void main() {
       expect(find.text('FILTER SPELLS'), findsOneWidget);
       expect(find.text('Cantrips'), findsOneWidget);
       expect(find.text('Level 1'), findsWidgets);
-      expect(find.text('Evocation'), findsOneWidget);
-      expect(find.text('Conjuration'), findsOneWidget);
+      // Scopé aux options de la feuille (`Key('spellFilterOptions')`) :
+      // depuis le ticket #376, la ligne de sort affiche elle aussi le
+      // libellé de son école (même texte), désormais ambigu sans ce scope.
+      expect(_sheetOption('Evocation'), findsOneWidget);
+      expect(_sheetOption('Conjuration'), findsOneWidget);
       expect(find.text('No concentration'), findsOneWidget);
     });
   });
@@ -651,9 +664,12 @@ void main() {
         await _tapOption(tester, 'level-$level');
       }
       // Sur une seule ligne : hauteur voisine de celle d'un mot court.
-      final short = tester.getSize(find.text('Illusion')).height;
+      // Scopé aux options de la feuille (`Key('spellFilterOptions')`) :
+      // depuis le ticket #376, la ligne de sort affiche elle aussi le
+      // libellé de son école (même texte), désormais ambigu sans ce scope.
+      final short = tester.getSize(_sheetOption('Illusion')).height;
       for (final word in ['Transmutation', 'Nécromancie', 'Enchantement']) {
-        expect(tester.getSize(find.text(word)).height, short, reason: word);
+        expect(tester.getSize(_sheetOption(word)).height, short, reason: word);
       }
       expect(tester.takeException(), isNull);
 
