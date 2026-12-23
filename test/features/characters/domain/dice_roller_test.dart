@@ -181,14 +181,40 @@ void main() {
       expect(r.total, 32);
     });
 
-    test('modificateur négatif possible, total peut être négatif', () {
+    test('modificateur négatif : total brut négatif, total des dégâts '
+        'ramené à 0 (décision du 23/12/2026, ticket #378)', () {
       final r = DiceRoller.rollDamage(
         count: 1,
         sides: 4,
         modifier: -10,
         random: _Seq([1]),
       );
-      expect(r.total, -9);
+      expect(r.rawTotal, -9);
+      expect(r.total, 0);
+      expect(r.isFloored, isTrue);
+    });
+
+    test('T14 FOR6 Gourdin, dé = 1 : total brut -1 -> 0', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 4,
+        modifier: -2,
+        random: _Seq([1]),
+      );
+      expect(r.rawTotal, -1);
+      expect(r.total, 0);
+      expect(r.isFloored, isTrue);
+    });
+
+    test('total positif ou nul : jamais modifié', () {
+      final r = DiceRoller.rollDamage(
+        count: 1,
+        sides: 4,
+        modifier: -2,
+        random: _Seq([2]),
+      );
+      expect(r.total, 0);
+      expect(r.isFloored, isFalse);
     });
 
     test('sans Random injecté, résultat toujours dans la plage', () {

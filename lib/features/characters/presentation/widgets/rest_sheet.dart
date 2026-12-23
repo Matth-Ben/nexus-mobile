@@ -107,6 +107,11 @@ class RestSheetResult {
 /// qui se prépare — le repos long demande alors s'il faut garder la liste de
 /// sorts préparés ou la changer (voir [RestSheetResult
 /// .changePreparedSpells]).
+///
+/// [hasPactMagic] : `true` si le personnage a des niveaux d'Occultiste — l'aide
+/// du repos court précise alors que les emplacements de magie de pacte sont
+/// aussi rechargés (ticket Project #7 #378 ; `applyRestOnline` recharge bien
+/// la magie de pacte au repos court comme au long).
 Future<void> showRestSheet(
   BuildContext context, {
   required int currentHp,
@@ -116,6 +121,7 @@ Future<void> showRestSheet(
   int constitutionModifier = 0,
   RestType initialType = RestType.long,
   bool canChangePreparedSpells = false,
+  bool hasPactMagic = false,
   required ValueChanged<RestSheetResult> onApply,
 }) {
   return showModalBottomSheet<void>(
@@ -130,6 +136,7 @@ Future<void> showRestSheet(
       constitutionModifier: constitutionModifier,
       initialType: initialType,
       canChangePreparedSpells: canChangePreparedSpells,
+      hasPactMagic: hasPactMagic,
       onApply: onApply,
     ),
   );
@@ -144,6 +151,7 @@ class _RestSheetContent extends StatefulWidget {
     required this.constitutionModifier,
     required this.initialType,
     required this.canChangePreparedSpells,
+    required this.hasPactMagic,
     required this.onApply,
   });
 
@@ -162,6 +170,7 @@ class _RestSheetContent extends StatefulWidget {
   /// bascule segmentée, après ouverture.
   final RestType initialType;
   final bool canChangePreparedSpells;
+  final bool hasPactMagic;
   final ValueChanged<RestSheetResult> onApply;
 
   @override
@@ -402,6 +411,7 @@ class _RestSheetContentState extends State<_RestSheetContent> {
                       currentHp: widget.currentHp,
                       maxHp: widget.maxHp,
                       pools: widget.hitDicePools,
+                      hasPactMagic: widget.hasPactMagic,
                       diceToSpendOf: _diceToSpendFor,
                       onDiceToSpendChanged: _setDiceToSpend,
                       method: _method,
@@ -525,6 +535,7 @@ class _RestHelpBlock extends StatelessWidget {
     required this.currentHp,
     required this.maxHp,
     required this.pools,
+    required this.hasPactMagic,
     required this.diceToSpendOf,
     required this.onDiceToSpendChanged,
     required this.method,
@@ -544,6 +555,7 @@ class _RestHelpBlock extends StatelessWidget {
   final int currentHp;
   final int maxHp;
   final List<HitDicePool> pools;
+  final bool hasPactMagic;
   final int Function(HitDicePool pool) diceToSpendOf;
   final void Function(HitDicePool pool, int value) onDiceToSpendChanged;
   final HitDieMethod method;
@@ -561,43 +573,70 @@ class _RestHelpBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (type == RestType.short) {
-      // Cas défensif rare (voir la documentation de [showRestSheet]) :
-      // aucun pool de dé de vie connu, la section entière est masquée
-      // plutôt que de deviner un dé — le repos court reste alors gratuit,
-      // sans PV restauré (comportement identique à avant cette
-      // fonctionnalité).
-      if (pools.isEmpty) return const SizedBox.shrink();
-      if (pools.length == 1) {
-        final pool = pools.single;
-        return _ShortRestHitDiceBlock(
-          hitDie: pool.hitDie,
-          remainingHitDice: pool.available,
-          hitDiceTotal: pool.total,
-          currentHp: currentHp,
-          maxHp: maxHp,
-          diceToSpend: diceToSpendOf(pool),
-          onDiceToSpendChanged: (value) => onDiceToSpendChanged(pool, value),
-          method: method,
-          onMethodChanged: onMethodChanged,
-          rolledValues: rolledValuesOf(pool),
-          onReroll: onReroll,
-          appliedGain: appliedGain,
-        );
-      }
-      return _MulticlassShortRestHitDiceBlock(
-        pools: pools,
+      final l10n = AppLocalizations.of(context)!;
+      // Aide du repos court (ticket Project #7 #378), affichée même sans
+      // pool de dé de vie : dans ce cas défensif rare, la phrase sur la
+      // dépense de dés de vie est retirée (aucune dépense n'est possible,
+      // le texte doit rester vrai).
+      final help = pools.isEmpty
+          ? l10n.restSheetShortHelpTextWithoutHitDice
+          : l10n.restSheetShortHelpText;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            hasPactMagic ? '$help ${l10n.restSheetShortHelpPactSuffix}' : help,
+            key: const Key('restSheetShortHelp'),
+            style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
+          ),
+          if (pools.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _shortRestHitDice(),
+          ],
+        ],
+      );
+    }
+    return _longRest(context);
+  }
+
+  /// Section « dés de vie » du repos court. Cas défensif rare (voir la
+  /// documentation de [showRestSheet]) : aucun pool de dé de vie connu, la
+  /// section est masquée plutôt que de deviner un dé — l'appelant ne
+  /// l'appelle alors pas (le repos court reste gratuit, sans PV restauré).
+  Widget _shortRestHitDice() {
+    if (pools.length == 1) {
+      final pool = pools.single;
+      return _ShortRestHitDiceBlock(
+        hitDie: pool.hitDie,
+        remainingHitDice: pool.available,
+        hitDiceTotal: pool.total,
         currentHp: currentHp,
         maxHp: maxHp,
-        diceToSpendOf: diceToSpendOf,
-        onDiceToSpendChanged: onDiceToSpendChanged,
+        diceToSpend: diceToSpendOf(pool),
+        onDiceToSpendChanged: (value) => onDiceToSpendChanged(pool, value),
         method: method,
         onMethodChanged: onMethodChanged,
-        rolledValuesOf: rolledValuesOf,
+        rolledValues: rolledValuesOf(pool),
         onReroll: onReroll,
-        totalDiceToSpend: totalDiceToSpend,
         appliedGain: appliedGain,
       );
     }
+    return _MulticlassShortRestHitDiceBlock(
+      pools: pools,
+      currentHp: currentHp,
+      maxHp: maxHp,
+      diceToSpendOf: diceToSpendOf,
+      onDiceToSpendChanged: onDiceToSpendChanged,
+      method: method,
+      onMethodChanged: onMethodChanged,
+      rolledValuesOf: rolledValuesOf,
+      onReroll: onReroll,
+      totalDiceToSpend: totalDiceToSpend,
+      appliedGain: appliedGain,
+    );
+  }
+
+  Widget _longRest(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

@@ -18,6 +18,7 @@ import '../../domain/inventory_category_filter.dart';
 import '../../domain/inventory_stat_boxes_resolver.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/weapon_attack_calculator.dart';
+import '../../domain/weapon_attack_profile.dart';
 import 'add_item_flow.dart';
 import 'character_inventory_capacity_gauge.dart';
 import 'character_inventory_item_card.dart';
@@ -223,6 +224,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
         proficiencyBonus: ProficiencyBonusRules.forTotalLevel(
           widget.detail.totalLevel,
         ),
+        profile: WeaponAttackProfile.fromDetail(widget.detail),
       );
 
   Future<void> _openItemActions(

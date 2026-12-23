@@ -5,6 +5,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/saving_throw_calculator.dart';
+import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_slot.dart';
 import 'character_adventures_card.dart';
 import 'character_class_pills_row.dart';
@@ -245,6 +246,7 @@ class CharacterPersonnageTabBody extends StatelessWidget {
               if (infusion.assignedInventoryItemId != null)
                 infusion.assignedInventoryItemId!: infusion.name,
           },
+          attackProfile: WeaponAttackProfile.fromDetail(vitalsDetail),
         ),
         if (vitalsDetail.hasBladePact) ...[
           const SizedBox(height: AppSpacing.md),

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
+import 'package:personnages/features/characters/domain/weapon_attack_profile.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -57,6 +58,7 @@ Future<void> _pumpCard(
   WeaponSlot activeSlot = WeaponSlot.principal,
   ValueChanged<WeaponSlot>? onSetActiveSlot,
   Map<String, String> infusedItemNames = const {},
+  WeaponAttackProfile attackProfile = WeaponAttackProfile.none,
 }) => tester.pumpWidget(
   MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -73,6 +75,7 @@ Future<void> _pumpCard(
           onSetActiveSlot: onSetActiveSlot,
           onTapViewBag: onTapViewBag,
           infusedItemNames: infusedItemNames,
+          attackProfile: attackProfile,
         ),
       ),
     ),
@@ -561,6 +564,85 @@ void main() {
       );
 
       expect(find.textContaining('Infusion :'), findsNothing);
+    });
+  });
+
+  group('profil d\'attaque (ticket #378 : E3/E4/E5)', () {
+    String attackValue(WidgetTester tester, String weaponName) {
+      final row = find.ancestor(
+        of: find.text('Attaque'),
+        matching: find.byType(Row),
+      );
+      final texts = tester
+          .widgetList<Text>(
+            find.descendant(of: row, matching: find.byType(Text)),
+          )
+          .map((text) => text.data)
+          .whereType<String>()
+          .where((text) => text.startsWith('+') || text.startsWith('−'))
+          .toList();
+      expect(texts, isNotEmpty, reason: weaponName);
+      return texts.first;
+    }
+
+    testWidgets('Archerie : Arc long +7 (DEX16 PB+2), dégâts sans Archerie', (
+      tester,
+    ) async {
+      await _pumpCard(
+        tester,
+        const [_longbow],
+        abilityScores: const {'dex': 16},
+        weaponProficiencyNames: const ['martiales'],
+        attackProfile: const WeaponAttackProfile(fightingStyles: {'Archerie'}),
+      );
+      expect(attackValue(tester, 'Arc long'), '+7');
+      expect(find.text('1d8+3 perforant'), findsOneWidget);
+    });
+
+    testWidgets('infusion Arme améliorée : +1 à l\'attaque et aux dégâts', (
+      tester,
+    ) async {
+      await _pumpCard(
+        tester,
+        const [_dagger],
+        abilityScores: const {'dex': 16},
+        weaponProficiencyNames: const ['courantes'],
+        infusedItemNames: const {'inv-2': 'Arme améliorée'},
+        attackProfile: const WeaponAttackProfile(
+          infusedItemNames: {'inv-2': 'Arme améliorée'},
+        ),
+      );
+      expect(attackValue(tester, 'Dague'), '+6');
+      expect(find.text('1d4+4 perforant'), findsOneWidget);
+    });
+
+    testWidgets('Filet : bonus d\'attaque en Dextérité affiché, aucun dégât', (
+      tester,
+    ) async {
+      const net = CharacterInventoryItem(
+        id: 'inv-net',
+        itemId: 12,
+        name: 'Filet',
+        category: 'arme',
+        quantity: 1,
+        equipped: true,
+        weaponSlot: WeaponSlot.principal,
+        weaponProperties: CharacterInventoryWeaponProperties(
+          damageDice: null,
+          damageType: null,
+          properties: ['spéciale', 'lancer'],
+          rangeNormal: 4.5,
+          rangeMax: 13.5,
+        ),
+      );
+      await _pumpCard(
+        tester,
+        const [net],
+        abilityScores: const {'str': 18, 'dex': 14},
+        weaponProficiencyNames: const ['martiales'],
+      );
+      expect(attackValue(tester, 'Filet'), '+4');
+      expect(find.textContaining('perforant'), findsNothing);
     });
   });
 }

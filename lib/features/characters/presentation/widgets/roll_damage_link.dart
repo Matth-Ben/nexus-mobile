@@ -108,6 +108,7 @@ class RollDamageLink extends StatelessWidget {
               damageType: damageType,
             ),
           ],
+          floorTotalAtZero: true,
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),

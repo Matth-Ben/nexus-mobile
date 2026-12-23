@@ -9,6 +9,7 @@ import '../../domain/character_detail.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/inventory_category_rules.dart';
 import '../../domain/proficiency_bonus.dart';
+import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_damage_badge_formatter.dart';
 import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
@@ -245,6 +246,7 @@ class _WornEquipmentRow extends StatelessWidget {
         abilityScores: detail.abilityScores,
         weaponProficiencyNames: detail.weaponProficiencyNames,
         proficiencyBonus: proficiencyBonus,
+        profile: WeaponAttackProfile.fromDetail(detail),
       );
       final damage = diceAndModifier == null
           ? null

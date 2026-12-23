@@ -1785,7 +1785,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restores HP to maximum, resets spell slots and recharges all rechargeable abilities (both short and long rest).';
+      'Restores all your HP, removes temporary HP, recovers half of your hit dice (at least 1) and recharges your spell slots, innate spells, and limited-use class features, feats and racial traits.';
 
   @override
   String restSheetAfterRestHpLabel(int maxHp) {
@@ -5999,6 +5999,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get freeDiceRollSheetRollButton => 'Roll';
+
+  @override
+  String get damageRollSheetFloorNote => 'Damage never goes below 0.';
+
+  @override
+  String get hpAdjustmentSheetQuickAmountsLabel => 'Quick amounts';
+
+  @override
+  String hpAdjustmentSheetQuickAmountLabel(int amount) {
+    return 'Amount $amount';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewEmpty => 'Enter an amount';
+
+  @override
+  String hpAdjustmentSheetPreviewChange(int from, int to) {
+    return '$from HP → $to HP';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewUnchanged(int hp) {
+    return '$hp HP (unchanged)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewAlreadyMax(int hp) {
+    return '$hp HP (already at maximum)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      absorbed,
+      locale: localeName,
+      other: '$absorbed temporary HP absorbed',
+      one: '1 temporary HP absorbed',
+    );
+    return '$_temp0 ($from → $to)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewMaxReached(int max) {
+    return 'Maximum reached ($max)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
+    return 'Temporary HP: $from → $to';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempUnchanged(int temp) {
+    return 'Temporary HP: $temp (unchanged)';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewTempNoStack =>
+      'Temporary HP don\'t stack: only the highest is kept.';
+
+  @override
+  String hpAdjustmentSheetPreviewSemantics(int current, int next) {
+    return 'Preview: $current hit points, will become $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempSemantics(int current, int next) {
+    return 'Preview: $current temporary hit points, will become $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewSemanticsGeneric(String text) {
+    return 'Preview: $text';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSuffix(int min, int max) {
+    return ' — result between $min and $max';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSemantics(int min, int max) {
+    return 'Result between $min and $max';
+  }
+
+  @override
+  String get restSheetShortHelpText =>
+      'Recharges the class features, feats and racial traits that recover on a short rest. You can spend hit dice to regain HP.';
+
+  @override
+  String get restSheetShortHelpTextWithoutHitDice =>
+      'Recharges the class features, feats and racial traits that recover on a short rest.';
+
+  @override
+  String get restSheetShortHelpPactSuffix =>
+      'Your pact magic slots are also recharged.';
 
   @override
   String combatBannerTitle(int round) {

@@ -12,6 +12,7 @@ import '../../domain/dice_notation_parser.dart';
 import '../../domain/inventory_category_rules.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/weapon_attack_calculator.dart';
+import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
 import 'item_info_panel.dart';
@@ -61,10 +62,16 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     this.onTapViewBag,
     this.onSetActiveSlot,
     this.infusedItemNames = const {},
+    this.attackProfile = WeaponAttackProfile.none,
     super.key,
   });
 
   final List<CharacterInventoryItem> weapons;
+
+  /// Styles de combat, Arts martiaux, infusions (ticket Project #7 #378,
+  /// voir `WeaponAttackProfile.fromDetail`) — transmis tel quel à
+  /// [WeaponAttackCalculator.statsFor] pour chaque arme. Neutre par défaut.
+  final WeaponAttackProfile attackProfile;
 
   /// `{inventory_id: nom de l'infusion}` pour chaque arme équipée qui porte
   /// actuellement une infusion active (Artificier, ticket Project #7 #375 —
@@ -163,6 +170,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
               infusedItemNames: infusedItemNames,
+              attackProfile: attackProfile,
             ),
             const SizedBox(height: AppSpacing.sm),
             const SheetActionDivider(),
@@ -180,6 +188,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
               infusedItemNames: infusedItemNames,
+              attackProfile: attackProfile,
             ),
           ],
         ],
@@ -242,6 +251,7 @@ class _WeaponSlotSection extends StatelessWidget {
     required this.weaponProficiencyNames,
     this.onSetActiveSlot,
     this.infusedItemNames = const {},
+    this.attackProfile = WeaponAttackProfile.none,
   });
 
   final String title;
@@ -259,6 +269,7 @@ class _WeaponSlotSection extends StatelessWidget {
   final List<String> weaponProficiencyNames;
   final ValueChanged<WeaponSlot>? onSetActiveSlot;
   final Map<String, String> infusedItemNames;
+  final WeaponAttackProfile attackProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -307,6 +318,7 @@ class _WeaponSlotSection extends StatelessWidget {
               proficiencyBonus: proficiencyBonus,
               weaponProficiencyNames: weaponProficiencyNames,
               infusionName: infusedItemNames[weapons[i].id],
+              attackProfile: attackProfile,
             ),
             if (i < weapons.length - 1) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -405,9 +417,11 @@ class _Weapon extends StatelessWidget {
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
     this.infusionName,
+    this.attackProfile = WeaponAttackProfile.none,
   });
 
   final CharacterInventoryItem item;
+  final WeaponAttackProfile attackProfile;
   final Map<String, int> abilityScores;
   final int proficiencyBonus;
   final List<String> weaponProficiencyNames;
@@ -445,6 +459,7 @@ class _Weapon extends StatelessWidget {
       abilityScores: abilityScores,
       proficiencyTokens: weaponProficiencyNames,
       proficiencyBonus: proficiencyBonus,
+      profile: attackProfile,
     );
     final attackBonus = stats?.attackBonus;
     final damageModifier = stats?.damageModifier;

@@ -66,7 +66,19 @@ class DamageRollResult {
   final int modifier;
 
   int get diceTotal => dice.fold(0, (sum, value) => sum + value);
-  int get total => diceTotal + modifier;
+
+  /// Total brut, éventuellement négatif (ex. 1d4 (1) − 2 = −1).
+  int get rawTotal => diceTotal + modifier;
+
+  /// Total des dégâts, jamais sous 0 (décision de Matthias du 23/12/2026,
+  /// ticket Project #7 #378 : un modificateur négatif ne soigne jamais la
+  /// cible). Le lancer libre, qui n'est pas un jet de dégâts, lit
+  /// [rawTotal] (voir `damage_roll_sheet.dart::showDamageRollSheet`,
+  /// paramètre `floorTotalAtZero`).
+  int get total => rawTotal < 0 ? 0 : rawTotal;
+
+  /// `true` si [total] a été ramené à 0 depuis un [rawTotal] négatif.
+  bool get isFloored => rawTotal < 0;
 }
 
 /// Résultat d'un jet de d100 "percentile" (paire de d10 RAW standard) : un

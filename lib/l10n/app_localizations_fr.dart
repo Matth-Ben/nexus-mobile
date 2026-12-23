@@ -1806,7 +1806,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes rechargeables (repos court comme repos long).';
+      'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.';
 
   @override
   String restSheetAfterRestHpLabel(int maxHp) {
@@ -6055,6 +6055,103 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get freeDiceRollSheetRollButton => 'Lancer';
+
+  @override
+  String get damageRollSheetFloorNote =>
+      'Les dégâts ne descendent jamais sous 0.';
+
+  @override
+  String get hpAdjustmentSheetQuickAmountsLabel => 'Montants rapides';
+
+  @override
+  String hpAdjustmentSheetQuickAmountLabel(int amount) {
+    return 'Montant $amount';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewEmpty => 'Saisissez un montant';
+
+  @override
+  String hpAdjustmentSheetPreviewChange(int from, int to) {
+    return '$from PV → $to PV';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewUnchanged(int hp) {
+    return '$hp PV (inchangés)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewAlreadyMax(int hp) {
+    return '$hp PV (déjà au maximum)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to) {
+    String _temp0 = intl.Intl.pluralLogic(
+      absorbed,
+      locale: localeName,
+      other: '$absorbed PV temporaires absorbés',
+      one: '1 PV temporaire absorbé',
+    );
+    return '$_temp0 ($from → $to)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewMaxReached(int max) {
+    return 'Maximum atteint ($max)';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
+    return 'PV temporaires : $from → $to';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempUnchanged(int temp) {
+    return 'PV temporaires : $temp (inchangés)';
+  }
+
+  @override
+  String get hpAdjustmentSheetPreviewTempNoStack =>
+      'Les PV temporaires ne se cumulent pas : seul le plus élevé est gardé.';
+
+  @override
+  String hpAdjustmentSheetPreviewSemantics(int current, int next) {
+    return 'Aperçu : $current points de vie, deviendront $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempSemantics(int current, int next) {
+    return 'Aperçu : $current points de vie temporaires, deviendront $next';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewSemanticsGeneric(String text) {
+    return 'Aperçu : $text';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSuffix(int min, int max) {
+    return ' — résultat entre $min et $max';
+  }
+
+  @override
+  String freeDiceRollSheetRangeSemantics(int min, int max) {
+    return 'Résultat entre $min et $max';
+  }
+
+  @override
+  String get restSheetShortHelpText =>
+      'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.';
+
+  @override
+  String get restSheetShortHelpTextWithoutHitDice =>
+      'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court.';
+
+  @override
+  String get restSheetShortHelpPactSuffix =>
+      'Vos emplacements de magie de pacte sont aussi rechargés.';
 
   @override
   String combatBannerTitle(int round) {

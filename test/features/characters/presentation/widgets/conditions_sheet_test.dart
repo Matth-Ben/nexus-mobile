@@ -13,6 +13,7 @@ import 'package:personnages/core/widgets/pixel_icon.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/selection_checkbox.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
+import 'package:personnages/features/characters/presentation/widgets/condition_texts.dart';
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -438,5 +439,33 @@ void main() {
       expect(unchecked.flagsCollection.isChecked, CheckedState.isFalse);
       handle.dispose();
     });
+  });
+
+  group('ticket #378 : les 14 ConditionType sont toutes trouvables', () {
+    for (final locale in const [Locale('fr'), Locale('en')]) {
+      testWidgets('${locale.languageCode} : chaque libellé atteint par '
+          'défilement, une seule fois', (tester) async {
+        await _open(tester, locale: locale);
+        final l10n = lookupAppLocalizations(locale);
+        expect(ConditionType.values, hasLength(14));
+        final found = <ConditionType>{};
+        for (final condition in ConditionType.values) {
+          // Retour en haut de la liste avant chaque recherche : l'ordre
+          // d'affichage (alphabétique localisé) diffère de l'ordre de
+          // l'énumération.
+          await tester.drag(find.byType(ListView), const Offset(0, 10000));
+          await tester.pumpAndSettle();
+          final label = find.text(condition.label(l10n));
+          await tester.scrollUntilVisible(
+            label,
+            80,
+            scrollable: find.byType(Scrollable).first,
+          );
+          expect(label, findsOneWidget, reason: condition.name);
+          found.add(condition);
+        }
+        expect(found, ConditionType.values.toSet());
+      });
+    }
   });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/equipment_radial_resolver.dart';
 import '../../domain/proficiency_bonus.dart';
+import '../../domain/weapon_attack_profile.dart';
 import 'character_equipment_circle.dart';
 import 'character_radial_vitals_hub.dart';
 
@@ -52,6 +53,7 @@ class CharacterEquipmentRadialHub extends StatelessWidget {
       detail.totalLevel,
     );
     final circles = EquipmentRadialResolver.resolve(detail);
+    final attackProfile = WeaponAttackProfile.fromDetail(detail);
 
     return CharacterRadialVitalsHub(
       detail: detail,
@@ -66,6 +68,7 @@ class CharacterEquipmentRadialHub extends StatelessWidget {
             abilityScores: detail.abilityScores,
             weaponProficiencyNames: detail.weaponProficiencyNames,
             proficiencyBonus: proficiencyBonus,
+            attackProfile: attackProfile,
           ),
       ],
     );

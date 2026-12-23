@@ -3128,7 +3128,7 @@ abstract class AppLocalizations {
   /// Texte d'aide du repos long dans `rest_sheet.dart::_RestHelpBlock`.
   ///
   /// In fr, this message translates to:
-  /// **'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes rechargeables (repos court comme repos long).'**
+  /// **'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.'**
   String get restSheetLongHelpText;
 
   /// Ligne "PV après repos" du repos long dans `rest_sheet.dart::_RestHelpBlock` — `maxHp` répété volontairement (le repos long restaure toujours au maximum).
@@ -9665,6 +9665,126 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Lancer'**
   String get freeDiceRollSheetRollButton;
+
+  /// Ligne sous la formule d'un jet de dégâts dont le total brut était négatif, ramené à 0 (`damage_roll_sheet.dart`, ticket #378). Jamais affichée pour le lancer libre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les dégâts ne descendent jamais sous 0.'**
+  String get damageRollSheetFloorNote;
+
+  /// Libellé sémantique du groupe de puces de montant rapide (1/5/8/10/20) de la feuille PV (`hp_adjustment_sheet.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Montants rapides'**
+  String get hpAdjustmentSheetQuickAmountsLabel;
+
+  /// Libellé sémantique d'une puce de montant rapide de la feuille PV : un appui remplace le montant saisi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant {amount}'**
+  String hpAdjustmentSheetQuickAmountLabel(int amount);
+
+  /// Aperçu de la feuille PV quand le montant vaut 0.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un montant'**
+  String get hpAdjustmentSheetPreviewEmpty;
+
+  /// Aperçu principal de la feuille PV (dégâts ou soins qui changent les PV actuels).
+  ///
+  /// In fr, this message translates to:
+  /// **'{from} PV → {to} PV'**
+  String hpAdjustmentSheetPreviewChange(int from, int to);
+
+  /// Aperçu principal de la feuille PV quand des dégâts sont entièrement absorbés par les PV temporaires.
+  ///
+  /// In fr, this message translates to:
+  /// **'{hp} PV (inchangés)'**
+  String hpAdjustmentSheetPreviewUnchanged(int hp);
+
+  /// Aperçu principal de la feuille PV : soins alors que les PV sont déjà au maximum.
+  ///
+  /// In fr, this message translates to:
+  /// **'{hp} PV (déjà au maximum)'**
+  String hpAdjustmentSheetPreviewAlreadyMax(int hp);
+
+  /// Aperçu secondaire de la feuille PV : PV temporaires consommés par des dégâts.
+  ///
+  /// In fr, this message translates to:
+  /// **'{absorbed, plural, =1{1 PV temporaire absorbé} other{{absorbed} PV temporaires absorbés}} ({from} → {to})'**
+  String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to);
+
+  /// Aperçu secondaire de la feuille PV : soins plafonnés au maximum de PV.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maximum atteint ({max})'**
+  String hpAdjustmentSheetPreviewMaxReached(int max);
+
+  /// Aperçu principal de la feuille PV en mode PV temporaires quand le nouveau montant remplace l'actuel.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV temporaires : {from} → {to}'**
+  String hpAdjustmentSheetPreviewTempChange(int from, int to);
+
+  /// Aperçu principal de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV temporaires : {temp} (inchangés)'**
+  String hpAdjustmentSheetPreviewTempUnchanged(int temp);
+
+  /// Aperçu secondaire de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
+  ///
+  /// In fr, this message translates to:
+  /// **'Les PV temporaires ne se cumulent pas : seul le plus élevé est gardé.'**
+  String get hpAdjustmentSheetPreviewTempNoStack;
+
+  /// Libellé sémantique de l'aperçu de la feuille PV quand les PV actuels changent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu : {current} points de vie, deviendront {next}'**
+  String hpAdjustmentSheetPreviewSemantics(int current, int next);
+
+  /// Libellé sémantique de l'aperçu de la feuille PV quand les PV temporaires changent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu : {current} points de vie temporaires, deviendront {next}'**
+  String hpAdjustmentSheetPreviewTempSemantics(int current, int next);
+
+  /// Libellé sémantique de l'aperçu de la feuille PV quand rien ne change (texte de l'aperçu repris tel quel).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu : {text}'**
+  String hpAdjustmentSheetPreviewSemanticsGeneric(String text);
+
+  /// Suite de la ligne d'aperçu du lancer libre, après la notation (ex. « 2d6 + 3 »). Les bornes peuvent être négatives (pas de plancher pour le lancer libre).
+  ///
+  /// In fr, this message translates to:
+  /// **' — résultat entre {min} et {max}'**
+  String freeDiceRollSheetRangeSuffix(int min, int max);
+
+  /// Libellé sémantique de la ligne d'aperçu du lancer libre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Résultat entre {min} et {max}'**
+  String freeDiceRollSheetRangeSemantics(int min, int max);
+
+  /// Texte d'aide du repos court (`rest_sheet.dart::_RestHelpBlock`), sous la bascule, quand au moins un pool de dés de vie est connu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.'**
+  String get restSheetShortHelpText;
+
+  /// Texte d'aide du repos court quand aucun pool de dés de vie n'est connu (aucune dépense possible : la phrase sur les dés de vie est retirée pour rester vraie).
+  ///
+  /// In fr, this message translates to:
+  /// **'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court.'**
+  String get restSheetShortHelpTextWithoutHitDice;
+
+  /// Phrase ajoutée à l'aide du repos court pour un personnage qui a des niveaux d'Occultiste.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos emplacements de magie de pacte sont aussi rechargés.'**
+  String get restSheetShortHelpPactSuffix;
 
   /// Bandeau du combat, ligne 1.
   ///
