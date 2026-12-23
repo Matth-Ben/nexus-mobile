@@ -5,9 +5,10 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
 /// Bouton compact aligné à gauche (icône + libellé), fond `parchmentCardAlt`
-/// et bordure `woodLight` — extrait du bouton « Filtre : ... » de l'onglet
-/// « Inventaire » pour être partagé avec « Changer de forme » de la carte
-/// Arme de pacte. [onTap] `null` : désactivé (opacité 0.6).
+/// et bordure `woodLight` — extrait de l'ancien bouton « Filtre : ... » de
+/// l'onglet « Inventaire » (remplacé par des puces au ticket Project #7 #377),
+/// partagé avec « Changer de forme » de la carte Arme de pacte, le combat et
+/// le signalement de bug. [onTap] `null` : désactivé (opacité 0.6).
 class CompactActionButton extends StatelessWidget {
   const CompactActionButton({
     required this.icon,

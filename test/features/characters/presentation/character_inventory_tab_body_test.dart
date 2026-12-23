@@ -13,11 +13,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
+import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
+import 'package:personnages/features/characters/domain/inventory_category_filter.dart';
 import 'package:personnages/features/characters/domain/known_infusion.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
@@ -76,6 +78,7 @@ Future<_Recorder> _pump(
   CharacterDetail detail, {
   bool actionsDisabled = false,
   Locale locale = const Locale('fr'),
+  GlobalKey? filterAnchorKey,
 }) async {
   final recorder = _Recorder();
   await tester.pumpWidget(
@@ -93,6 +96,7 @@ Future<_Recorder> _pump(
         body: CharacterInventoryTabBody(
           detail: detail,
           actionsDisabled: actionsDisabled,
+          filterAnchorKey: filterAnchorKey,
           onUseItem: recorder.useCalls.add,
           onToggleItemEquipped: recorder.toggleCalls.add,
           onToggleItemAttuned: recorder.toggleAttunedCalls.add,
@@ -210,7 +214,8 @@ void main() {
     expect(find.text('1 kg'), findsOneWidget);
   });
 
-  testWidgets('un objet équipé affiche le badge ÉQUIPÉ plutôt que son poids', (
+  testWidgets('un objet équipé affiche son poids, sans badge ÉQUIPÉ sur la '
+      'carte (ticket #377 : l\'en-tête de section le remplace)', (
     tester,
   ) async {
     await _pump(
@@ -230,8 +235,16 @@ void main() {
       ),
     );
 
+    expect(find.text('3 kg'), findsOneWidget);
+    // Seul l'en-tête de section porte « ÉQUIPÉ », jamais la carte.
     expect(find.text('ÉQUIPÉ'), findsOneWidget);
-    expect(find.text('3 kg'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(CharacterInventoryItemCard),
+        matching: find.text('ÉQUIPÉ'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -656,231 +669,573 @@ void main() {
     );
   });
 
-  group(
-    'filtre "Tout"/"Armes"/"Armures"/"Consomm."/"Divers" (docs/cahier-des-'
-    'charges/11-fonctionnalites-a-ajouter.md section 3) — bouton qui ouvre '
-    'la sheet de sélection (recettage : remplace l\'ancienne bascule '
-    'segmentée à 5 segments, dont les libellés cassaient sur petit écran)',
-    () {
-      // Ouvre la sheet via le bouton "Filtre : {label actif}", puis tape
-      // l'option [label] (libellé exact, pas majuscule — [SelectableOptionTile]
-      // ne transforme pas la casse, contrairement à l'ancienne bascule
-      // segmentée).
-      Future<void> selectFilter(WidgetTester tester, String label) async {
-        await tester.tap(find.textContaining('Filtre : '));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(label));
-        await tester.pumpAndSettle();
+  group('filtre "Tout"/"Armes"/"Armures"/"Consommables"/"Trésor"/"Divers" '
+      '(docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md section 3) — '
+      'puces pilules en ligne sous la jauge de charge (ticket #377, remplace '
+      'l\'ancienne feuille modale)', () {
+    Finder chip(InventoryCategoryFilter filter) =>
+        find.byKey(ValueKey('inventoryFilterChip-${filter.name}'));
+
+    Future<void> selectFilter(
+      WidgetTester tester,
+      InventoryCategoryFilter filter,
+    ) async {
+      await tester.tap(chip(filter));
+      await tester.pumpAndSettle();
+    }
+
+    void expectSelected(WidgetTester tester, InventoryCategoryFilter active) {
+      for (final filter in InventoryCategoryFilter.values) {
+        expect(
+          tester.getSemantics(chip(filter)),
+          isSemantics(
+            isButton: true,
+            isSelected: filter == active,
+            isInMutuallyExclusiveGroup: true,
+          ),
+          reason: filter.name,
+        );
       }
+    }
 
-      testWidgets('le bouton de filtre est absent d\'un inventaire vide', (
-        tester,
-      ) async {
-        await _pump(tester, _detail());
+    testWidgets('inventaire vide : ni puces ni en-têtes de section, état vide '
+        'inchangé', (tester) async {
+      await _pump(tester, _detail());
 
-        expect(find.textContaining('Filtre : '), findsNothing);
-      });
-
-      testWidgets(
-        '"Tout" (par défaut) affiche tous les objets, quelle que soit leur '
-        'catégorie',
-        (tester) async {
-          await _pump(
-            tester,
-            _detail(inventory: const [_dagger, _potion, _customItem]),
-          );
-
-          expect(find.text('Filtre : Tout'), findsOneWidget);
-          expect(find.text('Dague'), findsOneWidget);
-          expect(find.text('Potion de soins'), findsOneWidget);
-          expect(find.text('Petit sac de sable'), findsOneWidget);
-        },
+      expect(
+        find.byType(PillFilterChips<InventoryCategoryFilter>),
+        findsNothing,
       );
+      expect(find.text('ÉQUIPÉ'), findsNothing);
+      expect(find.text('DANS LE SAC'), findsNothing);
+      expect(find.text('INVENTAIRE VIDE'), findsOneWidget);
+    });
 
-      testWidgets('"Armes" ne garde que les objets de catégorie "arme"', (
-        tester,
-      ) async {
+    testWidgets(
+      'six puces dans l\'ordre de InventoryCategoryFilter.values, sans '
+      'compteur, « Consommables » en entier, « Tout » sélectionné par '
+      'défaut',
+      (tester) async {
         await _pump(
           tester,
           _detail(inventory: const [_dagger, _potion, _customItem]),
         );
 
-        await selectFilter(tester, 'Armes');
-
-        expect(find.text('Filtre : Armes'), findsOneWidget);
-        expect(find.text('Dague'), findsOneWidget);
-        expect(find.text('Potion de soins'), findsNothing);
-        expect(find.text('Petit sac de sable'), findsNothing);
-      });
-
-      testWidgets('"Consomm." ne garde que les objets consommables, quelle que '
-          'soit leur catégorie', (tester) async {
-        await _pump(
-          tester,
-          _detail(inventory: const [_dagger, _potion, _customItem]),
-        );
-
-        await selectFilter(tester, 'Consomm.');
-
-        expect(find.text('Potion de soins'), findsOneWidget);
-        expect(find.text('Dague'), findsNothing);
-        expect(find.text('Petit sac de sable'), findsNothing);
-      });
-
-      testWidgets('"Armures" ne garde que les objets de catégorie "armure"', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          _detail(inventory: const [_dagger, _plateArmor, _customItem]),
-        );
-
-        await selectFilter(tester, 'Armures');
-
-        expect(find.text('Armure de plates'), findsOneWidget);
-        expect(find.text('Dague'), findsNothing);
-        expect(find.text('Petit sac de sable'), findsNothing);
-      });
-
-      testWidgets(
-        '"Divers" ne garde que les objets hors arme/armure/consommable '
-        '(y compris les objets personnalisés)',
-        (tester) async {
-          await _pump(
-            tester,
-            _detail(
-              inventory: const [
-                _dagger,
-                _plateArmor,
-                _potion,
-                _rope,
-                _customItem,
-              ],
-            ),
-          );
-
-          await selectFilter(tester, 'Divers');
-
-          expect(find.text('Corde'), findsOneWidget);
-          expect(find.text('Petit sac de sable'), findsOneWidget);
-          expect(find.text('Dague'), findsNothing);
-          expect(find.text('Armure de plates'), findsNothing);
-          expect(find.text('Potion de soins'), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'aucun objet de la catégorie filtrée : affiche un message dédié, '
-        'pas l\'état "INVENTAIRE VIDE" (l\'inventaire n\'est pas vide)',
-        (tester) async {
-          await _pump(tester, _detail(inventory: const [_customItem]));
-
-          await selectFilter(tester, 'Armes');
-
-          expect(
-            find.text('Aucun objet dans cette catégorie.'),
-            findsOneWidget,
-          );
-          expect(find.text('INVENTAIRE VIDE'), findsNothing);
-        },
-      );
-
-      testWidgets(
-        'le bouton de filtre ne lève aucune exception sur une largeur d\'écran '
-        'étroite (360 — Android bas de gamme courant), contrairement à '
-        'l\'ancienne bascule à 5 segments',
-        (tester) async {
-          final originalSize = tester.view.physicalSize;
-          final originalRatio = tester.view.devicePixelRatio;
-          tester.view.physicalSize = const Size(360, 800);
-          tester.view.devicePixelRatio = 1;
-          addTearDown(() {
-            tester.view.physicalSize = originalSize;
-            tester.view.devicePixelRatio = originalRatio;
-          });
-
-          await _pump(
-            tester,
-            _detail(inventory: const [_dagger, _potion, _customItem]),
-          );
-
-          expect(tester.takeException(), isNull);
-          expect(find.text('Filtre : Tout'), findsOneWidget);
-        },
-      );
-
-      testWidgets('revenir sur "Tout" restaure la liste complète', (
-        tester,
-      ) async {
-        await _pump(
-          tester,
-          _detail(inventory: const [_dagger, _potion, _customItem]),
-        );
-
-        await selectFilter(tester, 'Armes');
-        expect(find.text('Potion de soins'), findsNothing);
-
-        await selectFilter(tester, 'Tout');
-
+        final labels = [
+          for (final filter in InventoryCategoryFilter.values)
+            tester
+                .widget<Text>(
+                  find.descendant(
+                    of: chip(filter),
+                    matching: find.byType(Text),
+                  ),
+                )
+                .data,
+        ];
+        expect(labels, [
+          'Tout',
+          'Armes',
+          'Armures',
+          'Consommables',
+          'Trésor',
+          'Divers',
+        ]);
+        final xs = [
+          for (final filter in InventoryCategoryFilter.values)
+            tester.getTopLeft(chip(filter)).dx,
+        ];
+        expect(xs, orderedEquals([...xs]..sort()));
+        expectSelected(tester, InventoryCategoryFilter.all);
         expect(find.text('Dague'), findsOneWidget);
         expect(find.text('Potion de soins'), findsOneWidget);
         expect(find.text('Petit sac de sable'), findsOneWidget);
-      });
+      },
+    );
 
-      testWidgets(
-        'fermer la sheet sans choisir (tap en dehors) laisse le filtre actif '
-        'inchangé',
-        (tester) async {
-          await _pump(
-            tester,
-            _detail(inventory: const [_dagger, _potion, _customItem]),
-          );
+    testWidgets('chaque puce a une zone de tap d\'au moins 44×44', (
+      tester,
+    ) async {
+      await _pump(tester, _detail(inventory: const [_dagger]));
 
-          await selectFilter(tester, 'Armes');
-          expect(find.text('Filtre : Armes'), findsOneWidget);
+      for (final filter in InventoryCategoryFilter.values) {
+        final size = tester.getSize(chip(filter));
+        expect(size.width, greaterThanOrEqualTo(44), reason: filter.name);
+        expect(size.height, greaterThanOrEqualTo(44), reason: filter.name);
+      }
+    });
 
-          await tester.tap(find.textContaining('Filtre : '));
-          await tester.pumpAndSettle();
-          // Ferme en tapant en dehors de la sheet plutôt qu'une de ses options.
-          await tester.tapAt(const Offset(20, 20));
-          await tester.pumpAndSettle();
-
-          expect(find.text('Filtre : Armes'), findsOneWidget);
-          expect(find.text('Dague'), findsOneWidget);
-          expect(find.text('Potion de soins'), findsNothing);
-        },
+    testWidgets('"Armes" ne garde que les objets de catégorie "arme" et '
+        'devient la puce sélectionnée', (tester) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _potion, _customItem]),
       );
 
-      testWidgets('le bouton "Objet" reste visible et fonctionnel '
-          'même quand le filtre actif ne montre aucun objet', (tester) async {
-        final recorder = await _pump(
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+
+      expectSelected(tester, InventoryCategoryFilter.weapons);
+      expect(find.text('Dague'), findsOneWidget);
+      expect(find.text('Potion de soins'), findsNothing);
+      expect(find.text('Petit sac de sable'), findsNothing);
+    });
+
+    testWidgets('"Consommables" ne garde que les objets consommables, '
+        'quelle que soit leur catégorie', (tester) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _potion, _customItem]),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.consumables);
+
+      expect(find.text('Potion de soins'), findsOneWidget);
+      expect(find.text('Dague'), findsNothing);
+      expect(find.text('Petit sac de sable'), findsNothing);
+    });
+
+    testWidgets('"Armures" ne garde que les objets de catégorie "armure"', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _plateArmor, _customItem]),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.armor);
+
+      expect(find.text('Armure de plates'), findsOneWidget);
+      expect(find.text('Dague'), findsNothing);
+      expect(find.text('Petit sac de sable'), findsNothing);
+    });
+
+    testWidgets('"Divers" ne garde que les objets hors arme/armure/consommable '
+        '(y compris les objets personnalisés)', (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          inventory: const [_dagger, _plateArmor, _potion, _rope, _customItem],
+        ),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.misc);
+
+      expect(find.text('Corde'), findsOneWidget);
+      expect(find.text('Petit sac de sable'), findsOneWidget);
+      expect(find.text('Dague'), findsNothing);
+      expect(find.text('Armure de plates'), findsNothing);
+      expect(find.text('Potion de soins'), findsNothing);
+    });
+
+    testWidgets('taper la puce déjà active ne change rien', (tester) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _potion, _customItem]),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+
+      expectSelected(tester, InventoryCategoryFilter.weapons);
+      expect(find.text('Dague'), findsOneWidget);
+      expect(find.text('Potion de soins'), findsNothing);
+    });
+
+    testWidgets(
+      'les puces restent actives en lecture seule (actionsDisabled) : '
+      'filtrer n\'écrit rien',
+      (tester) async {
+        await _pump(
           tester,
-          _detail(inventory: const [_customItem]),
+          _detail(inventory: const [_dagger, _potion, _customItem]),
+          actionsDisabled: true,
         );
 
-        await selectFilter(tester, 'Armes');
-        expect(find.text('Objet'), findsOneWidget);
+        await selectFilter(tester, InventoryCategoryFilter.consumables);
 
-        await tester.tap(find.text('Objet'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Objet personnalisé'));
-        await tester.pumpAndSettle();
-        final other = find.byKey(const Key('customItemKindOther'));
-        await tester.ensureVisible(other);
-        await tester.tap(other);
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('customItemNameField')),
-          'Corde',
-        );
-        await tester.pump();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
-        await tester.pumpAndSettle();
+        expectSelected(tester, InventoryCategoryFilter.consumables);
+        expect(find.text('Potion de soins'), findsOneWidget);
+        expect(find.text('Dague'), findsNothing);
+      },
+    );
 
-        expect(recorder.addCustomItemCalls, [('Corde', 1)]);
+    testWidgets('aucun objet de la catégorie filtrée : puces affichées, aucun '
+        'en-tête, message dédié (pas l\'état "INVENTAIRE VIDE") et lien '
+        '« Tout afficher » qui remet le filtre sur « Tout »', (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          inventory: const [
+            _customItem,
+            CharacterInventoryItem(
+              id: 'inv-9',
+              itemId: 9,
+              name: 'Grimoire',
+              category: 'objet_magique',
+              quantity: 1,
+              equipped: true,
+            ),
+          ],
+        ),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+
+      expect(
+        find.byType(PillFilterChips<InventoryCategoryFilter>),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('inventorySectionHeader-bag')),
+        findsNothing,
+      );
+      expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
+      expect(find.text('INVENTAIRE VIDE'), findsNothing);
+
+      final showAll = find.byKey(const Key('inventoryFilterShowAll'));
+      expect(find.text('Tout afficher'), findsOneWidget);
+      final showAllSize = tester.getSize(showAll);
+      expect(showAllSize.width, greaterThanOrEqualTo(44));
+      expect(showAllSize.height, greaterThanOrEqualTo(44));
+
+      await tester.tap(showAll);
+      await tester.pumpAndSettle();
+
+      expectSelected(tester, InventoryCategoryFilter.all);
+      expect(showAll, findsNothing);
+      expect(find.text('Petit sac de sable'), findsOneWidget);
+      expect(find.text('Grimoire'), findsOneWidget);
+    });
+
+    testWidgets('la rangée de puces ne lève aucune exception sur une largeur '
+        'd\'écran étroite (360 — Android bas de gamme courant)', (
+      tester,
+    ) async {
+      final originalSize = tester.view.physicalSize;
+      final originalRatio = tester.view.devicePixelRatio;
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.physicalSize = originalSize;
+        tester.view.devicePixelRatio = originalRatio;
       });
-    },
-  );
+
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _potion, _customItem]),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(chip(InventoryCategoryFilter.all), findsOneWidget);
+      // Puce hors champ à droite : la rangée défile jusqu'à elle.
+      await tester.ensureVisible(chip(InventoryCategoryFilter.misc));
+      await selectFilter(tester, InventoryCategoryFilter.misc);
+      expect(tester.takeException(), isNull);
+      expectSelected(tester, InventoryCategoryFilter.misc);
+    });
+
+    testWidgets('revenir sur "Tout" restaure la liste complète', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger, _potion, _customItem]),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+      expect(find.text('Potion de soins'), findsNothing);
+
+      await selectFilter(tester, InventoryCategoryFilter.all);
+
+      expect(find.text('Dague'), findsOneWidget);
+      expect(find.text('Potion de soins'), findsOneWidget);
+      expect(find.text('Petit sac de sable'), findsOneWidget);
+    });
+
+    testWidgets('le bouton "Objet" reste visible et fonctionnel '
+        'même quand le filtre actif ne montre aucun objet', (tester) async {
+      final recorder = await _pump(
+        tester,
+        _detail(inventory: const [_customItem]),
+      );
+
+      await selectFilter(tester, InventoryCategoryFilter.weapons);
+      expect(find.text('Objet'), findsOneWidget);
+
+      await tester.tap(find.text('Objet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Objet personnalisé'));
+      await tester.pumpAndSettle();
+      final other = find.byKey(const Key('customItemKindOther'));
+      await tester.ensureVisible(other);
+      await tester.tap(other);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('customItemNameField')),
+        'Corde',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.pumpAndSettle();
+
+      expect(recorder.addCustomItemCalls, [('Corde', 1)]);
+    });
+  });
+
+  group('sections « ÉQUIPÉ » / « DANS LE SAC » (ticket #377)', () {
+    Finder header(String id) =>
+        find.byKey(ValueKey('inventorySectionHeader-$id'));
+
+    String headerText(WidgetTester tester, String id) => tester
+        .widgetList<Text>(
+          find.descendant(of: header(id), matching: find.byType(Text)),
+        )
+        .map((text) => text.data)
+        .join(' ');
+
+    const equippedSword = CharacterInventoryItem(
+      id: 'inv-10',
+      itemId: 10,
+      name: 'Épée longue',
+      category: 'arme',
+      quantity: 1,
+      equipped: true,
+    );
+    const equippedShield = CharacterInventoryItem(
+      id: 'inv-11',
+      itemId: 11,
+      name: 'Bouclier',
+      category: 'bouclier',
+      quantity: 1,
+      equipped: true,
+    );
+
+    testWidgets(
+      'deux sections avec en-tête et compteur, ÉQUIPÉ au-dessus de DANS LE '
+      'SAC, chaque objet dans sa section',
+      (tester) async {
+        await _pump(
+          tester,
+          _detail(
+            inventory: const [_dagger, equippedSword, _potion, equippedShield],
+          ),
+        );
+
+        expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 2');
+        expect(headerText(tester, 'bag'), 'DANS LE SAC 2');
+
+        final equippedY = tester.getTopLeft(header('equipped')).dy;
+        final bagY = tester.getTopLeft(header('bag')).dy;
+        expect(equippedY, lessThan(bagY));
+        for (final name in ['Épée longue', 'Bouclier']) {
+          final y = tester.getTopLeft(find.text(name)).dy;
+          expect(y, greaterThan(equippedY), reason: name);
+          expect(y, lessThan(bagY), reason: name);
+        }
+        for (final name in ['Dague', 'Potion de soins']) {
+          expect(
+            tester.getTopLeft(find.text(name)).dy,
+            greaterThan(bagY),
+            reason: name,
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'l\'en-tête est lu comme un en-tête, avec le nombre d\'objets',
+      (tester) async {
+        await _pump(
+          tester,
+          _detail(inventory: const [equippedSword, equippedShield, _dagger]),
+        );
+
+        expect(
+          tester.getSemantics(header('equipped')),
+          matchesSemantics(isHeader: true, label: 'Équipé, 2 objets'),
+        );
+        expect(
+          tester.getSemantics(header('bag')),
+          matchesSemantics(isHeader: true, label: 'Dans le sac, 1 objet'),
+        );
+      },
+    );
+
+    testWidgets('le compteur suit le filtre actif', (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          inventory: const [equippedSword, equippedShield, _dagger, _potion],
+        ),
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 1');
+      expect(headerText(tester, 'bag'), 'DANS LE SAC 1');
+    });
+
+    testWidgets(
+      'une section sans objet après filtre est entièrement masquée (en-tête '
+      'compris)',
+      (tester) async {
+        await _pump(tester, _detail(inventory: const [equippedSword, _potion]));
+
+        await tester.tap(
+          find.byKey(const ValueKey('inventoryFilterChip-consumables')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(header('equipped'), findsNothing);
+        expect(headerText(tester, 'bag'), 'DANS LE SAC 1');
+      },
+    );
+
+    testWidgets('aucun objet équipé : seule la section DANS LE SAC', (
+      tester,
+    ) async {
+      await _pump(tester, _detail(inventory: const [_dagger]));
+
+      expect(header('equipped'), findsNothing);
+      expect(header('bag'), findsOneWidget);
+    });
+  });
+
+  group('qa-testeur #377 : ancrage du bandeau, état du filtre conservé', () {
+    Finder chip(InventoryCategoryFilter filter) =>
+        find.byKey(ValueKey('inventoryFilterChip-${filter.name}'));
+
+    testWidgets('filterAnchorKey enveloppe la rangée de puces : '
+        'Scrollable.ensureVisible (icône filtre du bandeau bois) ramène les '
+        'puces à l\'écran après défilement de la liste', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final anchorKey = GlobalKey();
+
+      await _pump(
+        tester,
+        _detail(
+          inventory: [
+            for (var i = 0; i < 20; i++)
+              CharacterInventoryItem(
+                id: 'inv-qa-$i',
+                itemId: 500 + i,
+                name: 'Objet QA $i',
+                category: 'equipement_general',
+                quantity: 1,
+                equipped: false,
+              ),
+          ],
+        ),
+        filterAnchorKey: anchorKey,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(anchorKey),
+          matching: find.byType(PillFilterChips<InventoryCategoryFilter>),
+        ),
+        findsOneWidget,
+      );
+
+      // Défile la liste juste assez pour sortir les puces de l'écran
+      // (elles restent dans le cacheExtent du ListView : au-delà, leur
+      // élément est démonté et l'ancre n'a plus de contexte, limite
+      // préexistante remontée dans le rapport QA #377).
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      expect(chip(InventoryCategoryFilter.all).hitTestable(), findsNothing);
+
+      final scroll = Scrollable.ensureVisible(
+        anchorKey.currentContext!,
+        duration: const Duration(milliseconds: 250),
+      );
+      await tester.pumpAndSettle();
+      await scroll;
+
+      expect(chip(InventoryCategoryFilter.all).hitTestable(), findsOneWidget);
+      await tester.tap(chip(InventoryCategoryFilter.weapons));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
+    });
+
+    testWidgets(
+      'le filtre actif survit à un nouveau détail (synchro / équipement) et '
+      'l\'objet change de section',
+      (tester) async {
+        await _pump(tester, _detail(inventory: const [_dagger, _potion]));
+        await tester.tap(chip(InventoryCategoryFilter.weapons));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-bag')),
+          findsOneWidget,
+        );
+
+        // Même arbre, nouveau `CharacterDetail` (ex. dague équipée puis
+        // détail rafraîchi par la synchro) : l'état local du filtre reste.
+        await _pump(
+          tester,
+          _detail(
+            inventory: const [
+              CharacterInventoryItem(
+                id: 'inv-1',
+                itemId: 1,
+                name: 'Dague',
+                category: 'arme',
+                quantity: 2,
+                equipped: true,
+                totalWeight: 1,
+              ),
+              _potion,
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSemantics(chip(InventoryCategoryFilter.weapons)),
+          isSemantics(isButton: true, isSelected: true),
+        );
+        expect(find.text('Potion de soins'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-bag')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'inventaire vidé alors qu\'un filtre est actif : état vide, ni puces '
+      'ni message de filtre',
+      (tester) async {
+        await _pump(tester, _detail(inventory: const [_dagger]));
+        await tester.tap(chip(InventoryCategoryFilter.weapons));
+        await tester.pumpAndSettle();
+
+        await _pump(tester, _detail());
+        await tester.pumpAndSettle();
+
+        expect(find.text('INVENTAIRE VIDE'), findsOneWidget);
+        expect(
+          find.byType(PillFilterChips<InventoryCategoryFilter>),
+          findsNothing,
+        );
+        expect(find.text('Aucun objet dans cette catégorie.'), findsNothing);
+      },
+    );
+  });
 
   group('harmonisation (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
@@ -1155,7 +1510,7 @@ void main() {
     );
 
     testWidgets(
-      'filtre de catégorie, badge ÉQUIPÉ et bouton RÉCOMPENSE en anglais',
+      'filtre de catégorie, en-tête ÉQUIPÉ et bouton RÉCOMPENSE en anglais',
       (tester) async {
         await _pump(
           tester,
@@ -1175,10 +1530,26 @@ void main() {
           locale: const Locale('en'),
         );
 
-        // Le libellé du filtre actif reste `InventoryCategoryFilter.label`
-        // (domain, non traduit), le préfixe "Filter: " est lui bien anglais.
-        expect(find.text('Filter: Tout'), findsOneWidget);
+        expect(
+          tester.getSemantics(
+            find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+          ),
+          matchesSemantics(isHeader: true, label: 'Equipped, 1 item'),
+        );
+        // Les libellés des puces restent `InventoryCategoryFilter.label`
+        // (domain, non traduit, D340).
+        expect(
+          find.byKey(const ValueKey('inventoryFilterChip-all')),
+          findsOneWidget,
+        );
+        expect(find.text('Tout'), findsOneWidget);
+        // En-tête de section seulement : la carte affiche le poids.
         expect(find.text('EQUIPPED'), findsOneWidget);
+        expect(find.text('3 kg'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+          findsOneWidget,
+        );
         expect(find.text('REWARD'), findsOneWidget);
       },
     );
@@ -1218,12 +1589,13 @@ void main() {
         locale: const Locale('en'),
       );
 
-      await tester.tap(find.textContaining('Filter: '));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Armes'));
+      await tester.tap(
+        find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('No item in this category.'), findsOneWidget);
+      expect(find.text('Show all'), findsOneWidget);
     });
   });
 

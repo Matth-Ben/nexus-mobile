@@ -4717,12 +4717,6 @@ abstract class AppLocalizations {
   /// **'Impossible d\'investir cet objet. Réessayez.'**
   String get characterDetailMagicalTinkeringUseErrorMessage;
 
-  /// Libellé du bouton "Filtre" en tête de liste de l'onglet "Inventaire" (`CompactActionButton`) — `filterLabel` reste `InventoryCategoryFilter.label`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
-  ///
-  /// In fr, this message translates to:
-  /// **'Filtre : {filterLabel}'**
-  String characterInventoryTabBodyFilterButtonLabel(String filterLabel);
-
   /// Libellé de la tuile pointillée "+ Objet" en pied de l'onglet "Inventaire" (`DashedAddTile`).
   ///
   /// In fr, this message translates to:
@@ -4740,6 +4734,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun objet dans cette catégorie.'**
   String get characterInventoryTabBodyNoFilterMatchMessage;
+
+  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_NoFilterMatchState`, ticket #377) : remet le filtre de catégorie sur « Tout ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout afficher'**
+  String get characterInventoryTabBodyShowAllButton;
+
+  /// En-tête (majuscules) de la section des objets équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre.
+  ///
+  /// In fr, this message translates to:
+  /// **'ÉQUIPÉ'**
+  String get characterInventoryTabBodyEquippedSectionTitle;
+
+  /// Libellé lu par les lecteurs d'écran pour l'en-tête de la section « ÉQUIPÉ » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Équipé, 1 objet} other{Équipé, {count} objets}}'**
+  String characterInventoryTabBodyEquippedSectionSemantics(int count);
+
+  /// En-tête (majuscules) de la section des objets non équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre.
+  ///
+  /// In fr, this message translates to:
+  /// **'DANS LE SAC'**
+  String get characterInventoryTabBodyBagSectionTitle;
+
+  /// Libellé lu par les lecteurs d'écran pour l'en-tête de la section « DANS LE SAC » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Dans le sac, 1 objet} other{Dans le sac, {count} objets}}'**
+  String characterInventoryTabBodyBagSectionSemantics(int count);
 
   /// Titre de l'état vide de l'onglet "Inventaire" (`_EmptyInventoryState`), aucun objet du tout dans l'inventaire.
   ///
@@ -4759,13 +4783,7 @@ abstract class AppLocalizations {
   /// **'{category} · x{quantity}'**
   String characterInventoryItemCardSubtitle(String category, int quantity);
 
-  /// Badge affiché à droite d'un objet équipé, à la place de son poids (`_EquippedBadge`).
-  ///
-  /// In fr, this message translates to:
-  /// **'ÉQUIPÉ'**
-  String get characterInventoryItemCardEquippedBadge;
-
-  /// Poids affiché à droite d'un objet non équipé (`_Trailing`) — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.
+  /// Poids affiché à droite d'un objet, équipé ou non (`_Trailing`) — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.
   ///
   /// In fr, this message translates to:
   /// **'{weight} kg'**
@@ -5615,12 +5633,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Changer'**
   String get currencyConversionSheetApplyButton;
-
-  /// Titre de la sheet "Filtrer par catégorie" de l'onglet "Inventaire".
-  ///
-  /// In fr, this message translates to:
-  /// **'FILTRER PAR CATÉGORIE'**
-  String get inventoryCategoryFilterSheetTitle;
 
   /// Titre "SORTS" affiché au-dessus du bloc "Magie de pacte" dans `CharacterSpellsSection` (uniquement visible si le personnage a de la magie de pacte, voir `hasPact`).
   ///

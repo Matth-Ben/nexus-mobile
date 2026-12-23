@@ -19,8 +19,8 @@ import '../custom_item_labels.dart';
 /// Une carte de l'onglet "Inventaire" — badge de catégorie, nom (précédé
 /// d'une petite icône `Icons.link` doré si [CharacterInventoryItem.isAttuned]
 /// — voir `item_info_panel.dart::_ToggleAttunedLink` pour la bascule), sous-
-/// titre "{catégorie} · x{quantité}", et un poids ou un badge "ÉQUIPÉ" à
-/// droite.
+/// titre "{catégorie} · x{quantité}", et le poids à droite (l'état équipé
+/// est porté par l'en-tête de section, ticket Project #7 #377).
 ///
 /// Cliquable : ouvre la sheet d'actions "Infos"/"Utiliser"/"Équiper-
 /// Déséquiper"/"Retirer" (`item_action_sheet.dart::showItemActionSheet`) —
@@ -58,8 +58,8 @@ class CharacterInventoryItemCard extends StatelessWidget {
     final dice = item.weaponProperties?.damageDice != null
         ? DiceNotationParser.parse(item.weaponProperties!.damageDice!)
         : null;
-    // Police très agrandie : poids / badge « ÉQUIPÉ » sous le nom plutôt qu'à
-    // sa droite, où ils écraseraient la colonne du nom (V3-1).
+    // Police très agrandie : poids sous le nom plutôt qu'à sa droite, où il
+    // écraserait la colonne du nom (V3-1).
     final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.5;
     // Arme personnalisée enrichie (P7) : « Arme · tranchant · x1 ». Tout autre
     // objet (catalogue, objet simple, ancien objet) garde « {catégorie} · x1 ».
@@ -320,15 +320,9 @@ class _Trailing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Priorité au badge "ÉQUIPÉ" sur le poids quand les deux seraient
-    // affichables (spec de la maquette : "le poids et le badge ne sont pas
-    // montrés en même temps") — un objet équipé reste porté quel que soit
-    // son poids, l'information la plus utile au joueur dans ce cas est
-    // "est-ce que je le porte", pas son poids.
-    if (item.equipped) {
-      return const _EquippedBadge();
-    }
-
+    // Toujours le poids, équipé ou non (ticket Project #7 #377) : l'ancien
+    // badge "ÉQUIPÉ" est remplacé par l'en-tête de section "Équipé" de
+    // l'onglet (`character_inventory_tab_body.dart`).
     final totalWeight = item.totalWeight;
     if (totalWeight == null) {
       // Poids inconnu (objet personnalisé, ou `items.weight` nul en base) —
@@ -342,44 +336,6 @@ class _Trailing extends StatelessWidget {
         WeightFormatter.format(totalWeight),
       ),
       style: AppTypography.body(fontSize: 13, color: AppColors.textMuted),
-    );
-  }
-}
-
-/// Badge "ÉQUIPÉ" — même recette fond/texte doré que le pilule d'onglet
-/// sélectionné (`character_detail_tab_bar.dart::_TabButton`) : fond
-/// `AppColors.goldEnd`, texte `AppColors.woodDark` (contraste déjà validé
-/// pour cette combinaison, contrairement à un texte doré sur fond clair —
-/// voir la note de contraste de `character_inventory_stat_boxes_row.dart`).
-///
-/// `AppTypography.body`, pas `.display` : corrigé en revue
-/// direction-artistique — `font.display` (design système section 2) est
-/// réservé aux titres d'écran/de carte, labels de navigation et boutons
-/// d'action, pas à un badge d'état sur une carte (voir par comparaison
-/// `CharacterNameTagChip`/`character_skills_card.dart::_MasteredLegend`,
-/// tous deux déjà en `.body`).
-class _EquippedBadge extends StatelessWidget {
-  const _EquippedBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 4,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.goldEnd,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Text(
-        AppLocalizations.of(context)!.characterInventoryItemCardEquippedBadge,
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: AppColors.woodDark,
-        ),
-      ),
     );
   }
 }

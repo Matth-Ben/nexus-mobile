@@ -269,7 +269,7 @@ abstract final class CharacterInventoryRowMapper {
           // par catégorie d'objet + catégories manquantes" (11/12/2026)
           // demande que choisir le type "Consommable" à la création se
           // comporte comme un objet du catalogue consommable (action
-          // "Utiliser", filtre "Consomm.") — dérivé ici de `custom_kind`,
+          // "Utiliser", filtre "Consommables") — dérivé ici de `custom_kind`,
           // entièrement côté client.
           consumable: itemId != null
               ? (itemRow?['consumable'] == true)

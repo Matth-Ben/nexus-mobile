@@ -1,16 +1,14 @@
 import 'character_inventory_item.dart';
 
-/// Filtre "Tout"/"Armes"/"Armures"/"Consomm."/"Divers" de l'onglet
+/// Filtre "Tout"/"Armes"/"Armures"/"Consommables"/"Trésor"/"Divers" de l'onglet
 /// Inventaire — voir `docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md`
 /// section 3, "Tri / filtre de l'inventaire par type", et la maquette
-/// "Fiche — Inventaire" (`09-maquettes-captures.md`, bascule segmentée sous
-/// les stat boxes de monnaie).
+/// "Fiche — Inventaire" (`09-maquettes-captures.md`).
 ///
-/// Les 4 segments du cahier des charges ("armes, armures, consommables,
-/// divers"), pas seulement les 3 montrés par la maquette (`Tout`/`Armes`/
-/// `Consomm.`) — écart précédemment assumé, levé maintenant que le tri par
-/// catégorie est explicitement demandé. `core/widgets/segmented_toggle.dart`
-/// n'impose aucune limite de segments (voir sa documentation de classe).
+/// Rendu en rangée de puces défilante (`core/widgets/pill_filter_chips.dart`,
+/// ticket Project #7 #377) : toutes les catégories du cahier des charges
+/// ("armes, armures, consommables, divers"), pas seulement les 3 montrées
+/// par la maquette, chacune avec son libellé complet.
 ///
 /// [treasure] ajouté par le ticket Project #7 "Icônes par catégorie d'objet +
 /// catégories manquantes" (11/12/2026) — objet personnalisé de type
@@ -20,7 +18,10 @@ enum InventoryCategoryFilter {
   all('Tout'),
   weapons('Armes'),
   armor('Armures'),
-  consumables('Consomm.'),
+  // Libellé complet depuis les puces de filtre en ligne (ticket #377) :
+  // l'abréviation « Consomm. » ne servait qu'à l'ancienne bascule segmentée à
+  // largeur égale.
+  consumables('Consommables'),
   treasure('Trésor'),
   misc('Divers');
 

@@ -2884,11 +2884,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d\'investir cet objet. Réessayez.';
 
   @override
-  String characterInventoryTabBodyFilterButtonLabel(String filterLabel) {
-    return 'Filtre : $filterLabel';
-  }
-
-  @override
   String get characterInventoryTabBodyAddItemButtonLabel => 'Objet';
 
   @override
@@ -2897,6 +2892,37 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get characterInventoryTabBodyNoFilterMatchMessage =>
       'Aucun objet dans cette catégorie.';
+
+  @override
+  String get characterInventoryTabBodyShowAllButton => 'Tout afficher';
+
+  @override
+  String get characterInventoryTabBodyEquippedSectionTitle => 'ÉQUIPÉ';
+
+  @override
+  String characterInventoryTabBodyEquippedSectionSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Équipé, $count objets',
+      one: 'Équipé, 1 objet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get characterInventoryTabBodyBagSectionTitle => 'DANS LE SAC';
+
+  @override
+  String characterInventoryTabBodyBagSectionSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dans le sac, $count objets',
+      one: 'Dans le sac, 1 objet',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get characterInventoryTabBodyEmptyTitle => 'INVENTAIRE VIDE';
@@ -2909,9 +2935,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String characterInventoryItemCardSubtitle(String category, int quantity) {
     return '$category · x$quantity';
   }
-
-  @override
-  String get characterInventoryItemCardEquippedBadge => 'ÉQUIPÉ';
 
   @override
   String characterInventoryItemCardWeightValue(String weight) {
@@ -3429,9 +3452,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get currencyConversionSheetApplyButton => 'Changer';
-
-  @override
-  String get inventoryCategoryFilterSheetTitle => 'FILTRER PAR CATÉGORIE';
 
   @override
   String get characterSpellsSectionTitle => 'SORTS';

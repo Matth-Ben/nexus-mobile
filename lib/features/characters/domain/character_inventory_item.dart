@@ -279,7 +279,7 @@ class CharacterInventoryItem {
 
   /// `items.consumable` pour un objet du catalogue — conditionne
   /// l'affichage de l'action "Utiliser" (voir `presentation/widgets
-  /// /item_action_sheet.dart`) et le filtre "Consomm." de l'onglet
+  /// /item_action_sheet.dart`) et le filtre "Consommables" de l'onglet
   /// Inventaire (`domain/inventory_category_filter.dart`). Pour un objet
   /// personnalisé (aucune ligne `items`), dérivé côté client de
   /// `customKind == CustomItemKinds.consumable` (ticket Project #7 "Icônes

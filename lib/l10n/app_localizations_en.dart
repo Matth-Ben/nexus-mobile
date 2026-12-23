@@ -2854,11 +2854,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Unable to imbue this item. Please try again.';
 
   @override
-  String characterInventoryTabBodyFilterButtonLabel(String filterLabel) {
-    return 'Filter: $filterLabel';
-  }
-
-  @override
   String get characterInventoryTabBodyAddItemButtonLabel => 'Item';
 
   @override
@@ -2867,6 +2862,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterInventoryTabBodyNoFilterMatchMessage =>
       'No item in this category.';
+
+  @override
+  String get characterInventoryTabBodyShowAllButton => 'Show all';
+
+  @override
+  String get characterInventoryTabBodyEquippedSectionTitle => 'EQUIPPED';
+
+  @override
+  String characterInventoryTabBodyEquippedSectionSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Equipped, $count items',
+      one: 'Equipped, 1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get characterInventoryTabBodyBagSectionTitle => 'IN THE BAG';
+
+  @override
+  String characterInventoryTabBodyBagSectionSemantics(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In the bag, $count items',
+      one: 'In the bag, 1 item',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get characterInventoryTabBodyEmptyTitle => 'EMPTY INVENTORY';
@@ -2879,9 +2905,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String characterInventoryItemCardSubtitle(String category, int quantity) {
     return '$category · x$quantity';
   }
-
-  @override
-  String get characterInventoryItemCardEquippedBadge => 'EQUIPPED';
 
   @override
   String characterInventoryItemCardWeightValue(String weight) {
@@ -3396,9 +3419,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currencyConversionSheetApplyButton => 'Exchange';
-
-  @override
-  String get inventoryCategoryFilterSheetTitle => 'FILTER BY CATEGORY';
 
   @override
   String get characterSpellsSectionTitle => 'SPELLS';

@@ -20,7 +20,7 @@ abstract final class CustomItemKinds {
   static const other = 'autre';
 
   /// Ticket Project #7 "Icônes par catégorie d'objet + catégories manquantes"
-  /// (11/12/2026) : déclenche l'action "Utiliser" et le filtre "Consomm." de
+  /// (11/12/2026) : déclenche l'action "Utiliser" et le filtre "Consommables" de
   /// l'onglet Inventaire, comme un objet du catalogue avec `items.consumable
   /// = true` (voir `CharacterInventoryRowMapper.toCharacterInventoryItems`).
   static const consumable = 'consommable';

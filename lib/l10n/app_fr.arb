@@ -3825,15 +3825,6 @@
   "@characterDetailMagicalTinkeringUseErrorMessage": {
     "description": "SnackBar d'échec de `_useMagicalTinkering`."
   },
-  "characterInventoryTabBodyFilterButtonLabel": "Filtre : {filterLabel}",
-  "@characterInventoryTabBodyFilterButtonLabel": {
-    "description": "Libellé du bouton \"Filtre\" en tête de liste de l'onglet \"Inventaire\" (`CompactActionButton`) — `filterLabel` reste `InventoryCategoryFilter.label`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).",
-    "placeholders": {
-      "filterLabel": {
-        "type": "String"
-      }
-    }
-  },
   "characterInventoryTabBodyAddItemButtonLabel": "Objet",
   "@characterInventoryTabBodyAddItemButtonLabel": {
     "description": "Libellé de la tuile pointillée \"+ Objet\" en pied de l'onglet \"Inventaire\" (`DashedAddTile`)."
@@ -3845,6 +3836,36 @@
   "characterInventoryTabBodyNoFilterMatchMessage": "Aucun objet dans cette catégorie.",
   "@characterInventoryTabBodyNoFilterMatchMessage": {
     "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_NoFilterMatchState`)."
+  },
+  "characterInventoryTabBodyShowAllButton": "Tout afficher",
+  "@characterInventoryTabBodyShowAllButton": {
+    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_NoFilterMatchState`, ticket #377) : remet le filtre de catégorie sur « Tout »."
+  },
+  "characterInventoryTabBodyEquippedSectionTitle": "ÉQUIPÉ",
+  "@characterInventoryTabBodyEquippedSectionTitle": {
+    "description": "En-tête (majuscules) de la section des objets équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre."
+  },
+  "characterInventoryTabBodyEquippedSectionSemantics": "{count, plural, =1{Équipé, 1 objet} other{Équipé, {count} objets}}",
+  "@characterInventoryTabBodyEquippedSectionSemantics": {
+    "description": "Libellé lu par les lecteurs d'écran pour l'en-tête de la section « ÉQUIPÉ » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInventoryTabBodyBagSectionTitle": "DANS LE SAC",
+  "@characterInventoryTabBodyBagSectionTitle": {
+    "description": "En-tête (majuscules) de la section des objets non équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre."
+  },
+  "characterInventoryTabBodyBagSectionSemantics": "{count, plural, =1{Dans le sac, 1 objet} other{Dans le sac, {count} objets}}",
+  "@characterInventoryTabBodyBagSectionSemantics": {
+    "description": "Libellé lu par les lecteurs d'écran pour l'en-tête de la section « DANS LE SAC » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "characterInventoryTabBodyEmptyTitle": "INVENTAIRE VIDE",
   "@characterInventoryTabBodyEmptyTitle": {
@@ -3866,13 +3887,9 @@
       }
     }
   },
-  "characterInventoryItemCardEquippedBadge": "ÉQUIPÉ",
-  "@characterInventoryItemCardEquippedBadge": {
-    "description": "Badge affiché à droite d'un objet équipé, à la place de son poids (`_EquippedBadge`)."
-  },
   "characterInventoryItemCardWeightValue": "{weight} kg",
   "@characterInventoryItemCardWeightValue": {
-    "description": "Poids affiché à droite d'un objet non équipé (`_Trailing`) — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.",
+    "description": "Poids affiché à droite d'un objet, équipé ou non (`_Trailing`) — unité métrique volontairement gardée telle quelle en anglais aussi, même rationale que `characterStatPillsSpeedValue`.",
     "placeholders": {
       "weight": {
         "type": "String"
@@ -4600,10 +4617,6 @@
   "currencyConversionSheetApplyButton": "Changer",
   "@currencyConversionSheetApplyButton": {
     "description": "Bouton primaire de validation de la conversion."
-  },
-  "inventoryCategoryFilterSheetTitle": "FILTRER PAR CATÉGORIE",
-  "@inventoryCategoryFilterSheetTitle": {
-    "description": "Titre de la sheet \"Filtrer par catégorie\" de l'onglet \"Inventaire\"."
   },
   "characterSpellsSectionTitle": "SORTS",
   "@characterSpellsSectionTitle": {

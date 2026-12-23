@@ -758,6 +758,65 @@ void main() {
         expect(find.text('Retirer'), findsNothing);
       },
     );
+
+    testWidgets(
+      'qa-testeur #377 : puces de filtre actives et sections ÉQUIPÉ / DANS '
+      'LE SAC en lecture seule (MJ), sans ouvrir de sheet d\'actions',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          inventory: const [
+            CharacterInventoryItem(
+              id: 'inv-1',
+              itemId: 10,
+              name: 'Épée longue',
+              category: 'arme',
+              quantity: 1,
+              equipped: true,
+            ),
+            CharacterInventoryItem(
+              id: 'inv-2',
+              itemId: 11,
+              name: 'Corde en chanvre',
+              category: 'equipement_general',
+              quantity: 1,
+              equipped: false,
+            ),
+          ],
+        );
+
+        await pumpSharedView(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SAC'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-bag')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Épée longue'), findsOneWidget);
+        expect(find.text('Corde en chanvre'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('inventorySectionHeader-bag')),
+          findsNothing,
+        );
+
+        await tester.tap(find.text('Épée longue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Équiper'), findsNothing);
+        expect(find.text('Déséquiper'), findsNothing);
+        expect(find.text('Retirer'), findsNothing);
+      },
+    );
   });
 
   group('onglet Histoire (docs/cahier-des-charges/'
