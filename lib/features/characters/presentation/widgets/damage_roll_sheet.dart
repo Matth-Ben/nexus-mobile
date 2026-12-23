@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -22,7 +21,9 @@ import 'dice/die_motion.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
 import 'dice/die_static_face.dart';
-import 'dice_roll_sheet.dart' show DiceFlightTrackBuilder, DiceRollAnnouncer;
+import 'dice/d20_roll_sheet_state.dart'
+    show DiceFlightTrackBuilder, DiceRollAnnouncer, defaultDiceRollAnnouncer;
+import 'dice/d20_roll_widgets.dart' show DiceEndFadeCurve;
 
 /// Ouvre le "mini lancer de dé virtuel" d'un jet de dégâts (arme équipée,
 /// arme de pacte — voir `roll_damage_link.dart`) : même coquille que
@@ -79,7 +80,7 @@ Future<void> showDamageRollSheet(
       rolls: rolls,
       floorTotalAtZero: floorTotalAtZero,
       random: random,
-      announcer: announcer ?? _defaultAnnouncer,
+      announcer: announcer ?? defaultDiceRollAnnouncer,
       skin: skin,
       shaderCache: shaderCache,
       paintProbe: paintProbe,
@@ -87,17 +88,6 @@ Future<void> showDamageRollSheet(
       trackBuilder: trackBuilder,
       haptics: haptics,
     ),
-  );
-}
-
-void _defaultAnnouncer(BuildContext context, String text) {
-  // Même mécanisme que `dice_roll_sheet.dart::_defaultAnnouncer` (dupliqué
-  // ici tel quel, non exporté par ce fichier) : import différé pour éviter
-  // un cycle entre les deux feuilles.
-  SemanticsService.sendAnnouncement(
-    View.of(context),
-    text,
-    Directionality.of(context),
   );
 }
 
@@ -583,7 +573,7 @@ class _AnimatedRollBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         FadeTransition(
           opacity: controller.drive(
-            CurveTween(curve: _EndFadeCurve(durationSeconds)),
+            CurveTween(curve: DiceEndFadeCurve(durationSeconds)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -720,17 +710,4 @@ String _semanticsLabel(AppLocalizations l10n, _ResolvedRoll roll) {
   ];
   final label = '${l10n.damageRollSheetResultLead} ${parts.join(', ')}';
   return roll.isFloored ? '$label. ${l10n.damageRollSheetFloorNote}' : label;
-}
-
-/// Fondu de la formule : derniers 200 ms du contrôleur unique (dupliqué
-/// depuis `dice_roll_sheet.dart`, même rationale de duplication que le reste
-/// de ce dépôt pour un si petit utilitaire).
-class _EndFadeCurve extends Curve {
-  const _EndFadeCurve(this.totalSeconds);
-
-  final double totalSeconds;
-
-  @override
-  double transformInternal(double t) =>
-      ((t * totalSeconds - (totalSeconds - 0.2)) / 0.2).clamp(0.0, 1.0);
 }

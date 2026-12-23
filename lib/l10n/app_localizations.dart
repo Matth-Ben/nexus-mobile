@@ -9786,6 +9786,309 @@ abstract class AppLocalizations {
   /// **'Vos emplacements de magie de pacte sont aussi rechargés.'**
   String get restSheetShortHelpPactSuffix;
 
+  /// Libellé sémantique (bouton) d'une ligne de la carte « Armes équipées » qui ouvre la feuille de jet d'attaque (ticket #378). Suivi des dégâts, propriétés et portée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jet d\'attaque : {name}, {attackBonus}'**
+  String characterEquippedWeaponsCardAttackRollSemantics(
+    String name,
+    String attackBonus,
+  );
+
+  /// Infobulle/libellé du bouton ⓘ d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails de l\'arme'**
+  String get characterEquippedWeaponsCardDetailsTooltip;
+
+  /// Feuille de jet d'attaque d'arme (`weapon_attack_sheet.dart`) : libellé de la ligne du bonus total.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonus d\'attaque'**
+  String get weaponAttackSheetAttackBonusLabel;
+
+  /// Segment du détail du bonus d'attaque : caractéristique Force retenue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Force {modifier}'**
+  String weaponAttackSheetDetailStrength(String modifier);
+
+  /// Segment du détail du bonus d'attaque : caractéristique Dextérité retenue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dextérité {modifier}'**
+  String weaponAttackSheetDetailDexterity(String modifier);
+
+  /// Segment du détail du bonus d'attaque : Dextérité retenue grâce à la propriété finesse.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dextérité {modifier} (finesse)'**
+  String weaponAttackSheetDetailDexterityFinesse(String modifier);
+
+  /// Segment du détail du bonus d'attaque : Dextérité retenue grâce aux Arts martiaux du Moine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dextérité {modifier} (arts martiaux)'**
+  String weaponAttackSheetDetailDexterityMartialArts(String modifier);
+
+  /// Segment du détail du bonus d'attaque : bonus de maîtrise appliqué.
+  ///
+  /// In fr, this message translates to:
+  /// **'maîtrise {modifier}'**
+  String weaponAttackSheetDetailProficiency(String modifier);
+
+  /// Segment du détail du bonus d'attaque : bonus magique de l'arme.
+  ///
+  /// In fr, this message translates to:
+  /// **'magique {modifier}'**
+  String weaponAttackSheetDetailMagic(String modifier);
+
+  /// Segment du détail du bonus d'attaque : infusion d'Artificier posée sur l'arme.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} {modifier}'**
+  String weaponAttackSheetDetailInfusion(String name, String modifier);
+
+  /// Segment du détail du bonus d'attaque : style de combat Archerie.
+  ///
+  /// In fr, this message translates to:
+  /// **'Archerie {modifier}'**
+  String weaponAttackSheetDetailArchery(String modifier);
+
+  /// Feuille de jet d'attaque : bonus magique d'une arme qui requiert une harmonisation non faite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonus magique {bonus} inactif : harmonisation requise'**
+  String weaponAttackSheetMagicSuspended(String bonus);
+
+  /// Titre des rappels de désavantage (simple texte, le mode reste choisi par le joueur).
+  ///
+  /// In fr, this message translates to:
+  /// **'À prendre en compte'**
+  String get weaponAttackSheetRemindersTitle;
+
+  /// Rappel de désavantage : arme lourde.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme lourde : désavantage pour une créature de taille P.'**
+  String get weaponAttackSheetReminderHeavy;
+
+  /// Rappel de désavantage : armure portée non maîtrisée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Armure non maîtrisée : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderNonProficientArmor;
+
+  /// Rappel de désavantage : état empoisonné actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Empoisonné : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderPoisoned;
+
+  /// Rappel de désavantage : état à terre actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'À terre : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderProne;
+
+  /// Rappel de désavantage : état aveuglé actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aveuglé : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderBlinded;
+
+  /// Rappel de désavantage : état entravé actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entravé : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderRestrained;
+
+  /// Rappel de désavantage : état effrayé actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effrayé : désavantage tant que la source de votre peur est visible.'**
+  String get weaponAttackSheetReminderFrightened;
+
+  /// Rappel de désavantage : arme à distance ou lancée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au-delà de la portée normale : désavantage.'**
+  String get weaponAttackSheetReminderBeyondRange;
+
+  /// Rappel de désavantage : arme à distance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un ennemi à 1,5 m ou moins : désavantage aux attaques à distance.'**
+  String get weaponAttackSheetReminderEnemyNearby;
+
+  /// Sous le résultat d'un jet d'attaque hors 20/1 naturel : la CA de la cible est inconnue, jamais « touché »/« raté ».
+  ///
+  /// In fr, this message translates to:
+  /// **'À comparer à la CA de la cible'**
+  String get weaponAttackSheetCompareAc;
+
+  /// Bandeau d'un 20 naturel (dé gardé) sur un jet d'attaque.
+  ///
+  /// In fr, this message translates to:
+  /// **'COUP CRITIQUE'**
+  String get weaponAttackSheetCriticalTitle;
+
+  /// Texte sous le bandeau « COUP CRITIQUE ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Touche automatiquement, quelle que soit la CA.'**
+  String get weaponAttackSheetCriticalBody;
+
+  /// Bandeau d'un 1 naturel (dé gardé) sur un jet d'attaque.
+  ///
+  /// In fr, this message translates to:
+  /// **'ÉCHEC AUTOMATIQUE'**
+  String get weaponAttackSheetFumbleTitle;
+
+  /// Texte sous le bandeau « ÉCHEC AUTOMATIQUE ».
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'attaque rate, quelle que soit la CA.'**
+  String get weaponAttackSheetFumbleBody;
+
+  /// Annonce lecteur d'écran d'un jet d'attaque.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attaque : d20 {kept}, {modifier}, total {total}'**
+  String weaponAttackSheetSemanticsResult(int kept, String modifier, int total);
+
+  /// Fin de l'annonce d'un jet d'attaque hors 20/1 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'à comparer à la CA de la cible'**
+  String get weaponAttackSheetSemanticsCompare;
+
+  /// Fin de l'annonce d'un jet d'attaque sur un 20 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'coup critique, touche automatiquement'**
+  String get weaponAttackSheetSemanticsCritical;
+
+  /// Fin de l'annonce d'un jet d'attaque sur un 1 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'échec automatique'**
+  String get weaponAttackSheetSemanticsFumble;
+
+  /// Titre du bloc dégâts de la feuille de jet d'attaque.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts'**
+  String get weaponAttackSheetDamageTitle;
+
+  /// Bascule d'une arme polyvalente : dé à deux mains.
+  ///
+  /// In fr, this message translates to:
+  /// **'À deux mains'**
+  String get weaponAttackSheetTwoHandedTitle;
+
+  /// Sous-titre de la bascule « À deux mains ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts {versatile} au lieu de {base}'**
+  String weaponAttackSheetTwoHandedSubtitle(String versatile, String base);
+
+  /// Raison affichée sous la bascule « À deux mains » désactivée.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible : un bouclier est équipé.'**
+  String get weaponAttackSheetTwoHandedShield;
+
+  /// Bascule d'une arme de corps à corps légère : attaque bonus de la main secondaire.
+  ///
+  /// In fr, this message translates to:
+  /// **'Attaque bonus (main secondaire)'**
+  String get weaponAttackSheetOffHandTitle;
+
+  /// Sous-titre de la bascule main secondaire, sans le style Combat à deux armes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans modificateur de caractéristique positif'**
+  String get weaponAttackSheetOffHandSubtitle;
+
+  /// Sous-titre de la bascule main secondaire avec le style Combat à deux armes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Combat à deux armes : modificateur conservé'**
+  String get weaponAttackSheetOffHandTwoWeaponSubtitle;
+
+  /// Bascule du critique (cochée automatiquement sur un 20 naturel, décochable).
+  ///
+  /// In fr, this message translates to:
+  /// **'Critique : dés de dégâts doublés'**
+  String get weaponAttackSheetCriticalToggleTitle;
+
+  /// Sous-titre de la bascule Critique sur un 20 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activé par le 20 naturel'**
+  String get weaponAttackSheetCriticalToggleAuto;
+
+  /// Sous-titre de la bascule Critique hors 20 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour un critique sur 19-20, une cible paralysée ou inconsciente à 1,5 m…'**
+  String get weaponAttackSheetCriticalToggleManual;
+
+  /// Formule de dégâts au critique.
+  ///
+  /// In fr, this message translates to:
+  /// **'{formula} (dés doublés)'**
+  String weaponAttackSheetDiceDoubled(String formula);
+
+  /// Formule de dégâts fixes (Sarbacane).
+  ///
+  /// In fr, this message translates to:
+  /// **'{formula} (fixes, aucun dé à lancer)'**
+  String weaponAttackSheetFixedDamage(String formula);
+
+  /// Mention sous des dégâts fixes sur un 20 naturel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts fixes : non doublés au critique.'**
+  String get weaponAttackSheetFixedNotDoubled;
+
+  /// Mention discrète sous la formule de dégâts.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bonus non inclus (Attaque sournoise, Châtiment divin, Rage…) : ajoutez-les vous-même.'**
+  String get weaponAttackSheetExtraBonusNote;
+
+  /// Suite de la mention des bonus non inclus quand le critique est actif.
+  ///
+  /// In fr, this message translates to:
+  /// **'Au critique, leurs dés sont aussi doublés.'**
+  String get weaponAttackSheetExtraBonusCriticalNote;
+
+  /// Filet : texte affiché à la place du bloc dégâts (attaque seule).
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de jet de dégâts. Si l\'attaque touche, une créature de taille G ou inférieure est entravée.'**
+  String get weaponAttackSheetNetNote;
+
+  /// Bouton principal du pied de la feuille d'attaque quand le critique est actif (sinon « Lancer les dégâts »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts critiques'**
+  String get weaponAttackSheetCriticalDamageButton;
+
+  /// Titre de la feuille de dégâts empilée (mis en majuscules par la feuille).
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts — {weapon}'**
+  String weaponAttackSheetDamageSheetTitle(String weapon);
+
+  /// Titre de la feuille de dégâts empilée au critique.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégâts critiques — {weapon}'**
+  String weaponAttackSheetCriticalDamageSheetTitle(String weapon);
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:

@@ -6,6 +6,7 @@ import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/saving_throw_calculator.dart';
 import '../../domain/weapon_attack_profile.dart';
+import '../../domain/weapon_attack_situation.dart';
 import '../../domain/weapon_slot.dart';
 import 'character_adventures_card.dart';
 import 'character_class_pills_row.dart';
@@ -247,6 +248,13 @@ class CharacterPersonnageTabBody extends StatelessWidget {
                 infusion.assignedInventoryItemId!: infusion.name,
           },
           attackProfile: WeaponAttackProfile.fromDetail(vitalsDetail),
+          // Ticket Project #7 #378 : bouclier, états actifs et armure non
+          // maîtrisée (fiche du propriétaire seulement, comme l'onglet Sac)
+          // pour la feuille de jet d'attaque.
+          attackSituation: WeaponAttackSituation.fromDetail(
+            vitalsDetail,
+            evaluateArmorProficiency: !readOnly,
+          ),
         ),
         if (vitalsDetail.hasBladePact) ...[
           const SizedBox(height: AppSpacing.md),

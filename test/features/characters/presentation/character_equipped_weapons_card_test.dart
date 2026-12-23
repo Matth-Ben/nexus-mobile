@@ -265,8 +265,9 @@ void main() {
     });
 
     testWidgets(
-      'libellé sémantique inclut toujours attaque, dégâts, propriétés et '
-      'portée (accessibilité conservée même si retirés visuellement)',
+      "libellé sémantique (bouton « Jet d'attaque », ticket #378) inclut "
+      'toujours attaque, dégâts, propriétés et portée (accessibilité '
+      'conservée même si retirés visuellement)',
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pumpCard(
@@ -278,7 +279,7 @@ void main() {
 
         expect(
           find.bySemanticsLabel(
-            'Arme équipée : Arc long, Attaque : +5, 1d8+3 perforant, '
+            "Jet d'attaque : Arc long, +5, 1d8+3 perforant, "
             'lourde, munitions, Portée : 150 m (max 600 m)',
           ),
           findsOneWidget,
@@ -309,7 +310,7 @@ void main() {
     });
 
     testWidgets(
-      'tap sur une arme ouvre le panneau "Infos" en lecture seule (propriétés '
+      'bouton ⓘ (ticket #378) : ouvre le panneau "Infos" en lecture seule (propriétés '
       'et portée y redeviennent visibles, aucun bouton d\'action)',
       (tester) async {
         await _pumpCard(
@@ -319,7 +320,7 @@ void main() {
           weaponProficiencyNames: const ['martiales'],
         );
 
-        await tester.tap(find.text('Arc long'));
+        await tester.tap(find.byTooltip("Détails de l'arme"));
         await tester.pumpAndSettle();
 
         expect(find.text('ARC LONG'), findsOneWidget);

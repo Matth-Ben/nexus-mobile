@@ -13,9 +13,11 @@ import '../../domain/inventory_category_rules.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/weapon_attack_calculator.dart';
 import '../../domain/weapon_attack_profile.dart';
+import '../../domain/weapon_attack_situation.dart';
 import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
 import 'item_info_panel.dart';
+import 'weapon_attack_sheet.dart';
 
 /// Carte « ARMES ÉQUIPÉES » de l'onglet « Personnage » — même gabarit que
 /// `CharacterPactWeaponCard`/les autres cartes de ce dossier.
@@ -63,10 +65,16 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     this.onSetActiveSlot,
     this.infusedItemNames = const {},
     this.attackProfile = WeaponAttackProfile.none,
+    this.attackSituation = WeaponAttackSituation.none,
     super.key,
   });
 
   final List<CharacterInventoryItem> weapons;
+
+  /// Bouclier équipé, armure non maîtrisée et états actifs (ticket Project #7
+  /// #378, voir `WeaponAttackSituation.fromDetail`) — transmis tel quel à la
+  /// feuille de jet d'attaque ouverte au tap sur une arme. Neutre par défaut.
+  final WeaponAttackSituation attackSituation;
 
   /// Styles de combat, Arts martiaux, infusions (ticket Project #7 #378,
   /// voir `WeaponAttackProfile.fromDetail`) — transmis tel quel à
@@ -171,6 +179,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               weaponProficiencyNames: weaponProficiencyNames,
               infusedItemNames: infusedItemNames,
               attackProfile: attackProfile,
+              attackSituation: attackSituation,
             ),
             const SizedBox(height: AppSpacing.sm),
             const SheetActionDivider(),
@@ -189,6 +198,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
               weaponProficiencyNames: weaponProficiencyNames,
               infusedItemNames: infusedItemNames,
               attackProfile: attackProfile,
+              attackSituation: attackSituation,
             ),
           ],
         ],
@@ -252,6 +262,7 @@ class _WeaponSlotSection extends StatelessWidget {
     this.onSetActiveSlot,
     this.infusedItemNames = const {},
     this.attackProfile = WeaponAttackProfile.none,
+    this.attackSituation = WeaponAttackSituation.none,
   });
 
   final String title;
@@ -270,6 +281,7 @@ class _WeaponSlotSection extends StatelessWidget {
   final ValueChanged<WeaponSlot>? onSetActiveSlot;
   final Map<String, String> infusedItemNames;
   final WeaponAttackProfile attackProfile;
+  final WeaponAttackSituation attackSituation;
 
   @override
   Widget build(BuildContext context) {
@@ -319,6 +331,7 @@ class _WeaponSlotSection extends StatelessWidget {
               weaponProficiencyNames: weaponProficiencyNames,
               infusionName: infusedItemNames[weapons[i].id],
               attackProfile: attackProfile,
+              attackSituation: attackSituation,
             ),
             if (i < weapons.length - 1) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -418,10 +431,12 @@ class _Weapon extends StatelessWidget {
     required this.weaponProficiencyNames,
     this.infusionName,
     this.attackProfile = WeaponAttackProfile.none,
+    this.attackSituation = WeaponAttackSituation.none,
   });
 
   final CharacterInventoryItem item;
   final WeaponAttackProfile attackProfile;
+  final WeaponAttackSituation attackSituation;
   final Map<String, int> abilityScores;
   final int proficiencyBonus;
   final List<String> weaponProficiencyNames;
@@ -469,16 +484,19 @@ class _Weapon extends StatelessWidget {
               '$damageType'
         : null;
 
+    // Ticket Project #7 #378 : une arme dont le calcul est connu (y compris
+    // le Filet, attaque seule) ouvre la feuille de jet d'attaque ; le
+    // panneau d'infos passe sur le bouton ⓘ. Sans données (`stats` nul) :
+    // comportement d'avant, la ligne ouvre le panneau d'infos.
+    final opensAttackSheet = stats != null;
     final semanticsLabel = StringBuffer(
-      l10n.characterEquippedWeaponsCardSemanticsLabel(item.name),
+      opensAttackSheet
+          ? l10n.characterEquippedWeaponsCardAttackRollSemantics(
+              item.name,
+              SignedModifierFormatter.format(stats.attackBonus),
+            )
+          : l10n.characterEquippedWeaponsCardSemanticsLabel(item.name),
     );
-    if (attackBonus != null) {
-      semanticsLabel.write(
-        l10n.characterEquippedWeaponsCardSemanticsAttackSuffix(
-          SignedModifierFormatter.format(attackBonus),
-        ),
-      );
-    }
     if (damage != null) semanticsLabel.write(', $damage');
     if (properties.isNotEmpty) {
       semanticsLabel.write(', ${properties.join(', ')}');
@@ -495,26 +513,41 @@ class _Weapon extends StatelessWidget {
       );
     }
 
-    return Semantics(
+    void openInfoPanel() => showItemInfoPanel(
+      context,
+      item: item,
+      onUseItem: (_) {},
+      onToggleEquipped: (_) {},
+      onToggleAttuned: (_) {},
+      attunedCount: 0,
+      readOnly: true,
+      weaponAttackBonus: attackBonus,
+      weaponDamageModifier: damageModifier,
+      weaponStats: stats,
+    );
+
+    // Le bouton ⓘ est un nœud sémantique distinct : seule la ligne (pas la
+    // ligne + ⓘ) exclut la sémantique de ses enfants.
+    final row = Semantics(
       container: true,
+      button: opensAttackSheet,
       excludeSemantics: true,
       label: semanticsLabel.toString(),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: () => showItemInfoPanel(
-            context,
-            item: item,
-            onUseItem: (_) {},
-            onToggleEquipped: (_) {},
-            onToggleAttuned: (_) {},
-            attunedCount: 0,
-            readOnly: true,
-            weaponAttackBonus: attackBonus,
-            weaponDamageModifier: damageModifier,
-            weaponStats: stats,
-          ),
+          // Jamais bridé par une lecture seule : la feuille d'attaque n'écrit
+          // rien (même principe que `RollDamageLink`).
+          onTap: opensAttackSheet
+              ? () => showWeaponAttackSheet(
+                  context,
+                  weaponName: item.name,
+                  stats: stats,
+                  situation: attackSituation,
+                  infusionName: infusionName,
+                )
+              : openInfoPanel,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Row(
@@ -612,6 +645,30 @@ class _Weapon extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    if (!opensAttackSheet) return row;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: row),
+        // ⓘ en bout de ligne, aligné en haut : le panneau d'infos en lecture
+        // seule (patron `CheckableOptionTile.onInfo`).
+        SizedBox(
+          width: 44,
+          height: 44,
+          child: IconButton(
+            key: ValueKey('weaponInfoButton-${item.id}'),
+            tooltip: l10n.characterEquippedWeaponsCardDetailsTooltip,
+            padding: EdgeInsets.zero,
+            onPressed: openInfoPanel,
+            icon: const Icon(
+              Icons.info_outline_rounded,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

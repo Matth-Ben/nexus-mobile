@@ -6154,6 +6154,217 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vos emplacements de magie de pacte sont aussi rechargés.';
 
   @override
+  String characterEquippedWeaponsCardAttackRollSemantics(
+    String name,
+    String attackBonus,
+  ) {
+    return 'Jet d\'attaque : $name, $attackBonus';
+  }
+
+  @override
+  String get characterEquippedWeaponsCardDetailsTooltip => 'Détails de l\'arme';
+
+  @override
+  String get weaponAttackSheetAttackBonusLabel => 'Bonus d\'attaque';
+
+  @override
+  String weaponAttackSheetDetailStrength(String modifier) {
+    return 'Force $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterity(String modifier) {
+    return 'Dextérité $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityFinesse(String modifier) {
+    return 'Dextérité $modifier (finesse)';
+  }
+
+  @override
+  String weaponAttackSheetDetailDexterityMartialArts(String modifier) {
+    return 'Dextérité $modifier (arts martiaux)';
+  }
+
+  @override
+  String weaponAttackSheetDetailProficiency(String modifier) {
+    return 'maîtrise $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailMagic(String modifier) {
+    return 'magique $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailInfusion(String name, String modifier) {
+    return '$name $modifier';
+  }
+
+  @override
+  String weaponAttackSheetDetailArchery(String modifier) {
+    return 'Archerie $modifier';
+  }
+
+  @override
+  String weaponAttackSheetMagicSuspended(String bonus) {
+    return 'Bonus magique $bonus inactif : harmonisation requise';
+  }
+
+  @override
+  String get weaponAttackSheetRemindersTitle => 'À prendre en compte';
+
+  @override
+  String get weaponAttackSheetReminderHeavy =>
+      'Arme lourde : désavantage pour une créature de taille P.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientArmor =>
+      'Armure non maîtrisée : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderPoisoned =>
+      'Empoisonné : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderProne =>
+      'À terre : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderBlinded =>
+      'Aveuglé : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderRestrained =>
+      'Entravé : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderFrightened =>
+      'Effrayé : désavantage tant que la source de votre peur est visible.';
+
+  @override
+  String get weaponAttackSheetReminderBeyondRange =>
+      'Au-delà de la portée normale : désavantage.';
+
+  @override
+  String get weaponAttackSheetReminderEnemyNearby =>
+      'Un ennemi à 1,5 m ou moins : désavantage aux attaques à distance.';
+
+  @override
+  String get weaponAttackSheetCompareAc => 'À comparer à la CA de la cible';
+
+  @override
+  String get weaponAttackSheetCriticalTitle => 'COUP CRITIQUE';
+
+  @override
+  String get weaponAttackSheetCriticalBody =>
+      'Touche automatiquement, quelle que soit la CA.';
+
+  @override
+  String get weaponAttackSheetFumbleTitle => 'ÉCHEC AUTOMATIQUE';
+
+  @override
+  String get weaponAttackSheetFumbleBody =>
+      'L\'attaque rate, quelle que soit la CA.';
+
+  @override
+  String weaponAttackSheetSemanticsResult(
+    int kept,
+    String modifier,
+    int total,
+  ) {
+    return 'Attaque : d20 $kept, $modifier, total $total';
+  }
+
+  @override
+  String get weaponAttackSheetSemanticsCompare =>
+      'à comparer à la CA de la cible';
+
+  @override
+  String get weaponAttackSheetSemanticsCritical =>
+      'coup critique, touche automatiquement';
+
+  @override
+  String get weaponAttackSheetSemanticsFumble => 'échec automatique';
+
+  @override
+  String get weaponAttackSheetDamageTitle => 'Dégâts';
+
+  @override
+  String get weaponAttackSheetTwoHandedTitle => 'À deux mains';
+
+  @override
+  String weaponAttackSheetTwoHandedSubtitle(String versatile, String base) {
+    return 'Dégâts $versatile au lieu de $base';
+  }
+
+  @override
+  String get weaponAttackSheetTwoHandedShield =>
+      'Impossible : un bouclier est équipé.';
+
+  @override
+  String get weaponAttackSheetOffHandTitle => 'Attaque bonus (main secondaire)';
+
+  @override
+  String get weaponAttackSheetOffHandSubtitle =>
+      'Sans modificateur de caractéristique positif';
+
+  @override
+  String get weaponAttackSheetOffHandTwoWeaponSubtitle =>
+      'Combat à deux armes : modificateur conservé';
+
+  @override
+  String get weaponAttackSheetCriticalToggleTitle =>
+      'Critique : dés de dégâts doublés';
+
+  @override
+  String get weaponAttackSheetCriticalToggleAuto => 'Activé par le 20 naturel';
+
+  @override
+  String get weaponAttackSheetCriticalToggleManual =>
+      'Pour un critique sur 19-20, une cible paralysée ou inconsciente à 1,5 m…';
+
+  @override
+  String weaponAttackSheetDiceDoubled(String formula) {
+    return '$formula (dés doublés)';
+  }
+
+  @override
+  String weaponAttackSheetFixedDamage(String formula) {
+    return '$formula (fixes, aucun dé à lancer)';
+  }
+
+  @override
+  String get weaponAttackSheetFixedNotDoubled =>
+      'Dégâts fixes : non doublés au critique.';
+
+  @override
+  String get weaponAttackSheetExtraBonusNote =>
+      'Bonus non inclus (Attaque sournoise, Châtiment divin, Rage…) : ajoutez-les vous-même.';
+
+  @override
+  String get weaponAttackSheetExtraBonusCriticalNote =>
+      'Au critique, leurs dés sont aussi doublés.';
+
+  @override
+  String get weaponAttackSheetNetNote =>
+      'Pas de jet de dégâts. Si l\'attaque touche, une créature de taille G ou inférieure est entravée.';
+
+  @override
+  String get weaponAttackSheetCriticalDamageButton => 'Dégâts critiques';
+
+  @override
+  String weaponAttackSheetDamageSheetTitle(String weapon) {
+    return 'Dégâts — $weapon';
+  }
+
+  @override
+  String weaponAttackSheetCriticalDamageSheetTitle(String weapon) {
+    return 'Dégâts critiques — $weapon';
+  }
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat en cours · round $round';
   }
