@@ -9,7 +9,8 @@ import '../theme/app_typography.dart';
 /// ne maîtrise pas (P10/F16) — une seule copie, trois usages : carte
 /// d'inventaire, en-tête de la feuille d'actions et du panneau « Infos ».
 ///
-/// Gabarit de la pastille « ÉQUIPÉ » (padding sm/4, `AppRadius.sm`) mais fond
+/// Gabarit de pastille (padding sm/4, `AppRadius.sm`, celui de l'ancien badge
+/// « ÉQUIPÉ » de la carte d'inventaire, retiré au ticket #377) mais fond
 /// `parchmentCard` et contour `accentBrick` : la couleur n'est portée que par
 /// le contour et l'icône, le texte reste `woodDark` (contraste AA), police
 /// `body` 11 px (jamais `display`). Purement informative.

@@ -166,7 +166,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// 13/09) — voir `CharacterSpellsTabBody.searchFocusNode`.
   final FocusNode _spellsSearchFocusNode = FocusNode();
 
-  /// Ancre de la bascule de filtre par catégorie de l'onglet "Inventaire"
+  /// Ancre des puces de filtre par catégorie de l'onglet "Inventaire"
   /// (icône filtre du bandeau bois, recettage direction-artistique du
   /// 13/09) — voir `CharacterInventoryTabBody.filterAnchorKey`.
   final GlobalKey _inventoryFilterKey = GlobalKey();

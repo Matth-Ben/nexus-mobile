@@ -419,7 +419,7 @@ void main() {
     // Ticket Project #7 "Icônes par catégorie d'objet + catégories
     // manquantes" (11/12/2026) : sélectionner le type « Consommable » à la
     // création force `consumable = true` — déclenche l'action « Utiliser »
-    // et le filtre « Consomm. » comme un objet du catalogue, entièrement
+    // et le filtre « Consommables » comme un objet du catalogue, entièrement
     // côté client (aucune colonne `items.consumable` pour un objet
     // personnalisé).
     test('un objet personnalisé custom_kind = "consommable" résout '

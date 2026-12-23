@@ -31,6 +31,7 @@ CharacterInventoryItem _armor(
   bool equipped = false,
   String? category = 'armure',
   String? slot,
+  double? totalWeight,
 }) => CharacterInventoryItem(
   id: id,
   itemId: 10,
@@ -38,6 +39,7 @@ CharacterInventoryItem _armor(
   category: category,
   quantity: 1,
   equipped: equipped,
+  totalWeight: totalWeight,
   armorProperties: CharacterInventoryArmorProperties(
     slot: slot,
     acBase: 16,
@@ -173,13 +175,14 @@ void main() {
         tester,
         _detail([
           _armor('Cotte de mailles', id: 'a1'),
-          _armor('Brigandine', id: 'a2', equipped: true),
+          _armor('Brigandine', id: 'a2', equipped: true, totalWeight: 20),
         ]),
       );
       expect(find.byType(NotProficientBadge), findsNWidgets(2));
       expect(find.text('Non maîtrisé'), findsNWidgets(2));
-      // L'équipé garde son badge « ÉQUIPÉ ».
-      expect(find.text('ÉQUIPÉ'), findsOneWidget);
+      // L'équipé affiche son poids : plus de badge « ÉQUIPÉ » sur la carte
+      // (ticket #377, l'en-tête de section le remplace).
+      expect(find.text('20 kg'), findsOneWidget);
     });
 
     testWidgets('bouclier non maîtrisé : pastille aussi', (tester) async {
@@ -348,25 +351,25 @@ void main() {
   });
 
   group('police x2,0 sur 360 dp', () {
-    testWidgets('nom long + pastille + ÉQUIPÉ : aucun débordement, aucune '
-        'ellipse', (tester) async {
+    testWidgets('nom long + pastille + poids (équipé) : aucun débordement, '
+        'aucune ellipse', (tester) async {
       const longName = 'Armure de plates articulée des profondeurs ancestrales';
       await _pump(
         tester,
-        _detail([_armor(longName, equipped: true)]),
+        _detail([_armor(longName, equipped: true, totalWeight: 20)]),
         scale: 2,
         size: const Size(360, 2400),
       );
       expect(tester.takeException(), isNull);
       expect(find.text(longName), findsOneWidget);
       expect(find.text('Non maîtrisé'), findsOneWidget);
-      expect(find.text('ÉQUIPÉ'), findsOneWidget);
+      expect(find.text('20 kg'), findsOneWidget);
       // Pas de pastille tronquée : le texte tient (le Wrap la descend).
       expect(
         tester.getSize(find.byType(NotProficientBadge)).width,
         lessThanOrEqualTo(360),
       );
-      for (final label in [longName, 'Non maîtrisé', 'ÉQUIPÉ']) {
+      for (final label in [longName, 'Non maîtrisé', '20 kg']) {
         final text = tester.widget<Text>(find.text(label));
         expect(text.overflow, isNot(TextOverflow.ellipsis), reason: label);
         expect(text.maxLines, isNull, reason: label);

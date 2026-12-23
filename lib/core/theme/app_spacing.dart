@@ -19,6 +19,12 @@ abstract final class AppRadius {
   /// [md] = 5 (aucun changement du token partagé, utilisé dans 106 fichiers
   /// du dépôt). N'utiliser CE token que pour ce widget.
   static const double conditionsAddButton = 4;
+
+  /// Rayon « pilule » (coins entièrement arrondis, quelle que soit la
+  /// hauteur) du composant « puce de filtre pilule »
+  /// (`core/widgets/pill_filter_chips.dart`, ticket Project #7 #377, spec
+  /// `direction-artistique` #366 §8).
+  static const double pill = 999;
 }
 
 /// Épaisseurs de bordure ("border.card"/"border.card-emphasis" du design
