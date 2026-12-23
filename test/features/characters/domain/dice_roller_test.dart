@@ -189,9 +189,12 @@ void main() {
         modifier: -10,
         random: _Seq([1]),
       );
-      expect(r.rawTotal, -9);
-      expect(r.total, 0);
-      expect(r.isFloored, isTrue);
+      expect(r.total, -9, reason: 'total brut, jamais plafonné ici');
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: true), 0);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isTrue);
+      // Lancer libre : le total brut reste négatif.
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: false), -9);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: false), isFalse);
     });
 
     test('T14 FOR6 Gourdin, dé = 1 : total brut -1 -> 0', () {
@@ -201,9 +204,9 @@ void main() {
         modifier: -2,
         random: _Seq([1]),
       );
-      expect(r.rawTotal, -1);
-      expect(r.total, 0);
-      expect(r.isFloored, isTrue);
+      expect(r.total, -1);
+      expect(DamageTotalFloor.apply(r.total, floorAtZero: true), 0);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isTrue);
     });
 
     test('total positif ou nul : jamais modifié', () {
@@ -214,7 +217,7 @@ void main() {
         random: _Seq([2]),
       );
       expect(r.total, 0);
-      expect(r.isFloored, isFalse);
+      expect(DamageTotalFloor.isFloored(r.total, floorAtZero: true), isFalse);
     });
 
     test('sans Random injecté, résultat toujours dans la plage', () {

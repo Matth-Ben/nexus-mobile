@@ -28,14 +28,18 @@ import 'weapon_attack_sheet.dart';
 /// déséquiper/harmoniser reste une action de l'onglet "Inventaire"
 /// uniquement).
 ///
-/// Affichage simplifié par arme : nom, bonus d'attaque (`+n`, voir
-/// [WeaponAttackCalculator.attackBonus]) et dégâts avec le modificateur de
-/// caractéristique déjà intégré (ex. "1d8+3 tranchant", voir
-/// [WeaponAttackCalculator.abilityModifierFor]) — propriétés et portée ne
-/// sont plus affichées ici (retirées de cette ligne compacte, spec de la
-/// tâche), seulement dans le panneau "Infos" ouvert au tap (voir
-/// [showItemInfoPanel], `readOnly: true` : aucune action possible depuis
-/// cette carte, seulement la consultation du détail complet).
+/// Affichage simplifié par arme : nom, bonus d'attaque (`+n`) et dégâts avec
+/// le modificateur de caractéristique déjà intégré (ex. "1d8+3 tranchant"),
+/// tous deux tirés de [WeaponAttackCalculator.statsFor] — propriétés et
+/// portée ne sont pas affichées sur cette ligne compacte, seulement portées
+/// par son libellé sémantique et par le panneau "Infos".
+///
+/// Interactions (ticket Project #7 #378) : un appui sur la ligne ouvre la
+/// feuille de jet d'attaque ([showWeaponAttackSheet]) dès que le calcul est
+/// connu (Filet compris) ; le bouton ⓘ en bout de ligne ouvre le panneau
+/// "Infos" ([showItemInfoPanel], `readOnly: true`). Une arme sans données
+/// garde l'ancien comportement : la ligne ouvre le panneau, sans ⓘ. Aucune
+/// action d'écriture depuis cette carte, y compris en vue partagée.
 ///
 /// Regroupée en deux sous-sections "SET PRINCIPAL"/"SET SECONDAIRE" (voir
 /// `domain/weapon_slot.dart::WeaponSlot`) plutôt qu'une liste plate — un
@@ -48,12 +52,14 @@ import 'weapon_attack_sheet.dart';
 /// tout, auquel cas c'est l'état vide global ([_EmptyWeapons]) qui s'affiche
 /// à la place des deux sous-sections.
 ///
-/// Aucune puce "Maîtrisée"/"Arme magique" ici (contrairement à
-/// `CharacterPactWeaponCard`) : aucune donnée de maîtrise par arme
-/// disponible côté schéma — `CharacterWeaponProficienciesCard` de l'onglet
-/// "Compétences" couvre déjà les maîtrises générales. [weaponProficiencyNames]
-/// (voir `CharacterDetail.weaponProficiencyNames`) sert uniquement au calcul
-/// interne du bonus d'attaque, jamais affiché tel quel ici.
+/// Aucune puce "Maîtrisée"/"Arme magique" sur la ligne (contrairement à
+/// `CharacterPactWeaponCard`) : le statut de maîtrise et le bonus magique
+/// de chaque arme sont calculés ([WeaponAttackStats.proficiency],
+/// [WeaponAttackStats.magicBonus]) mais affichés dans la feuille de jet
+/// d'attaque ; la ligne ne montre que « Maîtrise non évaluée » quand elle
+/// est inconnue. [weaponProficiencyNames] (voir
+/// `CharacterDetail.weaponProficiencyNames`) sert au calcul, jamais affiché
+/// tel quel ici.
 class CharacterEquippedWeaponsCard extends StatelessWidget {
   const CharacterEquippedWeaponsCard({
     required this.weapons,

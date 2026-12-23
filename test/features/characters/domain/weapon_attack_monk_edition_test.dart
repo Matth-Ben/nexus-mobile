@@ -226,4 +226,61 @@ void main() {
       );
     });
   });
+
+  group("main secondaire selon l'édition (revue de code, point 3)", () {
+    final handCrossbow = _weapon('Arbalète de poing', '1d6', [
+      'munitions',
+      'légère',
+      'chargement',
+    ]);
+
+    test('Arbalète de poing (légère, à distance) : 2014 non, 2024 oui', () {
+      const p2014 = WeaponAttackProfile();
+      const p2024 = WeaponAttackProfile(edition: '2024');
+      expect(_stats(handCrossbow, p2014).offHandEligible, isFalse);
+      final stats = _stats(handCrossbow, p2024);
+      expect(stats.offHandEligible, isTrue);
+      // Dégâts sans le modificateur de Dextérité positif (+3).
+      final formula = WeaponAttackCalculator.damageFormula(
+        stats,
+        offHand: true,
+      )!;
+      expect(formula.modifier, 0);
+      expect(
+        WeaponAttackCalculator.damageFormula(
+          _stats(handCrossbow, p2014),
+          offHand: true,
+        )!.modifier,
+        3,
+        reason: 'main secondaire ignorée en 2014 pour une arme à distance',
+      );
+    });
+
+    test(
+      'Hachette (légère, corps à corps) : éligible dans les deux éditions',
+      () {
+        expect(
+          _stats(_handaxe, const WeaponAttackProfile()).offHandEligible,
+          isTrue,
+        );
+        expect(
+          _stats(
+            _handaxe,
+            const WeaponAttackProfile(edition: '2024'),
+          ).offHandEligible,
+          isTrue,
+        );
+      },
+    );
+
+    test('Fléau (non légère) : jamais éligible', () {
+      expect(
+        _stats(
+          _flail,
+          const WeaponAttackProfile(edition: '2024'),
+        ).offHandEligible,
+        isFalse,
+      );
+    });
+  });
 }

@@ -146,6 +146,47 @@ String _damage(
   ),
 );
 
+/// Remplace les anciens `WeaponAttackCalculator.abilityModifierFor` /
+/// `attackBonus` (supprimés au ticket #378, revue de code) : même calcul,
+/// passé par [WeaponAttackCalculator.statsFor] sur une arme du catalogue
+/// minimale (dé 1d6), sans style de combat ni Arts martiaux.
+WeaponAttackStats _testStats({
+  required String weaponName,
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  List<String> proficiencyTokens = const [],
+  int proficiencyBonus = 2,
+  String? weaponCategory,
+}) => WeaponAttackCalculator.statsFor(
+  item: CharacterInventoryItem(
+    id: 'test',
+    itemId: 1,
+    name: weaponName,
+    category: 'arme',
+    quantity: 1,
+    equipped: true,
+    weaponProperties: CharacterInventoryWeaponProperties(
+      damageDice: '1d6',
+      damageType: 'perforant',
+      properties: weaponProperties,
+      weaponCategory: weaponCategory,
+    ),
+  ),
+  abilityScores: abilityScores,
+  proficiencyTokens: proficiencyTokens,
+  proficiencyBonus: proficiencyBonus,
+)!;
+
+int _modifierFor({
+  required List<String> weaponProperties,
+  required Map<String, int> abilityScores,
+  String weaponName = 'Arme de test',
+}) => _testStats(
+  weaponName: weaponName,
+  weaponProperties: weaponProperties,
+  abilityScores: abilityScores,
+).abilityModifier;
+
 void main() {
   group('T1 Guerrier niv5 PB+3 FOR16 DEX14, Épée longue', () {
     final stats = _stats(
@@ -604,7 +645,7 @@ void main() {
 
     test('abilityModifierFor avec le nom du Filet : Dextérité', () {
       expect(
-        WeaponAttackCalculator.abilityModifierFor(
+        _modifierFor(
           weaponProperties: const ['spéciale', 'lancer'],
           abilityScores: const {'str': 18, 'dex': 14},
           weaponName: 'Filet',

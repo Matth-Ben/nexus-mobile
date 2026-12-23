@@ -842,7 +842,6 @@
   "characterEquippedWeaponsCardEmptyTitle": "No weapon equipped",
   "characterEquippedWeaponsCardEmptyDescription": "Equip a weapon from the Inventory tab for it to appear here.",
   "characterEquippedWeaponsCardSemanticsLabel": "Equipped weapon: {name}",
-  "characterEquippedWeaponsCardSemanticsAttackSuffix": ", Attack: {attackBonus}",
   "characterEquippedWeaponsCardSemanticsRangeSuffix": ", Range: {range}",
   "characterEquippedWeaponsCardRangeValue": "{rangeNormal} m",
   "characterEquippedWeaponsCardRangeValueWithMax": "{rangeNormal} m (max {rangeMax} m)",

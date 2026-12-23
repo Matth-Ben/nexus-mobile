@@ -120,9 +120,10 @@ class _ResolvedRoll {
   int get rawTotal => diceTotal + spec.modifier;
 
   /// `true` si le total affiché a été ramené à 0 (jet de dégâts seulement).
-  bool get isFloored => floorAtZero && rawTotal < 0;
+  bool get isFloored =>
+      DamageTotalFloor.isFloored(rawTotal, floorAtZero: floorAtZero);
 
-  int get total => isFloored ? 0 : rawTotal;
+  int get total => DamageTotalFloor.apply(rawTotal, floorAtZero: floorAtZero);
 
   static _ResolvedRoll roll(
     DamageRollSpec spec,

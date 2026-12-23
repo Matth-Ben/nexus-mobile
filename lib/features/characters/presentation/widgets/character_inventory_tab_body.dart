@@ -224,8 +224,23 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
         proficiencyBonus: ProficiencyBonusRules.forTotalLevel(
           widget.detail.totalLevel,
         ),
-        profile: WeaponAttackProfile.fromDetail(widget.detail),
+        profile: _attackProfile,
       );
+
+  /// [WeaponAttackProfile.fromDetail] calculé une seule fois par fiche
+  /// (recalculé seulement quand [CharacterInventoryTabBody.detail] change),
+  /// au lieu d'une fois par arme.
+  WeaponAttackProfile get _attackProfile {
+    final detail = widget.detail;
+    if (!identical(detail, _attackProfileDetail)) {
+      _attackProfileDetail = detail;
+      _cachedAttackProfile = WeaponAttackProfile.fromDetail(detail);
+    }
+    return _cachedAttackProfile!;
+  }
+
+  CharacterDetail? _attackProfileDetail;
+  WeaponAttackProfile? _cachedAttackProfile;
 
   Future<void> _openItemActions(
     BuildContext context,

@@ -45,7 +45,10 @@ void defaultDiceRollAnnouncer(BuildContext context, String text) {
 /// du dé dans l'`Overlay` racine, saut au tap, haptique, repli statique si la
 /// couche échoue, annonce du résultat une fois le dé posé.
 ///
-/// Extraite telle quelle de `dice_roll_sheet.dart` (comportement inchangé) :
+/// Extraite de `dice_roll_sheet.dart`, avec deux ajouts : défilement vers
+/// le résultat une fois le dé posé ([resultKey]) et masquage de la couche
+/// du dé pendant qu'une autre feuille de dés est empilée
+/// ([setDiceOverlayHidden]) ;
 /// la feuille fournit ses paramètres ([rollModifier], points d'injection de
 /// test) et le texte annoncé ([rollAnnouncement]).
 ///

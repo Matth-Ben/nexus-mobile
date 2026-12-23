@@ -77,11 +77,12 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
   /// « Ajouter » des PV temporaires reste désactivé quand le montant ne
   /// dépasse pas les PV temporaires actuels (décision de Matthias du
   /// 23/12/2026 : ils ne se cumulent pas, l'appliquer ne changerait rien —
-  /// l'aperçu l'explique).
+  /// l'aperçu l'explique). Lu sur le résultat du calculateur ([_preview]),
+  /// jamais recodé ici.
   bool get _canApply {
     if (_amount <= 0) return false;
     if (_mode == _HpAdjustmentMode.temporary) {
-      return _amount > widget.state.temporaryHp;
+      return _preview.temporaryHp != widget.state.temporaryHp;
     }
     return true;
   }
@@ -385,7 +386,8 @@ class _HpAdjustmentPreview extends StatelessWidget {
             before.currentHp,
             after.currentHp,
           );
-          if (before.currentHp + amount > before.maxHp) {
+          // Plafonné : le calculateur a rendu moins que le montant saisi.
+          if (after.currentHp - before.currentHp < amount) {
             secondary = l10n.hpAdjustmentSheetPreviewMaxReached(before.maxHp);
           }
         }

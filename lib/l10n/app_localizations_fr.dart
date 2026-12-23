@@ -3004,11 +3004,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String characterEquippedWeaponsCardSemanticsAttackSuffix(String attackBonus) {
-    return ', Attaque : $attackBonus';
-  }
-
-  @override
   String characterEquippedWeaponsCardSemanticsRangeSuffix(String range) {
     return ', Portée : $range';
   }

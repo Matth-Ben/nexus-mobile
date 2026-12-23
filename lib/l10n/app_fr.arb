@@ -3981,15 +3981,6 @@
       }
     }
   },
-  "characterEquippedWeaponsCardSemanticsAttackSuffix": ", Attaque : {attackBonus}",
-  "@characterEquippedWeaponsCardSemanticsAttackSuffix": {
-    "description": "Segment \"Attaque\" ajouté au libellé d'accessibilité d'une arme équipée quand un bonus d'attaque est connu.",
-    "placeholders": {
-      "attackBonus": {
-        "type": "String"
-      }
-    }
-  },
   "characterEquippedWeaponsCardSemanticsRangeSuffix": ", Portée : {range}",
   "@characterEquippedWeaponsCardSemanticsRangeSuffix": {
     "description": "Segment \"Portée\" ajouté au libellé d'accessibilité d'une arme équipée à portée (arme à distance).",

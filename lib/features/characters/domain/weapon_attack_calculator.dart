@@ -19,8 +19,8 @@ import 'weapon_proficiency_category_rules.dart';
 /// - Attaque = d20 + modificateur de caractéristique + bonus de maîtrise (si
 ///   le personnage est compétent avec cette arme, voir [isProficient]).
 /// - Dégâts = dé(s) de l'arme + le MÊME modificateur de caractéristique,
-///   jamais le bonus de maîtrise (voir [abilityModifierFor], réutilisé tel
-///   quel par les deux calculs — pas de fonction "damageModifier" séparée).
+///   jamais le bonus de maîtrise ([statsFor] calcule une seule fois le
+///   modificateur, réutilisé tel quel par les deux).
 /// - Caractéristique utilisée (voir [_abilityChoice], Arts martiaux
 ///   seulement sans armure ni bouclier) : Dextérité pour
 ///   une arme à distance (propriété « munitions(...) ») et pour le Filet
@@ -313,7 +313,9 @@ abstract final class WeaponAttackCalculator {
       isHeavy: isHeavy,
       isLight: isLight,
       isNet: isNet,
-      offHandEligible: isLight && !isRanged,
+      // 2014 : arme de corps à corps légère ; 2024 : toute arme Légère, à
+      // distance comprise (arbalète de poing).
+      offHandEligible: profile.is2024 ? isLight : isLight && !isRanged,
       hasTwoWeaponFighting: profile.hasTwoWeaponFighting,
     );
   }
@@ -361,8 +363,8 @@ abstract final class WeaponAttackCalculator {
   /// dégâts fixes (Filet : attaque seule) :
   /// - [twoHanded] : dé « polyvalente(…) » au lieu du dé de base — ignoré
   ///   pour une arme non polyvalente.
-  /// - [offHand] : attaque bonus de la main secondaire (arme de corps à
-  ///   corps légère, [WeaponAttackStats.offHandEligible], ignoré sinon) —
+  /// - [offHand] : attaque bonus de la main secondaire (arme légère,
+  ///   [WeaponAttackStats.offHandEligible], ignoré sinon) —
   ///   modificateur de caractéristique retiré s'il est positif, sauf style
   ///   Combat à deux armes ; un modificateur négatif reste ; bonus magique et
   ///   d'infusion conservés.
@@ -408,65 +410,6 @@ abstract final class WeaponAttackCalculator {
       twoHanded: twoHandedApplied,
       offHand: offHandApplied,
     );
-  }
-
-  /// Modificateur de caractéristique applicable à une arme dont les
-  /// propriétés sont [weaponProperties] — voir [_abilityChoice]. Score
-  /// par défaut de 10 (modificateur nul) si absent de [abilityScores], même
-  /// repli que `ArmorClassCalculator`. Réutilisé tel quel pour le bonus
-  /// d'attaque ([attackBonus]) et le modificateur de dégâts (un seul calcul,
-  /// pas deux fonctions distinctes).
-  ///
-  /// [weaponName] : seul le Filet en dépend (Dextérité, E5) ; sans nom, une
-  /// arme sans « munitions » ni « finesse » reste en Force. N'applique pas
-  /// Arts martiaux (voir [statsFor] et [WeaponAttackProfile]).
-  static int abilityModifierFor({
-    required List<String> weaponProperties,
-    required Map<String, int> abilityScores,
-    String? weaponRange,
-    String? weaponName,
-  }) {
-    return _modifierOf(
-      _abilityChoice(
-        normalizedProperties: [
-          for (final property in weaponProperties)
-            PactWeaponRules.normalize(property),
-        ],
-        weaponRange: weaponRange,
-        isNet: weaponName != null && _isNet(weaponName),
-        martialArts: false,
-      ),
-      abilityScores,
-    );
-  }
-
-  /// Bonus d'attaque complet (`+n` ajouté au d20 pour toucher) : modificateur
-  /// de caractéristique ([abilityModifierFor]) plus [proficiencyBonus] si le
-  /// personnage est compétent avec cette arme ([isProficient]), sinon le
-  /// modificateur seul. Version réduite de [statsFor] (ni style de combat,
-  /// ni Arts martiaux, ni infusion).
-  ///
-  /// [weaponCategory] : voir [isProficient], simplement transmis tel quel.
-  static int attackBonus({
-    required String weaponName,
-    required List<String> weaponProperties,
-    required Map<String, int> abilityScores,
-    required List<String> proficiencyTokens,
-    required int proficiencyBonus,
-    String? weaponCategory,
-  }) {
-    final abilityModifier = abilityModifierFor(
-      weaponProperties: weaponProperties,
-      abilityScores: abilityScores,
-      weaponName: weaponName,
-    );
-    final proficient = isProficient(
-      weaponName: weaponName,
-      proficiencyTokens: proficiencyTokens,
-      weaponProperties: weaponProperties,
-      weaponCategory: weaponCategory,
-    );
-    return abilityModifier + (proficient ? proficiencyBonus : 0);
   }
 
   /// Caractéristique d'une arme d'après ses propriétés déjà normalisées
@@ -738,8 +681,8 @@ class WeaponAttackStats {
   /// Filet : attaque seule, aucun jet de dégâts.
   final bool isNet;
 
-  /// Arme de corps à corps légère : attaque bonus de la main secondaire
-  /// possible.
+  /// Attaque bonus de la main secondaire possible : arme de corps à corps
+  /// légère en 2014, toute arme légère (à distance comprise) en 2024.
   final bool offHandEligible;
 
   /// Style Combat à deux armes connu (modificateur conservé en main

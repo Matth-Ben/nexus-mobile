@@ -9,6 +9,7 @@ import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';
+import '../../domain/free_dice_range.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'damage_roll_sheet.dart';
 
@@ -307,41 +308,6 @@ class _RangePreview extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Notation et bornes d'un lancer libre (pur, testé) — voir
-/// [_RangePreview].
-@visibleForTesting
-class FreeDiceRange {
-  const FreeDiceRange._({
-    required this.notation,
-    required this.min,
-    required this.max,
-  });
-
-  /// [count] est ignoré pour un d100 (toujours un seul jet, voir
-  /// [DamageRollSpec.notation]).
-  factory FreeDiceRange.of({
-    required int count,
-    required int sides,
-    required int modifier,
-  }) {
-    final spec = DamageRollSpec(count: count, sides: sides);
-    final dice = sides == 100 ? 1 : count;
-    final sign = modifier < 0 ? '−' : '+';
-    return FreeDiceRange._(
-      notation: modifier == 0
-          ? spec.notation
-          : '${spec.notation} $sign ${modifier.abs()}',
-      min: dice + modifier,
-      max: dice * sides + modifier,
-    );
-  }
-
-  /// « 2d6 + 3 », « 1d20 », « 1d8 − 2 ».
-  final String notation;
-  final int min;
-  final int max;
 }
 
 /// Tuile carrée ~64×64 du sélecteur de type de dé — même patron bordure/

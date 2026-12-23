@@ -48,6 +48,9 @@ class CharacterWornEquipmentCard extends StatelessWidget {
     final proficiencyBonus = ProficiencyBonusRules.forTotalLevel(
       detail.totalLevel,
     );
+    // Calculé une seule fois pour toute la carte (même principe que
+    // `CharacterEquipmentRadialHub`), pas une fois par ligne.
+    final attackProfile = WeaponAttackProfile.fromDetail(detail);
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -127,6 +130,7 @@ class CharacterWornEquipmentCard extends StatelessWidget {
                   item: equipped[i],
                   detail: detail,
                   proficiencyBonus: proficiencyBonus,
+                  attackProfile: attackProfile,
                 ),
               ),
         ],
@@ -140,11 +144,15 @@ class _WornEquipmentRow extends StatelessWidget {
     required this.item,
     required this.detail,
     required this.proficiencyBonus,
+    required this.attackProfile,
   });
 
   final CharacterInventoryItem item;
   final CharacterDetail detail;
   final int proficiencyBonus;
+
+  /// Voir `CharacterWornEquipmentCard.build`.
+  final WeaponAttackProfile attackProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +254,7 @@ class _WornEquipmentRow extends StatelessWidget {
         abilityScores: detail.abilityScores,
         weaponProficiencyNames: detail.weaponProficiencyNames,
         proficiencyBonus: proficiencyBonus,
-        profile: WeaponAttackProfile.fromDetail(detail),
+        profile: attackProfile,
       );
       final damage = diceAndModifier == null
           ? null

@@ -4882,12 +4882,6 @@ abstract class AppLocalizations {
   /// **'Arme équipée : {name}'**
   String characterEquippedWeaponsCardSemanticsLabel(String name);
 
-  /// Segment "Attaque" ajouté au libellé d'accessibilité d'une arme équipée quand un bonus d'attaque est connu.
-  ///
-  /// In fr, this message translates to:
-  /// **', Attaque : {attackBonus}'**
-  String characterEquippedWeaponsCardSemanticsAttackSuffix(String attackBonus);
-
   /// Segment "Portée" ajouté au libellé d'accessibilité d'une arme équipée à portée (arme à distance).
   ///
   /// In fr, this message translates to:

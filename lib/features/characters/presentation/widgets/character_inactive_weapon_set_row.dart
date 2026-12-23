@@ -46,6 +46,9 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Une seule fois par construction de la rangée (comme
+    // `CharacterEquipmentRadialHub`).
+    final attackProfile = WeaponAttackProfile.fromDetail(detail);
     final inactiveSlot = detail.activeWeaponSlot == WeaponSlot.principal
         ? WeaponSlot.secondary
         : WeaponSlot.principal;
@@ -108,7 +111,7 @@ class CharacterInactiveWeaponSetRow extends StatelessWidget {
                     abilityScores: detail.abilityScores,
                     weaponProficiencyNames: detail.weaponProficiencyNames,
                     proficiencyBonus: proficiencyBonus,
-                    profile: WeaponAttackProfile.fromDetail(detail),
+                    profile: attackProfile,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

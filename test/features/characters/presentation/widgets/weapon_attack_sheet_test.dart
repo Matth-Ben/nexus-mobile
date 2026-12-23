@@ -615,6 +615,74 @@ void main() {
   });
 
   group('bascules de dégâts', () {
+    testWidgets('bascules inactives pendant le vol du dé ; appui pendant le '
+        'vol puis 20 naturel : Critique cochée', (tester) async {
+      _setViewSize(tester, const Size(420, 1600));
+      await tester.pumpWidget(
+        _app(
+          home: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showWeaponAttackSheet(
+                context,
+                weaponName: 'Épée longue',
+                stats: _stats(_longsword),
+                random: _Seq([20]),
+                announcer: (_, _) {},
+              ),
+              child: const Text('Ouvrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ouvrir'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      for (final key in const [
+        _criticalToggle,
+        Key('weaponAttackTwoHandedToggle'),
+      ]) {
+        final tile = tester.widget<CheckableOptionTile>(find.byKey(key));
+        expect(tile.enabled, isFalse, reason: '$key pendant le vol');
+        expect(tile.onTap, isNull, reason: '$key pendant le vol');
+      }
+      // Appui pendant le vol (sur la bascule Critique) : sans effet sur elle.
+      await tester.tap(find.byKey(_criticalToggle), warnIfMissed: false);
+      await tester.pumpAndSettle();
+
+      expect(find.text('COUP CRITIQUE'), findsOneWidget);
+      expect(_checked(tester, _criticalToggle), isTrue);
+      expect(
+        tester.widget<CheckableOptionTile>(find.byKey(_criticalToggle)).enabled,
+        isTrue,
+      );
+      expect(_formula(tester), '2d8 + 3 tranchant (dés doublés)');
+    });
+
+    testWidgets('main secondaire + bouclier : bascule désactivée, raison hors '
+        'tuile, modificateur conservé', (tester) async {
+      await _openSheet(
+        tester,
+        random: _Seq([12]),
+        name: 'Dague',
+        stats: _stats(
+          _dagger,
+          scores: _rogueScores,
+          tokens: _rogueTokens,
+          pb: 2,
+        ),
+        situation: const WeaponAttackSituation(shieldEquipped: true),
+      );
+      final tile = tester.widget<CheckableOptionTile>(
+        find.byKey(const Key('weaponAttackOffHandToggle')),
+      );
+      expect(tile.enabled, isFalse);
+      expect(tile.checked, isFalse);
+      expect(find.text('Impossible : un bouclier est équipé.'), findsOneWidget);
+      await _tapText(tester, 'Attaque bonus (main secondaire)');
+      expect(_formula(tester), '1d4 + 3 perforant');
+    });
+
     testWidgets('polyvalente : À deux mains 1d10 + 3', (tester) async {
       await _openSheet(
         tester,

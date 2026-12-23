@@ -117,10 +117,10 @@ Future<void> _openDamageSheet(
   floorTotalAtZero: true,
 );
 
-/// Dés que [showDamageRollSheet] sait lancer pour une arme (même garde-fou
-/// que `RollDamageLink._standardSides`, sans le d100 qui n'est jamais un dé
-/// d'arme) : une donnée exotique (« 1d3 ») garde sa formule, sans bouton.
-const Set<int> _rollableSides = {4, 6, 8, 10, 12};
+/// Dés que [showDamageRollSheet] sait lancer pour une arme
+/// ([StandardDieSides.weapon]) : une donnée exotique (« 1d3 ») garde sa
+/// formule, sans bouton.
+const Set<int> _rollableSides = StandardDieSides.weapon;
 
 class _WeaponAttackSheetContent extends StatefulWidget {
   const _WeaponAttackSheetContent({
@@ -217,7 +217,7 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
   WeaponDamageFormula? get _formula => WeaponAttackCalculator.damageFormula(
     _stats,
     twoHanded: _twoHanded && !_shieldEquipped,
-    offHand: _offHand,
+    offHand: _offHand && !_shieldEquipped,
     critical: _critical,
   );
 
@@ -424,6 +424,14 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
       color: AppColors.textMuted,
     );
 
+    final shieldReason = Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Text(
+        l10n.weaponAttackSheetTwoHandedShield,
+        style: AppTypography.body(fontSize: 12, color: AppColors.textSecondary),
+      ),
+    );
+
     return [
       ...header,
       Text(
@@ -440,20 +448,13 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
             '${base.count}d${base.sides}',
           ),
           checked: _twoHanded && !_shieldEquipped,
-          enabled: !_shieldEquipped,
-          onTap: () => setState(() => _twoHanded = !_twoHanded),
+          // Inactive pendant le vol du dé, comme « Relancer ».
+          enabled: rollSettled && !_shieldEquipped,
+          onTap: rollSettled
+              ? () => setState(() => _twoHanded = !_twoHanded)
+              : null,
         ),
-        if (_shieldEquipped)
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(
-              l10n.weaponAttackSheetTwoHandedShield,
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
+        if (_shieldEquipped) shieldReason,
       ],
       if (_stats.offHandEligible) ...[
         const SizedBox(height: AppSpacing.sm),
@@ -463,9 +464,15 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
           subtitle: _stats.hasTwoWeaponFighting
               ? l10n.weaponAttackSheetOffHandTwoWeaponSubtitle
               : l10n.weaponAttackSheetOffHandSubtitle,
-          checked: _offHand,
-          onTap: () => setState(() => _offHand = !_offHand),
+          // Main secondaire impossible avec un bouclier (une main tient le
+          // bouclier) : même patron que « À deux mains ».
+          checked: _offHand && !_shieldEquipped,
+          enabled: rollSettled && !_shieldEquipped,
+          onTap: rollSettled
+              ? () => setState(() => _offHand = !_offHand)
+              : null,
         ),
+        if (_shieldEquipped) shieldReason,
       ],
       if (!formula.isFixed) ...[
         const SizedBox(height: AppSpacing.sm),
@@ -476,7 +483,10 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
               ? l10n.weaponAttackSheetCriticalToggleAuto
               : l10n.weaponAttackSheetCriticalToggleManual,
           checked: critical,
-          onTap: () => setState(() => _criticalOverride = !critical),
+          enabled: rollSettled,
+          onTap: rollSettled
+              ? () => setState(() => _criticalOverride = !critical)
+              : null,
         ),
       ],
       const SizedBox(height: AppSpacing.md),

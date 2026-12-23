@@ -67,18 +67,26 @@ class DamageRollResult {
 
   int get diceTotal => dice.fold(0, (sum, value) => sum + value);
 
-  /// Total brut, éventuellement négatif (ex. 1d4 (1) − 2 = −1).
-  int get rawTotal => diceTotal + modifier;
+  /// Total BRUT, éventuellement négatif (ex. 1d4 (1) − 2 = −1) : jamais
+  /// plafonné ici, pour qu'un lancer qui n'est pas un jet de dégâts (lancer
+  /// libre) ne reçoive jamais un 0 à tort. Le plancher des dégâts est
+  /// appliqué par l'affichage via [DamageTotalFloor].
+  int get total => diceTotal + modifier;
+}
 
-  /// Total des dégâts, jamais sous 0 (décision de Matthias du 23/12/2026,
-  /// ticket Project #7 #378 : un modificateur négatif ne soigne jamais la
-  /// cible). Le lancer libre, qui n'est pas un jet de dégâts, lit
-  /// [rawTotal] (voir `damage_roll_sheet.dart::showDamageRollSheet`,
-  /// paramètre `floorTotalAtZero`).
-  int get total => rawTotal < 0 ? 0 : rawTotal;
+/// Plancher à 0 des jets de DÉGÂTS (décision de Matthias du 23/12/2026,
+/// ticket Project #7 #378 : un modificateur négatif ne soigne jamais la
+/// cible) — seule source de vérité de cette règle, lue par
+/// `damage_roll_sheet.dart` (`floorTotalAtZero`). [floorAtZero] `false`
+/// (lancer libre) : le total brut est rendu tel quel.
+abstract final class DamageTotalFloor {
+  /// `true` si [rawTotal] doit être ramené à 0.
+  static bool isFloored(int rawTotal, {required bool floorAtZero}) =>
+      floorAtZero && rawTotal < 0;
 
-  /// `true` si [total] a été ramené à 0 depuis un [rawTotal] négatif.
-  bool get isFloored => rawTotal < 0;
+  /// Total affiché : 0 si [isFloored], sinon [rawTotal].
+  static int apply(int rawTotal, {required bool floorAtZero}) =>
+      isFloored(rawTotal, floorAtZero: floorAtZero) ? 0 : rawTotal;
 }
 
 /// Résultat d'un jet de d100 "percentile" (paire de d10 RAW standard) : un
@@ -142,6 +150,17 @@ class DamageRollSpec {
 
   /// Notation "NdM" normalisée (ex. "1d8", "2d6", "1d100").
   String get notation => '${sides == 100 ? 1 : count}d$sides';
+}
+
+/// Faces de dés réellement lançables par les feuilles de dés animés
+/// (`DieKind.fromSides` lève pour toute autre valeur) — seule source de ces
+/// listes (ticket Project #7 #378, revue de code).
+abstract final class StandardDieSides {
+  /// Dés d'arme : d4, d6, d8, d10, d12 (jamais de d100 pour une arme).
+  static const Set<int> weapon = {4, 6, 8, 10, 12};
+
+  /// Dés d'arme plus le d100 (lancé en paire de d10).
+  static const Set<int> rollable = {...weapon, 100};
 }
 
 /// Tirage pur de dés — "mini lancer de dé virtuel" des jets de

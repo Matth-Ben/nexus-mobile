@@ -277,16 +277,5 @@ void main() {
       await tapTimes(tester, 'Augmenter le modificateur', 2);
       expect(preview(tester), '1d100 + 2 — résultat entre 3 et 102');
     });
-
-    test('FreeDiceRange.of : valeurs pures', () {
-      final range = FreeDiceRange.of(count: 3, sides: 8, modifier: -2);
-      expect(range.notation, '3d8 − 2');
-      expect(range.min, 1);
-      expect(range.max, 22);
-      final d100 = FreeDiceRange.of(count: 4, sides: 100, modifier: 0);
-      expect(d100.notation, '1d100');
-      expect(d100.min, 1);
-      expect(d100.max, 100);
-    });
   });
 }
