@@ -11,9 +11,12 @@ import '../../domain/character_spell_slot.dart';
 import '../../domain/innate_spell_usage.dart';
 import '../../domain/spell_damage_dice_extractor.dart';
 import '../../domain/spell_grant_source.dart';
+import '../../domain/spell_school.dart';
 import '../../domain/spell_status_formatter.dart';
 import '../../domain/spells_by_level_grouper.dart';
+import '../../domain/spellcasting_stats.dart';
 import 'spell_action_sheet.dart';
+import 'spell_filter_labels.dart';
 import 'spell_info_panel.dart';
 import 'spell_slot_correction_button.dart';
 
@@ -46,6 +49,7 @@ class CharacterSpellsSection extends StatelessWidget {
     required this.onCastSpell,
     required this.onTogglePrepared,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     this.onCorrectSlots,
     this.actionsDisabled = false,
     super.key,
@@ -63,6 +67,12 @@ class CharacterSpellsSection extends StatelessWidget {
   /// [_PactSlotBanner]), et transmis à [showSpellInfoPanel] comme source
   /// d'emplacements supplémentaire pour le calcul d'éligibilité.
   final CharacterSpellSlot? pactSlot;
+
+  /// `CharacterDetail.spellcastingStatsByClass`, transmis tel quel à
+  /// [showSpellInfoPanel] (champ "Sauvegarde : [Carac] · DD [X]", ticket
+  /// Project #7 #376) — liste vide par défaut (vue partagée/appelant qui ne
+  /// la calcule pas encore), auquel cas ce champ reste simplement absent.
+  final List<SpellcastingStats> spellcastingStatsByClass;
 
   /// Bouton « Corriger » (P9) de la carte « Magie de pacte » — fourni
   /// uniquement quand le personnage n'a aucun emplacement classique (pas de
@@ -159,6 +169,7 @@ class CharacterSpellsSection extends StatelessWidget {
             group: groups[i],
             spellSlots: spellSlots,
             pactSlot: pactSlot,
+            spellcastingStatsByClass: spellcastingStatsByClass,
             onCastSpell: onCastSpell,
             onTogglePrepared: onTogglePrepared,
             actionsDisabled: actionsDisabled,
@@ -208,6 +219,7 @@ class _SpellLevelGroupSection extends StatelessWidget {
     required this.group,
     required this.spellSlots,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     required this.onCastSpell,
     required this.onTogglePrepared,
     required this.actionsDisabled,
@@ -216,6 +228,7 @@ class _SpellLevelGroupSection extends StatelessWidget {
   final SpellLevelGroup group;
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
+  final List<SpellcastingStats> spellcastingStatsByClass;
   final CastSpellCallback onCastSpell;
   final ToggleSpellFlagCallback onTogglePrepared;
   final bool actionsDisabled;
@@ -286,6 +299,7 @@ class _SpellLevelGroupSection extends StatelessWidget {
               spell: spell,
               spellSlots: spellSlots,
               pactSlot: pactSlot,
+              spellcastingStatsByClass: spellcastingStatsByClass,
               onCastSpell: onCastSpell,
               onTogglePrepared: onTogglePrepared,
               enabled: !actionsDisabled,
@@ -401,6 +415,7 @@ class _SpellRow extends StatelessWidget {
     required this.spell,
     required this.spellSlots,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     required this.onCastSpell,
     required this.onTogglePrepared,
     required this.enabled,
@@ -409,16 +424,27 @@ class _SpellRow extends StatelessWidget {
   final CharacterSpellEntry spell;
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
+  final List<SpellcastingStats> spellcastingStatsByClass;
   final CastSpellCallback onCastSpell;
   final ToggleSpellFlagCallback onTogglePrepared;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final dice = SpellDamageDiceExtractor.extract(
       name: spell.name,
       description: spell.description,
     );
+    // École de magie (ticket Project #7 #376) : libellé localisé via
+    // [SpellSchool.fromStored]/[SpellFilterLabels.spellFilterSchoolLabel] —
+    // jamais le texte brut `spell.school` (variantes FR non normalisées,
+    // voir la doc de [SpellSchool]) — absente (sort sans école renseignée,
+    // ou valeur non reconnue) plutôt qu'un texte "Non renseigné".
+    final school = SpellSchool.fromStored(spell.school);
+    final schoolLabel = school == null
+        ? null
+        : l10n.spellFilterSchoolLabel(school);
     final preparationLabel = SpellStatusFormatter.preparationLabel(spell);
     final unprepared = SpellStatusFormatter.isUnprepared(spell);
     // Sort inné de niveau >= 1 : pastille « INNÉ » + marqueur d'usage. Un
@@ -487,6 +513,7 @@ class _SpellRow extends StatelessWidget {
           spell: spell,
           spellSlots: spellSlots,
           pactSlot: pactSlot,
+          spellcastingStatsByClass: spellcastingStatsByClass,
           onCastSpell: onCastSpell,
           onTogglePrepared: onTogglePrepared,
           readOnly: !enabled,
@@ -511,63 +538,83 @@ class _SpellRow extends StatelessWidget {
               // rejoint ces pastilles sur cette même seconde ligne plutôt que
               // d'être perdu. La pastille d'octroi n'est jamais cumulée avec
               // la pastille inné (voir la doc de [innateLimited]).
-              child: twoLines
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        nameAndDice,
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  twoLines
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (concentration) const _ConcentrationMarker(),
-                            if (ritual) const _RitualMarker(),
-                            if (spell.grantSource != null)
+                            nameAndDice,
+                            const SizedBox(height: AppSpacing.xs),
+                            Wrap(
+                              spacing: AppSpacing.xs,
+                              runSpacing: AppSpacing.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (concentration) const _ConcentrationMarker(),
+                                if (ritual) const _RitualMarker(),
+                                if (spell.grantSource != null)
+                                  _GrantBadge(source: spell.grantSource!),
+                                if (innateLimited) _InnateUsage(spell: spell),
+                                if (preparationLabel != null)
+                                  _PreparationStatus(
+                                    label: preparationLabel,
+                                    prepared: !unprepared,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            // Nom + dé de dégâts collés l'un à l'autre à
+                            // gauche, la pastille "DOMAINE"/"SERMENT"/"INNÉ"
+                            // repoussée en face, à droite — demande
+                            // utilisateur du 06/10/2026.
+                            Expanded(child: nameAndDice),
+                            if (concentration) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              const _ConcentrationMarker(),
+                            ],
+                            if (ritual) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              const _RitualMarker(),
+                            ],
+                            if (spell.grantSource != null) ...[
+                              const SizedBox(width: AppSpacing.xs),
                               _GrantBadge(source: spell.grantSource!),
-                            if (innateLimited) _InnateUsage(spell: spell),
-                            if (preparationLabel != null)
+                            ],
+                            if (innateLimited) ...[
+                              const SizedBox(width: AppSpacing.xs),
+                              _InnateUsage(spell: spell),
+                            ],
+                            if (preparationLabel != null) ...[
+                              const SizedBox(width: AppSpacing.xs),
                               _PreparationStatus(
                                 label: preparationLabel,
                                 prepared: !unprepared,
                               ),
+                            ],
                           ],
                         ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        // Nom + dé de dégâts collés l'un à l'autre à gauche,
-                        // la pastille "DOMAINE"/"SERMENT"/"INNÉ" repoussée en
-                        // face, à droite — demande utilisateur du 06/10/2026.
-                        Expanded(child: nameAndDice),
-                        if (concentration) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          const _ConcentrationMarker(),
-                        ],
-                        if (ritual) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          const _RitualMarker(),
-                        ],
-                        if (spell.grantSource != null) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          _GrantBadge(source: spell.grantSource!),
-                        ],
-                        if (innateLimited) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          _InnateUsage(spell: spell),
-                        ],
-                        if (preparationLabel != null) ...[
-                          const SizedBox(width: AppSpacing.xs),
-                          _PreparationStatus(
-                            label: preparationLabel,
-                            prepared: !unprepared,
-                          ),
-                        ],
-                      ],
+                  // École de magie (ticket #376) : légende discrète sous le
+                  // nom, jamais affichée si absente/non reconnue (voir
+                  // [schoolLabel] ci-dessus).
+                  if (schoolLabel != null)
+                    Text(
+                      schoolLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                      ),
                     ),
+                ],
+              ),
             ),
           ),
         ),

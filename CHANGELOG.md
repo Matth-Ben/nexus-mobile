@@ -105,6 +105,15 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   client, décision produit — seul le plafond réel refuse réellement une action, erreur
   serveur). Nécessite les migrations DeepCore `20261222210000_character_class_options_stable_fk.sql`/
   `20261222220000_character_infused_items.sql` (PR DeepCore #92, appliquées en production).
+- Onglet "Sorts" (ticket #376, chantier "Fiche V3") : chaque ligne de sort affiche désormais
+  son école de magie (libellé localisé et normalisé FR/EN, jamais le texte brut stocké en
+  base). Le panneau "Infos" d'un sort affiche en plus un champ "Sauvegarde : [Carac] · DD [X]"
+  par classe lanceuse du personnage déduite pour ce sort (absent pour un sort purement inné
+  ou d'origine inconnue sur un multiclassé) — même calcul DD que la carte "Sorts prêts" de
+  l'onglet "Personnage" (ticket #369), mutualisé via `SpellcastingStatsCalculator.statsForSpell`,
+  jamais recalculé. Un sort partagé entre plusieurs classes lanceuses (RAW confirmé par
+  `regles-dnd`, Sage Advice Compendium : pas de DD canonique unique, le joueur choisit la
+  caractéristique à chaque lancer) affiche alors plusieurs lignes, chacune précisant sa classe.
 
 ### Modifié
 

@@ -19,6 +19,7 @@ class SpellcastingStats {
   const SpellcastingStats({
     required this.classId,
     required this.className,
+    required this.abilityKey,
     required this.attackBonus,
     required this.saveDc,
   });
@@ -30,6 +31,13 @@ class SpellcastingStats {
 
   /// Nom de classe déjà traduit (`CharacterDetailClassRow.className`).
   final String className;
+
+  /// Clé de la caractéristique d'incantation de cette classe
+  /// ('int'/'wis'/'cha', voir [ClassSpellcastingRule.spellcastingAbilityKey])
+  /// — portée ici pour l'affichage "Sauvegarde : [Carac]" du panneau "Infos"
+  /// d'un sort (ticket Project #7 #376), sans jamais influencer [attackBonus]/
+  /// [saveDc] eux-mêmes (déjà calculés depuis cette même clé).
+  final String abilityKey;
 
   /// Bonus de maîtrise + modificateur de la caractéristique d'incantation de
   /// cette classe.
@@ -72,6 +80,7 @@ abstract final class SpellcastingStatsCalculator {
     return SpellcastingStats(
       classId: classId,
       className: className,
+      abilityKey: abilityKey,
       attackBonus: proficiencyBonus + modifier,
       saveDc: 8 + proficiencyBonus + modifier,
     );
@@ -93,4 +102,42 @@ abstract final class SpellcastingStatsCalculator {
         proficiencyBonus: proficiencyBonus,
       ),
   ];
+
+  /// DD/bonus d'attaque de TOUTES les classes qui lancent [sourceClassIds]
+  /// (voir `CharacterSpellEntry.sourceClassIds`) parmi [statsByClass] —
+  /// ticket Project #7 #376 (onglet "Sorts", champ "Sauvegarde : [Carac] ·
+  /// DD [X]" du panneau "Infos" d'un sort) :
+  /// - [statsByClass] vide (personnage non lanceur, ou sort purement inné
+  ///   sans route de classe) : liste vide.
+  /// - une seule classe lanceuse (l'immense majorité des personnages) :
+  ///   toujours elle (dans une liste à un seul élément), sans même
+  ///   consulter [sourceClassIds] — comportement mono-classe historique,
+  ///   aucune ambiguïté possible avec une seule classe candidate.
+  /// - plusieurs classes lanceuses (multiclassage) : TOUTES celles dont
+  ///   [SpellcastingStats.classId] apparaît dans [sourceClassIds] (comparaison
+  ///   `.toString()`, même convention que [ClassPreparedSpells.classId]) —
+  ///   **RAW confirmé par `regles-dnd` (Sage Advice Compendium, Jeremy
+  ///   Crawford)** : un sort partagé entre plusieurs classes lanceuses du
+  ///   personnage (sa liste figure dans `sourceClassIds` de plusieurs
+  ///   classes) n'a PAS un DD canonique unique — le joueur choisit QUELLE
+  ///   caractéristique d'incantation utiliser à CHAQUE lancer. Jamais un
+  ///   seul "premier match" (bug corrigé : une version antérieure de cette
+  ///   méthode retournait le premier élément trouvé, masquant
+  ///   silencieusement les autres classes valides). Liste vide si aucune ne
+  ///   correspond (sort multiclassé d'origine inconnue — même algorithme de
+  ///   ventilation que [ReadySpellsGrouper.group]
+  ///   (`domain/ready_spells_grouper.dart`), mutualisé ici plutôt que
+  ///   dupliqué, pour ce même cas résiduel côté carte "Sorts prêts").
+  static List<SpellcastingStats> statsForSpell({
+    required List<SpellcastingStats> statsByClass,
+    required Set<int> sourceClassIds,
+  }) {
+    if (statsByClass.isEmpty) return const [];
+    if (statsByClass.length == 1) return [statsByClass.single];
+    final classKeys = sourceClassIds.map((id) => id.toString()).toSet();
+    return [
+      for (final stats in statsByClass)
+        if (classKeys.contains(stats.classId.toString())) stats,
+    ];
+  }
 }

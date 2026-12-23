@@ -18,6 +18,7 @@ import '../../domain/spell_cast_block_reason.dart';
 import '../../domain/spell_components_formatter.dart';
 import '../../domain/spell_status_formatter.dart';
 import '../../domain/spell_subtitle_formatter.dart';
+import '../../domain/spellcasting_stats.dart';
 import 'cast_innate_spell_confirmation_dialog.dart';
 import 'spell_action_sheet.dart';
 
@@ -52,6 +53,20 @@ import 'spell_action_sheet.dart';
 /// que [onTogglePrepared] ci-dessous : ferme directement la sheet, l'appelant
 /// gère écriture optimiste + réseau.
 ///
+/// [spellcastingStatsByClass] (`CharacterDetail.spellcastingStatsByClass`,
+/// défaut liste vide) : affiche une ligne "Sauvegarde : [Carac] · DD [X]"
+/// dans le bloc technique par classe lanceuse du personnage déduite pour CE
+/// sort (voir [SpellcastingStatsCalculator.statsForSpell]) — ticket
+/// Project #7 #376, même calcul DD que la carte "Sorts prêts" de l'onglet
+/// "Personnage" (ticket #369, `character_ready_spells_card.dart`), jamais
+/// recalculé ici. Un sort partagé entre PLUSIEURS classes lanceuses du
+/// personnage affiche alors PLUSIEURS lignes (une par classe, son nom
+/// précisé entre parenthèses) — RAW confirmé par `regles-dnd` (Sage Advice
+/// Compendium) : pas de DD canonique unique dans ce cas, le joueur choisit
+/// la caractéristique à chaque lancer. Aucune ligne (liste vide, ou aucune
+/// classe ne correspond à ce sort — sort purement inné, ou sort multiclassé
+/// d'origine inconnue) plutôt qu'un DD erroné.
+///
 /// [readOnly] (`false` par défaut) retire tout élément d'action de ce
 /// panneau — ni [_TogglePreparedLink], ni le pied "Lancer"/"Lancer (sort
 /// inné)" (boutons et messages de blocage) — pour un affichage purement
@@ -64,6 +79,7 @@ Future<void> showSpellInfoPanel(
   required CharacterSpellEntry spell,
   required List<CharacterSpellSlot> spellSlots,
   CharacterSpellSlot? pactSlot,
+  List<SpellcastingStats> spellcastingStatsByClass = const [],
   required CastSpellCallback onCastSpell,
   required ToggleSpellFlagCallback onTogglePrepared,
   bool readOnly = false,
@@ -76,6 +92,7 @@ Future<void> showSpellInfoPanel(
       spell: spell,
       spellSlots: spellSlots,
       pactSlot: pactSlot,
+      spellcastingStatsByClass: spellcastingStatsByClass,
       readOnly: readOnly,
       onTogglePrepared: () {
         onTogglePrepared(spell);
@@ -113,6 +130,7 @@ class _SpellInfoPanelContent extends StatelessWidget {
     required this.spell,
     required this.spellSlots,
     this.pactSlot,
+    this.spellcastingStatsByClass = const [],
     this.readOnly = false,
     required this.onTogglePrepared,
     required this.onCastInnate,
@@ -121,6 +139,9 @@ class _SpellInfoPanelContent extends StatelessWidget {
   final CharacterSpellEntry spell;
   final List<CharacterSpellSlot> spellSlots;
   final CharacterSpellSlot? pactSlot;
+
+  /// Voir la documentation de [showSpellInfoPanel].
+  final List<SpellcastingStats> spellcastingStatsByClass;
 
   /// Voir la documentation de [showSpellInfoPanel].
   final bool readOnly;
@@ -166,7 +187,44 @@ class _SpellInfoPanelContent extends StatelessWidget {
         ? SpellCastBlockReason.ofInnateRoute(spell)
         : null;
 
+    // "Sauvegarde : [Carac] · DD [X]" (ticket #376) : même calcul DD que la
+    // carte "Sorts prêts" de l'onglet "Personnage" (ticket #369), jamais
+    // recalculé ici — voir la doc de [showSpellInfoPanel]. Liste vide (aucune
+    // ligne) pour un sort purement inné ou un sort multiclassé d'origine
+    // inconnue. Un sort partagé entre PLUSIEURS classes lanceuses du
+    // personnage (RAW confirmé par `regles-dnd`, Sage Advice Compendium : pas
+    // de DD canonique unique, le joueur choisit la caractéristique à chaque
+    // lancer) rend ici PLUSIEURS éléments — voir
+    // [SpellcastingStatsCalculator.statsForSpell].
+    final spellcastingStatsForSpell = SpellcastingStatsCalculator.statsForSpell(
+      statsByClass: spellcastingStatsByClass,
+      sourceClassIds: spell.sourceClassIds,
+    );
+    // Une ligne par classe d'origine valide. Mono-classe (l'immense majorité
+    // des cas) : une seule ligne, format historique sans nom de classe. Sort
+    // partagé entre plusieurs classes lanceuses : une ligne par classe, avec
+    // son nom entre parenthèses pour lever l'ambiguïté (ex. "DD 13
+    // (Magicien)" / "DD 14 (Occultiste)") — jamais une seule ligne « au
+    // hasard » (voir la doc de [SpellcastingStatsCalculator.statsForSpell]).
+    final saveRows = [
+      for (final stats in spellcastingStatsForSpell)
+        _SpellInfoRow(
+          label: l10n.spellInfoPanelSaveLabel,
+          value: spellcastingStatsForSpell.length > 1
+              ? l10n.spellInfoPanelSaveValueWithClass(
+                  _abilityLabel(stats.abilityKey),
+                  stats.saveDc,
+                  stats.className,
+                )
+              : l10n.spellInfoPanelSaveValue(
+                  _abilityLabel(stats.abilityKey),
+                  stats.saveDc,
+                ),
+        ),
+    ];
+
     final infoRows = <Widget>[
+      ...saveRows,
       if (innateLimited)
         _SpellInfoRow(
           label: l10n.spellInfoPanelUsagesLabel,
@@ -531,3 +589,23 @@ class _SpellComponentsInfoRow extends StatelessWidget {
     );
   }
 }
+
+/// Libellé français d'une caractéristique d'incantation depuis sa clé
+/// ([SpellcastingStats.abilityKey], toujours 'int'/'wis'/'cha' en RAW 5e —
+/// voir `ClassSpellcastingRegistry`) — mapping minimal dupliqué depuis
+/// `character_creation/domain/ability_score_definitions.dart`/
+/// `characters/domain/multiclass_prerequisites.dart::_abilityLabel`/
+/// `characters/presentation/providers/level_up_provider.dart::_abilityLabel`
+/// (même convention de duplication déjà établie dans ce dépôt, voir leur
+/// documentation), jamais localisé : même limitation déjà acceptée pour ces
+/// trois autres usages (nom de caractéristique affiché en français quelle
+/// que soit la langue de l'appareil).
+String _abilityLabel(String abilityKey) => switch (abilityKey) {
+  'str' => 'Force',
+  'dex' => 'Dextérité',
+  'con' => 'Constitution',
+  'int' => 'Intelligence',
+  'wis' => 'Sagesse',
+  'cha' => 'Charisme',
+  _ => abilityKey,
+};

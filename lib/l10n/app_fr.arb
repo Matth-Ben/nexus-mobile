@@ -4822,6 +4822,37 @@
       }
     }
   },
+  "spellInfoPanelSaveLabel": "Sauvegarde",
+  "@spellInfoPanelSaveLabel": {
+    "description": "Libellé de la ligne \"Sauvegarde\" du panneau \"Infos\" (ticket Project #7 #376) — jet de sauvegarde que la cible du sort doit réussir, DD calculé par la classe de lancement du personnage (même calcul que la carte \"Sorts prêts\" de l'onglet \"Personnage\", ticket #369)."
+  },
+  "spellInfoPanelSaveValue": "{ability} · DD {dc}",
+  "@spellInfoPanelSaveValue": {
+    "description": "Valeur de la ligne \"Sauvegarde\" du panneau \"Infos\" — ability est déjà un libellé français de caractéristique (\"Sagesse\", \"Intelligence\", \"Charisme\"), dc le DD de sauvegarde. Utilisé seulement quand une SEULE classe lanceuse du personnage correspond à ce sort (cas le plus fréquent) ; sinon voir spellInfoPanelSaveValueWithClass.",
+    "placeholders": {
+      "ability": {
+        "type": "String"
+      },
+      "dc": {
+        "type": "int"
+      }
+    }
+  },
+  "spellInfoPanelSaveValueWithClass": "{ability} · DD {dc} ({className})",
+  "@spellInfoPanelSaveValueWithClass": {
+    "description": "Variante de spellInfoPanelSaveValue quand un sort est partagé entre PLUSIEURS classes lanceuses du personnage (RAW : pas de DD canonique unique, voir SpellcastingStatsCalculator.statsForSpell) — une ligne par classe, className précise laquelle pour lever l'ambiguïté.",
+    "placeholders": {
+      "ability": {
+        "type": "String"
+      },
+      "dc": {
+        "type": "int"
+      },
+      "className": {
+        "type": "String"
+      }
+    }
+  },
   "spellInfoPanelUsagesLabel": "Utilisations",
   "@spellInfoPanelUsagesLabel": {
     "description": "Libellé de la ligne \"Utilisations\" du panneau \"Infos\" (sort inné à charge)."

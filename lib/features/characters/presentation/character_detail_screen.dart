@@ -3130,6 +3130,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       spellSlots: effective.spellSlots,
       pactSlot: effective.pactSpellSlot,
       classLimits: effective.preparedSpellsByClass,
+      spellcastingStatsByClass: effective.spellcastingStatsByClass,
       onTogglePrepared: _toggleSpellPrepared,
       onCastSpell: (spell, slot) =>
           _castSpell(_effectiveDetail(fresh), spell, slot),
