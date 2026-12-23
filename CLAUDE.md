@@ -190,11 +190,14 @@ sans jamais l'implémenter, le moment où Sign-In with Apple deviendrait
 obligatoire (directive store 4.8) si une connexion sociale tierce est
 ajoutée — l'implémentation d'Apple Sign-In elle-même reste différée.
 
-Le registre courant vit dans `docs/dette-technique.md`. Il classe la dette en
+Le registre à faire vit dans `docs/dette-technique.md`, les entrées traitées dans
+`docs/dette-technique-fait.md`. Il classe la dette en
 trois catégories (bloque la production / fait perdre des données ou donne une
 règle fausse au joueur / peut attendre). Quand une entrée est traitée, mettre
-à jour son état en citant la PR plutôt que supprimer la ligne ; un défaut
-découvert en cours de tâche s'y ajoute au lieu d'être corrigé au fil de l'eau.
+à jour son état en citant la PR et déplacer la ligne vers le fichier « fait »
+sans la supprimer ; un défaut découvert en cours de tâche s'ajoute au registre
+à faire au lieu d'être corrigé au fil de l'eau. Ne pas lire ces deux fichiers en
+entier : chercher l'identifiant (`D…`) ou la section utile.
 
 ### Simulation utilisateur (joueur/MJ) et revue croisée des propositions
 
