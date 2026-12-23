@@ -9735,7 +9735,7 @@ abstract class AppLocalizations {
   /// Aperçu secondaire de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
   ///
   /// In fr, this message translates to:
-  /// **'Les PV temporaires ne se cumulent pas : seul le plus élevé est gardé.'**
+  /// **'Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.'**
   String get hpAdjustmentSheetPreviewTempNoStack;
 
   /// Libellé sémantique de l'aperçu de la feuille PV quand les PV actuels changent.
@@ -9867,11 +9867,29 @@ abstract class AppLocalizations {
   /// **'À prendre en compte'**
   String get weaponAttackSheetRemindersTitle;
 
-  /// Rappel de désavantage : arme lourde.
+  /// Rappel de désavantage (2014) : arme lourde, personnage de taille P seulement.
   ///
   /// In fr, this message translates to:
   /// **'Arme lourde : désavantage pour une créature de taille P.'**
   String get weaponAttackSheetReminderHeavy;
+
+  /// Rappel de désavantage (2024) : arme lourde de corps à corps avec une Force inférieure à 13.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme lourde et Force inférieure à 13 : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderHeavyLowStrength;
+
+  /// Rappel de désavantage (2024) : arme lourde à distance avec une Dextérité inférieure à 13.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme lourde et Dextérité inférieure à 13 : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderHeavyLowDexterity;
+
+  /// Rappel de désavantage (2014 seulement) : bouclier équipé non maîtrisé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bouclier non maîtrisé : désavantage aux jets d\'attaque.'**
+  String get weaponAttackSheetReminderNonProficientShield;
 
   /// Rappel de désavantage : armure portée non maîtrisée.
   ///
@@ -9915,10 +9933,10 @@ abstract class AppLocalizations {
   /// **'Au-delà de la portée normale : désavantage.'**
   String get weaponAttackSheetReminderBeyondRange;
 
-  /// Rappel de désavantage : arme à distance.
+  /// Rappel de désavantage : arme à distance ou lancée.
   ///
   /// In fr, this message translates to:
-  /// **'Un ennemi à 1,5 m ou moins : désavantage aux attaques à distance.'**
+  /// **'Un ennemi à 1,5 m ou moins, qui vous voit et n\'est pas neutralisé : désavantage aux attaques à distance (y compris lancées).'**
   String get weaponAttackSheetReminderEnemyNearby;
 
   /// Sous le résultat d'un jet d'attaque hors 20/1 naturel : la CA de la cible est inconnue, jamais « touché »/« raté ».
@@ -9984,7 +10002,7 @@ abstract class AppLocalizations {
   /// Bascule d'une arme polyvalente : dé à deux mains.
   ///
   /// In fr, this message translates to:
-  /// **'À deux mains'**
+  /// **'À deux mains (corps à corps)'**
   String get weaponAttackSheetTwoHandedTitle;
 
   /// Sous-titre de la bascule « À deux mains ».

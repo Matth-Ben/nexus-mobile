@@ -41,13 +41,16 @@ CharacterDetail _detail({
   List<ConditionType> conditions = const [],
   String className = 'Magicien',
   List<String> armorTokens = const [],
+  String edition = '2014',
+  Map<String, int> abilityScores = const {},
 }) => CharacterDetail(
   id: 'c',
   name: 'Test',
   currentHp: 10,
   maxHp: 10,
   temporaryHp: 0,
-  abilityScores: const {},
+  abilityScores: abilityScores,
+  edition: edition,
   classes: [
     CharacterDetailClassRow(
       classId: 1,
@@ -117,6 +120,37 @@ void main() {
       );
     });
 
+    test(
+      'bouclier non maîtrisé (Magicien) détecté ; vue partagée : jamais',
+      () {
+        expect(
+          WeaponAttackSituation.fromDetail(_detail(inventory: [_shield]))
+              .wearsNonProficientShield,
+          isTrue,
+        );
+        expect(
+          WeaponAttackSituation.fromDetail(
+            _detail(inventory: [_shield]),
+            evaluateArmorProficiency: false,
+          ).wearsNonProficientShield,
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'édition et Force/Dextérité reprises de la fiche, taille inconnue',
+      () {
+        final situation = WeaponAttackSituation.fromDetail(
+          _detail(edition: '2024', abilityScores: const {'str': 8, 'dex': 15}),
+        );
+        expect(situation.is2024, isTrue);
+        expect(situation.strengthScore, 8);
+        expect(situation.dexterityScore, 15);
+        expect(situation.isSmall, isFalse);
+      },
+    );
+
     test('états actifs repris de la fiche', () {
       final situation = WeaponAttackSituation.fromDetail(
         _detail(conditions: const [ConditionType.poisoned]),
@@ -147,20 +181,106 @@ void main() {
       expect(WeaponAttackSituation.none.remindersFor(melee), isEmpty);
     });
 
-    test('arme lourde', () {
-      expect(WeaponAttackSituation.none.remindersFor(heavyMelee), [
-        WeaponAttackReminder.heavyWeapon,
-      ]);
+    const heavyRanged = WeaponAttackStats(
+      attackBonus: 5,
+      damageModifier: 3,
+      isHeavy: true,
+      isRanged: true,
+    );
+
+    group('arme lourde', () {
+      test("2014, taille inconnue (cas de l'app) : aucun rappel", () {
+        expect(WeaponAttackSituation.none.remindersFor(heavyMelee), isEmpty);
+      });
+
+      test('2014, taille P : rappel « taille P »', () {
+        expect(
+          const WeaponAttackSituation(isSmall: true).remindersFor(heavyMelee),
+          [WeaponAttackReminder.heavyWeaponSmall],
+        );
+      });
+
+      test('2024, corps à corps : seulement si FOR < 13', () {
+        expect(
+          const WeaponAttackSituation(
+            edition: '2024',
+            strengthScore: 12,
+            dexterityScore: 8,
+          ).remindersFor(heavyMelee),
+          [WeaponAttackReminder.heavyWeaponLowStrength],
+        );
+        expect(
+          const WeaponAttackSituation(
+            edition: '2024',
+            strengthScore: 13,
+            dexterityScore: 8,
+          ).remindersFor(heavyMelee),
+          isEmpty,
+        );
+      });
+
+      test('2024, à distance : seulement si DEX < 13', () {
+        const low = WeaponAttackSituation(
+          edition: '2024',
+          strengthScore: 8,
+          dexterityScore: 12,
+        );
+        expect(low.remindersFor(heavyRanged), [
+          WeaponAttackReminder.heavyWeaponLowDexterity,
+          WeaponAttackReminder.beyondNormalRange,
+          WeaponAttackReminder.enemyWithinFiveFeet,
+        ]);
+        const ok = WeaponAttackSituation(
+          edition: '2024',
+          strengthScore: 8,
+          dexterityScore: 13,
+        );
+        expect(
+          ok.remindersFor(heavyRanged),
+          isNot(contains(WeaponAttackReminder.heavyWeaponLowDexterity)),
+        );
+      });
+
+      test('2024, scores inconnus : aucun rappel', () {
+        expect(
+          const WeaponAttackSituation(edition: '2024').remindersFor(heavyMelee),
+          isEmpty,
+        );
+      });
+
+      test('2024 : jamais le rappel « taille P »', () {
+        expect(
+          const WeaponAttackSituation(
+            edition: '2024',
+            isSmall: true,
+            strengthScore: 15,
+          ).remindersFor(heavyMelee),
+          isEmpty,
+        );
+      });
     });
 
-    test(
-      'arme lancée : portée seulement (pas le rappel « ennemi à 1,5 m »)',
-      () {
-        expect(WeaponAttackSituation.none.remindersFor(thrown), [
-          WeaponAttackReminder.beyondNormalRange,
-        ]);
-      },
-    );
+    test('bouclier non maîtrisé : 2014 seulement, jamais en 2024', () {
+      expect(
+        const WeaponAttackSituation(wearsNonProficientShield: true)
+            .remindersFor(melee),
+        [WeaponAttackReminder.nonProficientShield],
+      );
+      expect(
+        const WeaponAttackSituation(
+          wearsNonProficientShield: true,
+          edition: '2024',
+        ).remindersFor(melee),
+        isEmpty,
+      );
+    });
+
+    test('arme lancée (V2) : portée ET ennemi à 1,5 m', () {
+      expect(WeaponAttackSituation.none.remindersFor(thrown), [
+        WeaponAttackReminder.beyondNormalRange,
+        WeaponAttackReminder.enemyWithinFiveFeet,
+      ]);
+    });
 
     test('arme à distance : portée + ennemi à 1,5 m', () {
       expect(WeaponAttackSituation.none.remindersFor(ranged), [

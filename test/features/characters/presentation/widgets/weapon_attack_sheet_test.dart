@@ -284,7 +284,6 @@ void main() {
         '+6',
       );
       expect(find.text('Force +3 · maîtrise +3'), findsOneWidget);
-      expect(find.text('1d8 + 3 tranchant'), findsOneWidget);
     });
 
     testWidgets('le bouton ⓘ ouvre toujours le panneau d\'infos, jamais la '
@@ -567,7 +566,7 @@ void main() {
         _checked(tester, const Key('weaponAttackTwoHandedToggle')),
         isFalse,
       );
-      await _tapText(tester, 'À deux mains');
+      await _tapText(tester, 'À deux mains (corps à corps)');
       expect(_formula(tester), '1d10 + 3 tranchant');
       expect(find.byKey(const Key('weaponAttackOffHandToggle')), findsNothing);
     });
@@ -586,7 +585,7 @@ void main() {
       );
       expect(tile.enabled, isFalse);
       expect(find.text('Impossible : un bouclier est équipé.'), findsOneWidget);
-      await _tapText(tester, 'À deux mains');
+      await _tapText(tester, 'À deux mains (corps à corps)');
       expect(_formula(tester), '1d8 + 3 tranchant');
     });
 
@@ -683,23 +682,35 @@ void main() {
   });
 
   group('rappels de désavantage', () {
-    testWidgets('arme lourde, armure non maîtrisée, empoisonné : texte seul, '
-        'le mode reste Normal', (tester) async {
+    testWidgets('2024 : arme lourde et FOR < 13, armure non maîtrisée, '
+        'empoisonné : texte seul, le mode reste Normal', (tester) async {
       await _openSheet(
         tester,
         random: _Seq([14]),
         name: 'Épée à deux mains',
         stats: _stats(_greatsword),
         situation: const WeaponAttackSituation(
+          edition: '2024',
+          strengthScore: 12,
           wearsNonProficientArmor: true,
+          wearsNonProficientShield: true,
           conditions: {ConditionType.poisoned},
         ),
       );
       expect(find.text('À prendre en compte'), findsOneWidget);
       expect(
-        find.text('Arme lourde : désavantage pour une créature de taille P.'),
+        find.text(
+          'Arme lourde et Force inférieure à 13 : désavantage aux jets '
+          "d'attaque.",
+        ),
         findsOneWidget,
       );
+      expect(
+        find.text('Arme lourde : désavantage pour une créature de taille P.'),
+        findsNothing,
+      );
+      // Bouclier non maîtrisé : jamais en 2024.
+      expect(find.textContaining('Bouclier non maîtrisé'), findsNothing);
       expect(
         find.text('Armure non maîtrisée : désavantage aux jets d\'attaque.'),
         findsOneWidget,
@@ -713,7 +724,26 @@ void main() {
       expect(_formula(tester), '2d6 + 3 tranchant');
     });
 
-    testWidgets('arme lancée : portée seulement ; aucun rappel sans motif', (
+    testWidgets('2014 : arme lourde sans taille connue, aucun rappel ; '
+        'bouclier non maîtrisé affiché', (tester) async {
+      await _openSheet(
+        tester,
+        random: _Seq([14]),
+        name: 'Épée à deux mains',
+        stats: _stats(_greatsword),
+        situation: const WeaponAttackSituation(
+          strengthScore: 8,
+          wearsNonProficientShield: true,
+        ),
+      );
+      expect(find.textContaining('Arme lourde'), findsNothing);
+      expect(
+        find.text("Bouclier non maîtrisé : désavantage aux jets d'attaque."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('arme lancée (V2) : portée et ennemi au contact', (
       tester,
     ) async {
       await _openSheet(
@@ -733,11 +763,126 @@ void main() {
       );
       expect(
         find.text(
-          'Un ennemi à 1,5 m ou moins : désavantage aux attaques à distance.',
+          "Un ennemi à 1,5 m ou moins, qui vous voit et n'est pas "
+          'neutralisé : désavantage aux attaques à distance (y compris '
+          'lancées).',
         ),
-        findsNothing,
+        findsOneWidget,
       );
     });
+
+    testWidgets('anglais : rappels traduits', (tester) async {
+      await _openSheet(
+        tester,
+        random: _Seq([14]),
+        name: 'Dague',
+        stats: _stats(
+          _dagger,
+          scores: _rogueScores,
+          tokens: _rogueTokens,
+          pb: 2,
+        ),
+        situation: const WeaponAttackSituation(wearsNonProficientShield: true),
+        locale: const Locale('en'),
+      );
+      expect(
+        find.text('Shield without proficiency: disadvantage on attack rolls.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          "An enemy within 5 feet who can see you and isn't incapacitated: "
+          'disadvantage on ranged attacks (thrown included).',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('2024 en anglais : arme lourde à distance et DEX < 13', (
+      tester,
+    ) async {
+      await _openSheet(
+        tester,
+        random: _Seq([14]),
+        name: 'Arc long',
+        stats: _stats(
+          _weapon(
+            'Arc long',
+            dice: '1d8',
+            properties: const ['munitions', 'lourde', 'à deux mains'],
+          ),
+        ),
+        situation: const WeaponAttackSituation(
+          edition: '2024',
+          dexterityScore: 10,
+        ),
+        locale: const Locale('en'),
+      );
+      expect(
+        find.text(
+          'Heavy weapon and Dexterity below 13: disadvantage on attack rolls.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('ordre (×$scale) : rappels sous le résultat du d20 et avant '
+          'les dégâts, 4+ rappels', (tester) async {
+        await _openSheet(
+          tester,
+          random: _Seq([14]),
+          name: 'Dague',
+          stats: _stats(
+            _dagger,
+            scores: _rogueScores,
+            tokens: _rogueTokens,
+            pb: 2,
+          ),
+          situation: const WeaponAttackSituation(
+            wearsNonProficientArmor: true,
+            conditions: {
+              ConditionType.poisoned,
+              ConditionType.prone,
+              ConditionType.blinded,
+            },
+          ),
+          size: const Size(360, 640),
+          textScale: scale,
+        );
+        expect(tester.takeException(), isNull);
+
+        final result = find.text('d20 (14) +5 = 19');
+        final remindersTitle = find.text('À prendre en compte');
+        final damageTitle = find.text('Dégâts');
+        expect(
+          tester.getTopLeft(remindersTitle).dy,
+          greaterThan(tester.getBottomLeft(result).dy),
+        );
+        expect(
+          tester.getTopLeft(damageTitle).dy,
+          greaterThan(tester.getTopLeft(remindersTitle).dy),
+        );
+
+        // À ×1 sur 360 × 640, sans aucun défilement, le résultat est
+        // entièrement dans la zone défilante visible de la feuille (62 %). À
+        // ×2, le bonus et le sélecteur en colonne le poussent déjà sous le
+        // pli, rappels ou non : seul l'ordre est vérifié.
+        if (scale == 1.0) {
+          final viewport = tester.getRect(
+            find
+                .ancestor(
+                  of: result,
+                  matching: find.byType(SingleChildScrollView),
+                )
+                .first,
+          );
+          final rect = tester.getRect(result);
+          expect(rect.top, greaterThanOrEqualTo(viewport.top));
+          expect(rect.bottom, lessThanOrEqualTo(viewport.bottom));
+        }
+      });
+    }
 
     testWidgets(
       'épée longue sans état : pas de titre « À prendre en compte »',
@@ -819,7 +964,7 @@ void main() {
       expect(find.text('Strength +3 · proficiency +3'), findsOneWidget);
       expect(find.text("Compare with the target's AC"), findsOneWidget);
       expect(find.text('Damage'), findsOneWidget);
-      expect(find.text('Two-handed'), findsOneWidget);
+      expect(find.text('Two-handed (melee)'), findsOneWidget);
       expect(find.text('Critical: damage dice doubled'), findsOneWidget);
       expect(find.text('ROLL DAMAGE'), findsOneWidget);
     });

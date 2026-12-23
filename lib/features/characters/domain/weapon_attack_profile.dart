@@ -1,4 +1,5 @@
 import '../../../core/rules/character_class.dart';
+import 'armor_slot_rules.dart';
 import 'character_detail.dart';
 import 'pact_weapon_rules.dart';
 
@@ -17,6 +18,11 @@ import 'pact_weapon_rules.dart';
 ///   +1 à partir du niveau 10) — 0 si aucun.
 /// - [infusedItemNames] : `{inventory_id: nom de l'infusion}` des objets
 ///   infusés (`CharacterDetail.knownInfusions`, ticket #375).
+/// - [wearsArmorOrShield] : une armure ou un bouclier est équipé — Arts
+///   martiaux ne s'applique alors pas (RAW 2014 et 2024, vérification
+///   `regles-dnd` du 23/12/2026, V1).
+/// - [edition] : `CharacterDetail.edition` ('2014'/'2024') — liste des armes
+///   de moine (décision de Matthias du 23/12/2026).
 ///
 /// Valeur neutre [none] par défaut : un appelant qui ne la fournit pas
 /// garde exactement le calcul d'avant (caractéristique + maîtrise + bonus
@@ -27,6 +33,8 @@ class WeaponAttackProfile {
     this.monkLevel = 0,
     this.artificerLevel = 0,
     this.infusedItemNames = const <String, String>{},
+    this.wearsArmorOrShield = false,
+    this.edition = '2014',
   });
 
   /// Construit le profil depuis la fiche complète — seule source à utiliser
@@ -44,6 +52,10 @@ class WeaponAttackProfile {
       }
     }
     return WeaponAttackProfile(
+      wearsArmorOrShield: detail.inventory.any(
+        (item) => item.equipped && ArmorSlotRules.slotOf(item) != null,
+      ),
+      edition: detail.edition,
       fightingStyles: detail.fightingStyles,
       monkLevel: monkLevel,
       artificerLevel: artificerLevel,
@@ -68,6 +80,11 @@ class WeaponAttackProfile {
   final int monkLevel;
   final int artificerLevel;
   final Map<String, String> infusedItemNames;
+  final bool wearsArmorOrShield;
+  final String edition;
+
+  /// Règles 2024 (sinon 2014, valeur par défaut d'une fiche sans édition).
+  bool get is2024 => edition == '2024';
 
   /// `true` si le style Archerie est connu (comparaison sans accents/casse).
   bool get hasArchery => _hasStyle(archeryStyle);
@@ -76,6 +93,9 @@ class WeaponAttackProfile {
   bool get hasTwoWeaponFighting => _hasStyle(twoWeaponFightingStyle);
 
   bool get isMonk => monkLevel > 0;
+
+  /// Arts martiaux applicable : Moine sans armure ni bouclier équipé.
+  bool get hasMartialArts => isMonk && !wearsArmorOrShield;
 
   bool _hasStyle(String style) {
     final expected = PactWeaponRules.normalize(style);

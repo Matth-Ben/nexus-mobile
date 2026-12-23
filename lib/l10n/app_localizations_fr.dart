@@ -6114,7 +6114,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hpAdjustmentSheetPreviewTempNoStack =>
-      'Les PV temporaires ne se cumulent pas : seul le plus élevé est gardé.';
+      'Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.';
 
   @override
   String hpAdjustmentSheetPreviewSemantics(int current, int next) {
@@ -6220,6 +6220,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Arme lourde : désavantage pour une créature de taille P.';
 
   @override
+  String get weaponAttackSheetReminderHeavyLowStrength =>
+      'Arme lourde et Force inférieure à 13 : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowDexterity =>
+      'Arme lourde et Dextérité inférieure à 13 : désavantage aux jets d\'attaque.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientShield =>
+      'Bouclier non maîtrisé : désavantage aux jets d\'attaque.';
+
+  @override
   String get weaponAttackSheetReminderNonProficientArmor =>
       'Armure non maîtrisée : désavantage aux jets d\'attaque.';
 
@@ -6249,7 +6261,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get weaponAttackSheetReminderEnemyNearby =>
-      'Un ennemi à 1,5 m ou moins : désavantage aux attaques à distance.';
+      'Un ennemi à 1,5 m ou moins, qui vous voit et n\'est pas neutralisé : désavantage aux attaques à distance (y compris lancées).';
 
   @override
   String get weaponAttackSheetCompareAc => 'À comparer à la CA de la cible';
@@ -6292,7 +6304,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get weaponAttackSheetDamageTitle => 'Dégâts';
 
   @override
-  String get weaponAttackSheetTwoHandedTitle => 'À deux mains';
+  String get weaponAttackSheetTwoHandedTitle => 'À deux mains (corps à corps)';
 
   @override
   String weaponAttackSheetTwoHandedSubtitle(String versatile, String base) {

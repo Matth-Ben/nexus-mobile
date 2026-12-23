@@ -274,7 +274,6 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
                       stats: _stats,
                       infusionName: widget.infusionName,
                     ),
-                    ..._reminders(l10n),
                     const SizedBox(height: AppSpacing.md),
                     RollModeSelector(
                       mode: rollMode,
@@ -293,6 +292,10 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
                         durationSeconds: rollDurationSeconds,
                       ),
                     ),
+                    // B après D (décision du chef de projet du 23/12/2026) :
+                    // le résultat du d20 reste visible sans défilement,
+                    // même avec plusieurs rappels.
+                    ..._reminders(l10n),
                     if (!_naturalOne) ..._damageBlock(l10n, formula),
                   ],
                 ),
@@ -340,7 +343,8 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
     );
   }
 
-  /// B. Rappels de désavantage (simple texte, jamais de mode présélectionné).
+  /// B. Rappels de désavantage (simple texte, jamais de mode présélectionné),
+  /// affichés sous le résultat du d20 (D) et avant le bloc dégâts (E).
   List<Widget> _reminders(AppLocalizations l10n) {
     final reminders = widget.situation.remindersFor(_stats);
     if (reminders.isEmpty) return const [];
@@ -526,9 +530,15 @@ String _reminderText(
   AppLocalizations l10n,
   WeaponAttackReminder reminder,
 ) => switch (reminder) {
-  WeaponAttackReminder.heavyWeapon => l10n.weaponAttackSheetReminderHeavy,
+  WeaponAttackReminder.heavyWeaponSmall => l10n.weaponAttackSheetReminderHeavy,
+  WeaponAttackReminder.heavyWeaponLowStrength =>
+    l10n.weaponAttackSheetReminderHeavyLowStrength,
+  WeaponAttackReminder.heavyWeaponLowDexterity =>
+    l10n.weaponAttackSheetReminderHeavyLowDexterity,
   WeaponAttackReminder.nonProficientArmor =>
     l10n.weaponAttackSheetReminderNonProficientArmor,
+  WeaponAttackReminder.nonProficientShield =>
+    l10n.weaponAttackSheetReminderNonProficientShield,
   WeaponAttackReminder.poisoned => l10n.weaponAttackSheetReminderPoisoned,
   WeaponAttackReminder.prone => l10n.weaponAttackSheetReminderProne,
   WeaponAttackReminder.blinded => l10n.weaponAttackSheetReminderBlinded,

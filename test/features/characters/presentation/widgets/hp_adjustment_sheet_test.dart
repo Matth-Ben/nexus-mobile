@@ -553,8 +553,8 @@ void main() {
         expect(primary(tester), 'PV temporaires : 8 (inchangés)');
         expect(
           secondaryText(tester),
-          'Les PV temporaires ne se cumulent pas : seul le plus élevé est '
-          'gardé.',
+          'Les PV temporaires ne se cumulent pas : vous gardez le total le '
+          'plus élevé.',
         );
         expect(applyButton(tester).onPressed, isNull, reason: '$value');
       }
@@ -583,6 +583,22 @@ void main() {
       await amount(tester, 10);
       expect(primary(tester), '31 HP → 26 HP');
       expect(secondaryText(tester), '5 temporary HP absorbed (5 → 0)');
+    });
+
+    testWidgets('anglais : PV temporaires qui ne se cumulent pas', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        state: const HpState(currentHp: 31, maxHp: 31, temporaryHp: 8),
+        locale: const Locale('en'),
+      );
+      await mode(tester, 'TEMP. HP');
+      await amount(tester, 5);
+      expect(
+        secondaryText(tester),
+        "Temporary HP don't stack: you keep the higher total.",
+      );
     });
   });
 }

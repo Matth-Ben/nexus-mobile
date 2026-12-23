@@ -21,7 +21,8 @@ import 'weapon_proficiency_category_rules.dart';
 /// - Dégâts = dé(s) de l'arme + le MÊME modificateur de caractéristique,
 ///   jamais le bonus de maîtrise (voir [abilityModifierFor], réutilisé tel
 ///   quel par les deux calculs — pas de fonction "damageModifier" séparée).
-/// - Caractéristique utilisée (voir [_abilityChoice]) : Dextérité pour
+/// - Caractéristique utilisée (voir [_abilityChoice], Arts martiaux
+///   seulement sans armure ni bouclier) : Dextérité pour
 ///   une arme à distance (propriété « munitions(...) ») et pour le Filet
 ///   (E5, ticket Project #7 #378), le meilleur de Force et Dextérité pour une
 ///   arme « finesse » (y compris le Dard), Force pour une arme de corps à
@@ -219,13 +220,15 @@ abstract final class WeaponAttackCalculator {
     );
 
     final monkWeapon =
-        profile.isMonk &&
+        profile.hasMartialArts &&
         _isMonkWeapon(
           item: item,
           isRanged: isRanged,
           isHeavy: isHeavy,
           isTwoHanded: isTwoHanded,
+          isLight: isLight,
           weaponCategory: weapon.weaponCategory,
+          edition2024: profile.is2024,
         );
     final choice = _abilityChoice(
       normalizedProperties: normalized,
@@ -535,18 +538,40 @@ abstract final class WeaponAttackCalculator {
         : WeaponAbilityReason.none;
   }
 
-  /// Arme de moine (2014, Arts martiaux) : Épée courte, ou arme courante de
-  /// corps à corps sans « à deux mains » ni « lourde ». Une arme
-  /// personnalisée n'est retenue que si sa catégorie (`courante`) ET sa
-  /// portée (`melee`) sont explicitement renseignées — jamais devinées.
+  /// Arme de moine (Arts martiaux), selon l'édition (décision de Matthias
+  /// du 23/12/2026) :
+  /// - 2014 : Épée courte, ou arme courante de corps à corps sans « à deux
+  ///   mains » ni « lourde ».
+  /// - 2024 ([edition2024]) : toute arme courante de corps à corps, ou arme
+  ///   de guerre de corps à corps « légère » (cimeterre, épée courte...).
+  ///
+  /// Une arme personnalisée n'est retenue que si sa catégorie ET sa portée
+  /// (`melee`) sont explicitement renseignées — jamais devinées.
   static bool _isMonkWeapon({
     required CharacterInventoryItem item,
     required bool isRanged,
     required bool isHeavy,
     required bool isTwoHanded,
+    required bool isLight,
     required String? weaponCategory,
+    required bool edition2024,
   }) {
-    if (isRanged || isHeavy || isTwoHanded) return false;
+    if (isRanged) return false;
+    if (edition2024) {
+      if (item.isCustom) {
+        if (item.customWeaponRange != CustomWeaponRanges.melee) return false;
+        return item.customWeaponCategory == CustomWeaponCategories.common ||
+            (item.customWeaponCategory == CustomWeaponCategories.martial &&
+                isLight);
+      }
+      return _isCommon(weaponName: item.name, weaponCategory: weaponCategory) ||
+          (isLight &&
+              _isMartial(
+                weaponName: item.name,
+                weaponCategory: weaponCategory,
+              ));
+    }
+    if (isHeavy || isTwoHanded) return false;
     if (item.isCustom) {
       return item.customWeaponCategory == CustomWeaponCategories.common &&
           item.customWeaponRange == CustomWeaponRanges.melee;

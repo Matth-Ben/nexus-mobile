@@ -6057,7 +6057,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hpAdjustmentSheetPreviewTempNoStack =>
-      'Temporary HP don\'t stack: only the highest is kept.';
+      'Temporary HP don\'t stack: you keep the higher total.';
 
   @override
   String hpAdjustmentSheetPreviewSemantics(int current, int next) {
@@ -6163,6 +6163,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Heavy weapon: disadvantage for a Small creature.';
 
   @override
+  String get weaponAttackSheetReminderHeavyLowStrength =>
+      'Heavy weapon and Strength below 13: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderHeavyLowDexterity =>
+      'Heavy weapon and Dexterity below 13: disadvantage on attack rolls.';
+
+  @override
+  String get weaponAttackSheetReminderNonProficientShield =>
+      'Shield without proficiency: disadvantage on attack rolls.';
+
+  @override
   String get weaponAttackSheetReminderNonProficientArmor =>
       'Armor without proficiency: disadvantage on attack rolls.';
 
@@ -6192,7 +6204,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weaponAttackSheetReminderEnemyNearby =>
-      'An enemy within 5 feet: disadvantage on ranged attacks.';
+      'An enemy within 5 feet who can see you and isn\'t incapacitated: disadvantage on ranged attacks (thrown included).';
 
   @override
   String get weaponAttackSheetCompareAc => 'Compare with the target\'s AC';
@@ -6235,7 +6247,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weaponAttackSheetDamageTitle => 'Damage';
 
   @override
-  String get weaponAttackSheetTwoHandedTitle => 'Two-handed';
+  String get weaponAttackSheetTwoHandedTitle => 'Two-handed (melee)';
 
   @override
   String weaponAttackSheetTwoHandedSubtitle(String versatile, String base) {
