@@ -11,6 +11,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/features/character_creation/data/character_edit_repository.dart';
 import 'package:personnages/features/character_creation/domain/character_edit_snapshot.dart';
@@ -317,6 +318,7 @@ class _FakeCharacterRepository implements CharacterRepository {
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   }) => throw UnimplementedError();
 
   @override
@@ -765,6 +767,56 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur spécifique statut mort.'), findsOneWidget);
+    });
+
+    testWidgets(
+      'personnage harmonisé (ticket #379, D) : confirmation avant la mort, '
+      '« Annuler » sans écriture, « Marquer comme mort » appelle setDead',
+      (tester) async {
+        const attuned = CharacterSummary(
+          id: '42',
+          name: 'Halltesse Ambrelune',
+          level: 5,
+          attunedItemCount: 2,
+        );
+        await openSheet(tester, character: attuned);
+
+        await tester.tap(find.text('Marquer comme mort'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Marquer Halltesse Ambrelune comme mort ?'),
+          findsOneWidget,
+        );
+        // Fiche jamais chargée : corps sans les noms des objets.
+        expect(
+          find.text('Ses 2 harmonisations seront rompues.'),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('ANNULER'));
+        await tester.pumpAndSettle();
+        expect(fakeRepository.setDeadCallCount, 0);
+
+        await openSheet(tester, character: attuned);
+        await tester.tap(find.text('Marquer comme mort'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(DestructiveButton));
+        await tester.pumpAndSettle();
+        expect(fakeRepository.setDeadCallCount, 1);
+        expect(fakeRepository.lastSetDeadValue, isTrue);
+      },
+    );
+
+    testWidgets('personnage sans objet harmonisé : aucune confirmation', (
+      tester,
+    ) async {
+      await openSheet(tester);
+
+      await tester.tap(find.text('Marquer comme mort'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('comme mort ?'), findsNothing);
+      expect(fakeRepository.setDeadCallCount, 1);
     });
 
     testWidgets('échec générique : message générique', (tester) async {

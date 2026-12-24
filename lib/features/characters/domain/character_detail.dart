@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../../core/rules/spell_status.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
 import 'armor_class_resolver.dart';
+import 'attunement_rules.dart';
 import 'carrying_capacity_calculator.dart';
 import 'character_adventure.dart';
 import 'character_class_choice.dart';
@@ -120,6 +121,11 @@ abstract class CharacterDetail with _$CharacterDetail {
 
     /// Nom d'alignement traduit, `null` si `alignment_id` est nul.
     String? alignmentName,
+
+    /// `characters.alignment_id` brut, `null` si non renseigné — prérequis
+    /// d'harmonisation « alignement » (ticket Nexus #379) : absent = non
+    /// vérifiable. Même rationale que [raceId].
+    int? alignmentId,
 
     /// Toutes les lignes `character_classes` du personnage (multiclassage
     /// inclus), dans l'ordre renvoyé par PostgREST.
@@ -615,16 +621,25 @@ abstract class CharacterDetail with _$CharacterDetail {
   bool get isOverloaded => inventoryWeight > carryingCapacity;
 
   /// Nombre d'objets actuellement harmonisés (`CharacterInventoryItem
-  /// .isAttuned`) — voir [attunementCap].
+  /// .isAttuned`, harmonisations invalides comprises) — voir [attunementCap].
   int get attunedItemCount => inventory.where((item) => item.isAttuned).length;
 
-  /// Limite RAW 5e du nombre d'objets harmonisables simultanément (Manuel
-  /// des Joueurs). Utilisée par `item_action_sheet.dart`/
-  /// `item_info_panel.dart` pour désactiver la bascule "Harmoniser cet
-  /// objet" une fois atteinte (harmoniser un objet déjà harmonisé — la
-  /// bascule inverse — reste toujours possible, elle ne fait jamais
-  /// augmenter ce compte).
-  static const int attunementCap = 3;
+  /// Niveaux d'Artificier (somme des lignes de cette classe).
+  int get artificerLevel => AttunementRules.artificerLevelOf(classes);
+
+  /// Plafond réel d'objets harmonisés simultanément : 3 (Manuel des Joueurs),
+  /// porté à 4/5/6 aux niveaux 10/14/18 d'Artificier — voir
+  /// [AttunementRules.capFor] (ticket Nexus #379, remplace l'ancienne
+  /// constante 3). Rompre une harmonisation reste toujours possible.
+  int get attunementCap => AttunementRules.capFor(artificerLevel);
+
+  /// Objets harmonisés dont le prérequis n'est plus rempli (« harmonisation
+  /// invalide », bonus suspendus) — voir
+  /// `CharacterInventoryItem.attunementInvalid`.
+  List<CharacterInventoryItem> get invalidAttunedItems => [
+    for (final item in inventory)
+      if (item.isAttuned && item.attunementInvalid) item,
+  ];
 
   /// [magicalTinkeringActiveProperties] + le plafond dynamique
   /// (`MagicalTinkeringCap.capFor`, modificateur d'Intelligence courant,

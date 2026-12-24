@@ -3203,12 +3203,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get itemActionSheetUnequipLabel => 'Déséquiper';
 
   @override
-  String get itemActionSheetAttuneLabel => 'Harmoniser cet objet';
-
-  @override
-  String get itemActionSheetStopAttuneLabel => 'Ne plus harmoniser';
-
-  @override
   String itemActionSheetAttunementCapReachedLabel(int cap) {
     return 'Limite ($cap) atteinte';
   }
@@ -3347,23 +3341,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get itemInfoPanelUnequipButton => 'Déséquiper';
-
-  @override
-  String get itemInfoPanelAttuneLabel => 'Harmoniser cet objet';
-
-  @override
-  String get itemInfoPanelStopAttuneLabel => 'Ne plus harmoniser';
-
-  @override
-  String itemInfoPanelAttunementCapReachedCaption(int cap) {
-    String _temp0 = intl.Intl.pluralLogic(
-      cap,
-      locale: localeName,
-      other: 'Limite de $cap objets harmonisés atteinte.',
-      one: 'Limite de 1 objet harmonisé atteinte.',
-    );
-    return '$_temp0';
-  }
 
   @override
   String currencyAdjustmentSheetTitle(String currencyLabel) {
@@ -6372,6 +6349,214 @@ class AppLocalizationsFr extends AppLocalizations {
   String weaponAttackSheetCriticalDamageSheetTitle(String weapon) {
     return 'Dégâts critiques — $weapon';
   }
+
+  @override
+  String attunementPrerequisiteLabel(String prerequisite) {
+    return 'Harmonisation : $prerequisite';
+  }
+
+  @override
+  String get attunementRequiredLabel => 'Harmonisation requise';
+
+  @override
+  String get attunementGmCheckSuffix => ' · à vérifier avec votre MJ';
+
+  @override
+  String attunementPrerequisiteJoin(String first, String second) {
+    return '$first ou $second';
+  }
+
+  @override
+  String get attunementPrerequisiteSpellcaster => 'lanceur de sorts';
+
+  @override
+  String attunementPrerequisiteAttunedToItem(String item) {
+    return 'harmonisation à l\'objet $item';
+  }
+
+  @override
+  String get attunementPrerequisiteSomeClass => 'une classe précise';
+
+  @override
+  String get attunementPrerequisiteSomeSpecies => 'une espèce précise';
+
+  @override
+  String get attunementPrerequisiteSomeItem => 'un objet précis';
+
+  @override
+  String get attunementPrerequisiteAlignment => 'un alignement précis';
+
+  @override
+  String get attunementPrerequisiteOther => 'une condition particulière';
+
+  @override
+  String get attunementBlockedDuplicateMessage =>
+      'Vous êtes déjà harmonisé à un autre exemplaire de cet objet.';
+
+  @override
+  String attunementBlockedPrerequisiteMessage(String prerequisite) {
+    return 'Prérequis non rempli : $prerequisite.';
+  }
+
+  @override
+  String attunementBlockedCapMessage(int count, int cap) {
+    return 'Vous êtes harmonisé à $count objets sur $cap. Rompez une harmonisation pour en libérer une.';
+  }
+
+  @override
+  String attunementGmCheckWarning(String prerequisite) {
+    return 'Prérequis à vérifier avec votre MJ : $prerequisite.';
+  }
+
+  @override
+  String attunementSameNameWarning(String name) {
+    return 'Vous êtes déjà harmonisé à un objet nommé « $name ». Vérifiez avec votre MJ qu\'il s\'agit d\'un objet différent.';
+  }
+
+  @override
+  String get attunementDuringRestLabel => 'S\'harmoniser pendant un repos';
+
+  @override
+  String get attunementAlreadyAttunedTrailing => 'Déjà harmonisé';
+
+  @override
+  String get attunementRequirementNotMetTrailing => 'Prérequis non rempli';
+
+  @override
+  String get attunementEndLabel => 'Rompre l\'harmonisation';
+
+  @override
+  String attunementEndedMessage(String name) {
+    return 'Harmonisation à $name rompue.';
+  }
+
+  @override
+  String attunementEndedAnnouncement(String name) {
+    return 'Harmonisation à $name rompue. Bouton Annuler disponible.';
+  }
+
+  @override
+  String attunementInvalidBanner(String prerequisite) {
+    return 'Harmonisation invalide : le prérequis « $prerequisite » n\'est plus rempli. Les bonus de l\'objet sont suspendus ; rompez l\'harmonisation pour libérer l\'emplacement.';
+  }
+
+  @override
+  String get attunementRemoveEndsNotice =>
+      'Votre harmonisation à cet objet sera rompue.';
+
+  @override
+  String attunementItemAttunedMessage(String name) {
+    return 'Harmonisation à $name effectuée.';
+  }
+
+  @override
+  String get attunementInvalidCardSemantics =>
+      'harmonisation invalide, bonus suspendus';
+
+  @override
+  String get attunementInvalidCardLabel =>
+      'Harmonisation invalide · bonus suspendus';
+
+  @override
+  String get attunementInvalidPill => 'INVALIDE';
+
+  @override
+  String attunementSummarySemantics(int count, int cap, int invalid) {
+    String _temp0 = intl.Intl.pluralLogic(
+      invalid,
+      locale: localeName,
+      other: 'Objets harmonisés : $count sur $cap, dont $invalid invalides',
+      one: 'Objets harmonisés : $count sur $cap, dont 1 invalide',
+      zero: 'Objets harmonisés : $count sur $cap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String attunementInvalidSummaryBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count harmonisations ne sont plus valides : leurs bonus sont suspendus.',
+      one: 'Une harmonisation n\'est plus valide : ses bonus sont suspendus.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attunementInvalidViewItem => 'Voir l\'objet';
+
+  @override
+  String get restSheetAttunementTitle => 'HARMONISATION';
+
+  @override
+  String restSheetAttunementCount(int count, int cap) {
+    return 'Objets harmonisés : $count / $cap';
+  }
+
+  @override
+  String get restSheetAttunementHelp =>
+      'Passez ce repos au contact d\'un objet pour vous y harmoniser. Un seul objet par repos.';
+
+  @override
+  String get restSheetAttunementNoItem => 'Aucun objet';
+
+  @override
+  String get restSheetAttunementUnavailableTitle =>
+      'Non disponibles à ce repos :';
+
+  @override
+  String restSheetAttunementCapReached(int count, int cap) {
+    return 'Limite atteinte ($count / $cap). Rompez une harmonisation depuis la fiche de l\'objet pour en libérer une.';
+  }
+
+  @override
+  String characterDeathConfirmationTitle(String name) {
+    return 'Marquer $name comme mort ?';
+  }
+
+  @override
+  String characterDeathConfirmationBody(int count, String items) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ses harmonisations à $count objets ($items) seront rompues.',
+      one: 'Son harmonisation à $items sera rompue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterDeathConfirmationBodyWithoutNames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ses $count harmonisations seront rompues.',
+      one: 'Son harmonisation sera rompue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get infusionAttuneNowLabel => 'S\'harmoniser maintenant';
+
+  @override
+  String get infusionAttuneNowHelp =>
+      'Cette infusion demande une harmonisation. Sinon, vous pourrez vous y harmoniser plus tard pendant un repos.';
+
+  @override
+  String infusionManagementSheetAttunedItem(String item) {
+    return '$item · harmonisation active';
+  }
+
+  @override
+  String get infusionReplicaRequiresAttunementLabel =>
+      'Cette réplique requiert l\'harmonisation';
+
+  @override
+  String get characterInfusionAttunementNotConfigurableErrorMessage =>
+      'Seule une réplique d\'objet magique peut requérir l\'harmonisation.';
 
   @override
   String combatBannerTitle(int round) {

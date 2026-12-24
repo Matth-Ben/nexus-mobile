@@ -102,7 +102,6 @@ Future<void> _pump(
           detail: _detail(inventory),
           onUseItem: (_) {},
           onToggleItemEquipped: (_) {},
-          onToggleItemAttuned: (_) {},
           onRemoveItem: (_) {},
           onAdjustCurrency: (c, a) {},
           onAddInventoryItem: (i, q) {},

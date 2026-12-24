@@ -45,6 +45,8 @@ extension CharacterFailureL10n on CharacterFailure {
         return l10n.characterItemAlreadyInfusedErrorMessage;
       case CharacterErrorCode.infusedItemsLimitReached:
         return l10n.characterInfusedItemsLimitReachedErrorMessage;
+      case CharacterErrorCode.infusionAttunementNotConfigurable:
+        return l10n.characterInfusionAttunementNotConfigurableErrorMessage;
       case CharacterErrorCode.generic:
         return message;
     }

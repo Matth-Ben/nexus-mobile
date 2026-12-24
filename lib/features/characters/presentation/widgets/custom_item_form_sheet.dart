@@ -9,6 +9,7 @@ import '../../../../core/widgets/advanced_section.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
+import '../../../../core/widgets/labeled_switch_row.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
@@ -17,7 +18,8 @@ import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../domain/character_detail.dart';
+import '../../domain/attunement_rules.dart';
+import '../../domain/character_inventory_item.dart';
 import '../../domain/currency_kind.dart';
 import '../../domain/custom_item_edit_rules.dart';
 import '../../domain/custom_item_enrichment.dart';
@@ -91,6 +93,9 @@ int? parseCustomItemIntInput(String raw) => int.tryParse(raw.trim());
 ///
 /// [attunedCount] : nombre d'objets harmonisés du personnage (si connu) pour
 /// « Harmoniser maintenant » ; `null` masque cet interrupteur.
+/// [attunementCap] : plafond réel du personnage (`CharacterDetail
+/// .attunementCap`, ticket Nexus #379). [attunedItems] : objets déjà
+/// harmonisés, pour l'avertissement non bloquant « même nom » (décision 7).
 ///
 /// [initial] (P7 PR 4) : édition d'un objet existant. Mode
 /// [CustomItemEditMode.edit] : le formulaire s'ouvre **pré-rempli à l'étape 2**
@@ -107,6 +112,8 @@ int? parseCustomItemIntInput(String raw) => int.tryParse(raw.trim());
 Future<CustomItemFormResult?> showCustomItemFormSheet(
   BuildContext context, {
   int? attunedCount,
+  int attunementCap = AttunementRules.baseCap,
+  List<CharacterInventoryItem> attunedItems = const [],
   CustomItemInitialValues? initial,
   bool editQuantity = false,
 }) {
@@ -116,6 +123,8 @@ Future<CustomItemFormResult?> showCustomItemFormSheet(
     backgroundColor: Colors.transparent,
     builder: (context) => CustomItemFormSheet(
       attunedCount: attunedCount,
+      attunementCap: attunementCap,
+      attunedItems: attunedItems,
       initial: initial,
       editQuantity: editQuantity,
     ),
@@ -125,12 +134,20 @@ Future<CustomItemFormResult?> showCustomItemFormSheet(
 class CustomItemFormSheet extends StatefulWidget {
   const CustomItemFormSheet({
     this.attunedCount,
+    this.attunementCap = AttunementRules.baseCap,
+    this.attunedItems = const [],
     this.initial,
     this.editQuantity = false,
     super.key,
   });
 
   final int? attunedCount;
+
+  /// Voir [showCustomItemFormSheet].
+  final int attunementCap;
+
+  /// Voir [showCustomItemFormSheet].
+  final List<CharacterInventoryItem> attunedItems;
 
   /// Valeurs de départ d'une édition (`null` : création).
   final CustomItemInitialValues? initial;
@@ -313,7 +330,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
 
   bool get _attunementCapReached =>
       widget.attunedCount != null &&
-      widget.attunedCount! >= CharacterDetail.attunementCap;
+      widget.attunedCount! >= widget.attunementCap;
 
   /// Champs requis manquants (libellés localisés), dans l'ordre du
   /// formulaire.
@@ -973,8 +990,16 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   List<Widget> _attunementFields(AppLocalizations l10n) {
     final showNow = _requiresAttunement && widget.attunedCount != null;
     final capReached = _attunementCapReached;
+    // Décision 7 (ticket Nexus #379) : avertissement non bloquant si un objet
+    // déjà harmonisé porte le même nom.
+    final sameName = showNow && _attuneNow && !capReached
+        ? AttunementRules.sameNameAttunedItemFor(
+            widget.attunedItems,
+            name: _trimmedName,
+          )
+        : null;
     return [
-      _SwitchRow(
+      LabeledSwitchRow(
         key: const Key('customItemRequiresAttunementSwitch'),
         label: l10n.customItemRequiresAttunementLabel,
         value: _requiresAttunement,
@@ -984,7 +1009,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
         }),
       ),
       if (showNow) ...[
-        _SwitchRow(
+        LabeledSwitchRow(
           key: const Key('customItemAttuneNowSwitch'),
           label: l10n.customItemAttuneNowLabel,
           value: _attuneNow && !capReached,
@@ -998,7 +1023,9 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
             child: _caption(
               l10n.customItemAttunementCapCaption(widget.attunedCount!),
             ),
-          ),
+          )
+        else if (sameName != null)
+          _caption(l10n.attunementSameNameWarning(sameName.name)),
       ],
     ];
   }
@@ -1154,64 +1181,6 @@ class _ChoiceSelector<T> extends StatelessWidget {
       onChanged: (selected) {
         if (selected != null) onChanged(selected);
       },
-    );
-  }
-}
-
-/// Ligne « libellé + interrupteur » d'au moins 56 dp, interrupteur au style de
-/// l'app (piste bois, pastille parchemin, contour `woodDark`).
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    super.key,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final disabled = onChanged == null;
-    const disabledAlpha = 0.5;
-    // `Material` transparent : le fond parchemin de la feuille est un
-    // `DecoratedBox`, qui masquerait l'encre du `ListTile`.
-    return Material(
-      type: MaterialType.transparency,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            label,
-            style: AppTypography.body(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: disabled ? AppColors.textMuted : AppColors.textPrimary,
-            ),
-          ),
-          value: value,
-          onChanged: onChanged,
-          thumbColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.disabled)
-                ? AppColors.parchmentCard.withValues(alpha: disabledAlpha)
-                : AppColors.parchmentCard,
-          ),
-          trackColor: WidgetStateProperty.resolveWith((states) {
-            final base = value ? AppColors.woodMedium : AppColors.woodLight;
-            return states.contains(WidgetState.disabled)
-                ? base.withValues(alpha: disabledAlpha)
-                : base;
-          }),
-          trackOutlineColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.disabled)
-                ? AppColors.woodDark.withValues(alpha: disabledAlpha)
-                : AppColors.woodDark,
-          ),
-        ),
-      ),
     );
   }
 }

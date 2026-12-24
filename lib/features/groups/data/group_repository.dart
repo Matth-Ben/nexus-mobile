@@ -1067,11 +1067,22 @@ class SupabaseGroupRepository implements GroupRepository {
       return GroupTreasureInventoryAdapter.toInventoryItem(item);
     }
     try {
-      final rows = await _client
-          .from('items')
-          .select(inventoryCatalogItemColumns)
-          .eq('id', itemId)
-          .limit(1);
+      List<Map<String, dynamic>> rows;
+      try {
+        rows = await _client
+            .from('items')
+            .select(inventoryCatalogItemColumns)
+            .eq('id', itemId)
+            .limit(1);
+      } on PostgrestException catch (error) {
+        // Ticket Nexus #379 : DeepCore sans `attunement_prerequisites`.
+        if (!isMissingColumnErrorCode(error.code)) rethrow;
+        rows = await _client
+            .from('items')
+            .select(inventoryCatalogItemColumnsWithoutPrerequisites)
+            .eq('id', itemId)
+            .limit(1);
+      }
       final descriptions = await _fetchTranslatedValues(
         entityType: 'item',
         fieldName: 'description',

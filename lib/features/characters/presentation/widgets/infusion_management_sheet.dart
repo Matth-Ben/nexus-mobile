@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_failure.dart';
 import '../../domain/character_inventory_item.dart';
@@ -74,26 +75,74 @@ class _InfusionManagementSheetContentState
   /// sheet.
   String? _pendingCharacterClassOptionId;
 
+  /// Ticket Nexus #379 (décision 5) : une infusion qui requiert
+  /// l'harmonisation propose « S'harmoniser maintenant » à la pose (RAW TCE),
+  /// bloqué au plafond (l'objet qu'elle quitte, s'il était harmonisé grâce à
+  /// elle, libère sa place) ; après la pose, l'objet qu'elle quitte perd son
+  /// harmonisation, sauf s'il la requiert par lui-même.
   Future<void> _assign(CharacterDetail detail, KnownInfusion infusion) async {
     final l10n = AppLocalizations.of(context)!;
     final eligibleItems = NonMagicalInventoryItems.filter(detail.inventory);
-    final selected = await showInfusionItemPickerSheet(
+    final released = AttunementRules.inventoryIdsToUnattuneOnInfusionMove(
+      inventory: detail.inventory,
+      infusion: infusion,
+      newInventoryId: null,
+    );
+    // Réplique d'objet magique (ticket Nexus #379) : l'harmonisation dépend
+    // de l'objet répliqué, indiquée par le joueur ; « S'harmoniser
+    // maintenant » est alors proposé comme pour une infusion qui la requiert.
+    final isReplica = infusion.isReplica && !infusion.requiresAttunement;
+    final picked = await showInfusionItemPickerSheet(
       context,
       eligibleItems: eligibleItems,
+      attuneNow: infusion.requiresAttunement || isReplica
+          ? _attuneNowOption(detail, released, l10n)
+          : null,
+      replicaInitialValue: isReplica
+          ? infusion.replicaRequiresAttunement
+          : null,
     );
-    if (selected == null || !mounted) return;
+    if (picked == null || !mounted) return;
+    final selected = picked.item;
+    final replica = isReplica ? picked.replicaRequiresAttunement : null;
+    // B1 : n'envoyer la valeur de la réplique que si elle change (sinon,
+    // appel à 3 paramètres, « garder la valeur posée » côté serveur).
+    final replicaToSend = replica != infusion.replicaRequiresAttunement
+        ? replica
+        : null;
+    final toUnattune = AttunementRules.inventoryIdsToUnattuneOnInfusionMove(
+      inventory: detail.inventory,
+      infusion: infusion,
+      newInventoryId: selected.id,
+      newReplicaRequiresAttunement: replica,
+    );
 
     setState(
       () => _pendingCharacterClassOptionId = infusion.characterClassOptionId,
     );
     try {
-      await ref
-          .read(characterRepositoryProvider)
-          .setCharacterInfusedItem(
-            characterId: widget.characterId,
-            characterClassOptionId: infusion.characterClassOptionId,
-            inventoryId: selected.id,
-          );
+      final repository = ref.read(characterRepositoryProvider);
+      await repository.setCharacterInfusedItem(
+        characterId: widget.characterId,
+        characterClassOptionId: infusion.characterClassOptionId,
+        inventoryId: selected.id,
+        // Jamais pour une autre infusion (appel à 3 paramètres conservé).
+        replicaRequiresAttunement: replicaToSend,
+      );
+      for (final inventoryId in toUnattune) {
+        await repository.setInventoryItemAttuned(
+          characterId: widget.characterId,
+          inventoryId: inventoryId,
+          attuned: false,
+        );
+      }
+      if (picked.attuneNow && !selected.isAttuned) {
+        await repository.setInventoryItemAttuned(
+          characterId: widget.characterId,
+          inventoryId: selected.id,
+          attuned: true,
+        );
+      }
       ref.invalidate(characterDetailProvider(widget.characterId));
     } on CharacterFailure catch (failure) {
       if (!mounted) return;
@@ -107,6 +156,24 @@ class _InfusionManagementSheetContentState
     } finally {
       if (mounted) setState(() => _pendingCharacterClassOptionId = null);
     }
+  }
+
+  /// Bascule « S'harmoniser maintenant » : bloquée si le plafond est atteint
+  /// même après la libération de [released].
+  InfusionAttuneNowOption _attuneNowOption(
+    CharacterDetail detail,
+    Set<String> released,
+    AppLocalizations l10n,
+  ) {
+    final count = detail.inventory
+        .where((item) => item.isAttuned && !released.contains(item.id))
+        .length;
+    final cap = detail.attunementCap;
+    return InfusionAttuneNowOption(
+      blockedExplanation: count >= cap
+          ? l10n.attunementBlockedCapMessage(count, cap)
+          : null,
+    );
   }
 
   @override
@@ -240,8 +307,12 @@ class _InfusionRow extends StatelessWidget {
           ? InventoryCategoryRules.iconFor(assignedItem!.category!)
           : Icons.auto_fix_high_outlined,
       label: infusion.name,
-      trailingText:
-          assignedItem?.name ?? l10n.infusionManagementSheetUnassignedLabel,
+      // Ticket Nexus #379 (spec E, optionnel) : objet harmonisé signalé.
+      trailingText: assignedItem == null
+          ? l10n.infusionManagementSheetUnassignedLabel
+          : assignedItem.isAttuned
+          ? l10n.infusionManagementSheetAttunedItem(assignedItem.name)
+          : assignedItem.name,
       enabled: !busy,
       onTap: onTap,
     );

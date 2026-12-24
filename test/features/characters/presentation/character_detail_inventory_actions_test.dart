@@ -53,6 +53,9 @@ class FakeRepository implements CharacterRepository {
   int useInventoryItemCallCount = 0;
   int setEquippedCallCount = 0;
   int setAttunedCallCount = 0;
+  final List<bool> attunedValues = [];
+  int applyRestCallCount = 0;
+  RestType? lastRestType;
   int setPriceOverrideCallCount = 0;
   int removeInventoryItemCallCount = 0;
   int adjustCurrencyCallCount = 0;
@@ -116,6 +119,7 @@ class FakeRepository implements CharacterRepository {
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   }) => throw UnimplementedError();
 
   @override
@@ -280,6 +284,7 @@ class FakeRepository implements CharacterRepository {
     required bool attuned,
   }) async {
     setAttunedCallCount++;
+    attunedValues.add(attuned);
     lastInventoryId = inventoryId;
     lastAttuned = attuned;
     current = current.copyWith(
@@ -479,7 +484,11 @@ class FakeRepository implements CharacterRepository {
     Map<String, int> hitDiceSpentByClassId = const {},
     int appliedGain = 0,
     Map<String, int> hitDiceRecoveredByClassId = const {},
-  }) => throw UnimplementedError();
+  }) async {
+    applyRestCallCount++;
+    lastRestType = type;
+    return WriteOutcome.synced;
+  }
 
   @override
   Future<WriteOutcome> setDead({
@@ -879,29 +888,42 @@ void main() {
     },
   );
 
-  group('harmoniser un objet (charge portée, harmonisation suivie, tri par '
-      'catégorie — increment 7)', () {
+  group('harmonisation (ticket Nexus #379)', () {
     testWidgets(
-      '"Harmoniser cet objet" appelle setInventoryItemAttuned(attuned: '
-      'true), snackbar "harmonisé."',
+      '« S\'harmoniser pendant un repos » ouvre le repos court avec l\'objet '
+      'présélectionné ; « Appliquer » applique le repos puis harmonise, '
+      'snackbar du repos + « harmonisé. »',
       (tester) async {
         final repository = await pumpDetail(tester);
         await openInventoryTab(tester);
 
         await tester.tap(find.text('Anneau de protection'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Harmoniser cet objet'));
+        await tester.tap(find.text("S'harmoniser pendant un repos"));
         await tester.pumpAndSettle();
 
+        expect(find.text('HARMONISATION'), findsOneWidget);
+        await tester.ensureVisible(find.text('APPLIQUER'));
+        await tester.tap(find.text('APPLIQUER'));
+        await tester.pumpAndSettle();
+
+        expect(repository.applyRestCallCount, 1);
+        expect(repository.lastRestType, RestType.short);
         expect(repository.setAttunedCallCount, 1);
         expect(repository.lastInventoryId, 'inv-4');
         expect(repository.lastAttuned, isTrue);
-        expect(find.text('Anneau de protection harmonisé.'), findsOneWidget);
+        expect(
+          find.text(
+            'Repos court effectué. Harmonisation à Anneau de protection '
+            'effectuée.',
+          ),
+          findsOneWidget,
+        );
       },
     );
 
-    testWidgets('un objet déjà harmonisé : "Ne plus harmoniser" appelle '
-        'setInventoryItemAttuned(attuned: false)', (tester) async {
+    testWidgets('« Rompre l\'harmonisation » : instantané, SnackBar avec '
+        '« Annuler » qui rétablit l\'harmonisation', (tester) async {
       final repository = await pumpDetail(
         tester,
         initialDetail: detail.copyWith(
@@ -926,20 +948,25 @@ void main() {
 
       await tester.tap(find.text('Anneau de protection'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ne plus harmoniser'));
+      await tester.tap(find.text("Rompre l'harmonisation"));
       await tester.pumpAndSettle();
 
-      expect(repository.setAttunedCallCount, 1);
-      expect(repository.lastAttuned, isFalse);
+      expect(repository.attunedValues, [false]);
       expect(
-        find.text('Anneau de protection n\'est plus harmonisé.'),
+        find.text('Harmonisation à Anneau de protection rompue.'),
         findsOneWidget,
       );
+
+      await tester.tap(find.text('ANNULER'));
+      await tester.pumpAndSettle();
+
+      expect(repository.attunedValues, [false, true]);
+      expect(repository.applyRestCallCount, 0);
     });
 
     testWidgets(
-      'plafond de 3 objets harmonisés atteint : "Harmoniser cet objet" est '
-      'désactivée (libellé de fin "Limite (3) atteinte"), aucun appel au tap',
+      'plafond de 3 objets harmonisés atteint : action désactivée (libellé '
+      '« Limite (3) atteinte »), aucun appel au tap',
       (tester) async {
         CharacterInventoryItem attunedItem(String id, String name) =>
             CharacterInventoryItem(
@@ -969,16 +996,17 @@ void main() {
         await tester.tap(find.text('Anneau de protection'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Harmoniser cet objet'), findsOneWidget);
+        expect(find.text("S'harmoniser pendant un repos"), findsOneWidget);
         expect(find.text('Limite (3) atteinte'), findsOneWidget);
 
         await tester.tap(
-          find.text('Harmoniser cet objet'),
+          find.text("S'harmoniser pendant un repos"),
           warnIfMissed: false,
         );
         await tester.pumpAndSettle();
 
         expect(repository.setAttunedCallCount, 0);
+        expect(find.text('HARMONISATION'), findsNothing);
         // La sheet reste ouverte (tap ignoré, pas de fermeture ni d'appel).
         expect(find.text('Limite (3) atteinte'), findsOneWidget);
       },

@@ -221,8 +221,8 @@ void main() {
   );
 
   group('CharacterDetail.attunedItemCount / attunementCap', () {
-    test('attunementCap vaut 3 (RAW 5e)', () {
-      expect(CharacterDetail.attunementCap, 3);
+    test('attunementCap vaut 3 sans Artificier (RAW 5e)', () {
+      expect(_detail().attunementCap, 3);
     });
 
     test('compte uniquement les objets isAttuned', () {

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
+import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/custom_item_edit_rules.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
@@ -27,6 +28,8 @@ Future<void> _load(String family, String path) async {
 Future<void> _open(
   WidgetTester tester, {
   int? attunedCount,
+  int attunementCap = 3,
+  List<CharacterInventoryItem> attunedItems = const [],
   double scale = 1,
   Locale locale = const Locale('fr'),
   Size size = const Size(390, 1400),
@@ -53,6 +56,8 @@ Future<void> _open(
                 _result = await showCustomItemFormSheet(
                   context,
                   attunedCount: attunedCount,
+                  attunementCap: attunementCap,
+                  attunedItems: attunedItems,
                 );
               },
               child: const Text('Ouvrir'),
@@ -851,6 +856,66 @@ void main() {
         expect(_result!.enrichment.attuneNow, isTrue);
       });
     }
+
+    testWidgets('plafond réel d\'un Artificier (ticket #379) : 3 objets sur 4, '
+        '« Harmoniser maintenant » reste actif', (tester) async {
+      await _open(tester, attunedCount: 3, attunementCap: 4);
+      await _pickKind(tester, 'customItemKindOther');
+      await _enterName(tester, 'Cape');
+      await _openAdvanced(tester);
+      await tester.tap(
+        find.byKey(const Key('customItemRequiresAttunementSwitch')),
+      );
+      await tester.pumpAndSettle();
+
+      final attuneNow = tester.widget<SwitchListTile>(
+        find.descendant(
+          of: find.byKey(const Key('customItemAttuneNowSwitch')),
+          matching: find.byType(SwitchListTile),
+        ),
+      );
+      expect(attuneNow.onChanged, isNotNull);
+    });
+
+    testWidgets('même nom qu\'un objet harmonisé (ticket #379, décision 7) : '
+        'avertissement non bloquant', (tester) async {
+      await _open(
+        tester,
+        attunedCount: 1,
+        attunedItems: const [
+          CharacterInventoryItem(
+            id: 'inv-1',
+            itemId: 4,
+            name: 'Cape de protection',
+            quantity: 1,
+            equipped: false,
+            requiresAttunement: true,
+            isAttuned: true,
+          ),
+        ],
+      );
+      await _pickKind(tester, 'customItemKindOther');
+      await _enterName(tester, 'cape de PROTECTION');
+      await _openAdvanced(tester);
+      await tester.tap(
+        find.byKey(const Key('customItemRequiresAttunementSwitch')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('customItemAttuneNowSwitch')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Vous êtes déjà harmonisé à un objet nommé « Cape de protection ». '
+          "Vérifiez avec votre MJ qu'il s'agit d'un objet différent.",
+        ),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(_addButton);
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+      expect(_result!.enrichment.attuneNow, isTrue);
+    });
 
     for (final count in [3, 4]) {
       testWidgets('$count objets harmonisés : « Harmoniser maintenant » '

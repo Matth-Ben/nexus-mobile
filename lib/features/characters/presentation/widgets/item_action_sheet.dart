@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
@@ -10,12 +11,13 @@ import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
-import '../../domain/character_detail.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/custom_item_edit_rules.dart';
 import '../../domain/inventory_category_rules.dart';
 import '../../domain/weapon_attack_calculator.dart';
 import '../../domain/weapon_slot.dart';
+import '../attunement_labels.dart';
 import 'item_info_panel.dart';
 import 'weapon_slot_picker_sheet.dart';
 
@@ -31,10 +33,11 @@ typedef ToggleInventoryItemEquippedCallback = void Function(
   CharacterInventoryItem item,
 );
 
-/// Callback d'exécution de l'action "Harmoniser cet objet"/"Ne plus
-/// harmoniser" — délègue toute la logique d'écriture à l'appelant, voir
-/// `character_detail_screen.dart::_toggleInventoryItemAttuned`.
-typedef ToggleInventoryItemAttunedCallback = void Function(
+/// Callback des actions d'harmonisation d'un objet (ticket Nexus #379) :
+/// « S'harmoniser pendant un repos » (ouvre la feuille de repos avec l'objet
+/// présélectionné) et « Rompre l'harmonisation » (instantané, annulable) —
+/// voir `character_detail_screen.dart::_openRestSheet`/`_endAttunement`.
+typedef InventoryItemAttunementCallback = void Function(
   CharacterInventoryItem item,
 );
 
@@ -118,20 +121,22 @@ bool isEquippableItem(CharacterInventoryItem item) => item.isCustom
 /// n'apparaît que s'il requiert l'harmonisation (`custom_requires_attunement`,
 /// P7) : sinon seulement "Infos" et "Retirer".
 ///
-/// "Harmoniser cet objet" n'apparaît que pour un objet
-/// [CharacterInventoryItem.requiresAttunement] — désactivée (grisée, avec
-/// un libellé de fin "Limite (3) atteinte") si [attunedCount] a déjà atteint
-/// `CharacterDetail.attunementCap` et que l'objet n'est pas déjà harmonisé
-/// (le retirer de l'harmonisation reste toujours possible, voir
-/// `CharacterDetail.attunementCap`).
+/// Harmonisation (ticket Nexus #379, spec B), pour un objet qui la requiert
+/// ([AttunementItemStatus.attunable], infusion comprise) : ligne de prérequis
+/// sous le sous-titre, puis « S'harmoniser pendant un repos » (éligible),
+/// la même action désactivée avec sa raison (plafond, doublon, prérequis), ou
+/// « Rompre l'harmonisation » (harmonisé, valide ou non) ; bandeau d'alerte
+/// pour une harmonisation invalide. On ne s'harmonise jamais directement
+/// d'ici (décision 1 : un repos, un objet).
 Future<void> showItemActionSheet(
   BuildContext context, {
   required CharacterInventoryItem item,
   required UseInventoryItemCallback onUseItem,
   required ToggleInventoryItemEquippedCallback onToggleEquipped,
-  required ToggleInventoryItemAttunedCallback onToggleAttuned,
+  required AttunementItemStatus attunement,
+  required InventoryItemAttunementCallback onAttuneDuringRest,
+  required InventoryItemAttunementCallback onEndAttunement,
   required RemoveInventoryItemCallback onRemoveItem,
-  required int attunedCount,
   required List<CharacterInventoryItem> equippedWeapons,
   required EquipWeaponToSlotCallback onEquipWeaponToSlot,
   int? weaponAttackBonus,
@@ -147,7 +152,7 @@ Future<void> showItemActionSheet(
     isScrollControlled: true,
     builder: (sheetContext) => _ItemActionSheetContent(
       item: item,
-      attunedCount: attunedCount,
+      attunement: attunement,
       notProficient: notProficient,
       editMode: onEditCustomItem == null ? null : customItemEditModeOf(item),
       canEditPrice: !item.isCustom && onEditItemPrice != null,
@@ -162,8 +167,9 @@ Future<void> showItemActionSheet(
         item: item,
         onUseItem: onUseItem,
         onToggleEquipped: onToggleEquipped,
-        onToggleAttuned: onToggleAttuned,
-        attunedCount: attunedCount,
+        attunement: attunement,
+        onAttuneDuringRest: onAttuneDuringRest,
+        onEndAttunement: onEndAttunement,
         weaponAttackBonus: weaponAttackBonus,
         weaponDamageModifier: weaponDamageModifier,
         weaponStats: weaponStats,
@@ -177,8 +183,10 @@ Future<void> showItemActionSheet(
       onUseItem(item);
     case _ItemSheetAction.toggleEquipped:
       onToggleEquipped(item);
-    case _ItemSheetAction.toggleAttuned:
-      onToggleAttuned(item);
+    case _ItemSheetAction.attuneDuringRest:
+      onAttuneDuringRest(item);
+    case _ItemSheetAction.endAttunement:
+      onEndAttunement(item);
     case _ItemSheetAction.equipWeapon:
       final slot = await showWeaponSlotPickerSheet(
         context,
@@ -206,9 +214,15 @@ Future<void> removeItemFlow(
   required CharacterInventoryItem item,
   required RemoveInventoryItemCallback onRemoveItem,
 }) async {
+  final l10n = AppLocalizations.of(context)!;
   final confirmed = await showRemoveInventoryItemConfirmationDialog(
     context,
     itemName: item.name,
+    // B8 (ticket Nexus #379) : retirer un objet rompt son harmonisation.
+    body: item.isAttuned
+        ? '${l10n.itemActionSheetRemoveConfirmationBody} '
+              '${l10n.attunementRemoveEndsNotice}'
+        : null,
   );
   if (confirmed != true || !context.mounted) return;
   onRemoveItem(item);
@@ -218,7 +232,8 @@ enum _ItemSheetAction {
   info,
   use,
   toggleEquipped,
-  toggleAttuned,
+  attuneDuringRest,
+  endAttunement,
   equipWeapon,
   editCustom,
   editPrice,
@@ -228,14 +243,14 @@ enum _ItemSheetAction {
 class _ItemActionSheetContent extends StatelessWidget {
   const _ItemActionSheetContent({
     required this.item,
-    required this.attunedCount,
+    required this.attunement,
     this.notProficient = false,
     this.editMode,
     this.canEditPrice = false,
   });
 
   final CharacterInventoryItem item;
-  final int attunedCount;
+  final AttunementItemStatus attunement;
 
   /// Action « Modifier » / « Enrichir » à afficher (`null` : aucune — objet du
   /// catalogue, vue en lecture seule).
@@ -260,9 +275,7 @@ class _ItemActionSheetContent extends StatelessWidget {
     // `item.consumable` couvre déjà le catalogue ET l'objet personnalisé de
     // type "Consommable" (voir sa documentation de classe).
     final usable = item.consumable;
-    final attunable = item.requiresAttunement;
-    final atAttunementCap =
-        !item.isAttuned && attunedCount >= CharacterDetail.attunementCap;
+    final attunable = attunement.attunable;
     final subtitle = l10n.itemActionSheetSubtitle(
       InventoryCategoryRules.labelFor(item.customCategoryKey ?? item.category),
       item.quantity,
@@ -309,6 +322,20 @@ class _ItemActionSheetContent extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
+            if (attunable) ...[
+              const SizedBox(height: 2),
+              _AttunementLine(text: attunementLineText(l10n, attunement)),
+            ],
+            if (attunement.invalid) ...[
+              const SizedBox(height: AppSpacing.sm),
+              AlertBanner(
+                message: l10n.attunementInvalidBanner(
+                  attunementStatusPrerequisiteText(l10n, attunement) ??
+                      l10n.attunementPrerequisiteOther,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
             const SizedBox(height: AppSpacing.md),
             const Divider(height: 1, thickness: 1, color: Color(0xFFE0D2AB)),
             SheetActionRow(
@@ -358,21 +385,29 @@ class _ItemActionSheetContent extends StatelessWidget {
                 onTap: () =>
                     Navigator.of(context).pop(_ItemSheetAction.toggleEquipped),
               ),
-            if (attunable)
+            // Ticket Nexus #379 (R2) : tout objet harmonisé peut être rompu,
+            // même s'il n'est plus harmonisable (infusion retirée ailleurs).
+            if (item.isAttuned)
               SheetActionRow(
-                icon: item.isAttuned ? Icons.link_off : Icons.link,
-                label: item.isAttuned
-                    ? l10n.itemActionSheetStopAttuneLabel
-                    : l10n.itemActionSheetAttuneLabel,
-                enabled: !atAttunementCap,
-                trailingText: atAttunementCap
-                    ? l10n.itemActionSheetAttunementCapReachedLabel(
-                        CharacterDetail.attunementCap,
-                      )
-                    : null,
+                icon: Icons.link_off,
+                label: l10n.attunementEndLabel,
                 onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.toggleAttuned),
+                    Navigator.of(context).pop(_ItemSheetAction.endAttunement),
+              )
+            else if (attunable) ...[
+              SheetActionRow(
+                icon: Icons.bedtime_outlined,
+                label: l10n.attunementDuringRestLabel,
+                enabled: attunement.eligible,
+                trailingText: attunementBlockTrailingText(l10n, attunement),
+                onTap: () =>
+                    Navigator.of(context)
+                        .pop(_ItemSheetAction.attuneDuringRest),
               ),
+              if (attunementBlockExplanation(l10n, attunement)
+                  case final explanation?)
+                AttunementBlockExplanation(text: explanation),
+            ],
             if (editMode != null)
               SheetActionRow(
                 icon: Icons.edit,
@@ -397,6 +432,67 @@ class _ItemActionSheetContent extends StatelessWidget {
               onTap: () => Navigator.of(context).pop(_ItemSheetAction.remove),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Ligne B1 (ticket Nexus #379) : prérequis d'harmonisation sous le
+/// sous-titre de la feuille d'action.
+class _AttunementLine extends StatelessWidget {
+  const _AttunementLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(Icons.link, size: 14, color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Flexible(
+          child: Text(
+            text,
+            style: AppTypography.body(
+              fontSize: 12,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Explication d'une action d'harmonisation désactivée (B3, ticket Nexus
+/// #379) : hors de l'`Opacity` de la ligne désactivée, alignée sur son
+/// libellé, annoncée par les lecteurs d'écran.
+class AttunementBlockExplanation extends StatelessWidget {
+  const AttunementBlockExplanation({required this.text, super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(
+        left: AppSpacing.lg + 20 + AppSpacing.md,
+        right: AppSpacing.lg,
+        bottom: AppSpacing.xs,
+      ),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          text,
+          style: AppTypography.body(
+            fontSize: 12,
+            color: AppColors.textSecondary,
+          ),
         ),
       ),
     );

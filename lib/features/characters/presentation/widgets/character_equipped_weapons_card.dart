@@ -524,8 +524,6 @@ class _Weapon extends StatelessWidget {
       item: item,
       onUseItem: (_) {},
       onToggleEquipped: (_) {},
-      onToggleAttuned: (_) {},
-      attunedCount: 0,
       readOnly: true,
       weaponAttackBonus: attackBonus,
       weaponDamageModifier: damageModifier,

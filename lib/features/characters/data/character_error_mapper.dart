@@ -37,6 +37,11 @@ CharacterFailure mapCharacterError(PostgrestException error) {
         'Cet objet porte déjà une autre infusion.',
         code: CharacterErrorCode.itemAlreadyInfused,
       );
+    case 'infusion_attunement_not_configurable':
+      return const CharacterFailure(
+        "Seule une réplique d'objet magique peut requérir l'harmonisation.",
+        code: CharacterErrorCode.infusionAttunementNotConfigurable,
+      );
     case 'infused_items_limit_reached':
       return const CharacterFailure(
         "Plafond d'objets infusés atteint : retirez une infusion avant d'en "

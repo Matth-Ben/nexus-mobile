@@ -21,6 +21,8 @@ import 'package:personnages/features/characters/presentation/widgets/item_action
 import 'package:personnages/features/characters/presentation/widgets/item_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../support/attunement_fixtures.dart';
+
 /// `find` sur un `CustomPaint` peint par [DashedBorderPainter] — même
 /// rationale que `character_inventory_tab_body_test.dart::
 /// _dashedBorderFinder`.
@@ -227,8 +229,9 @@ Future<void> _pumpInfo(
             item: item,
             onUseItem: (_) {},
             onToggleEquipped: (_) {},
-            onToggleAttuned: _toggleAttunedCalls.add,
-            attunedCount: attunedCount,
+            attunement: attunementStatusFor(item, count: attunedCount),
+            onAttuneDuringRest: _toggleAttunedCalls.add,
+            onEndAttunement: _toggleAttunedCalls.add,
             readOnly: readOnly,
           ),
           child: const Text('Ouvrir'),
@@ -256,9 +259,10 @@ Future<void> _pumpActions(
             item: item,
             onUseItem: (_) {},
             onToggleEquipped: (_) {},
-            onToggleAttuned: _toggleAttunedCalls.add,
+            attunement: attunementStatusFor(item, count: attunedCount),
+            onAttuneDuringRest: _toggleAttunedCalls.add,
+            onEndAttunement: _toggleAttunedCalls.add,
             onRemoveItem: (_) {},
-            attunedCount: attunedCount,
             equippedWeapons: const [],
             onEquipWeaponToSlot: (_, _) {},
           ),
@@ -534,14 +538,14 @@ void main() {
       expect(find.text('Harmonisation'), findsNothing);
       expect(find.text('Catégorie d\'arme'), findsNothing);
       expect(find.text('1d6 contondant'), findsOneWidget);
-      expect(find.text('Harmoniser cet objet'), findsNothing);
+      expect(find.text("S'harmoniser pendant un repos"), findsNothing);
     });
 
     testWidgets('lien d\'harmonisation d\'un objet personnalisé : appelle '
-        'onToggleAttuned', (tester) async {
+        'onAttuneDuringRest', (tester) async {
       await _pumpInfo(tester, _blade, attunedCount: 1);
 
-      await tester.tap(find.text('Harmoniser cet objet'));
+      await tester.tap(find.text("S'harmoniser pendant un repos"));
       await tester.pumpAndSettle();
 
       expect(_toggleAttunedCalls.single.id, 'inv-blade');
@@ -553,10 +557,13 @@ void main() {
       await _pumpInfo(tester, _blade, attunedCount: 3);
 
       expect(
-        find.text('Limite de 3 objets harmonisés atteinte.'),
+        find.text(
+          'Vous êtes harmonisé à 3 objets sur 3. Rompez une harmonisation '
+          'pour en libérer une.',
+        ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Harmoniser cet objet'));
+      await tester.tap(find.text("S'harmoniser pendant un repos"));
       await tester.pumpAndSettle();
       expect(_toggleAttunedCalls, isEmpty);
     });
@@ -564,7 +571,7 @@ void main() {
     testWidgets('lecture seule : pas de lien d\'harmonisation', (tester) async {
       await _pumpInfo(tester, _blade, readOnly: true);
 
-      expect(find.text('Harmoniser cet objet'), findsNothing);
+      expect(find.text("S'harmoniser pendant un repos"), findsNothing);
       expect(find.text('Bonus magique'), findsOneWidget);
     });
 
@@ -603,25 +610,33 @@ void main() {
   });
 
   group('feuille d\'actions', () {
-    testWidgets('objet personnalisé exigeant l\'harmonisation : « Harmoniser '
-        'cet objet » proposé, sous-titre « Arme · x1 »', (tester) async {
-      await _pumpActions(tester, _blade);
+    testWidgets(
+      'objet personnalisé exigeant l\'harmonisation : « S\'harmoniser '
+      'pendant un repos » proposé, sous-titre « Arme · x1 », prérequis à '
+      'vérifier avec le MJ',
+      (tester) async {
+        await _pumpActions(tester, _blade);
 
-      expect(find.text('Harmoniser cet objet'), findsOneWidget);
-      expect(find.text('Arme · x1'), findsOneWidget);
-      // P7 PR 2b : une arme personnalisée est désormais équipable (par set).
-      expect(find.text('Équiper'), findsOneWidget);
+        expect(find.text("S'harmoniser pendant un repos"), findsOneWidget);
+        expect(
+          find.text('Harmonisation requise · à vérifier avec votre MJ'),
+          findsOneWidget,
+        );
+        expect(find.text('Arme · x1'), findsOneWidget);
+        // P7 PR 2b : une arme personnalisée est désormais équipable (par set).
+        expect(find.text('Équiper'), findsOneWidget);
 
-      await tester.tap(find.text('Harmoniser cet objet'));
-      await tester.pumpAndSettle();
-      expect(_toggleAttunedCalls.single.id, 'inv-blade');
-    });
+        await tester.tap(find.text("S'harmoniser pendant un repos"));
+        await tester.pumpAndSettle();
+        expect(_toggleAttunedCalls.single.id, 'inv-blade');
+      },
+    );
 
     testWidgets('objet personnalisé sans harmonisation : seulement Infos et '
         'Retirer', (tester) async {
       await _pumpActions(tester, _legacy);
 
-      expect(find.text('Harmoniser cet objet'), findsNothing);
+      expect(find.text("S'harmoniser pendant un repos"), findsNothing);
       expect(find.text('Infos'), findsOneWidget);
       expect(find.text('Retirer'), findsOneWidget);
       expect(find.text('Objet personnalisé · x2'), findsOneWidget);
@@ -630,7 +645,10 @@ void main() {
     testWidgets('harmonisation au plafond : action désactivée', (tester) async {
       await _pumpActions(tester, _blade, attunedCount: 3);
 
-      await tester.tap(find.text('Harmoniser cet objet'));
+      await tester.tap(
+        find.text("S'harmoniser pendant un repos"),
+        warnIfMissed: false,
+      );
       await tester.pumpAndSettle();
 
       expect(_toggleAttunedCalls, isEmpty);

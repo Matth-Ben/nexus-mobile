@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/character_detail.dart';
+import '../../domain/character_inventory_item.dart';
 import '../../domain/weapon_slot.dart';
 import 'character_classes_sheet.dart';
 import 'character_equipment_radial_hub.dart';
 import 'character_equipment_summary_row.dart';
 import 'character_inactive_weapon_set_row.dart';
+import 'character_inventory_tab_body.dart';
 import 'character_worn_equipment_card.dart';
 
 /// Contenu de l'onglet "Équip." — poupée d'équipement radiale (ticket
@@ -45,8 +47,14 @@ class CharacterEquipmentTabBody extends StatelessWidget {
     required this.onTapViewBag,
     this.onTapLevelUp,
     this.onSetActiveWeaponSlot,
+    this.onOpenInvalidAttunementItem,
     super.key,
   });
+
+  /// Tap sur le bandeau « harmonisation invalide » quand un seul objet est
+  /// concerné (ticket Nexus #379, spec C6) : ouvre sa feuille d'action
+  /// (onglet Sac). `null` : bandeau non interactif.
+  final ValueChanged<CharacterInventoryItem>? onOpenInvalidAttunementItem;
 
   final CharacterDetail detail;
   final VoidCallback onTapPortrait;
@@ -79,6 +87,14 @@ class CharacterEquipmentTabBody extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         CharacterEquipmentSummaryRow(detail: detail),
+        if (detail.invalidAttunedItems case final invalid
+            when invalid.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          InvalidAttunementBanner(
+            invalidItems: invalid,
+            onOpenItem: onOpenInvalidAttunementItem,
+          ),
+        ],
         const SizedBox(height: AppSpacing.md),
         CharacterEquipmentRadialHub(
           detail: detail,

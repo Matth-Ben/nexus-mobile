@@ -83,6 +83,12 @@ enum CharacterErrorCode {
   /// `set_character_infused_item` (voir `domain/infused_items_cap.dart`).
   infusedItemsLimitReached,
 
+  /// L'harmonisation d'une infusion n'est réglable que pour « Réplique
+  /// d'objet magique » — erreur serveur `infusion_attunement_not_configurable`
+  /// de la RPC `set_character_infused_item` (migration DeepCore
+  /// `20261224090000`, ticket Nexus #379).
+  infusionAttunementNotConfigurable,
+
   /// Tout le reste : code Postgrest non mappé explicitement, ou erreur sans
   /// code exploitable, ou `CharacterFailure` construite directement par un
   /// appelant qui ne précise pas [code]. [CharacterFailure.message] reste

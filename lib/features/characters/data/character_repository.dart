@@ -18,6 +18,8 @@ import '../../character_creation/domain/ability_score_rules.dart';
 import '../../character_creation/domain/spell_selection_resolver.dart';
 import '../../character_creation/domain/spellcasting_rules.dart';
 import '../domain/armor_slot_rules.dart';
+import '../domain/attunement_prerequisites.dart';
+import '../domain/attunement_rules.dart';
 import '../domain/character_class_feature.dart';
 import '../domain/character_detail.dart';
 import '../domain/character_failure.dart';
@@ -177,6 +179,16 @@ abstract class CharacterRepository {
   /// file — écriture jugée suffisamment secondaire pour ne pas mériter sa
   /// propre entrée dans `PendingCharacterWriteQueue`, même choix que le
   /// reste des écritures de l'onglet "Inventaire").
+  ///
+  /// Marquer comme mort ([isDead] vrai) rompt d'abord **toutes** les
+  /// harmonisations du personnage (ticket Nexus #379, décision 3) — côté
+  /// serveur, puis dans la file d'attente et le cache (objets harmonisés hors
+  /// ligne encore en attente compris) — quel que soit l'écran appelant (fiche
+  /// ou carte de la liste). Jamais restaurées par la résurrection. Ordre
+  /// volontaire : un échec entre les deux écritures laisse un personnage
+  /// vivant sans harmonisation (l'intention du joueur, à compléter d'un
+  /// nouvel essai) plutôt qu'un personnage mort encore harmonisé, qu'un nouvel
+  /// essai ferait revivre (bascule).
   Future<WriteOutcome> setDead({
     required String characterId,
     required bool isDead,
@@ -563,10 +575,20 @@ abstract class CharacterRepository {
   /// client uniquement comme simple rappel textuel (voir
   /// `presentation/widgets/infusion_management_sheet.dart`), jamais un
   /// filtre bloquant.
+  ///
+  /// [replicaRequiresAttunement] (« Réplique d'objet magique » seulement,
+  /// ticket Nexus #379) : l'objet répliqué requiert l'harmonisation —
+  /// paramètre `p_replica_requires_attunement` de la RPC (migration DeepCore
+  /// `20261224090000`). `null` : paramètre non envoyé (appel à 3 paramètres,
+  /// compatible avec une base antérieure à la migration ; côté serveur,
+  /// « garder la valeur posée »). Réaffecter une réplique au même objet met à
+  /// jour cette valeur. Refus `infusion_attunement_not_configurable` pour
+  /// toute autre infusion ([CharacterErrorCode.infusionAttunementNotConfigurable]).
   Future<void> setCharacterInfusedItem({
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   });
 
   /// Action "Utiliser" un objet consommable de l'onglet "Inventaire" (sheet
@@ -639,15 +661,16 @@ abstract class CharacterRepository {
     required WeaponSlot slot,
   });
 
-  /// Action "Harmoniser cet objet"/"Ne plus harmoniser" — écrit
-  /// `character_inventory.is_attuned` tel quel, aucun calcul ici (même
-  /// principe que [setInventoryItemEquipped]). Le plafond de
-  /// `CharacterDetail.attunementCap` (3, RAW 5e) est vérifié côté UI avant
-  /// l'appel (voir `presentation/widgets/item_action_sheet.dart`/
-  /// `item_info_panel.dart`), jamais ici.
+  /// Écrit `character_inventory.is_attuned` tel quel, aucun calcul ici (même
+  /// principe que [setInventoryItemEquipped]) — harmonisation pendant un
+  /// repos, « Rompre l'harmonisation » et son annulation, « S'harmoniser
+  /// maintenant » d'une infusion, rupture d'une infusion déplacée (ticket
+  /// Nexus #379). Les règles (plafond réel `CharacterDetail.attunementCap`,
+  /// doublon, prérequis : `domain/attunement_rules.dart`) sont vérifiées
+  /// côté UI avant l'appel, jamais ici.
   ///
   /// Mode hors ligne (T5a, P15) : mis en file (`inventoryState`, `targetId` =
-  /// [inventoryId]) ; hors ligne, le plafond de 3 est revérifié sur l'état
+  /// [inventoryId]) ; hors ligne, le plafond réel est revérifié sur l'état
   /// **effectif** (cache + file) et une [CharacterFailure] est levée si une
   /// harmonisation cumulée le dépasserait.
   Future<WriteOutcome> setInventoryItemAttuned({
@@ -2488,9 +2511,10 @@ class SupabaseCharacterRepository implements CharacterRepository {
           // Jamais superposée — voir la documentation de cette méthode.
         }
       }
-      return result;
+      return AttunementRules.resolve(result);
     } catch (_) {
-      // Best-effort : voir la documentation de cette méthode.
+      // Best-effort : voir la documentation de cette méthode — fiche non
+      // résolue plutôt qu'un second appel qui pourrait échouer de même.
       return detail;
     }
   }
@@ -3127,7 +3151,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }
   }
 
-  /// Plafond RAW d'objets harmonisés, vérifié hors ligne sur l'état
+  /// Plafond réel d'objets harmonisés, vérifié hors ligne sur l'état
   /// **effectif** (cache + file). Fail-open si la fiche n'est pas en cache.
   Future<void> _enforceAttunementCapOffline({
     required String ownerId,
@@ -3147,10 +3171,11 @@ class SupabaseCharacterRepository implements CharacterRepository {
       }
     }
     if (item == null || item.isAttuned) return;
-    if (detail.attunedItemCount >= CharacterDetail.attunementCap) {
-      throw const CharacterFailure(
-        'Vous ne pouvez pas harmoniser plus de '
-        '${CharacterDetail.attunementCap} objets à la fois.',
+    // Plafond réel du personnage (Artificier : 4/5/6, ticket Nexus #379).
+    final cap = detail.attunementCap;
+    if (detail.attunedItemCount >= cap) {
+      throw CharacterFailure(
+        'Vous ne pouvez pas harmoniser plus de $cap objets à la fois.',
       );
     }
   }
@@ -3705,16 +3730,104 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }
 
     try {
+      if (isDead) {
+        await _breakAllAttunements(characterId: characterId, ownerId: ownerId);
+      }
       await _client
           .from('characters')
           .update({'is_dead': isDead})
           .eq('id', characterId)
           .eq('owner_id', ownerId);
       return WriteOutcome.synced;
+    } on CharacterFailure {
+      rethrow;
     } on PostgrestException catch (error) {
       throw mapCharacterError(error);
     } catch (_) {
       throw mapUnknownCharacterError();
+    }
+  }
+
+  /// Rupture de toutes les harmonisations de [characterId] (mort, ticket
+  /// Nexus #379) : une requête serveur (`is_attuned = false` sur toutes les
+  /// lignes harmonisées, RLS du propriétaire), puis, pour chaque objet
+  /// encore harmonisé dans l'état **effectif** en cache (file comprise), le
+  /// chemin habituel [_writeInventoryState] — qui remplace une harmonisation
+  /// encore en file (ou fusionne dans un ajout en file) et met le cache à
+  /// jour. Sans fiche en cache (mort depuis la liste sans ouverture
+  /// préalable), seule la requête serveur s'applique : rien n'est en file
+  /// pour ce personnage sur cet appareil qui puisse la contredire.
+  Future<void> _breakAllAttunements({
+    required String characterId,
+    required String ownerId,
+  }) async {
+    await _client
+        .from('character_inventory')
+        .update({'is_attuned': false})
+        .eq('character_id', characterId)
+        .eq('is_attuned', true);
+    final detail = await _effectiveDetailFromCache(
+      ownerId: ownerId,
+      characterId: characterId,
+    );
+    if (detail == null) return;
+    for (final item in detail.inventory) {
+      if (!item.isAttuned) continue;
+      await _writeInventoryState(
+        characterId: characterId,
+        inventoryId: item.id,
+        change: const InventoryStatePatch(attuned: false),
+      );
+    }
+  }
+
+  /// Fin de l'harmonisation d'objets qui viennent de perdre leur infusion
+  /// (ticket Nexus #379, R2 : échange d'infusion à la montée de niveau) —
+  /// même règle que le déclencheur DeepCore
+  /// `character_infused_items_end_attunement` : seulement s'ils étaient
+  /// harmonisés et ne requièrent pas l'harmonisation par eux-mêmes.
+  /// [carrierRows] : lignes `character_infused_items` lues AVANT la
+  /// suppression, avec l'état embarqué de leur objet (`character_inventory`)
+  /// — jamais relu après coup (le déclencheur l'aurait déjà remis à faux).
+  /// Passe par [_writeInventoryState] : cache mis à jour, harmonisation en
+  /// file remplacée. Best-effort : la montée de niveau est déjà écrite, un
+  /// échec ici est seulement signalé.
+  Future<void> _endAttunementOfUninfusedItems({
+    required String characterId,
+    required List<Map<String, dynamic>> carrierRows,
+  }) async {
+    final ownerId = _requireOwnerId();
+    final cached = await _effectiveDetailFromCache(
+      ownerId: ownerId,
+      characterId: characterId,
+    );
+    for (final carrier in carrierRows) {
+      final inventoryId = carrier['inventory_id'];
+      if (inventoryId is! String) continue;
+      final line = carrier['character_inventory'];
+      if (line is! Map) continue;
+      final items = line['items'];
+      final intrinsic =
+          line['custom_requires_attunement'] == true ||
+          (items is Map && items['requires_attunement'] == true);
+      // Harmonisé côté serveur, ou seulement en file hors ligne (état
+      // effectif du cache).
+      final attunedOnServer = line['is_attuned'] == true;
+      final attunedLocally =
+          cached?.inventory.any(
+            (item) => item.id == inventoryId && item.isAttuned,
+          ) ??
+          false;
+      if (intrinsic || !(attunedOnServer || attunedLocally)) continue;
+      try {
+        await _writeInventoryState(
+          characterId: characterId,
+          inventoryId: inventoryId,
+          change: const InventoryStatePatch(attuned: false),
+        );
+      } catch (error, stackTrace) {
+        reportNonFatal(error, stackTrace);
+      }
     }
   }
 
@@ -5160,6 +5273,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   }) async {
     if (!await _hasConnectionSafe()) {
       throw mapUnknownCharacterError();
@@ -5171,6 +5285,10 @@ class SupabaseCharacterRepository implements CharacterRepository {
           'p_character_id': characterId,
           'p_character_class_option_id': characterClassOptionId,
           'p_inventory_id': inventoryId,
+          // Jamais envoyé pour une autre infusion que la réplique : leurs
+          // appels restent à 3 paramètres (base sans la migration
+          // 20261224090000 comprise).
+          'p_replica_requires_attunement': ?replicaRequiresAttunement,
         },
       );
     } on PostgrestException catch (error) {
@@ -6097,10 +6215,22 @@ class SupabaseCharacterRepository implements CharacterRepository {
       throw mapUnknownCharacterError();
     }
     try {
-      final rows = await _client
-          .from('items')
-          .select(inventoryCatalogItemColumns)
-          .order('id', ascending: true);
+      var version = InventoryCatalogCache.payloadVersion;
+      List<Map<String, dynamic>> rows;
+      try {
+        rows = await _client
+            .from('items')
+            .select(inventoryCatalogItemColumns)
+            .order('id', ascending: true);
+      } on PostgrestException catch (error) {
+        // Ticket Nexus #379 : DeepCore sans `attunement_prerequisites`.
+        if (!isMissingColumnErrorCode(error.code)) rethrow;
+        version = InventoryCatalogCache.legacyPayloadVersion;
+        rows = await _client
+            .from('items')
+            .select(inventoryCatalogItemColumnsWithoutPrerequisites)
+            .order('id', ascending: true);
+      }
       final ids = InventoryCatalogRowMapper.collectIds(rows);
       final nameRows = await _fetchTranslationRows(
         entityType: 'item',
@@ -6116,6 +6246,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
         itemRows: rows,
         nameRows: nameRows,
         descriptionRows: descriptionRows,
+        version: version,
       );
       await _writeCacheBestEffort(InventoryCatalogCache.key, payload);
       return _mapInventoryCatalogPayload(payload);
@@ -7641,10 +7772,30 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 infusionClassOptionIdsByName[infusionSwap.addedName
                     .toLowerCase()],
           });
+          // Ticket Nexus #379 (R2) : l'objet qui portait l'infusion retirée
+          // la perd (suppression en cascade de `character_infused_items`) —
+          // son harmonisation aussi, sauf s'il la requiert par lui-même. Le
+          // déclencheur DeepCore `character_infused_items_end_attunement`
+          // (20261224090000) le fait côté base ; refait ici pour le cache et
+          // pour une base sans ce déclencheur (idempotent).
+          // État du porteur lu AVANT le DELETE : une fois le déclencheur
+          // actif, une relecture verrait déjà `is_attuned = false` et ni le
+          // cache ni une harmonisation en file ne seraient corrigés.
+          final carrierRows = await _client
+              .from('character_infused_items')
+              .select(
+                'inventory_id, character_inventory(is_attuned, '
+                'custom_requires_attunement, items(requires_attunement))',
+              )
+              .eq('character_class_option_id', removedRows.first['id']);
           await _client
               .from('character_class_options')
               .delete()
               .eq('id', removedRows.first['id']);
+          await _endAttunementOfUninfusedItems(
+            characterId: characterId,
+            carrierRows: carrierRows,
+          );
         }
       }
 
@@ -9899,6 +10050,58 @@ class SupabaseCharacterRepository implements CharacterRepository {
       entityIds: inventoryItemIds,
     );
 
+    // Ticket Nexus #379 : prérequis d'harmonisation des objets du catalogue
+    // qui requièrent l'harmonisation, noms de leurs références (espèce,
+    // objet), et harmonisation requise par les infusions connues
+    // (`class_options.requires_attunement`, D349). Lectures séparées du
+    // `select` principal, tolérantes à l'absence des colonnes (migration
+    // DeepCore 20261223100000 pas encore appliquée) : une base sans ces
+    // colonnes donne simplement « aucun prérequis » et des infusions sans
+    // harmonisation, jamais une fiche qui ne charge plus.
+    final itemAttunementRows = await _fetchItemAttunementPrerequisiteRows(
+      CharacterInventoryRowMapper.collectAttunableItemIds(
+        CharacterInventoryRowMapper.rowsOf(row),
+      ),
+    );
+    final attunementRaceNameRows = await _fetchTranslationRows(
+      entityType: 'race',
+      fieldName: 'name',
+      entityIds: {
+        for (final attunementRow in itemAttunementRows)
+          ...AttunementPrerequisites.referencedRaceIds(
+            attunementRow['attunement_prerequisites'],
+          ).map((id) => '$id'),
+      },
+    );
+    final attunementItemNameRows = await _fetchTranslationRows(
+      entityType: 'item',
+      fieldName: 'name',
+      entityIds: {
+        for (final attunementRow in itemAttunementRows)
+          ...AttunementPrerequisites.referencedItemIds(
+            attunementRow['attunement_prerequisites'],
+          ).map((id) => '$id'),
+      },
+    );
+    final infusionAttunementRows = await _fetchInfusionAttunementRows(
+      CharacterDetailRowMapper.collectInfusionClassOptionIds(row),
+    );
+    // `character_infused_items.replica_requires_attunement` (20261224090000) :
+    // lecture séparée et tolérante, comme ci-dessus, plutôt qu'un ajout à
+    // l'embed du `select` principal (une base sans la colonne ferait échouer
+    // toute la fiche).
+    final infusedReplicaRows =
+        CharacterDetailRowMapper.infusedItemRowsOf(row).isEmpty
+        ? const <Map<String, dynamic>>[]
+        : await _toleratingMissingColumn(
+            () => _client
+                .from('character_infused_items')
+                .select(
+                  'character_class_option_id, replica_requires_attunement',
+                )
+                .eq('character_id', row['id'] as String),
+          );
+
     // Forme courante de l'arme de pacte (Pacte de la lame,
     // `character_pact_weapons`) : lue seulement si le personnage a choisi ce
     // pacte, pour ne coûter aucune requête aux autres personnages. Absente
@@ -9973,7 +10176,56 @@ class SupabaseCharacterRepository implements CharacterRepository {
       'spellDescriptionRows': spellDescriptionRows,
       'itemNameRows': itemNameRows,
       'itemDescriptionRows': itemDescriptionRows,
+      'itemAttunementRows': itemAttunementRows,
+      'attunementRaceNameRows': attunementRaceNameRows,
+      'attunementItemNameRows': attunementItemNameRows,
+      'infusionAttunementRows': infusionAttunementRows,
+      'infusedReplicaRows': infusedReplicaRows,
     };
+  }
+
+  /// Lignes `{id, attunement_prerequisites}` des objets [itemIds] (ticket
+  /// Nexus #379). Aucune requête si [itemIds] est vide ; colonne absente
+  /// (DeepCore antérieur à `20261223100000`, SQLSTATE 42703 ou PGRST204) :
+  /// liste vide — même tolérance que [_selectFeatsWithTags].
+  Future<List<Map<String, dynamic>>> _fetchItemAttunementPrerequisiteRows(
+    Set<int> itemIds,
+  ) async {
+    if (itemIds.isEmpty) return const [];
+    return _toleratingMissingColumn(
+      () => _client
+          .from('items')
+          .select('id, attunement_prerequisites')
+          .inFilter('id', itemIds.toList()),
+    );
+  }
+
+  /// Lignes `{id, requires_attunement}` des `class_options` [classOptionIds]
+  /// (infusions connues, D349) — même tolérance que
+  /// [_fetchItemAttunementPrerequisiteRows].
+  Future<List<Map<String, dynamic>>> _fetchInfusionAttunementRows(
+    Set<int> classOptionIds,
+  ) async {
+    if (classOptionIds.isEmpty) return const [];
+    return _toleratingMissingColumn(
+      () => _client
+          .from('class_options')
+          .select('id, requires_attunement')
+          .inFilter('id', classOptionIds.toList()),
+    );
+  }
+
+  /// [query], ou une liste vide si la colonne demandée n'existe pas encore
+  /// côté DeepCore (42703/PGRST204) ; toute autre erreur remonte.
+  Future<List<Map<String, dynamic>>> _toleratingMissingColumn(
+    Future<List<Map<String, dynamic>>> Function() query,
+  ) async {
+    try {
+      return await query();
+    } on PostgrestException catch (error) {
+      if (!isMissingColumnErrorCode(error.code)) rethrow;
+      return const [];
+    }
   }
 
   /// Sorts de la liste de classe d'un lanceur à préparation (Clerc, Druide,
@@ -10297,6 +10549,18 @@ class SupabaseCharacterRepository implements CharacterRepository {
       CharacterInventoryRowMapper.rowsOf(row),
       names: itemNames,
       descriptions: itemDescriptions,
+      // Ticket Nexus #379 : clés absentes d'un ancien cache -> aucun
+      // prérequis (comportement d'avant ce ticket).
+      attunementPrerequisitesByItemId:
+          CharacterInventoryRowMapper.parseAttunementPrerequisiteRows(
+            _rowsOf(payload['itemAttunementRows']),
+          ),
+      prerequisiteRaceNames: CharacterRowMapper.parseTranslatedNames(
+        _rowsOf(payload['attunementRaceNameRows']),
+      ),
+      prerequisiteItemNames: CharacterRowMapper.parseTranslatedNames(
+        _rowsOf(payload['attunementItemNameRows']),
+      ),
     );
 
     final adventures = CharacterDetailRowMapper.parseAdventures(
@@ -10380,6 +10644,14 @@ class SupabaseCharacterRepository implements CharacterRepository {
       CharacterDetailRowMapper.classOptionRowsOf(row),
       CharacterDetailRowMapper.infusedItemRowsOf(row),
       infusionFeatureId: infusionFeatureRow?['id'],
+      attunementClassOptionIds:
+          CharacterDetailRowMapper.parseAttunementClassOptionIds(
+            _rowsOf(payload['infusionAttunementRows']),
+          ),
+      replicaAttunementOptionIds:
+          CharacterDetailRowMapper.parseReplicaAttunementOptionIds(
+            _rowsOf(payload['infusedReplicaRows']),
+          ),
     );
 
     // Absente des payloads mis en cache avant l'arme de pacte : `null`.

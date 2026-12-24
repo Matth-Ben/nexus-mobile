@@ -5221,18 +5221,6 @@ abstract class AppLocalizations {
   /// **'Déséquiper'**
   String get itemActionSheetUnequipLabel;
 
-  /// Action "Harmoniser cet objet" de la sheet d'actions d'objet, objet pas encore harmonisé.
-  ///
-  /// In fr, this message translates to:
-  /// **'Harmoniser cet objet'**
-  String get itemActionSheetAttuneLabel;
-
-  /// Action "Ne plus harmoniser" de la sheet d'actions d'objet, objet déjà harmonisé.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ne plus harmoniser'**
-  String get itemActionSheetStopAttuneLabel;
-
   /// Texte de fin de ligne de l'action d'harmonisation quand le plafond `CharacterDetail.attunementCap` est atteint pour un objet pas encore harmonisé.
   ///
   /// In fr, this message translates to:
@@ -5472,24 +5460,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Déséquiper'**
   String get itemInfoPanelUnequipButton;
-
-  /// Lien "Harmoniser cet objet" du panneau "Infos" (`_ToggleAttunedLink`), objet pas encore harmonisé.
-  ///
-  /// In fr, this message translates to:
-  /// **'Harmoniser cet objet'**
-  String get itemInfoPanelAttuneLabel;
-
-  /// Lien "Ne plus harmoniser" du panneau "Infos" (`_ToggleAttunedLink`), objet déjà harmonisé.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ne plus harmoniser'**
-  String get itemInfoPanelStopAttuneLabel;
-
-  /// Légende affichée sous le lien d'harmonisation du panneau "Infos" quand le plafond `CharacterDetail.attunementCap` est atteint pour un objet pas encore harmonisé.
-  ///
-  /// In fr, this message translates to:
-  /// **'{cap, plural, =1{Limite de 1 objet harmonisé atteinte.} other{Limite de {cap} objets harmonisés atteinte.}}'**
-  String itemInfoPanelAttunementCapReachedCaption(int cap);
 
   /// Titre de la sheet d'ajustement de monnaie — `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
   ///
@@ -10100,6 +10070,276 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Dégâts critiques — {weapon}'**
   String weaponAttackSheetCriticalDamageSheetTitle(String weapon);
+
+  /// Ligne de prérequis d'harmonisation (feuille d'action d'objet, tuile de la feuille de repos) — ticket #379.
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation : {prerequisite}'**
+  String attunementPrerequisiteLabel(String prerequisite);
+
+  /// Ligne d'harmonisation d'un objet sans prérequis (feuille d'action d'objet).
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation requise'**
+  String get attunementRequiredLabel;
+
+  /// Suffixe de la ligne d'harmonisation quand le prérequis n'est pas vérifiable par l'app (espace initiale comprise).
+  ///
+  /// In fr, this message translates to:
+  /// **' · à vérifier avec votre MJ'**
+  String get attunementGmCheckSuffix;
+
+  /// Disjonction de deux termes de prérequis d'harmonisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{first} ou {second}'**
+  String attunementPrerequisiteJoin(String first, String second);
+
+  /// Terme de prérequis « lanceur de sorts ».
+  ///
+  /// In fr, this message translates to:
+  /// **'lanceur de sorts'**
+  String get attunementPrerequisiteSpellcaster;
+
+  /// Terme de prérequis « déjà harmonisé à l'objet X ».
+  ///
+  /// In fr, this message translates to:
+  /// **'harmonisation à l\'objet {item}'**
+  String attunementPrerequisiteAttunedToItem(String item);
+
+  /// Terme de prérequis de classe dont le nom est inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'une classe précise'**
+  String get attunementPrerequisiteSomeClass;
+
+  /// Terme de prérequis d'espèce dont le nom est inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'une espèce précise'**
+  String get attunementPrerequisiteSomeSpecies;
+
+  /// Terme de prérequis d'objet dont le nom est inconnu.
+  ///
+  /// In fr, this message translates to:
+  /// **'un objet précis'**
+  String get attunementPrerequisiteSomeItem;
+
+  /// Terme de prérequis d'alignement (aucun objet du catalogue ne l'utilise aujourd'hui).
+  ///
+  /// In fr, this message translates to:
+  /// **'un alignement précis'**
+  String get attunementPrerequisiteAlignment;
+
+  /// Terme de prérequis d'un type inconnu de cette version.
+  ///
+  /// In fr, this message translates to:
+  /// **'une condition particulière'**
+  String get attunementPrerequisiteOther;
+
+  /// Raison de blocage : doublon du même objet du catalogue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes déjà harmonisé à un autre exemplaire de cet objet.'**
+  String get attunementBlockedDuplicateMessage;
+
+  /// Raison de blocage : prérequis non rempli.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prérequis non rempli : {prerequisite}.'**
+  String attunementBlockedPrerequisiteMessage(String prerequisite);
+
+  /// Explication sous une action d'harmonisation désactivée (plafond atteint).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes harmonisé à {count} objets sur {cap}. Rompez une harmonisation pour en libérer une.'**
+  String attunementBlockedCapMessage(int count, int cap);
+
+  /// Avertissement non bloquant : prérequis non vérifiable par l'app.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prérequis à vérifier avec votre MJ : {prerequisite}.'**
+  String attunementGmCheckWarning(String prerequisite);
+
+  /// Avertissement non bloquant : objet personnalisé portant le nom d'un objet déjà harmonisé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes déjà harmonisé à un objet nommé « {name} ». Vérifiez avec votre MJ qu\'il s\'agit d\'un objet différent.'**
+  String attunementSameNameWarning(String name);
+
+  /// Action de la feuille d'objet / lien du panneau Infos : ouvre la feuille de repos avec cet objet présélectionné.
+  ///
+  /// In fr, this message translates to:
+  /// **'S\'harmoniser pendant un repos'**
+  String get attunementDuringRestLabel;
+
+  /// Texte de fin de l'action désactivée (doublon).
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà harmonisé'**
+  String get attunementAlreadyAttunedTrailing;
+
+  /// Texte de fin de l'action désactivée (prérequis).
+  ///
+  /// In fr, this message translates to:
+  /// **'Prérequis non rempli'**
+  String get attunementRequirementNotMetTrailing;
+
+  /// Action de la feuille d'objet / lien du panneau Infos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rompre l\'harmonisation'**
+  String get attunementEndLabel;
+
+  /// SnackBar (avec Annuler) après la rupture d'une harmonisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation à {name} rompue.'**
+  String attunementEndedMessage(String name);
+
+  /// Annonce sémantique du SnackBar de rupture.
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation à {name} rompue. Bouton Annuler disponible.'**
+  String attunementEndedAnnouncement(String name);
+
+  /// Bandeau d'alerte de la feuille d'objet pour une harmonisation invalide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation invalide : le prérequis « {prerequisite} » n\'est plus rempli. Les bonus de l\'objet sont suspendus ; rompez l\'harmonisation pour libérer l\'emplacement.'**
+  String attunementInvalidBanner(String prerequisite);
+
+  /// Ajouté au texte de confirmation « Retirer » d'un objet harmonisé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre harmonisation à cet objet sera rompue.'**
+  String get attunementRemoveEndsNotice;
+
+  /// SnackBar : objet harmonisé (repos, objet personnalisé).
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation à {name} effectuée.'**
+  String attunementItemAttunedMessage(String name);
+
+  /// Libellé lu de l'icône d'alerte d'une harmonisation invalide (carte du Sac).
+  ///
+  /// In fr, this message translates to:
+  /// **'harmonisation invalide, bonus suspendus'**
+  String get attunementInvalidCardSemantics;
+
+  /// Ligne sous le sous-titre d'une carte du Sac (harmonisation invalide).
+  ///
+  /// In fr, this message translates to:
+  /// **'Harmonisation invalide · bonus suspendus'**
+  String get attunementInvalidCardLabel;
+
+  /// Pastille/étiquette d'un objet porté dont l'harmonisation est invalide (équipement porté, cercle Accessoire).
+  ///
+  /// In fr, this message translates to:
+  /// **'INVALIDE'**
+  String get attunementInvalidPill;
+
+  /// Libellé lu de la tuile HARMONISÉS de l'onglet Équipement.
+  ///
+  /// In fr, this message translates to:
+  /// **'{invalid, plural, =0{Objets harmonisés : {count} sur {cap}} =1{Objets harmonisés : {count} sur {cap}, dont 1 invalide} other{Objets harmonisés : {count} sur {cap}, dont {invalid} invalides}}'**
+  String attunementSummarySemantics(int count, int cap, int invalid);
+
+  /// Bandeau d'alerte des onglets Équipement et Sac (harmonisations invalides).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Une harmonisation n\'est plus valide : ses bonus sont suspendus.} other{{count} harmonisations ne sont plus valides : leurs bonus sont suspendus.}}'**
+  String attunementInvalidSummaryBanner(int count);
+
+  /// Action du bandeau d'harmonisation invalide (un seul objet).
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l\'objet'**
+  String get attunementInvalidViewItem;
+
+  /// En-tête de la section d'harmonisation de la feuille de repos.
+  ///
+  /// In fr, this message translates to:
+  /// **'HARMONISATION'**
+  String get restSheetAttunementTitle;
+
+  /// Compteur de la section d'harmonisation de la feuille de repos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objets harmonisés : {count} / {cap}'**
+  String restSheetAttunementCount(int count, int cap);
+
+  /// Aide de la section d'harmonisation de la feuille de repos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passez ce repos au contact d\'un objet pour vous y harmoniser. Un seul objet par repos.'**
+  String get restSheetAttunementHelp;
+
+  /// Première tuile (par défaut) du choix d'objet à harmoniser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun objet'**
+  String get restSheetAttunementNoItem;
+
+  /// Titre de la liste des objets non harmonisables à ce repos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non disponibles à ce repos :'**
+  String get restSheetAttunementUnavailableTitle;
+
+  /// Section d'harmonisation de la feuille de repos quand le plafond est atteint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite atteinte ({count} / {cap}). Rompez une harmonisation depuis la fiche de l\'objet pour en libérer une.'**
+  String restSheetAttunementCapReached(int count, int cap);
+
+  /// Titre de la confirmation « Marquer comme mort » (affichée si au moins un objet est harmonisé).
+  ///
+  /// In fr, this message translates to:
+  /// **'Marquer {name} comme mort ?'**
+  String characterDeathConfirmationTitle(String name);
+
+  /// Corps de la confirmation « Marquer comme mort ».
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Son harmonisation à {items} sera rompue.} other{Ses harmonisations à {count} objets ({items}) seront rompues.}}'**
+  String characterDeathConfirmationBody(int count, String items);
+
+  /// Corps de la confirmation « Marquer comme mort » depuis la liste quand les noms des objets n'ont pas pu être lus.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Son harmonisation sera rompue.} other{Ses {count} harmonisations seront rompues.}}'**
+  String characterDeathConfirmationBodyWithoutNames(int count);
+
+  /// Bascule du choix d'objet d'une infusion qui requiert l'harmonisation.
+  ///
+  /// In fr, this message translates to:
+  /// **'S\'harmoniser maintenant'**
+  String get infusionAttuneNowLabel;
+
+  /// Aide sous la bascule « S'harmoniser maintenant » du choix d'objet d'infusion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette infusion demande une harmonisation. Sinon, vous pourrez vous y harmoniser plus tard pendant un repos.'**
+  String get infusionAttuneNowHelp;
+
+  /// Texte de fin d'une infusion posée sur un objet harmonisé (Gérer mes infusions).
+  ///
+  /// In fr, this message translates to:
+  /// **'{item} · harmonisation active'**
+  String infusionManagementSheetAttunedItem(String item);
+
+  /// Bascule du choix d'objet de l'infusion « Réplique d'objet magique » (ticket #379).
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette réplique requiert l\'harmonisation'**
+  String get infusionReplicaRequiresAttunementLabel;
+
+  /// `CharacterErrorCode.infusionAttunementNotConfigurable` : erreur serveur `infusion_attunement_not_configurable` de la RPC `set_character_infused_item`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seule une réplique d\'objet magique peut requérir l\'harmonisation.'**
+  String get characterInfusionAttunementNotConfigurableErrorMessage;
 
   /// Bandeau du combat, ligne 1.
   ///

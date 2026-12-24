@@ -93,7 +93,6 @@ Widget _inventoryTab(CharacterDetail detail) => CharacterInventoryTabBody(
   actionsDisabled: false,
   onUseItem: (_) {},
   onToggleItemEquipped: (_) {},
-  onToggleItemAttuned: (_) {},
   onRemoveItem: (_) {},
   onAdjustCurrency: (_, _) {},
   onAddInventoryItem: (_, _) {},

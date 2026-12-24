@@ -258,7 +258,6 @@ void main() {
             onAddReward: () {},
             onUseItem: (_) {},
             onToggleItemEquipped: (_) {},
-            onToggleItemAttuned: (_) {},
             onRemoveItem: (_) {},
             onAdjustCurrency: (_, _) {},
             onAddInventoryItem: (_, _) {},

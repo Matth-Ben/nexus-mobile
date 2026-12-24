@@ -3172,12 +3172,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemActionSheetUnequipLabel => 'Unequip';
 
   @override
-  String get itemActionSheetAttuneLabel => 'Attune to this item';
-
-  @override
-  String get itemActionSheetStopAttuneLabel => 'Stop attuning';
-
-  @override
   String itemActionSheetAttunementCapReachedLabel(int cap) {
     return 'Limit ($cap) reached';
   }
@@ -3315,23 +3309,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemInfoPanelUnequipButton => 'Unequip';
-
-  @override
-  String get itemInfoPanelAttuneLabel => 'Attune to this item';
-
-  @override
-  String get itemInfoPanelStopAttuneLabel => 'Stop attuning';
-
-  @override
-  String itemInfoPanelAttunementCapReachedCaption(int cap) {
-    String _temp0 = intl.Intl.pluralLogic(
-      cap,
-      locale: localeName,
-      other: 'Limit of $cap attuned items reached.',
-      one: 'Limit of 1 attuned item reached.',
-    );
-    return '$_temp0';
-  }
 
   @override
   String currencyAdjustmentSheetTitle(String currencyLabel) {
@@ -6315,6 +6292,214 @@ class AppLocalizationsEn extends AppLocalizations {
   String weaponAttackSheetCriticalDamageSheetTitle(String weapon) {
     return 'Critical damage — $weapon';
   }
+
+  @override
+  String attunementPrerequisiteLabel(String prerequisite) {
+    return 'Attunement: $prerequisite';
+  }
+
+  @override
+  String get attunementRequiredLabel => 'Requires attunement';
+
+  @override
+  String get attunementGmCheckSuffix => ' · check with your GM';
+
+  @override
+  String attunementPrerequisiteJoin(String first, String second) {
+    return '$first or $second';
+  }
+
+  @override
+  String get attunementPrerequisiteSpellcaster => 'spellcaster';
+
+  @override
+  String attunementPrerequisiteAttunedToItem(String item) {
+    return 'attunement to the item $item';
+  }
+
+  @override
+  String get attunementPrerequisiteSomeClass => 'a specific class';
+
+  @override
+  String get attunementPrerequisiteSomeSpecies => 'a specific species';
+
+  @override
+  String get attunementPrerequisiteSomeItem => 'a specific item';
+
+  @override
+  String get attunementPrerequisiteAlignment => 'a specific alignment';
+
+  @override
+  String get attunementPrerequisiteOther => 'a special condition';
+
+  @override
+  String get attunementBlockedDuplicateMessage =>
+      'You are already attuned to another copy of this item.';
+
+  @override
+  String attunementBlockedPrerequisiteMessage(String prerequisite) {
+    return 'Requirement not met: $prerequisite.';
+  }
+
+  @override
+  String attunementBlockedCapMessage(int count, int cap) {
+    return 'You are attuned to $count of $cap items. End an attunement to free a slot.';
+  }
+
+  @override
+  String attunementGmCheckWarning(String prerequisite) {
+    return 'Check this requirement with your GM: $prerequisite.';
+  }
+
+  @override
+  String attunementSameNameWarning(String name) {
+    return 'You are already attuned to an item named \"$name\". Check with your GM that it is a different item.';
+  }
+
+  @override
+  String get attunementDuringRestLabel => 'Attune during a rest';
+
+  @override
+  String get attunementAlreadyAttunedTrailing => 'Already attuned';
+
+  @override
+  String get attunementRequirementNotMetTrailing => 'Requirement not met';
+
+  @override
+  String get attunementEndLabel => 'End attunement';
+
+  @override
+  String attunementEndedMessage(String name) {
+    return 'Attunement to $name ended.';
+  }
+
+  @override
+  String attunementEndedAnnouncement(String name) {
+    return 'Attunement to $name ended. Undo button available.';
+  }
+
+  @override
+  String attunementInvalidBanner(String prerequisite) {
+    return 'Invalid attunement: the requirement \"$prerequisite\" is no longer met. The item\'s bonuses are suspended; end the attunement to free the slot.';
+  }
+
+  @override
+  String get attunementRemoveEndsNotice =>
+      'Your attunement to this item will end.';
+
+  @override
+  String attunementItemAttunedMessage(String name) {
+    return 'Attuned to $name.';
+  }
+
+  @override
+  String get attunementInvalidCardSemantics =>
+      'invalid attunement, bonuses suspended';
+
+  @override
+  String get attunementInvalidCardLabel =>
+      'Invalid attunement · bonuses suspended';
+
+  @override
+  String get attunementInvalidPill => 'INVALID';
+
+  @override
+  String attunementSummarySemantics(int count, int cap, int invalid) {
+    String _temp0 = intl.Intl.pluralLogic(
+      invalid,
+      locale: localeName,
+      other: 'Attuned items: $count of $cap, $invalid invalid',
+      one: 'Attuned items: $count of $cap, 1 invalid',
+      zero: 'Attuned items: $count of $cap',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String attunementInvalidSummaryBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count attunements are no longer valid: their bonuses are suspended.',
+      one: 'One attunement is no longer valid: its bonuses are suspended.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get attunementInvalidViewItem => 'View item';
+
+  @override
+  String get restSheetAttunementTitle => 'ATTUNEMENT';
+
+  @override
+  String restSheetAttunementCount(int count, int cap) {
+    return 'Attuned items: $count / $cap';
+  }
+
+  @override
+  String get restSheetAttunementHelp =>
+      'Spend this rest in contact with an item to attune to it. One item per rest.';
+
+  @override
+  String get restSheetAttunementNoItem => 'No item';
+
+  @override
+  String get restSheetAttunementUnavailableTitle =>
+      'Unavailable during this rest:';
+
+  @override
+  String restSheetAttunementCapReached(int count, int cap) {
+    return 'Limit reached ($count / $cap). End an attunement from the item\'s actions to free a slot.';
+  }
+
+  @override
+  String characterDeathConfirmationTitle(String name) {
+    return 'Mark $name as dead?';
+  }
+
+  @override
+  String characterDeathConfirmationBody(int count, String items) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Their attunements to $count items ($items) will end.',
+      one: 'Their attunement to $items will end.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterDeathConfirmationBodyWithoutNames(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Their $count attunements will end.',
+      one: 'Their attunement will end.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get infusionAttuneNowLabel => 'Attune now';
+
+  @override
+  String get infusionAttuneNowHelp =>
+      'This infusion requires attunement. Otherwise, you can attune to it later during a rest.';
+
+  @override
+  String infusionManagementSheetAttunedItem(String item) {
+    return '$item · attunement active';
+  }
+
+  @override
+  String get infusionReplicaRequiresAttunementLabel =>
+      'This replica requires attunement';
+
+  @override
+  String get characterInfusionAttunementNotConfigurableErrorMessage =>
+      'Only a replicated magic item can require attunement.';
 
   @override
   String combatBannerTitle(int round) {

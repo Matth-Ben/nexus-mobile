@@ -14,6 +14,7 @@ import 'package:personnages/features/characters/domain/character_detail_class_ro
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/known_infusion.dart';
+import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/infusion_management_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -27,7 +28,32 @@ class _FakeInfusionRepository implements CharacterRepository {
 
   CharacterDetail current;
   final calls = <({String characterClassOptionId, String? inventoryId})>[];
+
+  /// `replicaRequiresAttunement` reçu par chaque appel (ticket #379).
+  final replicaArgs = <bool?>[];
+
+  /// Écritures `setInventoryItemAttuned` (ticket #379), dans l'ordre.
+  final attunedWrites = <({String inventoryId, bool attuned})>[];
   Object? errorToThrow;
+
+  @override
+  Future<WriteOutcome> setInventoryItemAttuned({
+    required String characterId,
+    required String inventoryId,
+    required bool attuned,
+  }) async {
+    attunedWrites.add((inventoryId: inventoryId, attuned: attuned));
+    current = current.copyWith(
+      inventory: [
+        for (final item in current.inventory)
+          if (item.id == inventoryId)
+            item.copyWithPendingState(isAttuned: attuned)
+          else
+            item,
+      ],
+    );
+    return WriteOutcome.synced;
+  }
 
   @override
   Future<CharacterDetail> fetchCharacterDetail(String characterId) async =>
@@ -38,11 +64,13 @@ class _FakeInfusionRepository implements CharacterRepository {
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   }) async {
     calls.add((
       characterClassOptionId: characterClassOptionId,
       inventoryId: inventoryId,
     ));
+    replicaArgs.add(replicaRequiresAttunement);
     final failure = errorToThrow;
     if (failure != null) throw failure;
     // Rejoue côté fake le résultat attendu de la RPC : met à jour l'état
@@ -57,6 +85,10 @@ class _FakeInfusionRepository implements CharacterRepository {
               name: infusion.name,
               classOptionId: infusion.classOptionId,
               assignedInventoryItemId: inventoryId,
+              requiresAttunement: infusion.requiresAttunement,
+              replicaRequiresAttunement:
+                  replicaRequiresAttunement ??
+                  infusion.replicaRequiresAttunement,
             )
           else
             infusion,
@@ -73,12 +105,16 @@ CharacterInventoryItem _item({
   required String id,
   required String name,
   String? category,
+  bool attuned = false,
+  bool requiresAttunement = false,
 }) => CharacterInventoryItem(
   id: id,
   name: name,
   category: category,
   quantity: 1,
   equipped: false,
+  isAttuned: attuned,
+  requiresAttunement: requiresAttunement,
 );
 
 CharacterDetail _artificer({
@@ -304,5 +340,154 @@ void main() {
 
     expect(find.text('GÉRER MES INFUSIONS'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('harmonisation (ticket Nexus #379, C4)', () {
+    testWidgets('infusion à harmonisation déplacée : ancien porteur rompu, '
+        'nouveau harmonisé (bascule cochée par défaut)', (tester) async {
+      final repository = await _open(
+        tester,
+        character: _artificer(
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-1',
+              name: 'Arme radieuse',
+              assignedInventoryItemId: 'inv-1',
+              requiresAttunement: true,
+            ),
+          ],
+          inventory: [
+            _item(id: 'inv-1', name: 'Épée', category: 'arme', attuned: true),
+            _item(id: 'inv-2', name: 'Hache', category: 'arme'),
+          ],
+        ),
+      );
+
+      await tester.tap(find.text('Arme radieuse'));
+      await tester.pumpAndSettle();
+      expect(find.text("S'harmoniser maintenant"), findsOneWidget);
+      await tester.tap(find.text('Hache'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls.single.inventoryId, 'inv-2');
+      expect(repository.replicaArgs, [null]);
+      expect(repository.attunedWrites, [
+        (inventoryId: 'inv-1', attuned: false),
+        (inventoryId: 'inv-2', attuned: true),
+      ]);
+    });
+
+    testWidgets('infusion classique : replicaRequiresAttunement jamais envoyé, '
+        'aucune écriture d\'harmonisation', (tester) async {
+      final repository = await _open(
+        tester,
+        character: _artificer(
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-2',
+              name: 'Arme améliorée',
+            ),
+          ],
+          inventory: [_item(id: 'inv-2', name: 'Hache', category: 'arme')],
+        ),
+      );
+
+      await tester.tap(find.text('Arme améliorée'));
+      await tester.pumpAndSettle();
+      expect(find.text("S'harmoniser maintenant"), findsNothing);
+      await tester.tap(find.text('Hache'));
+      await tester.pumpAndSettle();
+
+      expect(repository.replicaArgs, [null]);
+      expect(repository.attunedWrites, isEmpty);
+    });
+
+    testWidgets('réplique « requiert » -> « ne requiert pas » sur le même '
+        'objet : valeur envoyée, rupture sans harmonisation', (tester) async {
+      final repository = await _open(
+        tester,
+        character: _artificer(
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-3',
+              name: "Réplique d'objet magique",
+              assignedInventoryItemId: 'inv-3',
+              replicaRequiresAttunement: true,
+            ),
+          ],
+          inventory: [_item(id: 'inv-3', name: 'Cape', attuned: true)],
+        ),
+      );
+
+      await tester.tap(find.text("Réplique d'objet magique"));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('infusionReplicaRequiresAttunementSwitch')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cape').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.calls.single.inventoryId, 'inv-3');
+      expect(repository.replicaArgs, [false]);
+      expect(repository.attunedWrites, [
+        (inventoryId: 'inv-3', attuned: false),
+      ]);
+    });
+
+    testWidgets('réplique sans changement de la case : valeur non renvoyée '
+        '(B1)', (tester) async {
+      final repository = await _open(
+        tester,
+        character: _artificer(
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-3',
+              name: "Réplique d'objet magique",
+            ),
+          ],
+          inventory: [_item(id: 'inv-3', name: 'Cape')],
+        ),
+      );
+
+      await tester.tap(find.text("Réplique d'objet magique"));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cape'));
+      await tester.pumpAndSettle();
+
+      expect(repository.replicaArgs, [null]);
+    });
+
+    testWidgets('plafond atteint : bascule désactivée, aucune écriture '
+        'attuned:true', (tester) async {
+      final repository = await _open(
+        tester,
+        character: _artificer(
+          knownInfusions: const [
+            KnownInfusion(
+              characterClassOptionId: 'cco-1',
+              name: 'Arme radieuse',
+              requiresAttunement: true,
+            ),
+          ],
+          inventory: [
+            _item(id: 'a', name: 'A', requiresAttunement: true, attuned: true),
+            _item(id: 'b', name: 'B', requiresAttunement: true, attuned: true),
+            _item(id: 'c', name: 'C', requiresAttunement: true, attuned: true),
+            _item(id: 'inv-2', name: 'Hache', category: 'arme'),
+          ],
+        ),
+      );
+
+      await tester.tap(find.text('Arme radieuse'));
+      await tester.pumpAndSettle();
+      final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+      expect(toggle.onChanged, isNull);
+      await tester.tap(find.text('Hache'));
+      await tester.pumpAndSettle();
+
+      expect(repository.calls.single.inventoryId, 'inv-2');
+      expect(repository.attunedWrites.where((write) => write.attuned), isEmpty);
+    });
   });
 }
