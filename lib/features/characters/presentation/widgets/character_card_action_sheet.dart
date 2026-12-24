@@ -15,7 +15,9 @@ import '../../domain/character_failure.dart';
 import '../../data/character_repository.dart';
 import '../../domain/character_summary.dart';
 import '../../domain/write_outcome.dart';
+import '../providers/character_detail_provider.dart';
 import '../providers/character_providers.dart';
+import 'character_death_confirmation_dialog.dart';
 import 'character_delete_confirmation.dart';
 import '../character_failure_l10n.dart';
 
@@ -162,12 +164,35 @@ Future<void> _undoArchive({
 
 /// Bascule `characters.is_dead` — même contrat que
 /// `character_detail_screen.dart::_toggleDead`.
+///
+/// Ticket Nexus #379 : marquer comme mort un personnage harmonisé
+/// ([CharacterSummary.attunedItemCount], lu par la liste) demande d'abord
+/// confirmation — noms des objets repris de la fiche si elle est déjà
+/// chargée, sinon corps sans les noms (aucune requête supplémentaire). La
+/// rupture elle-même est faite par `CharacterRepository.setDead`, quel que
+/// soit l'écran.
 Future<void> _toggleDead(
   BuildContext context,
   WidgetRef ref,
   CharacterSummary character,
 ) async {
   final l10n = AppLocalizations.of(context)!;
+  if (!character.isDead && character.attunedItemCount > 0) {
+    // `exists` d'abord : lire une fiche jamais ouverte lancerait son
+    // chargement complet pour de simples noms.
+    final provider = characterDetailProvider(character.id);
+    final loaded = ref.exists(provider) ? ref.read(provider).value : null;
+    final confirmed = await showCharacterDeathConfirmationDialog(
+      context,
+      characterName: character.name,
+      attunedCount: character.attunedItemCount,
+      attunedItemNames: [
+        for (final item in loaded?.inventory ?? const [])
+          if (item.isAttuned) item.name,
+      ],
+    );
+    if (confirmed != true || !context.mounted) return;
+  }
   try {
     final outcome = await ref
         .read(characterRepositoryProvider)

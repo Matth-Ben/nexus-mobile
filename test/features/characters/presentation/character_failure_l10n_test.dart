@@ -93,6 +93,10 @@ void main() {
         'Infused items limit reached: remove an infusion before adding a '
             'new one.',
       ),
+      CharacterErrorCode.infusionAttunementNotConfigurable: (
+        "Seule une réplique d'objet magique peut requérir l'harmonisation.",
+        'Only a replicated magic item can require attunement.',
+      ),
     };
 
     test('chaque code (hors generic) a un texte FR et EN attendu', () {

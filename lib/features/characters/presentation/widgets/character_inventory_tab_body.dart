@@ -4,10 +4,12 @@ import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/pill_filter_chips.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/custom_item_enrichment.dart';
@@ -71,7 +73,6 @@ class CharacterInventoryTabBody extends StatefulWidget {
     required this.detail,
     required this.onUseItem,
     required this.onToggleItemEquipped,
-    required this.onToggleItemAttuned,
     required this.onRemoveItem,
     required this.onAdjustCurrency,
     required this.onAddInventoryItem,
@@ -81,6 +82,10 @@ class CharacterInventoryTabBody extends StatefulWidget {
     this.onConvertCurrency,
     this.onUpdateCustomInventoryItem,
     this.onEditItemPrice,
+    this.onAttuneItemDuringRest,
+    this.onEndItemAttunement,
+    this.openItemActionsRequest,
+    this.onItemActionsRequestHandled,
     this.actionsDisabled = false,
     this.filterAnchorKey,
     this.showArmorProficiencyWarning = false,
@@ -91,8 +96,24 @@ class CharacterInventoryTabBody extends StatefulWidget {
 
   final UseInventoryItemCallback onUseItem;
   final ToggleInventoryItemEquippedCallback onToggleItemEquipped;
-  final ToggleInventoryItemAttunedCallback onToggleItemAttuned;
   final RemoveInventoryItemCallback onRemoveItem;
+
+  /// « S'harmoniser pendant un repos » (feuille d'objet / panneau « Infos »,
+  /// ticket Nexus #379) : ouvre la feuille de repos avec l'objet
+  /// présélectionné. `null` : action sans effet (vue en lecture seule).
+  final InventoryItemAttunementCallback? onAttuneItemDuringRest;
+
+  /// « Rompre l'harmonisation » (instantané, annulable), voir
+  /// [onAttuneItemDuringRest].
+  final InventoryItemAttunementCallback? onEndItemAttunement;
+
+  /// `character_inventory.id` d'un objet dont la feuille d'action doit
+  /// s'ouvrir dès l'affichage de l'onglet (bandeau « harmonisation
+  /// invalide » de l'onglet Équipement, ticket Nexus #379, spec C6) ;
+  /// [onItemActionsRequestHandled] est appelé une fois la demande prise en
+  /// compte.
+  final String? openItemActionsRequest;
+  final VoidCallback? onItemActionsRequestHandled;
 
   /// Reçoit la monnaie ajustée et le nouveau montant *absolu* déjà calculé
   /// par la sheet (`currency_adjustment_sheet.dart`).
@@ -192,6 +213,36 @@ class CharacterInventoryTabBody extends StatefulWidget {
 class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
   InventoryCategoryFilter _filter = InventoryCategoryFilter.all;
 
+  @override
+  void initState() {
+    super.initState();
+    _scheduleItemActionsRequest();
+  }
+
+  @override
+  void didUpdateWidget(covariant CharacterInventoryTabBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.openItemActionsRequest != oldWidget.openItemActionsRequest) {
+      _scheduleItemActionsRequest();
+    }
+  }
+
+  /// Voir [CharacterInventoryTabBody.openItemActionsRequest].
+  void _scheduleItemActionsRequest() {
+    final requestedId = widget.openItemActionsRequest;
+    if (requestedId == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onItemActionsRequestHandled?.call();
+      for (final item in widget.detail.inventory) {
+        if (item.id == requestedId) {
+          _openItemActions(context, item);
+          return;
+        }
+      }
+    });
+  }
+
   /// `true` si [item] est une armure/un bouclier non maîtrisé (jamais pour un
   /// verdict indécidable) — toujours `false` hors fiche du propriétaire.
   bool _isNotProficient(CharacterInventoryItem item) =>
@@ -253,9 +304,10 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       item: item,
       onUseItem: widget.onUseItem,
       onToggleEquipped: widget.onToggleItemEquipped,
-      onToggleAttuned: widget.onToggleItemAttuned,
+      attunement: AttunementRules.statusOf(widget.detail, item),
+      onAttuneDuringRest: widget.onAttuneItemDuringRest ?? (_) {},
+      onEndAttunement: widget.onEndItemAttunement ?? (_) {},
       onRemoveItem: widget.onRemoveItem,
-      attunedCount: widget.detail.attunedItemCount,
       equippedWeapons: widget.detail.inventory
           .where((item) => item.isWeapon && item.equipped)
           .toList(),
@@ -340,8 +392,6 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       item: item,
       onUseItem: (_) {},
       onToggleEquipped: (_) {},
-      onToggleAttuned: (_) {},
-      attunedCount: widget.detail.attunedItemCount,
       readOnly: true,
       weaponAttackBonus: stats?.attackBonus,
       weaponDamageModifier: stats?.damageModifier,
@@ -376,6 +426,11 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
     final picked = await pickInventoryAddition(
       context,
       attunedCount: widget.detail.attunedItemCount,
+      attunementCap: widget.detail.attunementCap,
+      attunedItems: [
+        for (final item in widget.detail.inventory)
+          if (item.isAttuned) item,
+      ],
       edition: widget.detail.edition,
     );
     if (picked == null) return;
@@ -455,9 +510,22 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       ],
     ];
 
+    final invalidAttunements = detail.invalidAttunedItems;
+
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        // Ticket Nexus #379 (spec C6) : harmonisations invalides, en tête de
+        // l'onglet (au-dessus de la monnaie).
+        if (invalidAttunements.isNotEmpty) ...[
+          InvalidAttunementBanner(
+            invalidItems: invalidAttunements,
+            onOpenItem: widget.actionsDisabled
+                ? null
+                : (item) => _openItemActions(context, item),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ],
         CharacterInventoryStatBoxesRow(
           boxes: statBoxes,
           onTapCurrency: widget.actionsDisabled
@@ -522,6 +590,34 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
           onAddReward: widget.actionsDisabled ? null : widget.onAddReward,
         ),
       ],
+    );
+  }
+}
+
+/// Bandeau « harmonisation invalide » des onglets Sac et Équipement (ticket
+/// Nexus #379, spec C6) : un seul objet -> tap ouvre sa feuille d'action
+/// ([onOpenItem], « Voir l'objet ») ; plusieurs -> non interactif.
+class InvalidAttunementBanner extends StatelessWidget {
+  const InvalidAttunementBanner({
+    required this.invalidItems,
+    required this.onOpenItem,
+    super.key,
+  });
+
+  final List<CharacterInventoryItem> invalidItems;
+  final ValueChanged<CharacterInventoryItem>? onOpenItem;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final single = invalidItems.length == 1 ? invalidItems.single : null;
+    final onOpenItem = this.onOpenItem;
+    final interactive = single != null && onOpenItem != null;
+    return AlertBanner(
+      key: const Key('invalidAttunementBanner'),
+      message: l10n.attunementInvalidSummaryBanner(invalidItems.length),
+      onTap: interactive ? () => onOpenItem(single) : null,
+      actionLabel: interactive ? l10n.attunementInvalidViewItem : null,
     );
   }
 }

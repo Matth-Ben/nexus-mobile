@@ -18,7 +18,9 @@ import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/character_failure.dart';
+import '../../domain/character_inventory_item.dart';
 import '../../domain/currency_kind.dart';
 import '../../domain/custom_item_enrichment.dart';
 import '../../domain/inventory_catalog_item.dart';
@@ -129,7 +131,9 @@ Future<AddItemEntryChoice?> showAddItemEntrySheet(BuildContext context) {
 /// la récompense et le butin de groupe utilisent eux aussi le formulaire en
 /// deux temps.
 /// [attunedCount] : nombre d'objets harmonisés du personnage, pour
-/// « Harmoniser maintenant » du formulaire enrichi.
+/// « Harmoniser maintenant » du formulaire enrichi ; [attunementCap] /
+/// [attunedItems] : plafond réel et objets déjà harmonisés (ticket Nexus
+/// #379).
 /// [edition] : édition de règles du personnage (`CharacterDetail.edition`) —
 /// filtre les armes/armures/boucliers du catalogue (voir
 /// `providers/character_providers.dart::inventoryCatalog`). Défaut `'2014'`
@@ -140,6 +144,8 @@ Future<PickedInventoryAddition?> pickInventoryAddition(
   BuildContext context, {
   bool enriched = true,
   int? attunedCount,
+  int attunementCap = AttunementRules.baseCap,
+  List<CharacterInventoryItem> attunedItems = const [],
   String edition = '2014',
 }) async {
   final choice = await showAddItemEntrySheet(context);
@@ -162,12 +168,16 @@ Future<PickedInventoryAddition?> pickInventoryAddition(
         context,
         enriched: enriched,
         attunedCount: attunedCount,
+        attunementCap: attunementCap,
+        attunedItems: attunedItems,
       );
     case AddItemEntryChoice.custom:
       return _pickCustomAddition(
         context,
         enriched: enriched,
         attunedCount: attunedCount,
+        attunementCap: attunementCap,
+        attunedItems: attunedItems,
       );
   }
 }
@@ -176,11 +186,15 @@ Future<PickedInventoryAddition?> _pickCustomAddition(
   BuildContext context, {
   required bool enriched,
   int? attunedCount,
+  int attunementCap = AttunementRules.baseCap,
+  List<CharacterInventoryItem> attunedItems = const [],
 }) async {
   if (enriched) {
     final form = await showCustomItemFormSheet(
       context,
       attunedCount: attunedCount,
+      attunementCap: attunementCap,
+      attunedItems: attunedItems,
     );
     if (form == null) return null;
     return PickedInventoryAddition.custom(

@@ -168,8 +168,6 @@ class _WornEquipmentRow extends StatelessWidget {
         item: item,
         onUseItem: (_) {},
         onToggleEquipped: (_) {},
-        onToggleAttuned: (_) {},
-        attunedCount: detail.attunedItemCount,
         readOnly: true,
       ),
       child: Row(
@@ -290,6 +288,25 @@ class _WornEquipmentRow extends StatelessWidget {
   /// aucun des deux ne s'affiche si ni l'un ni l'autre n'est disponible
   /// (poids inconnu, non harmonisé).
   Widget _trailingFor(AppLocalizations l10n) {
+    // Ticket Nexus #379 (spec C2) : harmonisation invalide.
+    if (item.isAttuned && item.attunementInvalid) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppColors.alertBannerBackground,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: AppColors.accentBrick, width: 1),
+        ),
+        child: Text(
+          l10n.attunementInvalidPill,
+          style: AppTypography.body(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: AppColors.accentBrick,
+          ),
+        ),
+      );
+    }
     if (item.isAttuned) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

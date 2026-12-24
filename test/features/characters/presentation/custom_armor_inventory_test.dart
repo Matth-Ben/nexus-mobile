@@ -150,7 +150,6 @@ Future<List<String>> _pumpTab(
           showArmorProficiencyWarning: true,
           onUseItem: (i) => writes.add('use ${i.id}'),
           onToggleItemEquipped: (i) => writes.add('equip ${i.id}'),
-          onToggleItemAttuned: (i) => writes.add('attune ${i.id}'),
           onRemoveItem: (i) => writes.add('remove ${i.id}'),
           onAdjustCurrency: (c, a) => writes.add('currency'),
           onAddInventoryItem: (i, q) => writes.add('add'),

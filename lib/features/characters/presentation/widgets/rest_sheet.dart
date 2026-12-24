@@ -11,13 +11,17 @@ import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/hit_dice_pool.dart';
 import '../../domain/hit_dice_recovery_calculator.dart';
 import '../../domain/hit_dice_spend_calculator.dart';
 import '../../domain/hit_die_method.dart';
+import '../../domain/inventory_category_rules.dart';
 import '../../domain/rest_type.dart';
+import '../attunement_labels.dart';
 
 /// Résultat transmis à [showRestSheet]'s `onApply` au tap "Appliquer".
 ///
@@ -35,9 +39,16 @@ class RestSheetResult {
     this.appliedGain = 0,
     this.hitDiceRecoveredByClassId = const {},
     this.changePreparedSpells = false,
+    this.attuneInventoryId,
   });
 
   final RestType type;
+
+  /// `character_inventory.id` de l'objet auquel le personnage s'harmonise
+  /// pendant ce repos (court ou long, un seul objet par repos — ticket Nexus
+  /// #379, décision 1), `null` : « Aucun objet ». L'appelant écrit
+  /// `is_attuned = true` une fois le repos appliqué.
+  final String? attuneInventoryId;
 
   /// `true` si le joueur a choisi "Changer mes sorts" plutôt que "Garder ma
   /// liste" (repos long uniquement, et seulement si la feuille a été ouverte
@@ -112,6 +123,12 @@ class RestSheetResult {
 /// du repos court précise alors que les emplacements de magie de pacte sont
 /// aussi rechargés (ticket Project #7 #378 ; `applyRestOnline` recharge bien
 /// la magie de pacte au repos court comme au long).
+///
+/// [attunement] : section « HARMONISATION » (ticket Nexus #379, spec A),
+/// `null` ou vide la masque. [initialAttunementItemId] présélectionne un
+/// objet (raccourci « S'harmoniser pendant un repos » de la feuille d'objet,
+/// qui ouvre aussi la feuille sur [RestType.short]) — ignoré s'il n'est pas
+/// éligible.
 Future<void> showRestSheet(
   BuildContext context, {
   required int currentHp,
@@ -122,6 +139,8 @@ Future<void> showRestSheet(
   RestType initialType = RestType.long,
   bool canChangePreparedSpells = false,
   bool hasPactMagic = false,
+  RestAttunementOptions? attunement,
+  String? initialAttunementItemId,
   required ValueChanged<RestSheetResult> onApply,
 }) {
   return showModalBottomSheet<void>(
@@ -137,6 +156,8 @@ Future<void> showRestSheet(
       initialType: initialType,
       canChangePreparedSpells: canChangePreparedSpells,
       hasPactMagic: hasPactMagic,
+      attunement: attunement,
+      initialAttunementItemId: initialAttunementItemId,
       onApply: onApply,
     ),
   );
@@ -153,6 +174,8 @@ class _RestSheetContent extends StatefulWidget {
     required this.canChangePreparedSpells,
     required this.hasPactMagic,
     required this.onApply,
+    this.attunement,
+    this.initialAttunementItemId,
   });
 
   final int currentHp;
@@ -172,6 +195,8 @@ class _RestSheetContent extends StatefulWidget {
   final bool canChangePreparedSpells;
   final bool hasPactMagic;
   final ValueChanged<RestSheetResult> onApply;
+  final RestAttunementOptions? attunement;
+  final String? initialAttunementItemId;
 
   @override
   State<_RestSheetContent> createState() => _RestSheetContentState();
@@ -192,6 +217,18 @@ class _RestSheetContentState extends State<_RestSheetContent> {
   /// "Lancer" séparé à taper avant de voir un résultat (spec visuelle
   /// direction-artistique).
   final Map<Object, List<int>> _rolledValuesByPool = {};
+
+  /// Objet choisi dans la section « HARMONISATION » (`null` : « Aucun
+  /// objet »), conservé au changement de segment — voir
+  /// [RestSheetResult.attuneInventoryId].
+  late String? _attuneInventoryId = _initialAttuneInventoryId();
+
+  String? _initialAttuneInventoryId() {
+    final options = widget.attunement;
+    final id = widget.initialAttunementItemId;
+    if (options == null || id == null || options.atCap) return null;
+    return options.eligible.any((entry) => entry.item.id == id) ? id : null;
+  }
 
   /// Choix "Garder ma liste" (`false`, défaut)/"Changer mes sorts" (`true`)
   /// du repos long — voir [RestSheetResult.changePreparedSpells].
@@ -337,6 +374,7 @@ class _RestSheetContentState extends State<_RestSheetContent> {
             ? _hitDiceRecoveredByClassIdForApply()
             : const {},
         changePreparedSpells: _asksAboutPreparedSpells && _changePreparedSpells,
+        attuneInventoryId: _attuneInventoryId,
       ),
     );
     Navigator.of(context).pop();
@@ -427,6 +465,19 @@ class _RestSheetContentState extends State<_RestSheetContent> {
                           _recoveryAllocation[pool.classId] ?? 0,
                       onRecoveryAllocationChanged: _setRecoveryAllocation,
                     ),
+                    // Ticket Nexus #379 (spec A) : sous le bloc d'aide, avant
+                    // la question des sorts préparés du repos long ; même
+                    // contenu au repos court et au repos long.
+                    if (widget.attunement case final attunement?
+                        when !attunement.isEmpty) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      RestAttunementSection(
+                        options: attunement,
+                        selectedInventoryId: _attuneInventoryId,
+                        onChanged: (id) =>
+                            setState(() => _attuneInventoryId = id),
+                      ),
+                    ],
                     if (_asksAboutPreparedSpells) ...[
                       const SizedBox(height: AppSpacing.md),
                       _PreparedSpellsChoice(
@@ -461,6 +512,204 @@ class _RestSheetContentState extends State<_RestSheetContent> {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Section « HARMONISATION » de la feuille de repos (ticket Nexus #379, spec
+/// direction-artistique A) : compteur réel, choix unique d'UN objet à
+/// harmoniser (« Aucun objet » par défaut), objets non disponibles avec leur
+/// raison, avertissements non bloquants de l'objet choisi. Plafond atteint :
+/// une phrase seulement.
+class RestAttunementSection extends StatelessWidget {
+  const RestAttunementSection({
+    required this.options,
+    required this.selectedInventoryId,
+    required this.onChanged,
+    super.key,
+  });
+
+  final RestAttunementOptions options;
+  final String? selectedInventoryId;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final eligible = options.eligible;
+    final blocked = options.blocked;
+    RestAttunementEntry? selected;
+    for (final entry in eligible) {
+      if (entry.item.id == selectedInventoryId) selected = entry;
+    }
+    final selectedPrerequisite = selected == null
+        ? null
+        : attunementStatusPrerequisiteText(l10n, selected.status);
+    final secondaryStyle = AppTypography.body(
+      fontSize: 12,
+      color: AppColors.textSecondary,
+    );
+
+    return Column(
+      key: const Key('restSheetAttunementSection'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.link, size: 14, color: AppColors.textSecondary),
+            const SizedBox(width: AppSpacing.xs),
+            DisplayText(
+              l10n.restSheetAttunementTitle,
+              style: AppTypography.display(
+                fontSize: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          l10n.restSheetAttunementCount(options.count, options.cap),
+          style: AppTypography.body(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          l10n.restSheetAttunementHelp,
+          style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
+        ),
+        if (options.atCap) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.restSheetAttunementCapReached(options.count, options.cap),
+            key: const Key('restSheetAttunementCapReached'),
+            style: secondaryStyle,
+          ),
+        ] else ...[
+          const SizedBox(height: AppSpacing.xs),
+          _AttunementTile(
+            title: l10n.restSheetAttunementNoItem,
+            selected: selected == null,
+            onTap: () => onChanged(null),
+          ),
+          for (final entry in eligible) ...[
+            const SizedBox(height: AppSpacing.sm),
+            _AttunementTile(
+              key: ValueKey('restSheetAttunementTile-${entry.item.id}'),
+              title: entry.item.name,
+              subtitle: _subtitleOf(l10n, entry),
+              leading: Icon(
+                _iconOf(entry),
+                size: 20,
+                color: AppColors.textSecondary,
+              ),
+              selected: identical(entry, selected),
+              onTap: () => onChanged(entry.item.id),
+            ),
+          ],
+          if (blocked.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              l10n.restSheetAttunementUnavailableTitle,
+              style: AppTypography.body(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textMuted,
+              ),
+            ),
+            for (final entry in blocked) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                entry.item.name,
+                style: AppTypography.body(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Text(
+                attunementBlockExplanation(l10n, entry.status) ?? '',
+                style: secondaryStyle,
+              ),
+            ],
+          ],
+          if (selected != null &&
+              selected.status.needsGmCheck &&
+              selectedPrerequisite != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            InfoBanner(
+              icon: Icons.help_outline,
+              message: l10n.attunementGmCheckWarning(selectedPrerequisite),
+            ),
+          ],
+          if (selected?.status.sameNameAttunedItemName case final name?) ...[
+            const SizedBox(height: AppSpacing.sm),
+            InfoBanner(
+              icon: Icons.help_outline,
+              message: l10n.attunementSameNameWarning(name),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  static String _subtitleOf(AppLocalizations l10n, RestAttunementEntry entry) {
+    final prerequisite = attunementStatusPrerequisiteText(l10n, entry.status);
+    if (prerequisite != null) {
+      return l10n.attunementPrerequisiteLabel(prerequisite);
+    }
+    final item = entry.item;
+    return InventoryCategoryRules.labelFor(
+      item.customCategoryKey ?? item.category,
+    );
+  }
+
+  static IconData _iconOf(RestAttunementEntry entry) {
+    final key = entry.item.customCategoryKey ?? entry.item.category;
+    return key == null
+        ? Icons.inventory_2_outlined
+        : InventoryCategoryRules.iconFor(key);
+  }
+}
+
+/// Tuile de choix unique de [RestAttunementSection] : [SelectableOptionTile]
+/// d'au moins 44 dp, lue comme une option d'un groupe exclusif.
+class _AttunementTile extends StatelessWidget {
+  const _AttunementTile({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+    this.leading,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: SelectableOptionTile(
+          title: title,
+          subtitle: subtitle,
+          subtitleMaxLines: null,
+          leading: leading,
+          selected: selected,
+          onTap: onTap,
         ),
       ),
     );

@@ -84,30 +84,43 @@ class CharacterEquipmentCircle extends StatelessWidget {
     final isAttuned = item?.isAttuned ?? false;
     final isAccessory = circle.kind == EquipmentRadialSlotKind.accessory;
     final isHarmonized = isAccessory && isAttuned;
+    // Ticket Nexus #379 (spec C3) : harmonisation invalide -> libellé
+    // « INVALIDE », bordure et pastille `accentBrick`.
+    final isInvalid = isHarmonized && (item?.attunementInvalid ?? false);
+    final harmonizedAccent = isInvalid
+        ? AppColors.accentBrick
+        : AppColors.accentViolet;
+    final harmonizedAccentDark = isInvalid
+        ? AppColors.accentBrick
+        : AppColors.accentVioletDark;
 
-    final label = _labelFor(l10n, circle.kind, isHarmonized: isHarmonized);
+    final label = isInvalid
+        ? l10n.attunementInvalidPill
+        : _labelFor(l10n, circle.kind, isHarmonized: isHarmonized);
     final pillText = item == null
         ? l10n.characterEquipmentRadialCircleEmptyPillValue
         : _pillTextFor(item, l10n);
 
     final borderColor = item == null
         ? AppColors.gaugeTrackBorder
-        : (isHarmonized ? AppColors.accentViolet : AppColors.woodLight);
+        : (isHarmonized ? harmonizedAccent : AppColors.woodLight);
     final iconColor = item == null
         ? AppColors.gaugeTrackBorder
-        : (isHarmonized ? AppColors.accentVioletDark : AppColors.textSecondary);
+        : (isHarmonized ? harmonizedAccentDark : AppColors.textSecondary);
     final pillBackground = item == null
         ? AppColors.parchmentBg
-        : (isHarmonized
+        : (isInvalid
+              ? AppColors.alertBannerBackground
+              : isHarmonized
               ? AppColors.conditionAccentBackground
               : AppColors.parchmentCardAlt);
     final pillBorderColor = item == null
         ? AppColors.gaugeTrackBorder
-        : (isHarmonized ? AppColors.accentViolet : AppColors.woodLight);
+        : (isHarmonized ? harmonizedAccent : AppColors.woodLight);
     final pillTextColor = item == null
         ? AppColors.textMuted
         : (isHarmonized
-              ? AppColors.accentVioletDark
+              ? harmonizedAccentDark
               : AppColors.abilityModifierPillText);
 
     return Stack(

@@ -264,3 +264,9 @@ jamais dans `character_class_options`.
 | ID | Constat | Gravité | Correction | État |
 |---|---|---|---|---|
 | D336 | Relevé le 22/12/2026 par `dev-flutter` (ticket Nexus #374) : le ticket demandait un "bouton 'Utiliser' générique sur la carte" pour "Bricolage magique", mais le mot "Utiliser" n'apparaissait nulle part dans le flux implémenté (tap sur la ligne ouvre directement le sélecteur d'objet, sans passer par le panneau "Infos" qui porte ce bouton pour les autres aptitudes de la matrice #371/#372/#373) | basse, résolue | `direction-artistique` a tranché : ajouter le libellé "Utiliser" dans `_ConcurrencyCapTrailing` (`character_class_features_card.dart`), à droite du compteur "X/Y", à la place du chevron générique trompeur — calqué EXACTEMENT sur `_ManageLink` de `character_ready_spells_card.dart` (`Text`, `AppTypography.body(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textMuted)`), sans nouveau point de tap (reste à l'intérieur de l'unique `InkWell` de la ligne). Nouvelle clé l10n dédiée `characterClassFeaturesCardMagicalTinkeringUseLabel` (FR "Utiliser"/EN "Use") | **Traité** : libellé "Utiliser" affiché, chevron retiré pour cette ligne, tests de widget mis à jour (`character_class_features_card_test.dart`) |
+
+## Traités par le ticket #379 (harmonisation RAW, 24/12/2026)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D349 | Relevé le 23/12/2026 par `dev-flutter` (ticket Nexus #378) : le +1 de Tir répété et d'Arme radieuse est appliqué sans condition, alors que RAW ces infusions requièrent l'harmonisation ; aucune donnée d'harmonisation n'existe pour une arme du catalogue infusée | C | Conditionner au futur suivi d'harmonisation des objets du catalogue | Traité le 24/12/2026 (ticket Nexus #379, PR à venir) : le +1 de Tir répété / Arme radieuse ne s'applique que si l'objet est harmonisé ; donnée `class_options.requires_attunement` (PR DeepCore #94) |

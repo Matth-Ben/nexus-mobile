@@ -264,7 +264,13 @@ abstract final class WeaponAttackCalculator {
     final magic = item.isCustom && !magicSuspended ? item.magicBonus : 0;
 
     final infusionName = profile.infusedItemNames[item.id];
-    final infusionBonus = infusionName == null
+    // D349 (ticket Nexus #379) : une infusion qui requiert l'harmonisation
+    // (Arme radieuse, Tir répété — `class_options.requires_attunement`, résolu
+    // sur l'objet) n'apporte son bonus que si l'objet est harmonisé
+    // valablement ; Arme améliorée/boomerang restent inconditionnelles.
+    final infusionSuspended =
+        item.infusionRequiresAttunement && !item.hasActiveAttunement;
+    final infusionBonus = infusionName == null || infusionSuspended
         ? 0
         : infusionBonusFor(
             infusionName,

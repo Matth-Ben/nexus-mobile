@@ -6,12 +6,30 @@ import 'character_row_mapper.dart';
 /// détail de fiche, `SupabaseCharacterRepository.fetchCharacterDetail`).
 /// Partagées par le catalogue (`fetchInventoryCatalog`) et la fiche d'un objet
 /// du butin de groupe (`GroupRepository.fetchTreasureItemDetails`).
+///
+/// `attunement_prerequisites` (ticket Nexus #379, migration DeepCore
+/// `20261223100000`) : sur une base où la colonne n'existe pas encore
+/// (42703/PGRST204), les deux appelants relisent avec
+/// [inventoryCatalogItemColumnsWithoutPrerequisites].
 const String inventoryCatalogItemColumns = '''
+    id, category, weight, cost, rarity, requires_attunement, consumable,
+    ac_bonus, ac_bonus_kind, edition, is_wearable_accessory, attunement_prerequisites,
+    weapon_properties(damage_dice, damage_type, properties, range),
+    armor_properties(ac_base, ac_dex_bonus, strength_requirement, stealth_disadvantage, slot)
+  ''';
+
+/// [inventoryCatalogItemColumns] sans `attunement_prerequisites` : repli
+/// pour une base DeepCore antérieure à la migration `20261223100000`.
+const String inventoryCatalogItemColumnsWithoutPrerequisites = '''
     id, category, weight, cost, rarity, requires_attunement, consumable,
     ac_bonus, ac_bonus_kind, edition, is_wearable_accessory,
     weapon_properties(damage_dice, damage_type, properties, range),
     armor_properties(ac_base, ac_dex_bonus, strength_requirement, stealth_disadvantage, slot)
   ''';
+
+/// `true` si [code] (SQLSTATE/PostgREST) signale une colonne inconnue.
+bool isMissingColumnErrorCode(String? code) =>
+    code == '42703' || code == 'PGRST204';
 
 /// Forme et lecture du cache du catalogue d'objets de l'onglet « Inventaire »
 /// (`SupabaseCharacterRepository.fetchInventoryCatalog`, T5b-2/F20), rangé
@@ -52,14 +70,25 @@ abstract final class InventoryCatalogCache {
   /// cette absence comme `false` — exactement la valeur par défaut de la
   /// colonne côté base pour tout objet non repeuplé, aucun risque de
   /// mauvais classement.
-  static const int payloadVersion = 2;
+  ///
+  /// 3 = `attunement_prerequisites` ajoutée (ticket Nexus #379) : un cache v2
+  /// n'est plus « frais », il est relu en ligne pour obtenir les prérequis
+  /// d'harmonisation (sinon, hors ligne, il reste lu tel quel : aucun
+  /// prérequis). Un catalogue relu sur une base sans cette colonne est rangé
+  /// en version [legacyPayloadVersion] pour être relu une fois la migration
+  /// appliquée.
+  static const int payloadVersion = 3;
+
+  /// Version d'un payload sans `attunement_prerequisites`.
+  static const int legacyPayloadVersion = 2;
 
   static Map<String, dynamic> buildPayload({
     required List<Map<String, dynamic>> itemRows,
     required List<Map<String, dynamic>> nameRows,
     required List<Map<String, dynamic>> descriptionRows,
+    int version = payloadVersion,
   }) => {
-    'version': payloadVersion,
+    'version': version,
     'items': itemRows,
     'itemNames': nameRows,
     'itemDescriptions': descriptionRows,

@@ -8,6 +8,7 @@ import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
+import 'package:personnages/features/characters/data/character_detail_cache.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/level_up_infusion_swap.dart';
@@ -736,6 +737,189 @@ void main() {
       });
     });
 
+    test('ticket #379 (R2, C1) : état du porteur lu AVANT le DELETE — avec '
+        'le déclencheur DeepCore déjà passé, le cache et une harmonisation en '
+        'file sont quand même corrigés', () async {
+      const inventoryId = '11111111-1111-4111-8111-111111111111';
+      final recorded = <_Recorded>[];
+      // Fiche en cache : objet harmonisé ; et une harmonisation encore en
+      // file (faite hors ligne).
+      await cache.put(
+        CharacterDetailCache.keyFor(ownerId: ownerId, characterId: characterId),
+        {
+          CharacterDetailCache.rowKey: {
+            'id': characterId,
+            'name': 'Aria',
+            'current_hp': 10,
+            'max_hp': 10,
+            'temporary_hp': 0,
+            'character_inventory': [
+              {
+                'id': inventoryId,
+                'item_id': 30,
+                'quantity': 1,
+                'equipped': false,
+                'is_attuned': true,
+                'items': {'category': 'arme', 'requires_attunement': false},
+              },
+            ],
+          },
+        },
+      );
+      await pendingWrites.enqueue(
+        characterId: characterId,
+        ownerId: ownerId,
+        kind: PendingCharacterWriteKind.inventoryState,
+        targetId: inventoryId,
+        payload: const {'attuned': true},
+      );
+      final repo = await repository(
+        recorded: recorded,
+        rows: {
+          'character_classes': [
+            {'id': 'cc-1', 'class_id': artificerClassId, 'level': 4},
+          ],
+          'characters': [
+            {'max_hp': 10, 'current_hp': 10},
+          ],
+          'class_features': [
+            {
+              'id': infusionFeatureId,
+              'class_id': artificerClassId,
+              'subclass_id': null,
+              'choice_type': 'infusion',
+            },
+          ],
+          'character_class_options': [
+            {
+              'id': 'cco-1',
+              'chosen_value': 'Arme radieuse',
+              'class_feature_id': infusionFeatureId,
+              'level': 2,
+            },
+          ],
+          // Porteur lu avant le DELETE, état embarqué : encore harmonisé.
+          'character_infused_items': [
+            {
+              'character_class_option_id': 'cco-1',
+              'inventory_id': inventoryId,
+              'character_inventory': {
+                'is_attuned': true,
+                'custom_requires_attunement': false,
+                'items': {'requires_attunement': false},
+              },
+            },
+          ],
+          // Après le DELETE, le déclencheur a déjà remis la ligne à faux :
+          // une relecture n'apprendrait rien.
+          'character_inventory': [
+            {'id': inventoryId, 'is_attuned': false},
+          ],
+        },
+      );
+
+      await repo.applyLevelUp(
+        characterId: characterId,
+        classId: artificerClassId,
+        className: 'Artificier',
+        isMulticlassing: false,
+        hpRolled: 4,
+        hpMethod: 'roll',
+        hpGain: 4,
+        infusionSwap: const LevelUpInfusionSwap(
+          removedName: 'Arme radieuse',
+          addedName: 'Tir répété',
+        ),
+      );
+
+      final unattune = recorded
+          .where((r) => r.table == 'character_inventory' && r.method == 'PATCH')
+          .toList();
+      expect(unattune, hasLength(1));
+      expect(unattune.single.body, {'is_attuned': false});
+      expect(unattune.single.query['id'], 'eq.$inventoryId');
+
+      final cachedRow = await CharacterDetailCache(cache)
+          .readRow(ownerId: ownerId, characterId: characterId);
+      expect(
+        ((cachedRow!['character_inventory'] as List).single
+            as Map)['is_attuned'],
+        isFalse,
+      );
+      final pending = await pendingWrites.forCharacter(
+        ownerId: ownerId,
+        characterId: characterId,
+      );
+      expect(
+        pending.where((write) => write.payload['attuned'] == true),
+        isEmpty,
+      );
+    });
+
+    test('ticket #379 (R2) : porteur qui requiert l\'harmonisation par '
+        'lui-même : aucune rupture', () async {
+      final recorded = <_Recorded>[];
+      final repo = await repository(
+        recorded: recorded,
+        rows: {
+          'character_classes': [
+            {'id': 'cc-1', 'class_id': artificerClassId, 'level': 4},
+          ],
+          'characters': [
+            {'max_hp': 10, 'current_hp': 10},
+          ],
+          'class_features': [
+            {
+              'id': infusionFeatureId,
+              'class_id': artificerClassId,
+              'subclass_id': null,
+              'choice_type': 'infusion',
+            },
+          ],
+          'character_class_options': [
+            {
+              'id': 'cco-1',
+              'chosen_value': 'Arme radieuse',
+              'class_feature_id': infusionFeatureId,
+              'level': 2,
+            },
+          ],
+          'character_infused_items': [
+            {
+              'character_class_option_id': 'cco-1',
+              'inventory_id': 'inv-1',
+              'character_inventory': {
+                'is_attuned': true,
+                'custom_requires_attunement': true,
+                'items': null,
+              },
+            },
+          ],
+        },
+      );
+
+      await repo.applyLevelUp(
+        characterId: characterId,
+        classId: artificerClassId,
+        className: 'Artificier',
+        isMulticlassing: false,
+        hpRolled: 4,
+        hpMethod: 'roll',
+        hpGain: 4,
+        infusionSwap: const LevelUpInfusionSwap(
+          removedName: 'Arme radieuse',
+          addedName: 'Tir répété',
+        ),
+      );
+
+      expect(
+        recorded.where(
+          (r) => r.table == 'character_inventory' && r.method == 'PATCH',
+        ),
+        isEmpty,
+      );
+    });
+
     test('infusion retirée introuvable parmi les infusions connues : '
         'CharacterFailure explicite, aucune écriture', () async {
       final recorded = <_Recorded>[];
@@ -853,6 +1037,12 @@ Future<SupabaseClient> _buildSignedInFakeSupabaseClient({
                 (row) => _rowMatchesEqFilters(row, request.url.queryParameters),
               )
               .toList()
+        // Ticket #379 : `UPDATE ... select('id')` d'une ligne d'inventaire
+        // (rupture d'harmonisation) renvoie la ligne touchée, comme PostgREST.
+        : request.method == 'PATCH' && table == 'character_inventory'
+        ? [
+            {'id': request.url.queryParameters['id']?.substring(3)},
+          ]
         : const <Map<String, dynamic>>[];
     return http.Response(
       jsonEncode(rows),

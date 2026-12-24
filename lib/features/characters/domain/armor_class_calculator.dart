@@ -214,9 +214,10 @@ abstract final class ArmorClassCalculator {
   }
 
   /// Un objet équipé donne son bonus magique de CA s'il ne requiert pas
-  /// d'harmonisation, ou s'il est harmonisé.
+  /// d'harmonisation, ou s'il est harmonisé valablement (une harmonisation
+  /// invalide suspend les bonus, ticket Nexus #379).
   static bool _grantsMagicBonus(CharacterInventoryItem item) =>
-      item.equipped && (!item.requiresAttunement || item.isAttuned);
+      item.equipped && (!item.requiresAttunement || item.hasActiveAttunement);
 
   static int _magicBonusOf(CharacterInventoryItem? item) =>
       item != null && _grantsMagicBonus(item) ? item.magicBonus : 0;

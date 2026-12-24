@@ -8,14 +8,17 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/features/characters/domain/attunement_prerequisites.dart';
+import 'package:personnages/features/characters/domain/attunement_rules.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_action_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
-import 'package:personnages/l10n/app_localizations_en.dart';
-import 'package:personnages/l10n/app_localizations_fr.dart';
+
+import '../../../support/attunement_fixtures.dart';
 
 const _customItem = CharacterInventoryItem(
   id: 'inv-custom',
@@ -92,7 +95,8 @@ const _magicItem = CharacterInventoryItem(
 void main() {
   List<CharacterInventoryItem> useCalls = [];
   List<CharacterInventoryItem> toggleCalls = [];
-  List<CharacterInventoryItem> toggleAttunedCalls = [];
+  List<CharacterInventoryItem> attuneDuringRestCalls = [];
+  List<CharacterInventoryItem> endAttunementCalls = [];
   List<CharacterInventoryItem> removeCalls = [];
   List<(CharacterInventoryItem, WeaponSlot)> equipWeaponCalls = [];
   int editPriceCallCount = 0;
@@ -101,6 +105,7 @@ void main() {
     WidgetTester tester, {
     required CharacterInventoryItem item,
     int attunedCount = 0,
+    AttunementItemStatus? attunement,
     List<CharacterInventoryItem> equippedWeapons = const [],
     int? weaponAttackBonus,
     int? weaponDamageModifier,
@@ -109,7 +114,8 @@ void main() {
   }) async {
     useCalls = [];
     toggleCalls = [];
-    toggleAttunedCalls = [];
+    attuneDuringRestCalls = [];
+    endAttunementCalls = [];
     removeCalls = [];
     equipWeaponCalls = [];
     editPriceCallCount = 0;
@@ -133,9 +139,12 @@ void main() {
                   item: item,
                   onUseItem: useCalls.add,
                   onToggleEquipped: toggleCalls.add,
-                  onToggleAttuned: toggleAttunedCalls.add,
+                  attunement:
+                      attunement ??
+                      attunementStatusFor(item, count: attunedCount),
+                  onAttuneDuringRest: attuneDuringRestCalls.add,
+                  onEndAttunement: endAttunementCalls.add,
                   onRemoveItem: removeCalls.add,
-                  attunedCount: attunedCount,
                   equippedWeapons: equippedWeapons,
                   onEquipWeaponToSlot: (item, slot) =>
                       equipWeaponCalls.add((item, slot)),
@@ -307,23 +316,71 @@ void main() {
     });
 
     testWidgets(
-      'un objet requérant harmonisation : "Harmoniser cet objet" appelle '
-      'onToggleAttuned',
+      'éligible (ticket #379, B1/B2) : ligne « Harmonisation requise », '
+      '« S\'harmoniser pendant un repos » appelle onAttuneDuringRest',
       (tester) async {
         await pumpSheet(tester, item: _magicItem);
 
-        expect(find.text('Harmoniser cet objet'), findsOneWidget);
+        expect(find.text('Harmonisation requise'), findsOneWidget);
+        expect(find.text("S'harmoniser pendant un repos"), findsOneWidget);
 
-        await tester.tap(find.text('Harmoniser cet objet'));
+        await tester.tap(find.text("S'harmoniser pendant un repos"));
         await tester.pumpAndSettle();
 
-        expect(toggleAttunedCalls, [_magicItem]);
+        expect(attuneDuringRestCalls, [_magicItem]);
+        expect(endAttunementCalls, isEmpty);
       },
     );
 
-    testWidgets('un objet déjà harmonisé : libellé "Ne plus harmoniser"', (
-      tester,
-    ) async {
+    testWidgets(
+      'prérequis connu : « Harmonisation : Barde ou Clerc » (B1) ; non '
+      'vérifiable : suffixe « · à vérifier avec votre MJ »',
+      (tester) async {
+        const prerequisites = AttunementPrerequisites([
+          AttunementPrerequisiteTerm(
+            type: AttunementTermType.characterClass,
+            referenceId: 2,
+            referenceName: 'Barde',
+          ),
+          AttunementPrerequisiteTerm(
+            type: AttunementTermType.characterClass,
+            referenceId: 3,
+            referenceName: 'Clerc',
+          ),
+        ]);
+        await pumpSheet(
+          tester,
+          item: _magicItem,
+          attunement: attunementStatusFor(
+            _magicItem,
+            prerequisites: prerequisites,
+          ),
+        );
+        expect(find.text('Harmonisation : Barde ou Clerc'), findsOneWidget);
+        // Ferme la feuille avant d'en rouvrir une autre.
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        await pumpSheet(
+          tester,
+          item: _magicItem,
+          attunement: attunementStatusFor(
+            _magicItem,
+            prerequisites: prerequisites,
+            prerequisiteStatus: AttunementPrerequisiteStatus.unverifiable,
+          ),
+        );
+        expect(
+          find.text(
+            'Harmonisation : Barde ou Clerc · à vérifier avec votre MJ',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('harmonisé : « Rompre l\'harmonisation » appelle '
+        'onEndAttunement', (tester) async {
       const attuned = CharacterInventoryItem(
         id: 'inv-magic-attuned',
         itemId: 5,
@@ -334,34 +391,160 @@ void main() {
         requiresAttunement: true,
         isAttuned: true,
       );
-      await pumpSheet(tester, item: attuned);
+      await pumpSheet(tester, item: attuned, attunedCount: 3);
 
-      expect(find.text('Ne plus harmoniser'), findsOneWidget);
-      expect(find.text('Harmoniser cet objet'), findsNothing);
+      expect(find.text("Rompre l'harmonisation"), findsOneWidget);
+      expect(find.text("S'harmoniser pendant un repos"), findsNothing);
+      expect(find.byType(AlertBanner), findsNothing);
 
-      await tester.tap(find.text('Ne plus harmoniser'));
+      await tester.tap(find.text("Rompre l'harmonisation"));
       await tester.pumpAndSettle();
 
-      expect(toggleAttunedCalls, [attuned]);
+      expect(endAttunementCalls, [attuned]);
     });
 
     testWidgets(
-      'plafond de 3 objets harmonisés atteint : "Harmoniser cet objet" est '
-      'désactivée, libellé de fin "Limite (3) atteinte", tap sans effet',
+      'harmonisation invalide (B5) : bandeau d\'alerte avec le prérequis, '
+      '« Rompre l\'harmonisation » reste proposé',
+      (tester) async {
+        const invalid = CharacterInventoryItem(
+          id: 'inv-staff',
+          itemId: 7,
+          name: 'Bâton de feu',
+          category: 'objet_magique',
+          quantity: 1,
+          equipped: false,
+          requiresAttunement: true,
+          isAttuned: true,
+          attunementInvalid: true,
+          attunementPrerequisites: AttunementPrerequisites([
+            AttunementPrerequisiteTerm(
+              type: AttunementTermType.characterClass,
+              referenceId: 4,
+              referenceName: 'Druide',
+            ),
+          ]),
+        );
+        await pumpSheet(
+          tester,
+          item: invalid,
+          attunement: attunementStatusFor(
+            invalid,
+            count: 1,
+            prerequisiteStatus: AttunementPrerequisiteStatus.notMet,
+          ),
+        );
+
+        expect(find.byType(AlertBanner), findsOneWidget);
+        expect(
+          find.text(
+            'Harmonisation invalide : le prérequis « Druide » n\'est plus '
+            'rempli. Les bonus de l\'objet sont suspendus ; rompez '
+            'l\'harmonisation pour libérer l\'emplacement.',
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(find.text("Rompre l'harmonisation"));
+        await tester.pumpAndSettle();
+        expect(endAttunementCalls, [invalid]);
+      },
+    );
+
+    testWidgets(
+      'plafond atteint (B3) : action désactivée, « Limite (3) atteinte » et '
+      'explication hors opacité, tap sans effet',
       (tester) async {
         await pumpSheet(tester, item: _magicItem, attunedCount: 3);
 
         expect(find.text('Limite (3) atteinte'), findsOneWidget);
+        final explanation = find.text(
+          'Vous êtes harmonisé à 3 objets sur 3. Rompez une harmonisation '
+          'pour en libérer une.',
+        );
+        expect(explanation, findsOneWidget);
+        expect(
+          find.ancestor(of: explanation, matching: find.byType(Opacity)),
+          findsNothing,
+        );
 
         await tester.tap(
-          find.text('Harmoniser cet objet'),
+          find.text("S'harmoniser pendant un repos"),
           warnIfMissed: false,
         );
         await tester.pumpAndSettle();
 
-        expect(toggleAttunedCalls, isEmpty);
+        expect(attuneDuringRestCalls, isEmpty);
       },
     );
+
+    testWidgets('doublon (B3) : « Déjà harmonisé » et son explication', (
+      tester,
+    ) async {
+      await pumpSheet(
+        tester,
+        item: _magicItem,
+        attunement: attunementStatusFor(
+          _magicItem,
+          count: 1,
+          blockReason: AttunementBlockReason.duplicate,
+        ),
+      );
+
+      expect(find.text('Déjà harmonisé'), findsOneWidget);
+      expect(
+        find.text(
+          'Vous êtes déjà harmonisé à un autre exemplaire de cet objet.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.text("S'harmoniser pendant un repos"),
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(attuneDuringRestCalls, isEmpty);
+    });
+
+    testWidgets('prérequis non rempli (B3) : « Prérequis non rempli » et '
+        'phrase avec le prérequis', (tester) async {
+      await pumpSheet(
+        tester,
+        item: _magicItem,
+        attunement: attunementStatusFor(
+          _magicItem,
+          prerequisites: const AttunementPrerequisites([
+            AttunementPrerequisiteTerm(type: AttunementTermType.spellcaster),
+          ]),
+          prerequisiteStatus: AttunementPrerequisiteStatus.notMet,
+          blockReason: AttunementBlockReason.prerequisite,
+        ),
+      );
+
+      expect(find.text('Prérequis non rempli'), findsOneWidget);
+      expect(
+        find.text('Prérequis non rempli : lanceur de sorts.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('harmonisé sans être harmonisable (infusion retirée, R2) : '
+        '« Rompre l\'harmonisation » reste proposé', (tester) async {
+      const ghost = CharacterInventoryItem(
+        id: 'inv-ghost',
+        itemId: 30,
+        name: 'Épée longue',
+        category: 'arme',
+        quantity: 1,
+        equipped: false,
+        isAttuned: true,
+      );
+      await pumpSheet(tester, item: ghost, attunedCount: 1);
+
+      expect(find.text("Rompre l'harmonisation"), findsOneWidget);
+      await tester.tap(find.text("Rompre l'harmonisation"));
+      await tester.pumpAndSettle();
+      expect(endAttunementCalls, [ghost]);
+    });
 
     testWidgets(
       'un objet ne requérant pas d\'harmonisation : action absente de la '
@@ -369,8 +552,37 @@ void main() {
       (tester) async {
         await pumpSheet(tester, item: _sword);
 
-        expect(find.text('Harmoniser cet objet'), findsNothing);
-        expect(find.text('Ne plus harmoniser'), findsNothing);
+        expect(find.text("S'harmoniser pendant un repos"), findsNothing);
+        expect(find.text("Rompre l'harmonisation"), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'retirer un objet harmonisé (B8) : la confirmation mentionne la '
+      'rupture',
+      (tester) async {
+        const attuned = CharacterInventoryItem(
+          id: 'inv-magic-attuned',
+          itemId: 5,
+          name: 'Bague harmonisée',
+          category: 'objet_magique',
+          quantity: 1,
+          equipped: false,
+          requiresAttunement: true,
+          isAttuned: true,
+        );
+        await pumpSheet(tester, item: attuned, attunedCount: 1);
+
+        await tester.tap(find.text('Retirer'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Cette action est définitive. Votre harmonisation à cet objet '
+            'sera rompue.',
+          ),
+          findsOneWidget,
+        );
       },
     );
   });
@@ -485,7 +697,7 @@ void main() {
     });
 
     testWidgets('un objet magique : rareté affichée, jamais en doré (texte '
-        'textPrimary), lien "Harmoniser cet objet" (requiert harmonisation)', (
+        'textPrimary), lien « S\'harmoniser pendant un repos » (B6)', (
       tester,
     ) async {
       await pumpSheet(tester, item: _magicItem);
@@ -495,14 +707,14 @@ void main() {
 
       expect(find.text('Rareté'), findsOneWidget);
       expect(find.text('Rare'), findsOneWidget);
-      expect(find.text('Harmoniser cet objet'), findsOneWidget);
+      expect(find.text("S'harmoniser pendant un repos"), findsOneWidget);
       // Ni consommable ni équipable -> aucun bouton en pied.
       expect(find.byType(PrimaryButton), findsNothing);
 
-      await tester.tap(find.text('Harmoniser cet objet'));
+      await tester.tap(find.text("S'harmoniser pendant un repos"));
       await tester.pumpAndSettle();
 
-      expect(toggleAttunedCalls, [_magicItem]);
+      expect(attuneDuringRestCalls, [_magicItem]);
       // Le panneau se referme (même principe que la bascule
       // "Préparer ce sort" de l'onglet Sorts).
       expect(find.text('AMULETTE DE VITALITÉ'), findsNothing);
@@ -510,7 +722,7 @@ void main() {
 
     testWidgets(
       'plafond de 3 objets harmonisés atteint : le lien du panneau est '
-      'désactivé (grisé), légende affichée',
+      'désactivé (grisé), explication affichée',
       (tester) async {
         await pumpSheet(tester, item: _magicItem, attunedCount: 3);
 
@@ -518,17 +730,20 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Limite de 3 objets harmonisés atteinte.'),
+          find.text(
+            'Vous êtes harmonisé à 3 objets sur 3. Rompez une harmonisation '
+            'pour en libérer une.',
+          ),
           findsOneWidget,
         );
 
         await tester.tap(
-          find.text('Harmoniser cet objet'),
+          find.text("S'harmoniser pendant un repos"),
           warnIfMissed: false,
         );
         await tester.pumpAndSettle();
 
-        expect(toggleAttunedCalls, isEmpty);
+        expect(attuneDuringRestCalls, isEmpty);
       },
     );
 
@@ -615,8 +830,6 @@ void main() {
                       item: _magicItem,
                       onUseItem: (_) {},
                       onToggleEquipped: (_) {},
-                      onToggleAttuned: (_) {},
-                      attunedCount: 0,
                       readOnly: true,
                     ),
                     child: const Text('Ouvrir'),
@@ -631,7 +844,7 @@ void main() {
 
         expect(find.text('AMULETTE DE VITALITÉ'), findsOneWidget);
         expect(find.text('Rareté'), findsOneWidget);
-        expect(find.text('Harmoniser cet objet'), findsNothing);
+        expect(find.text("S'harmoniser pendant un repos"), findsNothing);
         expect(find.byType(PrimaryButton), findsNothing);
       },
     );
@@ -682,7 +895,7 @@ void main() {
     });
 
     testWidgets(
-      'sheet d\'actions : harmonisation -> "Attune to this item"/"Limit '
+      'sheet d\'actions : harmonisation -> "Attune during a rest"/"Limit '
       '({cap}) reached" en anglais',
       (tester) async {
         await pumpSheet(
@@ -693,6 +906,8 @@ void main() {
         );
 
         expect(find.text('Limit (3) reached'), findsOneWidget);
+        expect(find.text('Attune during a rest'), findsOneWidget);
+        expect(find.text('Requires attunement'), findsOneWidget);
       },
     );
 
@@ -742,10 +957,14 @@ void main() {
 
         expect(find.text('Rarity'), findsOneWidget);
         expect(find.text('Rare'), findsOneWidget);
-        expect(find.text('Attune to this item'), findsOneWidget);
-        // Forme plurielle (`attunementCap` vaut toujours 3 en pratique dans
-        // l'app — voir `CharacterDetail.attunementCap`).
-        expect(find.text('Limit of 3 attuned items reached.'), findsOneWidget);
+        expect(find.text('Attune during a rest'), findsOneWidget);
+        expect(
+          find.text(
+            'You are attuned to 3 of 3 items. End an attunement to free a '
+            'slot.',
+          ),
+          findsOneWidget,
+        );
       },
     );
 
@@ -767,32 +986,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.widgetWithText(PrimaryButton, 'USE'), findsOneWidget);
-    });
-
-    test('légende de plafond d\'harmonisation : forme singulière (cap=1, non '
-        'atteignable en pratique — attunementCap vaut toujours 3 — mais '
-        'vérifiée directement pour couvrir la forme ICU plural manquante)', () {
-      final fr = AppLocalizationsFr();
-      final en = AppLocalizationsEn();
-
-      expect(
-        fr.itemInfoPanelAttunementCapReachedCaption(1),
-        'Limite de 1 objet harmonisé atteinte.',
-      );
-      expect(
-        en.itemInfoPanelAttunementCapReachedCaption(1),
-        'Limit of 1 attuned item reached.',
-      );
-      // Forme plurielle, pour mémoire (déjà couverte par un vrai widget
-      // ci-dessus avec la valeur réelle de `attunementCap`, 3).
-      expect(
-        fr.itemInfoPanelAttunementCapReachedCaption(3),
-        'Limite de 3 objets harmonisés atteinte.',
-      );
-      expect(
-        en.itemInfoPanelAttunementCapReachedCaption(3),
-        'Limit of 3 attuned items reached.',
-      );
     });
   });
 }

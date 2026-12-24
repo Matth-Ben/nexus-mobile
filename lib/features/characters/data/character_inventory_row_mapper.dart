@@ -1,3 +1,4 @@
+import '../domain/attunement_prerequisites.dart';
 import '../domain/character_inventory_item.dart';
 import '../domain/currency_kind.dart';
 import '../domain/custom_armor_properties.dart';
@@ -189,6 +190,25 @@ abstract final class CharacterInventoryRowMapper {
     );
   }
 
+  /// Lignes `{id, attunement_prerequisites}` (lecture séparée de la fiche,
+  /// ticket Nexus #379) -> prérequis bruts par `items.id`.
+  static Map<int, Object?> parseAttunementPrerequisiteRows(
+    List<Map<String, dynamic>> rows,
+  ) => {
+    for (final row in rows)
+      if (row['id'] is num && row['attunement_prerequisites'] != null)
+        (row['id'] as num).toInt(): row['attunement_prerequisites'],
+  };
+
+  /// `items.id` des objets du catalogue de [rows] qui requièrent
+  /// l'harmonisation (seuls à pouvoir porter un prérequis).
+  static Set<int> collectAttunableItemIds(List<Map<String, dynamic>> rows) => {
+    for (final row in rows)
+      if (row['item_id'] is num &&
+          (row['items'] as Map?)?['requires_attunement'] == true)
+        (row['item_id'] as num).toInt(),
+  };
+
   /// Construit les [CharacterInventoryItem] à partir des lignes brutes
   /// `character_inventory` (avec `items(category, weight, cost, rarity,
   /// requires_attunement, consumable, weapon_properties(...),
@@ -205,10 +225,21 @@ abstract final class CharacterInventoryRowMapper {
   /// devrait normalement pas arriver, contrainte
   /// `character_inventory_item_or_custom` côté base garantissant l'un des
   /// deux).
+  ///
+  /// `items.attunement_prerequisites` (ticket Nexus #379) est lu s'il est
+  /// présent, sinon dans [attunementPrerequisitesByItemId] (lecture séparée
+  /// de la fiche, voir `SupabaseCharacterRepository
+  /// ._fetchItemAttunementPrerequisiteRows`) ; absent d'un ancien payload ou
+  /// d'une base DeepCore antérieure à la migration : aucun prérequis.
+  /// [prerequisiteRaceNames]/
+  /// [prerequisiteItemNames] nomment ses références.
   static List<CharacterInventoryItem> toCharacterInventoryItems(
     List<Map<String, dynamic>> rows, {
     required Map<String, String> names,
     required Map<String, String> descriptions,
+    Map<String, String> prerequisiteRaceNames = const {},
+    Map<String, String> prerequisiteItemNames = const {},
+    Map<int, Object?> attunementPrerequisitesByItemId = const {},
   }) {
     final result = <CharacterInventoryItem>[];
     for (final row in rows) {
@@ -264,6 +295,14 @@ abstract final class CharacterInventoryRowMapper {
               ? (itemRow?['requires_attunement'] == true)
               : (row['custom_requires_attunement'] == true),
           isAttuned: row['is_attuned'] == true,
+          attunementPrerequisites: itemId != null
+              ? AttunementPrerequisites.parse(
+                  itemRow?['attunement_prerequisites'] ??
+                      attunementPrerequisitesByItemId[itemId],
+                  raceNames: prerequisiteRaceNames,
+                  itemNames: {...names, ...prerequisiteItemNames},
+                )
+              : null,
           // Un objet personnalisé n'a pas de ligne `items` (donc pas de
           // colonne `consumable` à lire), mais le ticket Project #7 "Icônes
           // par catégorie d'objet + catégories manquantes" (11/12/2026)

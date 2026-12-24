@@ -98,7 +98,11 @@ class CharacterInventoryItemCard extends StatelessWidget {
                   ),
             item.quantity,
           );
-    final attunementPending = item.requiresAttunement && !item.isAttuned;
+    final attunementPending =
+        item.effectiveRequiresAttunement && !item.isAttuned;
+    // Ticket Nexus #379 (spec C1) : harmonisation invalide, jamais signalée
+    // par la couleur seule (icône distincte, libellé lu, ligne de texte).
+    final attunementInvalid = item.isAttuned && item.attunementInvalid;
 
     return Material(
       color: Colors.transparent,
@@ -138,7 +142,19 @@ class CharacterInventoryItemCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (item.isAttuned) ...[
+                            if (attunementInvalid) ...[
+                              Semantics(
+                                label: l10n.attunementInvalidCardSemantics,
+                                container: true,
+                                excludeSemantics: true,
+                                child: const Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 14,
+                                  color: AppColors.accentBrick,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                            ] else if (item.isAttuned) ...[
                               const Icon(
                                 Icons.link,
                                 size: 12,
@@ -193,6 +209,15 @@ class CharacterInventoryItemCard extends StatelessWidget {
                         color: AppColors.textMuted,
                       ),
                     ),
+                    if (attunementInvalid)
+                      Text(
+                        l10n.attunementInvalidCardLabel,
+                        style: AppTypography.body(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.accentBrick,
+                        ),
+                      ),
                     // Ticket Project #7 #375 (lève D93) : ligne "Infusion :
                     // {nom}" sous le sous-titre, visible sur "Sac" (ce
                     // widget) comme demandé par le critère d'acceptation

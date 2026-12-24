@@ -1,3 +1,4 @@
+import 'attunement_prerequisites.dart';
 import 'currency_kind.dart';
 import 'custom_item_enrichment.dart';
 import 'weapon_slot.dart';
@@ -44,7 +45,39 @@ class CharacterInventoryItem {
     this.priceOverrideAmount,
     this.priceOverrideCurrency,
     this.isWearableAccessory = false,
+    this.attunementPrerequisites,
+    this.infusionRequiresAttunement = false,
+    this.attunementInvalid = false,
   });
+
+  /// `items.attunement_prerequisites` (migration DeepCore `20261223100000`,
+  /// ticket Nexus #379) : disjonction de prérequis d'harmonisation, `null` =
+  /// aucun (colonne nulle, objet personnalisé, base antérieure à la
+  /// migration). Évalué par `AttunementRules`.
+  final AttunementPrerequisites? attunementPrerequisites;
+
+  /// `true` si une infusion d'Artificier posée sur cet objet requiert
+  /// l'harmonisation (`class_options.requires_attunement`, D349). Résolu à la
+  /// lecture de la fiche par `AttunementRules.resolve`, jamais stocké.
+  final bool infusionRequiresAttunement;
+
+  /// `true` si l'objet est harmonisé ([isAttuned]) mais que son prérequis
+  /// n'est plus rempli (« harmonisation invalide », décision 3 du ticket
+  /// #379) : ses propriétés magiques sont suspendues. Calculé à la lecture
+  /// par `AttunementRules.resolve`, jamais écrit en base.
+  final bool attunementInvalid;
+
+  /// Harmonisation requise **effective** : celle de l'objet lui-même
+  /// ([requiresAttunement]) ou celle d'une infusion posée dessus
+  /// ([infusionRequiresAttunement]) — ce qui le rend harmonisable et le fait
+  /// compter dans le plafond.
+  bool get effectiveRequiresAttunement =>
+      requiresAttunement || infusionRequiresAttunement;
+
+  /// Harmonisation en vigueur : harmonisé et non invalide. Seule condition
+  /// d'application des propriétés magiques d'un objet qui requiert
+  /// l'harmonisation.
+  bool get hasActiveAttunement => isAttuned && !attunementInvalid;
 
   /// `character_inventory.custom_kind` brut ('arme'/'armure'/'bouclier'/
   /// 'autre'), `null` pour un objet du catalogue ou un ancien objet
@@ -55,10 +88,11 @@ class CharacterInventoryItem {
   final int magicBonus;
 
   /// `true` si le bonus magique est **suspendu** : l'objet porte un bonus mais
-  /// requiert l'harmonisation sans l'être (la CA de base d'une armure, elle,
-  /// reste comptée).
+  /// requiert l'harmonisation sans l'être, ou avec une harmonisation invalide
+  /// ([attunementInvalid], ticket #379) — la CA de base d'une armure, elle,
+  /// reste comptée.
   bool get isMagicBonusSuspended =>
-      magicBonus > 0 && requiresAttunement && !isAttuned;
+      magicBonus > 0 && requiresAttunement && !hasActiveAttunement;
 
   /// `character_inventory.custom_ac_base` (CA de base d'une armure, bonus
   /// d'un bouclier), `null` si non renseigné. Pas encore utilisé par la CA.
@@ -269,10 +303,11 @@ class CharacterInventoryItem {
   /// champ reste `false` quand [requiresAttunement] est faux — c'est
   /// l'interface qui ne propose jamais la bascule dans ce cas (voir
   /// `item_action_sheet.dart`/`item_info_panel.dart`), même principe que
-  /// les autres invariants "portés par l'UI" de ce dépôt. Bascule via
-  /// `_ToggleAttunedLink` du panneau "Infos"
-  /// (`presentation/widgets/item_info_panel.dart`), voir
-  /// `CharacterRepository.setInventoryItemAttuned`. Le nombre total d'objets
+  /// les autres invariants "portés par l'UI" de ce dépôt. Écrit par un repos
+  /// (« S'harmoniser pendant un repos ») ou « Rompre l'harmonisation »
+  /// (ticket Nexus #379, `presentation/widgets/item_action_sheet.dart`/
+  /// `rest_sheet.dart`), voir `CharacterRepository.setInventoryItemAttuned`
+  /// et `domain/attunement_rules.dart`. Le nombre total d'objets
   /// harmonisés du personnage se lit sur
   /// `CharacterDetail.attunedItemCount`.
   final bool isAttuned;
@@ -359,12 +394,24 @@ class CharacterInventoryItem {
         : this.priceOverrideCurrency,
   );
 
-  /// Unique point où tous les champs sont recopiés à la main : les deux
+  /// Copie avec l'état d'harmonisation résolu à la lecture
+  /// (`AttunementRules.resolve`, ticket #379).
+  CharacterInventoryItem copyWithAttunementResolution({
+    required bool infusionRequiresAttunement,
+    required bool attunementInvalid,
+  }) => _copy(
+    infusionRequiresAttunement: infusionRequiresAttunement,
+    attunementInvalid: attunementInvalid,
+  );
+
+  /// Unique point où tous les champs sont recopiés à la main : les
   /// `copyWith*` publics y passent pour ne jamais en perdre un (P7).
   CharacterInventoryItem _copy({
     int? quantity,
     bool? equipped,
     bool? isAttuned,
+    bool? infusionRequiresAttunement,
+    bool? attunementInvalid,
     Object? totalWeight = _keep,
     Object? weaponSlot = _keep,
     Object? priceOverrideAmount = _keep,
@@ -408,6 +455,10 @@ class CharacterInventoryItem {
         ? this.priceOverrideCurrency
         : priceOverrideCurrency as CurrencyKind?,
     isWearableAccessory: isWearableAccessory,
+    attunementPrerequisites: attunementPrerequisites,
+    infusionRequiresAttunement:
+        infusionRequiresAttunement ?? this.infusionRequiresAttunement,
+    attunementInvalid: attunementInvalid ?? this.attunementInvalid,
   );
 }
 

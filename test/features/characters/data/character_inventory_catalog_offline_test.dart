@@ -318,7 +318,7 @@ void main() {
   // ---------------------------------------------------------------------
   group('cache du catalogue (fetchInventoryCatalog)', () {
     test('premier chargement en ligne : select élargi, cache complet écrit '
-        '(version 2)', () async {
+        '(version courante, 3 depuis le ticket #379)', () async {
       final items = await repository.fetchInventoryCatalog();
 
       expect(items.map((i) => i.name), [
@@ -336,11 +336,12 @@ void main() {
         'ac_bonus_kind',
         'weapon_properties',
         'armor_properties',
+        'attunement_prerequisites',
       ]) {
         expect(select, contains(column));
       }
       final cached = await cache.get(InventoryCatalogCache.key) as Map;
-      expect(cached['version'], 2);
+      expect(cached['version'], InventoryCatalogCache.payloadVersion);
       expect(cached['items'], hasLength(4));
       final dagger = (cached['items'] as List).first as Map;
       expect(dagger['weapon_properties']['damage_dice'], '1d4');
@@ -449,7 +450,10 @@ void main() {
       final items = await repository.fetchInventoryCatalog();
 
       expect(items, hasLength(4), reason: 'le cache ancien n\'est pas frais');
-      expect((await cache.get(InventoryCatalogCache.key) as Map)['version'], 2);
+      expect(
+        (await cache.get(InventoryCatalogCache.key) as Map)['version'],
+        InventoryCatalogCache.payloadVersion,
+      );
     });
 
     test('cache d\'une version antérieure + hors ligne : objets partiels, pas '

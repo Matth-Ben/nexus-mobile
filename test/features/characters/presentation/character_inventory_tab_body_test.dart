@@ -65,7 +65,8 @@ CharacterDetail _detail({
 class _Recorder {
   final List<CharacterInventoryItem> useCalls = [];
   final List<CharacterInventoryItem> toggleCalls = [];
-  final List<CharacterInventoryItem> toggleAttunedCalls = [];
+  final List<CharacterInventoryItem> attuneDuringRestCalls = [];
+  final List<CharacterInventoryItem> endAttunementCalls = [];
   final List<CharacterInventoryItem> removeCalls = [];
   final List<(CurrencyKind, int)> adjustCurrencyCalls = [];
   final List<(InventoryCatalogItem, int)> addItemCalls = [];
@@ -99,7 +100,8 @@ Future<_Recorder> _pump(
           filterAnchorKey: filterAnchorKey,
           onUseItem: recorder.useCalls.add,
           onToggleItemEquipped: recorder.toggleCalls.add,
-          onToggleItemAttuned: recorder.toggleAttunedCalls.add,
+          onAttuneItemDuringRest: recorder.attuneDuringRestCalls.add,
+          onEndItemAttunement: recorder.endAttunementCalls.add,
           onRemoveItem: recorder.removeCalls.add,
           onAdjustCurrency: (currency, amount) =>
               recorder.adjustCurrencyCalls.add((currency, amount)),
@@ -436,8 +438,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
-        expect(find.text('Harmoniser cet objet'), findsNothing);
-        expect(recorder.toggleAttunedCalls, isEmpty);
+        expect(find.text("S'harmoniser pendant un repos"), findsNothing);
+        expect(recorder.attuneDuringRestCalls, isEmpty);
       },
     );
 
@@ -624,7 +626,6 @@ void main() {
               detail: _detail(),
               onUseItem: (_) {},
               onToggleItemEquipped: (_) {},
-              onToggleItemAttuned: (_) {},
               onRemoveItem: (_) {},
               onAdjustCurrency: (_, _) {},
               onAddInventoryItem: (_, _) {},
@@ -1239,22 +1240,26 @@ void main() {
 
   group('harmonisation (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
-    testWidgets('"Harmoniser cet objet" appelle onToggleItemAttuned', (
-      tester,
-    ) async {
-      final recorder = await _pump(tester, _detail(inventory: const [_ring]));
+    testWidgets(
+      '"S\'harmoniser pendant un repos" appelle onAttuneItemDuringRest '
+      '(ticket #379 : jamais de bascule directe)',
+      (tester) async {
+        final recorder = await _pump(tester, _detail(inventory: const [_ring]));
 
-      await tester.tap(find.text('Anneau de protection'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Harmoniser cet objet'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Anneau de protection'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text("S'harmoniser pendant un repos"));
+        await tester.pumpAndSettle();
 
-      expect(recorder.toggleAttunedCalls, [_ring]);
-    });
+        expect(recorder.attuneDuringRestCalls, [_ring]);
+        expect(recorder.endAttunementCalls, isEmpty);
+      },
+    );
 
     testWidgets(
-      'plafond de 3 objets déjà harmonisés : "Harmoniser cet objet" est '
-      'désactivée avec le libellé "Limite (3) atteinte", aucun appel au tap',
+      'plafond de 3 objets déjà harmonisés : "S\'harmoniser pendant un repos" '
+      'est désactivée avec le libellé "Limite (3) atteinte" et son '
+      'explication, aucun appel au tap',
       (tester) async {
         CharacterInventoryItem attunedItem(String id, String name) =>
             CharacterInventoryItem(
@@ -1284,19 +1289,26 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Limite (3) atteinte'), findsOneWidget);
+        expect(
+          find.text(
+            'Vous êtes harmonisé à 3 objets sur 3. Rompez une harmonisation '
+            'pour en libérer une.',
+          ),
+          findsOneWidget,
+        );
 
         await tester.tap(
-          find.text('Harmoniser cet objet'),
+          find.text("S'harmoniser pendant un repos"),
           warnIfMissed: false,
         );
         await tester.pumpAndSettle();
 
-        expect(recorder.toggleAttunedCalls, isEmpty);
+        expect(recorder.attuneDuringRestCalls, isEmpty);
       },
     );
 
     testWidgets(
-      'un objet déjà harmonisé reste bascule-able ("Ne plus harmoniser") '
+      'un objet déjà harmonisé reste rompable ("Rompre l\'harmonisation") '
       'même au plafond',
       (tester) async {
         CharacterInventoryItem attunedItem(String id, String name) =>
@@ -1326,11 +1338,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Limite (3) atteinte'), findsNothing);
 
-        await tester.tap(find.text('Ne plus harmoniser'));
+        await tester.tap(find.text("Rompre l'harmonisation"));
         await tester.pumpAndSettle();
 
-        expect(recorder.toggleAttunedCalls, hasLength(1));
-        expect(recorder.toggleAttunedCalls.single.id, 'inv-10');
+        expect(recorder.endAttunementCalls, hasLength(1));
+        expect(recorder.endAttunementCalls.single.id, 'inv-10');
       },
     );
 
@@ -1343,9 +1355,42 @@ void main() {
         await tester.tap(find.text('Dague'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Harmoniser cet objet'), findsNothing);
+        expect(find.text("S'harmoniser pendant un repos"), findsNothing);
+        expect(find.text('Harmonisation requise'), findsNothing);
       },
     );
+
+    testWidgets('harmonisation invalide (ticket #379, C6) : bandeau en tête de '
+        'l\'onglet, son action ouvre la feuille de l\'objet', (tester) async {
+      const invalidRing = CharacterInventoryItem(
+        id: 'inv-20',
+        itemId: 20,
+        name: 'Anneau du mage',
+        category: 'objet_magique',
+        quantity: 1,
+        equipped: false,
+        requiresAttunement: true,
+        isAttuned: true,
+        attunementInvalid: true,
+      );
+      await _pump(tester, _detail(inventory: const [invalidRing]));
+
+      expect(
+        find.text(
+          "Une harmonisation n'est plus valide : ses bonus sont suspendus.",
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Harmonisation invalide · bonus suspendus'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text("Voir l'objet"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Rompre l'harmonisation"), findsOneWidget);
+    });
   });
 
   group(

@@ -90,6 +90,53 @@ void main() {
       });
     });
 
+    test('réplique : p_replica_requires_attunement envoyé seulement quand il '
+        'est fourni (ticket #379)', () async {
+      final h = _Harness();
+      addTearDown(h.dispose);
+
+      await h.repository.setCharacterInfusedItem(
+        characterId: 'char-1',
+        characterClassOptionId: 'cco-1',
+        inventoryId: 'inv-1',
+        replicaRequiresAttunement: true,
+      );
+
+      expect(h.lastBody, {
+        'p_character_id': 'char-1',
+        'p_character_class_option_id': 'cco-1',
+        'p_inventory_id': 'inv-1',
+        'p_replica_requires_attunement': true,
+      });
+    });
+
+    test('erreur infusion_attunement_not_configurable -> code dédié', () async {
+      final h = _Harness(
+        body: {
+          'message': 'infusion_attunement_not_configurable',
+          'code': 'P0001',
+        },
+        statusCode: 400,
+      );
+      addTearDown(h.dispose);
+
+      await expectLater(
+        h.repository.setCharacterInfusedItem(
+          characterId: 'char-1',
+          characterClassOptionId: 'cco-1',
+          inventoryId: 'inv-1',
+          replicaRequiresAttunement: true,
+        ),
+        throwsA(
+          isA<CharacterFailure>().having(
+            (f) => f.code,
+            'code',
+            CharacterErrorCode.infusionAttunementNotConfigurable,
+          ),
+        ),
+      );
+    });
+
     test(
       'inventoryId null retire l\'infusion (p_inventory_id: null)',
       () async {

@@ -103,6 +103,16 @@ abstract final class CharacterRowMapper {
     return names;
   }
 
+  /// Lignes `character_inventory` harmonisées de [row] (0 si la liste n'a
+  /// pas été lue, ancien cache compris).
+  static int _attunedCountOf(Map<String, dynamic> row) {
+    final lines = row['character_inventory'];
+    if (lines is! List) return 0;
+    return lines
+        .where((line) => line is Map && line['is_attuned'] == true)
+        .length;
+  }
+
   /// Construit un [CharacterSummary] à partir d'une ligne brute `characters`
   /// (avec ses `character_classes` imbriquées) et des noms déjà résolus
   /// (`raceNames`/`classNames`, clés en `String`, voir [collectRaceIds]).
@@ -151,6 +161,7 @@ abstract final class CharacterRowMapper {
       isArchived: row['is_archived'] == true,
       currentHp: hasHp ? currentHp : null,
       maxHp: hasHp ? maxHp : null,
+      attunedItemCount: _attunedCountOf(row),
       armorClass: ArmorClassRowResolver.hasData(row)
           ? ArmorClassRowResolver.fromCharacterRow(
               row,

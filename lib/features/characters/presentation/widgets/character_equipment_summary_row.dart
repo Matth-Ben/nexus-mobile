@@ -29,7 +29,12 @@ class CharacterEquipmentSummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final attunedCount = detail.attunedItemCount;
-    final attunementCap = CharacterDetail.attunementCap;
+    final attunementCap = detail.attunementCap;
+    final invalidCount = detail.invalidAttunedItems.length;
+    // Ticket Nexus #379 (spec C4), par priorité : au moins une harmonisation
+    // invalide OU plafond dépassé -> `accentBrick` ; plafond atteint ->
+    // bordure `accentViolet` ; aucun objet -> valeur `textMuted`.
+    final alert = invalidCount > 0 || attunedCount > attunementCap;
 
     return Row(
       children: [
@@ -65,13 +70,24 @@ class CharacterEquipmentSummaryRow extends StatelessWidget {
               attunedCount,
               attunementCap,
             ),
+            semanticsLabel: l10n.attunementSummarySemantics(
+              attunedCount,
+              attunementCap,
+              invalidCount,
+            ),
             // États de la tuile "HARMONISÉS" (ticket #366 point 4, décision
             // actée) : 0/3 -> valeur en `textMuted` (cas le plus fréquent en
             // début de partie, moins mis en avant) ; 3/3 -> bordure de la
             // tuile entière en `accentViolet` (plafond atteint) ; 1-2/3 ->
             // rendu neutre par défaut (aucun des deux cas ci-dessous).
-            valueColor: attunedCount == 0 ? AppColors.textMuted : null,
-            borderColor: attunedCount >= attunementCap
+            valueColor: alert
+                ? AppColors.accentBrick
+                : attunedCount == 0
+                ? AppColors.textMuted
+                : null,
+            borderColor: alert
+                ? AppColors.accentBrick
+                : attunedCount >= attunementCap
                 ? AppColors.accentViolet
                 : null,
           ),
@@ -92,6 +108,7 @@ class _SummaryTile extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.borderColor,
+    this.semanticsLabel,
   });
 
   final String label;
@@ -99,8 +116,24 @@ class _SummaryTile extends StatelessWidget {
   final Color? valueColor;
   final Color? borderColor;
 
+  /// Libellé lu à la place de « libellé + valeur » (`null` : lecture
+  /// par défaut).
+  final String? semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
+    final semanticsLabel = this.semanticsLabel;
+    final tile = _tile();
+    if (semanticsLabel == null) return tile;
+    return Semantics(
+      label: semanticsLabel,
+      container: true,
+      excludeSemantics: true,
+      child: tile,
+    );
+  }
+
+  Widget _tile() {
     return Container(
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.symmetric(

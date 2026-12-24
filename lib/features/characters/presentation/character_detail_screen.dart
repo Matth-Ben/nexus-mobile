@@ -21,6 +21,7 @@ import '../../character_creation/domain/ability_score_rules.dart';
 import '../../xml_export/presentation/character_xml_export_action.dart';
 import '../data/character_repository.dart';
 import '../domain/armor_slot_rules.dart';
+import '../domain/attunement_rules.dart';
 import '../domain/character_class_feature.dart';
 import '../domain/character_feat_summary.dart';
 import '../domain/character_detail.dart';
@@ -55,6 +56,7 @@ import '../../character_creation/presentation/widgets/step_help_sheet.dart';
 import '../domain/character_sheet_help.dart';
 import 'widgets/add_reward_sheet.dart';
 import 'widgets/armor_class_bonus_sheet.dart';
+import 'widgets/character_death_confirmation_dialog.dart';
 import 'widgets/character_delete_confirmation.dart';
 import 'widgets/character_detail_tab_bar.dart';
 import 'widgets/character_equipment_tab_body.dart';
@@ -2015,43 +2017,105 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
-  /// Action "Harmoniser cet objet"/"Ne plus harmoniser" (sheet d'actions ou
-  /// panneau "Infos" d'objet) : bascule [item.isAttuned], aucune
-  /// confirmation — même contrat que [_toggleInventoryItemEquipped]. Le
-  /// plafond de `CharacterDetail.attunementCap` est vérifié côté UI avant
-  /// même d'atteindre cette méthode (voir `item_action_sheet.dart`/
-  /// `item_info_panel.dart`), jamais ici.
-  Future<void> _toggleInventoryItemAttuned(CharacterInventoryItem item) async {
+  /// Action « Rompre l'harmonisation » (feuille d'action ou panneau
+  /// « Infos » d'objet, ticket Nexus #379, spec B4) : instantanée (décision
+  /// 1, simplification documentée : RAW, une rupture volontaire demande un
+  /// repos court), puis `UndoSnackBar` dont l'annulation rétablit
+  /// `is_attuned = true`. Hors ligne, mise en file comme toute écriture
+  /// d'état d'objet (T5a), le SnackBar le précise.
+  Future<void> _endAttunement(CharacterInventoryItem item) async {
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
-    final newAttuned = !item.isAttuned;
-    setState(() => _isWritingInventory = true);
+    final outcome = await _writeItemAttunement(
+      item,
+      attuned: false,
+      l10n: l10n,
+    );
+    if (outcome == null || !mounted) return;
+    showUndoSnackBar(
+      context,
+      message: l10n.attunementEndedMessage(item.name),
+      undoLabel: l10n.spellSlotUsedSnackBarUndoLabel,
+      announcement: l10n.attunementEndedAnnouncement(item.name),
+      extraMessages: [
+        if (outcome == WriteOutcome.queued) _offlineQueuedMessage(l10n),
+      ],
+      onUndo: () =>
+          unawaited(_writeItemAttunement(item, attuned: true, l10n: l10n)),
+    );
+  }
+
+  /// Écrit `is_attuned` de [item] (rupture, annulation d'une rupture,
+  /// harmonisation pendant un repos) puis relit la fiche ; `null` en cas
+  /// d'échec (message déjà affiché). Verrouille l'onglet le temps de
+  /// l'écriture, comme les autres actions d'objet.
+  Future<WriteOutcome?> _writeItemAttunement(
+    CharacterInventoryItem item, {
+    required bool attuned,
+    required AppLocalizations l10n,
+    bool refresh = true,
+  }) async {
+    if (mounted) setState(() => _isWritingInventory = true);
     try {
       final outcome = await ref
           .read(characterRepositoryProvider)
           .setInventoryItemAttuned(
             characterId: widget.characterId,
             inventoryId: item.id,
-            attuned: newAttuned,
+            attuned: attuned,
           );
-      await _refreshCharacterDetail();
-      // T5a : hors ligne, le réglage est mis en file (état effectif relu).
-      _showSnackBar(
-        outcome == WriteOutcome.queued
-            ? _offlineQueuedMessage(l10n)
-            : newAttuned
-            ? '${item.name} harmonisé.'
-            : '${item.name} n\'est plus harmonisé.',
-      );
+      if (refresh) await _refreshCharacterDetail();
+      return outcome;
     } on CharacterFailure catch (failure) {
       _showSnackBar(failure.localizedWith(l10n));
+      return null;
     } catch (_) {
       _showSnackBar('Impossible de mettre à jour cet objet. Réessayez.');
+      return null;
     } finally {
       if (mounted) setState(() => _isWritingInventory = false);
     }
   }
+
+  /// Ouvre la feuille « Repos » (bouton « Repos » de l'onglet Personnage, ou
+  /// raccourci « S'harmoniser pendant un repos » d'un objet — ticket Nexus
+  /// #379, spec B2 : segment « Repos court », objet [attuneItemId]
+  /// présélectionné) avec sa section « HARMONISATION ».
+  void _openRestSheet(
+    CharacterDetail detail, {
+    RestType initialType = RestType.long,
+    String? attuneItemId,
+  }) {
+    final effective = _effectiveDetail(detail);
+    showRestSheet(
+      context,
+      currentHp: effective.currentHp,
+      maxHp: effective.maxHp,
+      hitDicePools: HitDicePools.fromClasses(detail.classes),
+      totalLevel: detail.totalLevel,
+      constitutionModifier: AbilityScoreRules.abilityModifier(
+        effective.abilityScores['con'] ?? 10,
+      ),
+      initialType: initialType,
+      canChangePreparedSpells: detail.spells.any(
+        SpellStatusFormatter.canTogglePrepared,
+      ),
+      // Même critère que `applyRestOnline` (une ligne de classe
+      // « Occultiste ») pour la recharge de la magie de pacte.
+      hasPactMagic: detail.classes.any(
+        (row) => row.className == CharacterClass.warlock.frenchName,
+      ),
+      attunement: AttunementRules.restOptionsOf(effective),
+      initialAttunementItemId: attuneItemId,
+      onApply: (result) => _applyRestFromSheet(detail, result),
+    );
+  }
+
+  /// Ticket Nexus #379 : la feuille d'action d'un objet ouverte depuis le
+  /// bandeau « harmonisation invalide » de l'onglet Équipement (spec C6) —
+  /// consommée par l'onglet Sac à son affichage.
+  String? _pendingItemActionsId;
 
   /// Action "Retirer" (déjà confirmée par le dialogue de la sheet d'actions
   /// d'objet, voir `item_action_sheet.dart::removeItemFlow`).
@@ -2561,10 +2625,27 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// `CharacterVitalsCard`) — écriture simple, réversible, sans confirmation
   /// à double étape (spec de la tâche "Système de groupe",
   /// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.2).
+  ///
+  /// Ticket Nexus #379 (décision 3, spec D) : marquer comme mort un
+  /// personnage harmonisé demande confirmation — la mort rompt toutes ses
+  /// harmonisations (`CharacterRepository.setDead`), sans restauration.
   Future<void> _toggleDead(CharacterDetail detail) async {
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
+    final attunedNames = [
+      for (final item in detail.inventory)
+        if (item.isAttuned) item.name,
+    ];
+    if (!detail.isDead && attunedNames.isNotEmpty) {
+      final confirmed = await showCharacterDeathConfirmationDialog(
+        context,
+        characterName: detail.name,
+        attunedCount: attunedNames.length,
+        attunedItemNames: attunedNames,
+      );
+      if (confirmed != true || !mounted) return;
+    }
     try {
       final outcome = await ref
           .read(characterRepositoryProvider)
@@ -2890,6 +2971,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     Map<String, int> hitDiceSpentByClassId = const {},
     int appliedGain = 0,
     Map<String, int> hitDiceRecoveredByClassId = const {},
+    String? attuneInventoryId,
   }) async {
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
@@ -3015,6 +3097,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         // affiché tel quel, rien à annuler ; aucune fiche à relire côté
         // serveur pour l'instant (même principe que [_applyHpState]).
         if (!mounted) return true;
+        // Ticket Nexus #379 : l'harmonisation choisie suit le repos, mise en
+        // file elle aussi (état d'objet, T5a).
+        if (await _attuneAfterRest(detail, attuneInventoryId, l10n) != null) {
+          await _refreshCharacterDetail();
+        }
         _showSnackBar(_offlineQueuedMessage(l10n));
         return true;
       }
@@ -3029,19 +3116,29 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         0,
         (sum, count) => sum + count,
       );
+      // Ticket Nexus #379 (décision 1) : un objet harmonisé à ce repos.
+      final attunedName = await _attuneAfterRest(
+        detail,
+        attuneInventoryId,
+        l10n,
+      );
+      if (!mounted) return true;
+      final restMessage = type == RestType.long
+          ? (recoveredDice > 0
+                ? l10n.characterDetailRestLongDoneWithHitDiceMessage(
+                    recoveredDice,
+                  )
+                : l10n.characterDetailRestLongDoneMessage)
+          : diceSpent > 0
+          ? l10n.characterDetailRestShortDoneWithHitDiceMessage(
+              appliedGain,
+              diceSpent,
+            )
+          : l10n.characterDetailRestShortDoneMessage;
       _showSnackBar(
-        type == RestType.long
-            ? (recoveredDice > 0
-                  ? l10n.characterDetailRestLongDoneWithHitDiceMessage(
-                      recoveredDice,
-                    )
-                  : l10n.characterDetailRestLongDoneMessage)
-            : diceSpent > 0
-            ? l10n.characterDetailRestShortDoneWithHitDiceMessage(
-                appliedGain,
-                diceSpent,
-              )
-            : l10n.characterDetailRestShortDoneMessage,
+        attunedName == null
+            ? restMessage
+            : '$restMessage ${l10n.attunementItemAttunedMessage(attunedName)}',
       );
       await _refreshCharacterDetail();
       return true;
@@ -3094,6 +3191,31 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
+  /// Harmonise l'objet [inventoryId] choisi dans la feuille de repos (ticket
+  /// Nexus #379) une fois le repos accepté ; renvoie son nom si l'écriture a
+  /// réussi ou a été mise en file, `null` sinon (rien choisi, objet disparu,
+  /// échec — message déjà affiché). Sans relecture : l'appelant relit la
+  /// fiche.
+  Future<String?> _attuneAfterRest(
+    CharacterDetail detail,
+    String? inventoryId,
+    AppLocalizations l10n,
+  ) async {
+    if (inventoryId == null) return null;
+    CharacterInventoryItem? item;
+    for (final candidate in detail.inventory) {
+      if (candidate.id == inventoryId) item = candidate;
+    }
+    if (item == null) return null;
+    final outcome = await _writeItemAttunement(
+      item,
+      attuned: true,
+      l10n: l10n,
+      refresh: false,
+    );
+    return outcome == null ? null : item.name;
+  }
+
   /// `onApply` de la feuille "Repos" : applique le repos ([_applyRest]) puis,
   /// si le joueur a choisi "Changer mes sorts" au repos long
   /// (`RestSheetResult.changePreparedSpells`) et que le repos a réussi, ouvre
@@ -3112,6 +3234,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       hitDiceSpentByClassId: result.hitDiceSpentByClassId,
       appliedGain: result.appliedGain,
       hitDiceRecoveredByClassId: result.hitDiceRecoveredByClassId,
+      attuneInventoryId: result.attuneInventoryId,
     );
     if (!applied || !result.changePreparedSpells || !mounted) return;
 
@@ -3624,7 +3747,16 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         detail: detail,
         onUseItem: _useInventoryItem,
         onToggleItemEquipped: _toggleInventoryItemEquipped,
-        onToggleItemAttuned: _toggleInventoryItemAttuned,
+        onAttuneItemDuringRest: (item) => _openRestSheet(
+          detail,
+          initialType: RestType.short,
+          attuneItemId: item.id,
+        ),
+        onEndItemAttunement: _endAttunement,
+        openItemActionsRequest: _pendingItemActionsId,
+        onItemActionsRequestHandled: () {
+          if (mounted) setState(() => _pendingItemActionsId = null);
+        },
         onRemoveItem: _removeInventoryItem,
         onAdjustCurrency: _adjustCurrency,
         onConvertCurrency: _convertCurrency,
@@ -3660,6 +3792,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onTapLevelUp: () => _openLevelUp(detail.totalLevel + 1),
         onSetActiveWeaponSlot: _setActiveWeaponSlot,
         onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        onOpenInvalidAttunementItem: (item) => setState(() {
+          _pendingItemActionsId = item.id;
+          _tab = CharacterDetailTab.inventory;
+        }),
       ),
       CharacterDetailTab.character => CharacterPersonnageTabBody(
         vitalsDetail: _effectiveDetail(detail),
@@ -3687,32 +3823,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           currentBonus: detail.armorClassBonus,
           onApply: _adjustArmorClassBonus,
         ),
-        onTapRest: () {
-          final effective = _effectiveDetail(detail);
-          showRestSheet(
-            context,
-            currentHp: effective.currentHp,
-            maxHp: effective.maxHp,
-            hitDicePools: HitDicePools.fromClasses(detail.classes),
-            totalLevel: detail.totalLevel,
-            constitutionModifier: AbilityScoreRules.abilityModifier(
-              effective.abilityScores['con'] ?? 10,
-            ),
-            // Plus de pré-sélection depuis l'appelant (bouton "Repos"
-            // unique, voir `CharacterVitalsCard.onTapRest`) : `RestSheet`
-            // garde son défaut `RestType.long`, le joueur choisit ensuite
-            // via sa propre bascule segmentée.
-            canChangePreparedSpells: detail.spells.any(
-              SpellStatusFormatter.canTogglePrepared,
-            ),
-            // Même critère que `applyRestOnline` (une ligne de classe
-            // « Occultiste ») pour la recharge de la magie de pacte.
-            hasPactMagic: detail.classes.any(
-              (row) => row.className == CharacterClass.warlock.frenchName,
-            ),
-            onApply: (result) => _applyRestFromSheet(detail, result),
-          );
-        },
+        // Bouton « Repos » unique (voir `CharacterVitalsCard.onTapRest`) :
+        // `RestSheet` garde son défaut `RestType.long`, le joueur choisit
+        // ensuite via sa propre bascule segmentée.
+        onTapRest: () => _openRestSheet(detail),
         hpActionsDisabled: _isApplyingRest,
         onChangePactWeapon: () => _changePactWeapon(detail),
         onSetActiveWeaponSlot: _setActiveWeaponSlot,

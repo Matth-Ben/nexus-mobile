@@ -64,5 +64,10 @@ abstract class CharacterSummary with _$CharacterSummary {
     /// Classe d'armure finale (calcul RAW + `armor_class_bonus`, voir
     /// `ArmorClassResolver`), `null` si inconnue (ancien cache).
     int? armorClass,
+
+    /// Nombre d'objets harmonisés (`character_inventory.is_attuned`, déjà lu
+    /// par la liste pour la CA) — la confirmation « Marquer comme mort » de
+    /// la carte n'est affichée que s'il est non nul (ticket Nexus #379).
+    @Default(0) int attunedItemCount,
   }) = _CharacterSummary;
 }

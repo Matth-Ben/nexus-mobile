@@ -26,12 +26,15 @@ CharacterInventoryItem _item({
 
 class _SheetResult {
   bool closed = false;
-  CharacterInventoryItem? value;
+  InfusionItemPickResult? pick;
+  CharacterInventoryItem? get value => pick?.item;
 }
 
 Future<_SheetResult> _open(
   WidgetTester tester, {
   List<CharacterInventoryItem> eligibleItems = const [],
+  InfusionAttuneNowOption? attuneNow,
+  bool? replicaInitialValue,
   Locale locale = const Locale('fr'),
 }) async {
   final result = _SheetResult();
@@ -47,9 +50,11 @@ Future<_SheetResult> _open(
         body: Builder(
           builder: (context) => ElevatedButton(
             onPressed: () async {
-              result.value = await showInfusionItemPickerSheet(
+              result.pick = await showInfusionItemPickerSheet(
                 context,
                 eligibleItems: eligibleItems,
+                attuneNow: attuneNow,
+                replicaInitialValue: replicaInitialValue,
               );
               result.closed = true;
             },
@@ -151,6 +156,125 @@ void main() {
 
     expect(result.closed, isTrue);
     expect(result.value, isNull);
+  });
+
+  group('« S\'harmoniser maintenant » (ticket Nexus #379, spec E)', () {
+    final gourdin = _item(id: 'inv-1', name: 'Gourdin', category: 'arme');
+
+    testWidgets('infusion sans harmonisation : pas de bascule', (tester) async {
+      final result = await _open(tester, eligibleItems: [gourdin]);
+
+      expect(find.text("S'harmoniser maintenant"), findsNothing);
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.attuneNow, isFalse);
+    });
+
+    testWidgets('infusion à harmonisation : bascule activée par défaut, aide, '
+        'le choix renvoie attuneNow', (tester) async {
+      final result = await _open(
+        tester,
+        eligibleItems: [gourdin],
+        attuneNow: const InfusionAttuneNowOption(),
+      );
+
+      expect(find.text("S'harmoniser maintenant"), findsOneWidget);
+      expect(
+        find.text(
+          'Cette infusion demande une harmonisation. Sinon, vous pourrez vous '
+          'y harmoniser plus tard pendant un repos.',
+        ),
+        findsOneWidget,
+      );
+      final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+      expect(toggle.value, isTrue);
+
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.attuneNow, isTrue);
+    });
+
+    testWidgets('bascule désactivée par le joueur : attuneNow faux', (
+      tester,
+    ) async {
+      final result = await _open(
+        tester,
+        eligibleItems: [gourdin],
+        attuneNow: const InfusionAttuneNowOption(),
+      );
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.attuneNow, isFalse);
+    });
+
+    testWidgets('plafond atteint : bascule désactivée, raison affichée, '
+        'attuneNow toujours faux', (tester) async {
+      final result = await _open(
+        tester,
+        eligibleItems: [gourdin],
+        attuneNow: const InfusionAttuneNowOption(
+          blockedExplanation: 'Vous êtes harmonisé à 3 objets sur 3.',
+        ),
+      );
+
+      final toggle = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+      expect(toggle.value, isFalse);
+      expect(toggle.onChanged, isNull);
+      expect(
+        find.text('Vous êtes harmonisé à 3 objets sur 3.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.attuneNow, isFalse);
+    });
+  });
+
+  group('réplique d\'objet magique (ticket Nexus #379)', () {
+    final gourdin = _item(id: 'inv-1', name: 'Gourdin', category: 'arme');
+
+    testWidgets('bascule « Cette réplique requiert l\'harmonisation » ; '
+        'cochée, « S\'harmoniser maintenant » apparaît', (tester) async {
+      final result = await _open(
+        tester,
+        eligibleItems: [gourdin],
+        attuneNow: const InfusionAttuneNowOption(),
+        replicaInitialValue: false,
+      );
+
+      expect(
+        find.text("Cette réplique requiert l'harmonisation"),
+        findsOneWidget,
+      );
+      expect(find.text("S'harmoniser maintenant"), findsNothing);
+
+      await tester.tap(
+        find.byKey(const Key('infusionReplicaRequiresAttunementSwitch')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("S'harmoniser maintenant"), findsOneWidget);
+
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.replicaRequiresAttunement, isTrue);
+      expect(result.pick?.attuneNow, isTrue);
+    });
+
+    testWidgets('autre infusion : pas de bascule de réplique', (tester) async {
+      final result = await _open(tester, eligibleItems: [gourdin]);
+
+      expect(
+        find.text("Cette réplique requiert l'harmonisation"),
+        findsNothing,
+      );
+      await tester.tap(find.text('Gourdin'));
+      await tester.pumpAndSettle();
+      expect(result.pick?.replicaRequiresAttunement, isNull);
+    });
   });
 
   group('locale anglaise', () {

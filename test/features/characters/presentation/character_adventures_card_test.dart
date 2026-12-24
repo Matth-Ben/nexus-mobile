@@ -72,6 +72,7 @@ class _FakeCharacterRepository implements CharacterRepository {
     required String characterId,
     required String characterClassOptionId,
     String? inventoryId,
+    bool? replicaRequiresAttunement,
   }) => throw UnimplementedError();
 
   @override

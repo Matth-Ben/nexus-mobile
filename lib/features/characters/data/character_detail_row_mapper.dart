@@ -658,10 +658,17 @@ abstract final class CharacterDetailRowMapper {
   /// `character_class_options` sans `id` (ne devrait pas arriver, colonne
   /// `not null`) est ignorée plutôt que de produire un identifiant
   /// inexploitable pour `setCharacterInfusedItem`.
+  ///
+  /// [attunementClassOptionIds] : `class_options.id` des infusions dont
+  /// `requires_attunement` est vrai (ticket Nexus #379, D349, voir
+  /// [parseAttunementClassOptionIds]) — vide pour un ancien cache ou une base
+  /// DeepCore sans cette colonne.
   static List<KnownInfusion> parseKnownInfusions(
     List<Map<String, dynamic>> classOptionRows,
     List<Map<String, dynamic>> infusedItemRows, {
     required Object? infusionFeatureId,
+    Set<int> attunementClassOptionIds = const {},
+    Set<String> replicaAttunementOptionIds = const {},
   }) {
     if (infusionFeatureId == null) return const [];
     final assignedInventoryIdByOption = <String, String>{};
@@ -680,17 +687,54 @@ abstract final class CharacterDetailRowMapper {
       final id = row['id'] as String?;
       final chosenValue = row['chosen_value'] as String?;
       if (id == null || chosenValue == null) continue;
+      final classOptionId = (row['class_option_id'] as num?)?.toInt();
       infusions.add(
         KnownInfusion(
           characterClassOptionId: id,
           name: chosenValue,
-          classOptionId: (row['class_option_id'] as num?)?.toInt(),
+          classOptionId: classOptionId,
           assignedInventoryItemId: assignedInventoryIdByOption[id],
+          requiresAttunement:
+              classOptionId != null &&
+              attunementClassOptionIds.contains(classOptionId),
+          replicaRequiresAttunement: replicaAttunementOptionIds.contains(id),
         ),
       );
     }
     return infusions;
   }
+
+  /// `class_options.id` des lignes `{id, requires_attunement}` dont
+  /// `requires_attunement` est vrai (ticket Nexus #379). Tolérant : ligne
+  /// sans `id` entier ignorée.
+  static Set<int> parseAttunementClassOptionIds(
+    List<Map<String, dynamic>> rows,
+  ) => {
+    for (final row in rows)
+      if (row['requires_attunement'] == true && row['id'] is num)
+        (row['id'] as num).toInt(),
+  };
+
+  /// `character_class_options.id` des lignes `character_infused_items` dont
+  /// `replica_requires_attunement` est vrai (« Réplique d'objet magique »,
+  /// ticket Nexus #379, migration DeepCore `20261224090000`).
+  static Set<String> parseReplicaAttunementOptionIds(
+    List<Map<String, dynamic>> rows,
+  ) => {
+    for (final row in rows)
+      if (row['replica_requires_attunement'] == true &&
+          row['character_class_option_id'] is String)
+        row['character_class_option_id'] as String,
+  };
+
+  /// `class_options.id` (catalogue) des infusions connues de [row]
+  /// (`character_class_options.class_option_id` non nul), pour lire
+  /// `class_options.requires_attunement`.
+  static Set<int> collectInfusionClassOptionIds(Map<String, dynamic> row) => {
+    for (final option in classOptionRowsOf(row))
+      if (option['class_option_id'] is num)
+        (option['class_option_id'] as num).toInt(),
+  };
 
   static List<Map<String, dynamic>> raceChoiceRowsOf(Map<String, dynamic> row) {
     final raw = row['character_race_choices'] as List<dynamic>?;
@@ -1297,6 +1341,7 @@ abstract final class CharacterDetailRowMapper {
       alignmentName: alignmentId != null
           ? alignmentNames[alignmentId.toString()]
           : null,
+      alignmentId: alignmentId is num ? alignmentId.toInt() : null,
       classes: parsedClasses,
       classChoices: classChoices,
       raceSkillChoiceNames: raceSkillChoiceNames,

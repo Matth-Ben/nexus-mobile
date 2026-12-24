@@ -13,7 +13,7 @@ import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/armor_proficiency_rules.dart';
-import '../../domain/character_detail.dart';
+import '../../domain/attunement_rules.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/currency_kind.dart';
 import '../../domain/custom_item_enrichment.dart';
@@ -23,6 +23,7 @@ import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/weapon_attack_calculator.dart';
 import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
+import '../attunement_labels.dart';
 import '../custom_item_labels.dart';
 import 'item_action_sheet.dart';
 import 'roll_damage_link.dart';
@@ -45,12 +46,14 @@ import 'roll_damage_link.dart';
 /// affiche en revanche une ligne d'info en lecture seule "Set" (voir
 /// [_ItemInfoRow]) quand son set est connu.
 ///
-/// [onToggleAttuned]/[attunedCount] : voir `item_action_sheet.dart` pour le
-/// même mécanisme de bascule/plafond, dupliqué ici pour le lien
-/// `_ToggleAttunedLink` affiché quand [CharacterInventoryItem
-/// .requiresAttunement] est vrai — même principe que
-/// `spell_info_panel.dart::onTogglePrepared` (le tap ferme directement le
-/// panneau plutôt que de le garder synchronisé avec l'état réseau en cours).
+/// [attunement]/[onAttuneDuringRest]/[onEndAttunement] : mêmes états que la
+/// feuille d'action (`item_action_sheet.dart`, ticket Nexus #379, spec B6),
+/// sous forme du lien `_AttunementLink` affiché pour un objet harmonisable :
+/// « S'harmoniser pendant un repos » (ouvre la feuille de repos), « Rompre
+/// l'harmonisation », ou lien désactivé avec son explication — jamais de
+/// bascule directe vers « harmonisé ». Le tap ferme le panneau, même principe
+/// que `spell_info_panel.dart::onTogglePrepared`. [attunement] `null` (vue en
+/// lecture seule) : aucun lien.
 ///
 /// [readOnly] (`false` par défaut) retire en plus tout élément d'action de ce
 /// panneau — ni `_ToggleAttunedLink`, ni le bouton contextuel de pied — pour
@@ -69,8 +72,9 @@ Future<void> showItemInfoPanel(
   required CharacterInventoryItem item,
   required UseInventoryItemCallback onUseItem,
   required ToggleInventoryItemEquippedCallback onToggleEquipped,
-  required ToggleInventoryItemAttunedCallback onToggleAttuned,
-  required int attunedCount,
+  AttunementItemStatus? attunement,
+  InventoryItemAttunementCallback? onAttuneDuringRest,
+  InventoryItemAttunementCallback? onEndAttunement,
   bool readOnly = false,
   int? weaponAttackBonus,
   int? weaponDamageModifier,
@@ -84,16 +88,24 @@ Future<void> showItemInfoPanel(
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => _ItemInfoPanelContent(
       item: item,
-      attunedCount: attunedCount,
+      attunement: attunement,
       readOnly: readOnly,
       weaponAttackBonus: weaponAttackBonus,
       weaponDamageModifier: weaponDamageModifier,
       weaponStats: weaponStats,
       notProficient: notProficient,
-      onToggleAttuned: () {
-        onToggleAttuned(item);
-        Navigator.of(sheetContext).pop();
-      },
+      onAttuneDuringRest: onAttuneDuringRest == null
+          ? null
+          : () {
+              Navigator.of(sheetContext).pop();
+              onAttuneDuringRest(item);
+            },
+      onEndAttunement: onEndAttunement == null
+          ? null
+          : () {
+              onEndAttunement(item);
+              Navigator.of(sheetContext).pop();
+            },
       canEditPrice: !readOnly && onEditPrice != null,
     ),
   );
@@ -114,8 +126,9 @@ enum _ItemInfoPanelAction { use, toggleEquipped, editPrice }
 class _ItemInfoPanelContent extends StatelessWidget {
   const _ItemInfoPanelContent({
     required this.item,
-    required this.attunedCount,
-    required this.onToggleAttuned,
+    this.attunement,
+    this.onAttuneDuringRest,
+    this.onEndAttunement,
     this.readOnly = false,
     this.weaponAttackBonus,
     this.weaponDamageModifier,
@@ -135,8 +148,9 @@ class _ItemInfoPanelContent extends StatelessWidget {
   final bool notProficient;
 
   final CharacterInventoryItem item;
-  final int attunedCount;
-  final VoidCallback onToggleAttuned;
+  final AttunementItemStatus? attunement;
+  final VoidCallback? onAttuneDuringRest;
+  final VoidCallback? onEndAttunement;
   final bool readOnly;
   final int? weaponAttackBonus;
   final int? weaponDamageModifier;
@@ -159,9 +173,13 @@ class _ItemInfoPanelContent extends StatelessWidget {
     // règle (`item.consumable` couvre déjà le catalogue ET l'objet
     // personnalisé de type "Consommable").
     final usable = !readOnly && item.consumable;
-    final attunable = !readOnly && item.requiresAttunement;
-    final atAttunementCap =
-        !item.isAttuned && attunedCount >= CharacterDetail.attunementCap;
+    final attunement = this.attunement;
+    // Ticket Nexus #379 (R2) : « Rompre » reste proposé pour tout objet
+    // harmonisé, même s'il n'est plus harmonisable.
+    final attunable =
+        !readOnly &&
+        attunement != null &&
+        (attunement.attunable || attunement.attuned);
 
     return SafeArea(
       top: false,
@@ -192,10 +210,11 @@ class _ItemInfoPanelContent extends StatelessWidget {
                         const SizedBox(height: AppSpacing.sm),
                       ],
                       if (attunable) ...[
-                        _ToggleAttunedLink(
-                          attuned: item.isAttuned,
-                          disabled: atAttunementCap,
-                          onTap: onToggleAttuned,
+                        _AttunementLink(
+                          status: attunement,
+                          onTap: attunement.attuned
+                              ? onEndAttunement
+                              : onAttuneDuringRest,
                         ),
                         const SizedBox(height: AppSpacing.sm),
                       ],
@@ -545,30 +564,27 @@ class _Legend extends StatelessWidget {
   }
 }
 
-/// Lien "Harmoniser cet objet"/"Ne plus harmoniser" — calque de
-/// `spell_info_panel.dart::_TogglePreparedLink` (`body` 700/13, zone de tap
-/// 44px min-height), icône dépendante de l'état : `Icons.link` pour
-/// harmoniser, `Icons.link_off` pour retirer l'harmonisation. [disabled]
-/// (plafond de `CharacterDetail.attunementCap` atteint, objet pas encore
-/// harmonisé) grise le lien et ajoute une légende — même situation que
-/// `item_action_sheet.dart`, sans l'infrastructure `SheetActionRow`
-/// (`trailingText`) qui n'a pas d'équivalent direct ici, ce petit bloc reste
-/// donc un widget dédié plutôt que réutilisé tel quel.
-class _ToggleAttunedLink extends StatelessWidget {
-  const _ToggleAttunedLink({
-    required this.attuned,
-    required this.disabled,
-    required this.onTap,
-  });
+/// Lien d'harmonisation du panneau « Infos » (ticket Nexus #379, spec B6) —
+/// calque de `spell_info_panel.dart::_TogglePreparedLink` (`body` 700/13,
+/// zone de tap 44 px min-height) : « Rompre l'harmonisation »
+/// (`Icons.link_off`, objet harmonisé, valide ou non), « S'harmoniser pendant
+/// un repos » (`Icons.bedtime_outlined`, éligible), ou ce même lien
+/// désactivé suivi de son explication (plafond, doublon, prérequis).
+class _AttunementLink extends StatelessWidget {
+  const _AttunementLink({required this.status, required this.onTap});
 
-  final bool attuned;
-  final bool disabled;
-  final VoidCallback onTap;
+  final AttunementItemStatus status;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final attuned = status.attuned;
+    final disabled = !attuned && !status.eligible;
     final color = disabled ? AppColors.textMuted : AppColors.textSecondary;
+    final explanation = attuned
+        ? null
+        : attunementBlockExplanation(l10n, status);
     return InkWell(
       onTap: disabled ? null : onTap,
       child: ConstrainedBox(
@@ -580,7 +596,7 @@ class _ToggleAttunedLink extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  attuned ? Icons.link_off : Icons.link,
+                  attuned ? Icons.link_off : Icons.bedtime_outlined,
                   size: 14,
                   color: color,
                 ),
@@ -590,8 +606,8 @@ class _ToggleAttunedLink extends StatelessWidget {
                 Flexible(
                   child: Text(
                     attuned
-                        ? l10n.itemInfoPanelStopAttuneLabel
-                        : l10n.itemInfoPanelAttuneLabel,
+                        ? l10n.attunementEndLabel
+                        : l10n.attunementDuringRestLabel,
                     style: AppTypography.body(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -601,12 +617,18 @@ class _ToggleAttunedLink extends StatelessWidget {
                 ),
               ],
             ),
-            if (disabled)
-              Text(
-                l10n.itemInfoPanelAttunementCapReachedCaption(
-                  CharacterDetail.attunementCap,
+            // Explication jamais estompée (spec F : aucune raison de blocage
+            // sous opacité réduite), annoncée par les lecteurs d'écran.
+            if (explanation != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  explanation,
+                  style: AppTypography.body(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-                style: AppTypography.body(fontSize: 11, color: color),
               ),
           ],
         ),
@@ -697,7 +719,7 @@ class _ItemPriceRow extends StatelessWidget {
   }
 }
 
-/// Lien "Fixer un prix" — même gabarit que [_ToggleAttunedLink] (`body` 13
+/// Lien "Fixer un prix" — même gabarit que [_AttunementLink] (`body` 13
 /// w700 `textSecondary`, zone de tap 44 px min-height), icône
 /// [Icons.sell_outlined].
 class _SetPriceLink extends StatelessWidget {

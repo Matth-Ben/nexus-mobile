@@ -23,7 +23,7 @@ import 'inventory_stat_box.dart';
 ///   maquette (qui n'affiche jamais les deux) mais le plus prévisible pour
 ///   un joueur habitué au jeu ;
 /// - une box "HARM." (nombre d'objets harmonisés /
-///   [CharacterDetail.attunementCap]) est affichée en dernier, mais
+///   [CharacterDetail.attunementCap], plafond réel) est affichée en dernier, mais
 ///   seulement si au moins un objet harmonisable existe dans l'inventaire —
 ///   même logique d'affichage conditionnel que platine/électrum, mais sur la
 ///   présence d'un objet harmonisable plutôt que sur une valeur non nulle
@@ -88,12 +88,12 @@ abstract final class InventoryStatBoxesResolver {
     // ci-dessus ("ne pas surcharger l'écran d'un compteur toujours à 0/0
     // pour un personnage qui ne croise jamais d'objet magique").
     final attunableCount = detail.inventory
-        .where((item) => item.requiresAttunement)
+        .where((item) => item.effectiveRequiresAttunement)
         .length;
     if (attunableCount > 0) {
       boxes.add(
         InventoryStatBox(
-          value: '${detail.attunedItemCount}/${CharacterDetail.attunementCap}',
+          value: '${detail.attunedItemCount}/${detail.attunementCap}',
           unit: 'HARM.',
         ),
       );
