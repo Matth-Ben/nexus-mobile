@@ -255,6 +255,7 @@ class _PrepareSpellsSheetContentState
       // minimum le panneau "Infos" rouvert depuis cette sheet (voir
       // `_SpellCheckRow`).
       hasInnateRoute: spell.hasInnateRoute,
+      racialInnate: spell.racialInnate,
     );
   }
 

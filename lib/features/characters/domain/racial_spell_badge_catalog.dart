@@ -10,6 +10,7 @@ class RacialSpellBadgeSpellRef {
   const RacialSpellBadgeSpellRef({
     required this.name,
     required this.characterLevel,
+    this.fromLineage = false,
   });
 
   /// Nom déjà traduit (FR) du sort — cette table est codée en dur en
@@ -19,6 +20,26 @@ class RacialSpellBadgeSpellRef {
   final String name;
 
   final int characterLevel;
+
+  /// Pour une référence lue sur la fiche (ticket Nexus #384, voir
+  /// `RacialSpellBadgeResolver.sheetInnateSpellRefs`) : `true` si la ligne
+  /// `racial_innate_spells` du sort vient de la lignée du personnage.
+  final bool fromLineage;
+}
+
+/// Sorts de la fiche qu'une règle ajoute à ses [RacialSpellBadgeRule.spells]
+/// (ticket Nexus #384) — voir [RacialSpellBadgeRule.sheetSpells].
+enum RacialSpellBadgeSheetSource {
+  /// Aucun : seuls les sorts codés de la règle.
+  none,
+
+  /// Sorts innés de la LIGNÉE du personnage présents sur la fiche (« Legs
+  /// fiélon » 2024 : le legs choisi détermine les sorts).
+  lineage,
+
+  /// Tous les sorts innés raciaux présents sur la fiche (ligne commune et
+  /// lignée : « Legs infernal » 2014, Thaumaturgie + legs 2014).
+  all,
 }
 
 /// Une règle de rattachement "trait JSONB -> sort(s) inné(s) racial(aux)",
@@ -27,8 +48,9 @@ class RacialSpellBadgeRule {
   const RacialSpellBadgeRule({
     required this.raceId,
     required this.traitName,
-    required this.spells,
+    this.spells = const [],
     this.lineageId,
+    this.sheetSpells = RacialSpellBadgeSheetSource.none,
   });
 
   /// `races.id` — jamais `subraces.id` (voir [RacialSpellBadgeResolver],
@@ -51,6 +73,15 @@ class RacialSpellBadgeRule {
   final String traitName;
 
   final List<RacialSpellBadgeSpellRef> spells;
+
+  /// Sorts lus sur la fiche ajoutés à [spells] (ticket Nexus #384) : les
+  /// sorts innés raciaux réellement accordés au personnage (lignes
+  /// `racial_innate_spells` de sa race et de sa lignée, voir
+  /// `RacialInnateSpellTraits`), sans jamais coder en dur un
+  /// `race_lineages.id` (différent d'un environnement à l'autre) ni
+  /// dupliquer ici les sorts des legs. Un sort pas encore acquis n'est pas
+  /// sur la fiche, donc jamais dans le badge.
+  final RacialSpellBadgeSheetSource sheetSpells;
 }
 
 /// Table de correspondance statique "race (+ lignée) -> trait JSONB porteur
@@ -63,17 +94,17 @@ class RacialSpellBadgeRule {
 /// races ont un trait à sorts innés — Drakéide, Génasi, Elfe 2024, Tieffelin
 /// 2024. Suite à une vérification directe en base (ticket #371, données
 /// exactes communiquées par le chef de projet) :
-/// - Tieffelin (`race_id = 9`), trait "Legs infernal", sort "Thaumaturgie"
-///   au niveau 1 — lignée (`lineage_id`) INDÉPENDANTE (`lineage_id IS NULL`
-///   côté `racial_innate_spells` : accordée à tous les Tieffelins quel que
-///   soit leur legs choisi) — donc sûre à coder en dur sans connaître la
-///   lignée réellement choisie par le joueur. **Ne pas étendre pour le
-///   moment** : une investigation séparée (ticket #384) a découvert que le
-///   "Legs infernal" 2014 et les lignes "Infernal" en base ne correspondent
-///   pas exactement ("Repli sinistre" niveau 3 dans le texte RAW 2014 contre
-///   "Trait de feu"/"Représailles infernales" en base) — les 2 sorts
-///   tardifs du Tieffelin restent donc non codés tant que #384 n'a pas
-///   tranché.
+/// - Tieffelin (`race_id = 9`), ticket Nexus #384 (verdict `regles-dnd` et
+///   décisions de Matthias du 25/12/2026) : en 2014, trait "Legs infernal"
+///   -> Thaumaturgie niveau 1, Représailles infernales niveau 3, Ténèbres
+///   niveau 5 (legs 2014 propre, "Repli sinistre" du texte de base était une
+///   erreur pour Représailles infernales) ; en 2024, trait "Présence
+///   d'outre-monde" -> Thaumaturgie niveau 1 (ligne commune), et trait "Legs
+///   fiélon" -> sorts du legs choisi déjà acquis, lus sur la fiche
+///   ([RacialSpellBadgeRule.sheetSpells]). Le badge "Legs infernal" 2014 est
+///   lui aussi lu sur la fiche (Thaumaturgie + legs 2014 réellement acquis),
+///   pour ne jamais afficher un sort que le personnage n'a pas (ex. un
+///   Tieffelin 2014 créé avant #384 avec le legs 2024 « Infernal »).
 /// - Génasi (`race_id = 23`, même texte de trait en 2014 et 2024,
 ///   `traits_2024` NULL en base pour cette race) : un trait par sous-race,
 ///   chacun avec son propre nom — "Se mêler au vent" (sous-race Génasi de
@@ -115,12 +146,28 @@ class RacialSpellBadgeRule {
 /// testé pour le cas pluriel).
 abstract final class RacialSpellBadgeCatalog {
   static const List<RacialSpellBadgeRule> rules = [
+    // Tieffelin 2014 (`races.traits`), ticket Nexus #384 : Thaumaturgie
+    // commune + legs 2014 « Legs infernal » (DeepCore `20261225090000`),
+    // lus sur la fiche.
     RacialSpellBadgeRule(
       raceId: 9,
       traitName: 'Legs infernal',
+      sheetSpells: RacialSpellBadgeSheetSource.all,
+    ),
+    // Tieffelin 2024 (`races.traits_2024`), ticket Nexus #384 : Thaumaturgie,
+    // commune aux trois legs (ligne `lineage_id IS NULL`).
+    RacialSpellBadgeRule(
+      raceId: 9,
+      traitName: "Présence d'outre-monde",
       spells: [
         RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 1),
       ],
+    ),
+    // Tieffelin 2024 : sorts du legs choisi, lus sur la fiche.
+    RacialSpellBadgeRule(
+      raceId: 9,
+      traitName: 'Legs fiélon',
+      sheetSpells: RacialSpellBadgeSheetSource.lineage,
     ),
     RacialSpellBadgeRule(
       raceId: 23,

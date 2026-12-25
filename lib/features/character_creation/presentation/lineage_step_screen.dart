@@ -10,9 +10,13 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../characters/domain/racial_spellcasting_ability.dart';
+import '../../characters/presentation/widgets/racial_spellcasting_ability_sheet.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/creation_step_help.dart';
 import '../domain/lineage_choice_catalog.dart';
+import '../domain/lineage_option.dart';
 import '../domain/lineage_step_selection.dart';
 import 'providers/character_creation_draft_provider.dart';
 import 'providers/lineage_choice_providers.dart';
@@ -59,6 +63,11 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
   int? _raceId;
   int? _selectedLineageId;
 
+  /// Caractéristique d'incantation des sorts innés de la lignée choisie
+  /// (ticket Nexus #384) — demandée seulement en 2024 pour une lignée à
+  /// sorts innés (legs fiélon du Tieffelin), voir [_needsAbility].
+  String? _selectedAbility;
+
   /// Édition du brouillon, lue une seule fois comme [_raceId] — pilote le
   /// `lineage_group` interrogé (voir `data/lineage_choice_repository.dart`) :
   /// atteinte uniquement pour une race ayant des lignées dans CETTE édition
@@ -76,6 +85,7 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
     // Réhydrate le choix déjà fait (retour en arrière depuis une étape
     // suivante) — même rationale que `SubraceStepScreen.initState`.
     _selectedLineageId = draft.lineageId;
+    _selectedAbility = draft.racialSpellcastingAbility;
 
     if (_raceId == null) {
       // Cas défensif (ex. deep-link direct sur cette route) : cet écran
@@ -88,20 +98,94 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
     }
   }
 
-  void _selectLineage(int lineageId) {
+  /// Titre du choix de caractéristique d'incantation, cible du défilement
+  /// de [_selectLineage].
+  final GlobalKey _abilityTitleKey = GlobalKey();
+
+  /// Sélectionne [option] ; si elle demande une caractéristique
+  /// d'incantation encore non choisie (ticket Nexus #384), fait défiler
+  /// jusqu'au titre du choix une fois celui-ci construit. La liste étant
+  /// paresseuse (`ListView`), le titre peut ne pas encore exister hors de
+  /// l'écran : la liste de [tileContext] (tuile tapée, toujours visible) est
+  /// alors d'abord amenée en bas, puis le titre ajusté à la frame suivante.
+  void _selectLineage(LineageOption option, BuildContext tileContext) {
     setState(() {
-      _selectedLineageId = lineageId;
+      _selectedLineageId = option.id;
     });
+    if (!_needsAbility(option) || _selectedAbility != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_ensureAbilityTitleVisible()) return;
+      if (!tileContext.mounted) return;
+      final position = Scrollable.maybeOf(tileContext)?.position;
+      if (position == null) return;
+      position.jumpTo(position.maxScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _ensureAbilityTitleVisible();
+      });
+    });
+  }
+
+  /// `false` si le titre n'est pas (encore) construit.
+  bool _ensureAbilityTitleVisible() {
+    final titleContext = _abilityTitleKey.currentContext;
+    if (titleContext == null) return false;
+    Scrollable.ensureVisible(
+      titleContext,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+    return true;
+  }
+
+  void _selectAbility(String abilityKey) {
+    setState(() => _selectedAbility = abilityKey);
+  }
+
+  /// `true` si la lignée [selected] demande une caractéristique
+  /// d'incantation : sa règle `ability_used_for_dc` laisse un choix
+  /// ([LineageOption.offersAbilityChoice], ticket Nexus #384 : « Int, Sag ou
+  /// Cha au choix avec le legs »), hors 2014 (le Tieffelin 2014 n'atteint
+  /// jamais cet écran, Charisme fixe, voir `RaceStepScreen._submit`).
+  bool _needsAbility(LineageOption? selected) =>
+      _edition != '2014' && (selected?.offersAbilityChoice ?? false);
+
+  /// Choix Int/Sag/Cha sous les lignées (ticket Nexus #384) — mêmes tuiles
+  /// [SelectableOptionTile] que les lignées.
+  List<Widget> _abilityChoice(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return [
+      const SizedBox(height: AppSpacing.lg),
+      Text(
+        l10n.lineageStepSpellcastingAbilityTitle,
+        key: _abilityTitleKey,
+        style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      for (final key in RacialSpellcastingAbility.choosableKeys) ...[
+        if (key != RacialSpellcastingAbility.choosableKeys.first)
+          const SizedBox(height: AppSpacing.xs),
+        SelectableOptionTile(
+          key: ValueKey('lineageAbilityOption-$key'),
+          title: racialSpellcastingAbilityLabel(l10n, key),
+          selected: _selectedAbility == key,
+          onTap: () => _selectAbility(key),
+        ),
+      ],
+    ];
   }
 
   void _goBack() => context.pop();
 
   /// Met à jour le brouillon en mémoire et passe à l'étape suivante — aucun
   /// appel réseau ici, même rationale que `SubraceStepScreen._submit`.
-  void _submit() {
+  void _submit({required bool needsAbility}) {
     ref
         .read(characterCreationDraftControllerProvider.notifier)
-        .setLineage(_selectedLineageId!);
+        .setLineage(
+          _selectedLineageId!,
+          racialSpellcastingAbility: needsAbility ? _selectedAbility : null,
+        );
     context.push('/characters/new/step-2');
   }
 
@@ -193,9 +277,18 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
     final selectedLineageStillValid =
         _selectedLineageId == null ||
         options.any((option) => option.id == _selectedLineageId);
+    LineageOption? selectedOption;
+    for (final option in options) {
+      if (option.id == _selectedLineageId) selectedOption = option;
+    }
+    final needsAbility = _needsAbility(selectedOption);
     final canProceed =
         selectedLineageStillValid &&
-        LineageStepSelection.canProceed(selectedLineageId: _selectedLineageId);
+        LineageStepSelection.canProceed(
+          selectedLineageId: _selectedLineageId,
+          needsSpellcastingAbility: needsAbility,
+          selectedSpellcastingAbility: _selectedAbility,
+        );
 
     return Column(
       children: [
@@ -236,17 +329,20 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
               items: [
                 for (var i = 0; i < options.length; i++) ...[
                   if (i > 0) const SizedBox(height: AppSpacing.sm),
-                  SelectableOptionTile(
-                    title: options[i].name,
-                    subtitle: options[i].subtitle,
-                    selected: _selectedLineageId == options[i].id,
-                    leading: AccentIconBadge(
-                      index: i,
-                      icon: Icons.shield_rounded,
+                  Builder(
+                    builder: (tileContext) => SelectableOptionTile(
+                      title: options[i].name,
+                      subtitle: options[i].subtitle,
+                      selected: _selectedLineageId == options[i].id,
+                      leading: AccentIconBadge(
+                        index: i,
+                        icon: Icons.shield_rounded,
+                      ),
+                      onTap: () => _selectLineage(options[i], tileContext),
                     ),
-                    onTap: () => _selectLineage(options[i].id),
                   ),
                 ],
+                if (needsAbility) ..._abilityChoice(context),
               ],
               footer: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
@@ -265,7 +361,9 @@ class _LineageStepScreenState extends ConsumerState<LineageStepScreen> {
                         Expanded(
                           child: PrimaryButton(
                             label: 'Suivant',
-                            onPressed: canProceed ? _submit : null,
+                            onPressed: canProceed
+                                ? () => _submit(needsAbility: needsAbility)
+                                : null,
                           ),
                         ),
                       ],

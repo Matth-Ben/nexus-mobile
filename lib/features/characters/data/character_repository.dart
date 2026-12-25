@@ -61,6 +61,9 @@ import '../domain/offline_state_writes.dart';
 import '../domain/portrait_storage_path_resolver.dart';
 import '../domain/prepared_caster_spell_list.dart';
 import '../domain/prepared_spells_limit.dart';
+import '../domain/proficiency_bonus.dart';
+import '../domain/racial_innate_spell_annotator.dart';
+import '../domain/racial_spellcasting_ability.dart';
 import '../domain/rest_type.dart';
 import '../domain/reward_item_draft.dart';
 import '../domain/spell_slot_progression.dart';
@@ -92,6 +95,8 @@ import 'level_up_rune_row_mapper.dart';
 import 'magical_tinkering_row_mapper.dart';
 import 'pact_weapon_row_mapper.dart';
 import 'pending_character_write_syncer.dart';
+import 'racial_innate_spell_repository.dart';
+import 'racial_innate_spell_row_mapper.dart';
 
 /// Langue d'affichage des noms de race/classe, en dur pour l'instant : l'app
 /// démarre en français uniquement (`docs/cahier-des-charges/07-source-donnees-i18n.md`),
@@ -10102,6 +10107,45 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 .eq('character_id', row['id'] as String),
           );
 
+    // Sorts innés raciaux (ticket Nexus #384) : `racial_innate_spells` de la
+    // race et de la lignée du personnage (« lancé comme un sort de niveau
+    // N », lancer avec emplacement, caractéristique d'incantation) et
+    // `characters.racial_spellcasting_ability` — lus seulement si le
+    // personnage a au moins une ligne 'inné', en lectures séparées et
+    // tolérantes plutôt qu'un ajout au `select` principal : une base DeepCore
+    // sans la migration `20261225090000` ne doit jamais faire échouer la
+    // fiche (colonnes de `racial_innate_spells` : repli sans elles ;
+    // colonne de `characters` : liste vide).
+    final hasInnateSpellRows = CharacterDetailRowMapper.characterSpellRowsOf(
+      row,
+    ).any((spellRow) => spellRow['status'] == SpellStatus.innate.value);
+    final racialInnateRaceId = row['race_id'];
+    // Donnée accessoire de la fiche : toute autre erreur (réseau, RLS,
+    // forme inattendue) est tracée (`reportNonFatal`) et laisse la fiche se
+    // charger sans annotation raciale, plutôt que de la faire échouer.
+    final racialInnateSpellRows =
+        hasInnateSpellRows && racialInnateRaceId is num
+        ? await _bestEffortRows(
+            () => selectRacialInnateSpellRows(
+              _client,
+              raceId: racialInnateRaceId.toInt(),
+              lineageId: (row['lineage_id'] as num?)?.toInt(),
+            ),
+            reason: 'racial_innate_spells (fiche)',
+          )
+        : const <Map<String, dynamic>>[];
+    final racialSpellcastingAbilityRows = racialInnateSpellRows.isEmpty
+        ? const <Map<String, dynamic>>[]
+        : await _bestEffortRows(
+            () => _toleratingMissingColumn(
+              () => _client
+                  .from('characters')
+                  .select('racial_spellcasting_ability')
+                  .eq('id', row['id'] as String),
+            ),
+            reason: 'characters.racial_spellcasting_ability (fiche)',
+          );
+
     // Forme courante de l'arme de pacte (Pacte de la lame,
     // `character_pact_weapons`) : lue seulement si le personnage a choisi ce
     // pacte, pour ne coûter aucune requête aux autres personnages. Absente
@@ -10181,6 +10225,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
       'attunementItemNameRows': attunementItemNameRows,
       'infusionAttunementRows': infusionAttunementRows,
       'infusedReplicaRows': infusedReplicaRows,
+      'racialInnateSpellRows': racialInnateSpellRows,
+      'racialSpellcastingAbilityRows': racialSpellcastingAbilityRows,
     };
   }
 
@@ -10213,6 +10259,20 @@ class SupabaseCharacterRepository implements CharacterRepository {
           .select('id, requires_attunement')
           .inFilter('id', classOptionIds.toList()),
     );
+  }
+
+  /// [query], ou une liste vide (erreur tracée par `reportNonFatal`) pour
+  /// toute erreur — lecture accessoire de la fiche (ticket Nexus #384).
+  Future<List<Map<String, dynamic>>> _bestEffortRows(
+    Future<List<Map<String, dynamic>>> Function() query, {
+    required String reason,
+  }) async {
+    try {
+      return await query();
+    } catch (error, stackTrace) {
+      reportNonFatal(error, stackTrace, reason: reason);
+      return const [];
+    }
   }
 
   /// [query], ou une liste vide si la colonne demandée n'existe pas encore
@@ -10665,7 +10725,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
           )
         : null;
 
-    return CharacterDetailRowMapper.toCharacterDetail(
+    final detail = CharacterDetailRowMapper.toCharacterDetail(
       row,
       speed: speed,
       raceNames: raceNames,
@@ -10692,6 +10752,36 @@ class SupabaseCharacterRepository implements CharacterRepository {
       inventory: inventory,
       adventures: adventures,
       pactWeapon: pactWeapon,
+    );
+    // Ticket Nexus #384 : clés absentes d'un ancien cache -> listes vides,
+    // fiche identique à avant ce ticket.
+    final racialAbilityRows = _rowsOf(payload['racialSpellcastingAbilityRows']);
+    final storedRacialAbility = RacialSpellcastingAbility.parseStored(
+      racialAbilityRows.firstOrNull?['racial_spellcasting_ability'],
+    );
+    final racialTraitsBySpellId =
+        RacialInnateSpellRowMapper.parseTraitsBySpellId(
+          rows: _rowsOf(payload['racialInnateSpellRows']),
+          subraceId: (row['subrace_id'] as num?)?.toInt(),
+        );
+    if (racialTraitsBySpellId.isEmpty && storedRacialAbility == null) {
+      return detail;
+    }
+    return detail.copyWith(
+      racialSpellcastingAbility: storedRacialAbility,
+      racialSpellcastingAbilityOptions: RacialSpellcastingAbility.choiceOptions(
+        racialTraitsBySpellId.values.map((traits) => traits.abilityRule),
+      ),
+      spells: RacialInnateSpellAnnotator.annotate(
+        detail.spells,
+        traitsBySpellId: racialTraitsBySpellId,
+        storedAbility: storedRacialAbility,
+        edition: detail.edition,
+        abilityScores: detail.abilityScores,
+        proficiencyBonus: ProficiencyBonusRules.forTotalLevel(
+          detail.totalLevel,
+        ),
+      ),
     );
   }
 

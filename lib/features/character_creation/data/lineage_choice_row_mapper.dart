@@ -1,3 +1,4 @@
+import '../../characters/domain/racial_spellcasting_ability.dart';
 import '../domain/lineage_choice_catalog.dart';
 import '../domain/lineage_option.dart';
 
@@ -70,6 +71,7 @@ abstract final class LineageChoiceRowMapper {
     required List<Map<String, dynamic>> lineageRows,
     required Map<String, String> names,
     required Set<int> lineageIdsWithInnateSpells,
+    Set<int> lineageIdsOfferingAbilityChoice = const {},
   }) {
     final byRaceId = <int, List<LineageOption>>{};
     for (final row in lineageRows) {
@@ -82,6 +84,7 @@ abstract final class LineageChoiceRowMapper {
       final isDragonAncestry = damageType != null && damageType.isNotEmpty;
       final rawName = names[lineageId.toString()] ?? 'Lignée #$lineageId';
 
+      final hasInnateSpells = lineageIdsWithInnateSpells.contains(lineageId);
       byRaceId
           .putIfAbsent(raceId.toInt(), () => <LineageOption>[])
           .add(
@@ -90,11 +93,31 @@ abstract final class LineageChoiceRowMapper {
               name: titleOf(rawName, isDragonAncestry: isDragonAncestry),
               subtitle: subtitleOf(
                 damageType: damageType,
-                hasInnateSpells: lineageIdsWithInnateSpells.contains(lineageId),
+                hasInnateSpells: hasInnateSpells,
+              ),
+              hasInnateSpells: hasInnateSpells,
+              offersAbilityChoice: lineageIdsOfferingAbilityChoice.contains(
+                lineageId,
               ),
             ),
           );
     }
     return LineageChoiceCatalog(optionsByRaceId: byRaceId);
   }
+
+  /// `race_lineages.id` dont au moins une ligne `racial_innate_spells` laisse
+  /// le choix de la caractéristique d'incantation (`ability_used_for_dc`
+  /// contenant « | », ex. 'int|wis|cha' du Legs fiélon 2024 ou des lignées
+  /// du Gnome 2024) — ticket Nexus #384, voir
+  /// `RacialSpellcastingAbility.isChoice`.
+  static Set<int> lineageIdsOfferingAbilityChoice(
+    List<Map<String, dynamic>> innateRows,
+  ) => {
+    for (final row in innateRows)
+      if (row['lineage_id'] case final num id)
+        if (RacialSpellcastingAbility.isChoice(
+          row['ability_used_for_dc'] as String?,
+        ))
+          id.toInt(),
+  };
 }

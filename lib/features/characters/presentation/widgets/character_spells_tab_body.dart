@@ -22,6 +22,7 @@ import '../../domain/unsupported_caster_subclasses.dart';
 import '../providers/spell_preparation_filter_preference_provider.dart';
 import 'character_class_features_card.dart';
 import 'character_spells_section.dart';
+import 'racial_spellcasting_ability_sheet.dart';
 import 'class_feature_action_sheet.dart';
 import 'spell_action_sheet.dart';
 import 'spell_filter_bar.dart';
@@ -101,6 +102,7 @@ class CharacterSpellsTabBody extends ConsumerStatefulWidget {
     required this.onTogglePrepared,
     this.onUseFeature,
     this.onCorrectSlots,
+    this.onChooseRacialSpellcastingAbility,
     this.actionsDisabled = false,
     this.searchFocusNode,
     @visibleForTesting this.announcer,
@@ -123,6 +125,12 @@ class CharacterSpellsTabBody extends ConsumerStatefulWidget {
   /// d'une fiche partagée : aucune écriture à proposer) ; [actionsDisabled]
   /// le désactive (repos ou écriture en cours).
   final VoidCallback? onCorrectSlots;
+
+  /// Ouvre le choix de la caractéristique d'incantation des sorts innés
+  /// raciaux (ticket Nexus #384) : bandeau affiché seulement si
+  /// `CharacterDetail.needsRacialSpellcastingAbilityChoice` ; `null` le
+  /// masque (vue en lecture seule d'une fiche partagée).
+  final VoidCallback? onChooseRacialSpellcastingAbility;
 
   final bool actionsDisabled;
 
@@ -358,6 +366,14 @@ class _CharacterSpellsTabBodyState
         ),
         SpellActiveFiltersRow(filter: _filter, onChanged: _setFilter),
         const SizedBox(height: AppSpacing.md),
+        if (widget.onChooseRacialSpellcastingAbility != null &&
+            detail.needsRacialSpellcastingAbilityChoice) ...[
+          RacialSpellcastingAbilityBanner(
+            onChoose: widget.onChooseRacialSpellcastingAbility!,
+            enabled: !widget.actionsDisabled,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (slotsCard != null) ...[
           slotsCard,
           const SizedBox(height: AppSpacing.md),

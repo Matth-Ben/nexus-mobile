@@ -68,8 +68,8 @@ String _$lineageChoiceRepositoryHash() =>
 /// Drakéide a un jeu d'ascendances RAW distinct par édition
 /// (`race_lineages.lineage_group`), voir `data/lineage_choice_repository.dart`.
 /// Une instance par édition effectivement utilisée pendant une session de
-/// création (au plus deux : celle du brouillon, et `'2024'` explicitement
-/// pour le lookup du legs "Infernal" du Tieffelin en 2014 — voir
+/// création (celle du brouillon ; le legs 2014 du Tieffelin est lu dans le
+/// catalogue `'2014'` depuis le ticket Nexus #384 — voir
 /// `presentation/race_step_screen.dart::_submit`).
 
 @ProviderFor(lineageChoiceCatalog)
@@ -86,8 +86,8 @@ final lineageChoiceCatalogProvider = LineageChoiceCatalogFamily._();
 /// Drakéide a un jeu d'ascendances RAW distinct par édition
 /// (`race_lineages.lineage_group`), voir `data/lineage_choice_repository.dart`.
 /// Une instance par édition effectivement utilisée pendant une session de
-/// création (au plus deux : celle du brouillon, et `'2024'` explicitement
-/// pour le lookup du legs "Infernal" du Tieffelin en 2014 — voir
+/// création (celle du brouillon ; le legs 2014 du Tieffelin est lu dans le
+/// catalogue `'2014'` depuis le ticket Nexus #384 — voir
 /// `presentation/race_step_screen.dart::_submit`).
 
 final class LineageChoiceCatalogProvider
@@ -111,8 +111,8 @@ final class LineageChoiceCatalogProvider
   /// Drakéide a un jeu d'ascendances RAW distinct par édition
   /// (`race_lineages.lineage_group`), voir `data/lineage_choice_repository.dart`.
   /// Une instance par édition effectivement utilisée pendant une session de
-  /// création (au plus deux : celle du brouillon, et `'2024'` explicitement
-  /// pour le lookup du legs "Infernal" du Tieffelin en 2014 — voir
+  /// création (celle du brouillon ; le legs 2014 du Tieffelin est lu dans le
+  /// catalogue `'2014'` depuis le ticket Nexus #384 — voir
   /// `presentation/race_step_screen.dart::_submit`).
   LineageChoiceCatalogProvider._({
     required LineageChoiceCatalogFamily super.from,
@@ -172,8 +172,8 @@ String _$lineageChoiceCatalogHash() =>
 /// Drakéide a un jeu d'ascendances RAW distinct par édition
 /// (`race_lineages.lineage_group`), voir `data/lineage_choice_repository.dart`.
 /// Une instance par édition effectivement utilisée pendant une session de
-/// création (au plus deux : celle du brouillon, et `'2024'` explicitement
-/// pour le lookup du legs "Infernal" du Tieffelin en 2014 — voir
+/// création (celle du brouillon ; le legs 2014 du Tieffelin est lu dans le
+/// catalogue `'2014'` depuis le ticket Nexus #384 — voir
 /// `presentation/race_step_screen.dart::_submit`).
 
 final class LineageChoiceCatalogFamily extends $Family
@@ -198,8 +198,8 @@ final class LineageChoiceCatalogFamily extends $Family
   /// Drakéide a un jeu d'ascendances RAW distinct par édition
   /// (`race_lineages.lineage_group`), voir `data/lineage_choice_repository.dart`.
   /// Une instance par édition effectivement utilisée pendant une session de
-  /// création (au plus deux : celle du brouillon, et `'2024'` explicitement
-  /// pour le lookup du legs "Infernal" du Tieffelin en 2014 — voir
+  /// création (celle du brouillon ; le legs 2014 du Tieffelin est lu dans le
+  /// catalogue `'2014'` depuis le ticket Nexus #384 — voir
   /// `presentation/race_step_screen.dart::_submit`).
 
   LineageChoiceCatalogProvider call({required String edition}) =>

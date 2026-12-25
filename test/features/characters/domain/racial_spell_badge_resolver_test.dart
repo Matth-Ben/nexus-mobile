@@ -301,6 +301,10 @@ void main() {
         lineageId: null,
         traitName: 'Legs infernal',
         characterLevel: 1,
+        // Ticket Nexus #384 : le badge 2014 est lu sur la fiche.
+        sheetInnateSpells: const [
+          RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 0),
+        ],
         rules: RacialSpellBadgeCatalog.rules,
       );
 

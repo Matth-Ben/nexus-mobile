@@ -1706,6 +1706,143 @@ void _testCatalogTtl({
       },
     );
 
+    group('caractéristique d\'incantation raciale (ticket Nexus #384)', () {
+      Future<List<http.Request>> createAndCapture({
+        required CharacterCreationDraft draft,
+        bool failAbilityUpdate = false,
+        String failCode = 'PGRST204',
+        int failStatus = 400,
+      }) async {
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+        final requests = <http.Request>[];
+        final base = await signedInClient(tableRows: const {});
+        final client = SupabaseClient(
+          'https://fake.supabase.test',
+          'fake-anon-key',
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            final table = request.url.pathSegments.last;
+            if (failAbilityUpdate &&
+                request.method == 'PATCH' &&
+                table == 'characters' &&
+                request.body.contains('racial_spellcasting_ability')) {
+              return http.Response(
+                jsonEncode({'message': 'refus simulé', 'code': failCode}),
+                failStatus,
+                request: request,
+                headers: {'content-type': 'application/json'},
+              );
+            }
+            return http.Response(
+              jsonEncode(
+                table == 'characters'
+                    ? const {'id': 'char-1'}
+                    : const <Map<String, dynamic>>[],
+              ),
+              200,
+              request: request,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+          postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+          authOptions: const AuthClientOptions(
+            authFlowType: AuthFlowType.implicit,
+          ),
+        );
+        await client.auth.recoverSession(
+          jsonEncode(base.auth.currentSession!.toJson()),
+        );
+
+        await SupabaseCharacterCreationRepository(
+          client,
+          ReferenceDataCache(db),
+        ).createCharacter(
+          draft: draft,
+          characterName: 'Test',
+          raceCatalog: const RaceCatalog(races: [], subraces: []),
+          classOption: classOption,
+          backgroundOption: backgroundOption,
+          skillCatalog: const SkillCatalog(skills: []),
+          toolCatalog: const ToolCatalog(tools: []),
+          languageCatalog: const LanguageCatalog(languages: []),
+          spellCatalog: const SpellCatalog(spells: []),
+          itemCatalog: const ItemCatalog(items: []),
+        );
+        return requests;
+      }
+
+      Iterable<http.Request> abilityUpdates(List<http.Request> requests) =>
+          requests.where(
+            (r) =>
+                r.method == 'PATCH' &&
+                r.url.pathSegments.last == 'characters' &&
+                r.body.contains('racial_spellcasting_ability'),
+          );
+
+      test('choisie (Sagesse) : écrite sur le personnage créé, filtrée par '
+          'id et owner_id ; jamais dans l\'insert', () async {
+        final requests = await createAndCapture(
+          draft: const CharacterCreationDraft(
+            edition: '2024',
+            classId: 3,
+            raceId: 9,
+            lineageId: 31,
+            racialSpellcastingAbility: 'wis',
+          ),
+        );
+
+        final update = abilityUpdates(requests).single;
+        expect(jsonDecode(update.body), {'racial_spellcasting_ability': 'wis'});
+        expect(update.url.queryParameters['id'], 'eq.char-1');
+        expect(update.url.queryParameters['owner_id'], 'eq.user-1');
+        final insert = requests.firstWhere(
+          (r) => r.method == 'POST' && r.url.pathSegments.last == 'characters',
+        );
+        expect(insert.body, isNot(contains('racial_spellcasting_ability')));
+        expect(insert.body, contains('"lineage_id":31'));
+      });
+
+      test('non choisie : aucune écriture', () async {
+        final requests = await createAndCapture(
+          draft: const CharacterCreationDraft(classId: 3, raceId: 9),
+        );
+        expect(abilityUpdates(requests), isEmpty);
+      });
+
+      test('colonne absente côté DeepCore (PGRST204) : la création aboutit '
+          'quand même', () async {
+        final requests = await createAndCapture(
+          draft: const CharacterCreationDraft(
+            classId: 3,
+            raceId: 9,
+            lineageId: 40,
+            racialSpellcastingAbility: 'cha',
+          ),
+          failAbilityUpdate: true,
+        );
+        expect(abilityUpdates(requests), hasLength(1));
+      });
+
+      test(
+        'autre erreur (500) : tracée, la création aboutit quand même',
+        () async {
+          final requests = await createAndCapture(
+            draft: const CharacterCreationDraft(
+              classId: 3,
+              raceId: 9,
+              lineageId: 40,
+              racialSpellcastingAbility: 'cha',
+            ),
+            failAbilityUpdate: true,
+            failCode: 'XX000',
+            failStatus: 500,
+          );
+          expect(abilityUpdates(requests), hasLength(1));
+        },
+      );
+    });
+
     test(
       "Drow : Ténèbres (niveau 5) PAS accordée dès la création (niveau 1)",
       () async {

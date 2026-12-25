@@ -5,11 +5,13 @@ import '../../../core/crash_reporting/crash_reporter.dart';
 import '../../../core/rules/spell_status.dart';
 import '../../../core/utils/french_text_normalizer.dart';
 import '../../characters/data/level_up_feat_row_mapper.dart';
+import '../../characters/data/inventory_catalog_cache.dart';
 import '../../characters/data/level_up_invocation_row_mapper.dart';
 import '../../characters/data/racial_innate_spell_repository.dart';
 import '../../characters/data/warlock_pact_spell_repository.dart';
 import '../../characters/domain/level_up_feat_option.dart';
 import '../../characters/domain/level_up_invocation_option.dart';
+import '../../characters/domain/racial_spellcasting_ability.dart';
 import '../../characters/domain/spell_slot_progression.dart';
 import '../../characters/domain/warlock_pact.dart';
 import '../domain/ability_score_rules.dart';
@@ -1532,8 +1534,9 @@ class SupabaseCharacterCreationRepository
     // existaient déjà). Le choix EXPLICITE (`draft.lineageId`, Drakéide/
     // Tieffelin/Goliath) n'est lui PAS conditionné ici : pour le Tieffelin
     // en 2014, c'est `presentation/race_step_screen.dart` qui écrit
-    // directement la lignée Infernal dans le brouillon (RAW 2014 n'a qu'un
-    // seul legs, sans choix), pas cette méthode.
+    // directement le legs 2014 « Legs infernal » dans le brouillon (RAW 2014
+    // n'a qu'un seul legs, sans choix — ticket Nexus #384), pas cette
+    // méthode.
     var lineageId = draft.lineageId;
     if (draft.edition == '2024') {
       final raceIdForLineage = draft.raceId;
@@ -2074,6 +2077,44 @@ class SupabaseCharacterCreationRepository
           }
         } catch (_) {
           // Best-effort : voir le commentaire ci-dessus.
+        }
+      }
+
+      // Caractéristique d'incantation des sorts innés raciaux (ticket Nexus
+      // #384) : choisie avec le legs en 2024, Charisme pour le Tieffelin
+      // 2014 (`draft.racialSpellcastingAbility`). Mise à jour séparée et
+      // best-effort plutôt qu'une colonne de l'`insert` ci-dessus : une base
+      // DeepCore sans la migration `20261225090000` (colonne absente,
+      // 42703/PGRST204) ne doit jamais faire échouer la création — la fiche
+      // retombe alors sur `ability_used_for_dc` et propose le choix plus
+      // tard. Filtrée par `owner_id` (RLS `auth.uid() = owner_id`).
+      final racialAbility = RacialSpellcastingAbility.parseStored(
+        draft.racialSpellcastingAbility,
+      );
+      if (racialAbility != null) {
+        try {
+          await _client
+              .from('characters')
+              .update({'racial_spellcasting_ability': racialAbility})
+              .eq('id', characterId)
+              .eq('owner_id', ownerId);
+        } on PostgrestException catch (error, stackTrace) {
+          // Colonne absente : attendu tant que la migration n'est pas
+          // appliquée. Toute autre erreur est tracée, sans faire échouer la
+          // création (le personnage existe déjà ; la fiche proposera le choix).
+          if (!isMissingColumnErrorCode(error.code)) {
+            reportNonFatal(
+              error,
+              stackTrace,
+              reason: 'createCharacter: racial_spellcasting_ability',
+            );
+          }
+        } catch (error, stackTrace) {
+          reportNonFatal(
+            error,
+            stackTrace,
+            reason: 'createCharacter: racial_spellcasting_ability',
+          );
         }
       }
 

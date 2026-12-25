@@ -1,4 +1,6 @@
+import '../../../core/rules/spell_status.dart';
 import 'character_spell_entry.dart';
+import 'character_spell_slot.dart';
 import 'class_feature_usage_formatter.dart';
 
 /// Règles d'usage d'un sort inné « à charge » : tout sort au statut 'inné'
@@ -36,6 +38,27 @@ abstract final class InnateSpellUsage {
   /// casser).
   static bool isLimited(CharacterSpellEntry spell) =>
       spell.grantSource == null && spell.hasInnateRoute && spell.level >= 1;
+
+  /// `true` si [spell], SEULEMENT inné (`status == SpellStatus.innate`, aucune
+  /// route de classe), peut AUSSI se lancer avec un emplacement — Legs
+  /// fiélon 2024 (`racial_innate_spells.castable_with_slot`, ticket Nexus
+  /// #384 : « toujours préparé », 1/repos long sans emplacement ET avec tout
+  /// emplacement du niveau approprié) — et si [spellSlots] (pacte compris,
+  /// fusionnés par l'appelant) contient au moins un emplacement de niveau
+  /// `>=` celui du sort, épuisé ou non. Sans aucun emplacement de ce
+  /// niveau, seule la route 1/repos long reste (`false`).
+  ///
+  /// Jamais vrai pour un sort à double route (D43, `status` ordinaire) : sa
+  /// route de classe lance déjà le sort avec un emplacement, aucune seconde
+  /// route « emplacement » n'est ajoutée (pas de doublon).
+  static bool hasSlotRoute(
+    CharacterSpellEntry spell,
+    List<CharacterSpellSlot> spellSlots,
+  ) =>
+      spell.status == SpellStatus.innate &&
+      (spell.racialInnate?.castableWithSlot ?? false) &&
+      isLimited(spell) &&
+      spellSlots.any((slot) => slot.level >= spell.level && slot.total > 0);
 
   /// Usages restants avant le prochain repos long, jamais négatif (ni
   /// supérieur à [usesPerLongRest] : une valeur stockée aberrante est

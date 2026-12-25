@@ -19,6 +19,7 @@ import 'package:personnages/features/character_creation/domain/lineage_option.da
 import 'package:personnages/features/character_creation/presentation/lineage_step_screen.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
 import 'package:personnages/features/character_creation/presentation/providers/lineage_choice_providers.dart';
+import 'package:personnages/l10n/app_localizations.dart';
 
 import 'creation_scale_checks.dart';
 
@@ -108,7 +109,14 @@ void main() {
   Widget buildTestWidget() {
     return UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: buildTestRouter()),
+      child: MaterialApp.router(
+        // Choix de la caractéristique d'incantation (ticket Nexus #384) :
+        // libellés lus dans `AppLocalizations`.
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        routerConfig: buildTestRouter(),
+      ),
     );
   }
 
@@ -337,4 +345,148 @@ void main() {
       });
     }
   });
+
+  group(
+    "caractéristique d'incantation des sorts innés (ticket Nexus #384)",
+    () {
+      const innateCatalog = LineageChoiceCatalog(
+        optionsByRaceId: {
+          9: [
+            LineageOption(
+              id: 31,
+              name: 'Abyssal',
+              hasInnateSpells: true,
+              offersAbilityChoice: true,
+            ),
+            LineageOption(
+              id: 32,
+              name: 'Chtonien',
+              hasInnateSpells: true,
+              offersAbilityChoice: true,
+            ),
+            // Sorts innés à caractéristique fixe : aucun choix demandé.
+            LineageOption(id: 34, name: 'Legs fixe', hasInnateSpells: true),
+          ],
+          24: [LineageOption(id: 25, name: 'Géant des nuages')],
+        },
+      );
+
+      testWidgets(
+        '2024, legs à sorts innés : Int/Sag/Cha proposés, « Suivant » '
+        "désactivé tant que la caractéristique n'est pas choisie, puis "
+        'écrite avec le legs',
+        (WidgetTester tester) async {
+          fakeRepository.catalog = innateCatalog;
+          await pumpLineageStep(tester, edition: '2024');
+
+          expect(
+            find.text("Caractéristique d'incantation des sorts innés"),
+            findsNothing,
+          );
+          await tester.tap(find.text('Abyssal'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text("Caractéristique d'incantation des sorts innés"),
+            findsOneWidget,
+          );
+          final next = find.widgetWithText(PrimaryButton, 'SUIVANT');
+          expect(tester.widget<PrimaryButton>(next).onPressed, isNull);
+
+          await tester.ensureVisible(find.text('Sagesse'));
+          await tester.tap(find.text('Sagesse'));
+          await tester.pumpAndSettle();
+          expect(tester.widget<PrimaryButton>(next).onPressed, isNotNull);
+          await tester.tap(next);
+          await tester.pumpAndSettle();
+
+          expect(readDraft().lineageId, 31);
+          expect(readDraft().racialSpellcastingAbility, 'wis');
+          expect(find.text('Étape suivante'), findsOneWidget);
+        },
+      );
+
+      testWidgets("choix devenu nécessaire et non fait : défilement jusqu'au "
+          'titre du choix de caractéristique', (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        fakeRepository.catalog = LineageChoiceCatalog(
+          optionsByRaceId: {
+            9: [
+              for (var id = 31; id < 39; id++)
+                LineageOption(
+                  id: id,
+                  name: 'Legs $id',
+                  hasInnateSpells: true,
+                  offersAbilityChoice: true,
+                ),
+            ],
+          },
+        );
+        await pumpLineageStep(tester, edition: '2024');
+
+        final title = find.text(
+          "Caractéristique d'incantation des sorts innés",
+        );
+        await tester.tap(find.text('Legs 31'));
+        await tester.pumpAndSettle();
+
+        expect(title, findsOneWidget);
+        final rect = tester.getRect(title);
+        expect(rect.top, greaterThanOrEqualTo(0));
+        expect(rect.bottom, lessThanOrEqualTo(568));
+      });
+
+      testWidgets(
+        'sorts innés à caractéristique fixe (pas de « | ») : aucun choix',
+        (WidgetTester tester) async {
+          fakeRepository.catalog = innateCatalog;
+          await pumpLineageStep(tester, edition: '2024');
+
+          await tester.tap(find.text('Legs fixe'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text("Caractéristique d'incantation des sorts innés"),
+            findsNothing,
+          );
+          await tester.tap(find.text('SUIVANT'));
+          await tester.pumpAndSettle();
+          expect(readDraft().lineageId, 34);
+          expect(readDraft().racialSpellcastingAbility, isNull);
+        },
+      );
+
+      testWidgets('lignée sans sorts innés (Goliath) : aucun choix, aucune '
+          'caractéristique écrite', (WidgetTester tester) async {
+        fakeRepository.catalog = innateCatalog;
+        await pumpLineageStep(tester, raceId: 24, edition: '2024');
+
+        await tester.tap(find.text('Géant des nuages'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text("Caractéristique d'incantation des sorts innés"),
+          findsNothing,
+        );
+        await tester.tap(find.text('SUIVANT'));
+        await tester.pumpAndSettle();
+        expect(readDraft().lineageId, 25);
+        expect(readDraft().racialSpellcastingAbility, isNull);
+      });
+
+      testWidgets(
+        '2014 : jamais de choix (Charisme fixe, voir RaceStepScreen)',
+        (WidgetTester tester) async {
+          fakeRepository.catalog = innateCatalog;
+          await pumpLineageStep(tester, edition: '2014');
+
+          await tester.tap(find.text('Abyssal'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text("Caractéristique d'incantation des sorts innés"),
+            findsNothing,
+          );
+        },
+      );
+    },
+  );
 }

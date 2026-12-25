@@ -4987,7 +4987,13 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
           icon: Icons.auto_awesome,
           color: AppColors.accentTeal,
           title: _l10n.levelUpScreenRacialInnateSpellTitle,
-          subtitle: grant.spellName,
+          // « Lancé comme un sort de niveau N » (ticket Nexus #384).
+          subtitle: grant.castAtSpellLevel == null
+              ? grant.spellName
+              : _l10n.levelUpScreenRacialInnateSpellCastAtLevelSubtitle(
+                  grant.spellName,
+                  grant.castAtSpellLevel!,
+                ),
         ),
     ];
   }
