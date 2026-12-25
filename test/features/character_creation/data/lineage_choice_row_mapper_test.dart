@@ -145,6 +145,9 @@ void main() {
         ),
         isTrue,
       );
+      // Ticket Nexus #384 : l'écran Lignée demande la caractéristique
+      // d'incantation pour ces legs.
+      expect(options.every((o) => o.hasInnateSpells), isTrue);
     });
 
     test('Goliath (race_id = 24) : titre = nom brut, aucun sous-titre '
@@ -189,6 +192,31 @@ void main() {
       );
 
       expect(catalog.optionsFor(24).single.name, 'Lignée #99');
+    });
+  });
+
+  group('offersAbilityChoice (ticket Nexus #384)', () {
+    test('vrai seulement pour une lignée dont une règle contient « | »', () {
+      final ids = LineageChoiceRowMapper.lineageIdsOfferingAbilityChoice(const [
+        {'lineage_id': 31, 'ability_used_for_dc': 'int|wis|cha'},
+        {'lineage_id': 40, 'ability_used_for_dc': 'cha'},
+        {'lineage_id': null, 'ability_used_for_dc': 'int|wis|cha'},
+        {'lineage_id': 41},
+      ]);
+      expect(ids, {31});
+
+      final catalog = LineageChoiceRowMapper.toCatalog(
+        lineageRows: const [
+          {'id': 31, 'race_id': 9, 'damage_type': null},
+          {'id': 40, 'race_id': 9, 'damage_type': null},
+        ],
+        names: const {'31': 'Abyssal', '40': 'Legs infernal'},
+        lineageIdsWithInnateSpells: const {31, 40},
+        lineageIdsOfferingAbilityChoice: ids,
+      );
+      final options = catalog.optionsFor(9);
+      expect(options[0].offersAbilityChoice, isTrue);
+      expect(options[1].offersAbilityChoice, isFalse);
     });
   });
 }

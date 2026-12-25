@@ -21,7 +21,13 @@ mixin _$LineageOption {
 /// d'afficher un sous-titre (ex. Goliath : `damage_type` et
 /// `racial_innate_spells` tous deux absents — ne JAMAIS inventer un
 /// effet non stocké).
- String? get subtitle;
+ String? get subtitle;/// `true` si la lignée a des lignes `racial_innate_spells` (Tieffelin :
+/// legs fiélons 2024, « Legs infernal » 2014).
+ bool get hasInnateSpells;/// `true` si une ligne `racial_innate_spells` de la lignée laisse le
+/// choix de la caractéristique d'incantation (`ability_used_for_dc`
+/// 'int|wis|cha') — l'écran « Lignée » la demande alors (ticket Nexus
+/// #384).
+ bool get offersAbilityChoice;
 /// Create a copy of LineageOption
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,16 +38,16 @@ $LineageOptionCopyWith<LineageOption> get copyWith => _$LineageOptionCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LineageOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LineageOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.hasInnateSpells, hasInnateSpells) || other.hasInnateSpells == hasInnateSpells)&&(identical(other.offersAbilityChoice, offersAbilityChoice) || other.offersAbilityChoice == offersAbilityChoice));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,subtitle);
+int get hashCode => Object.hash(runtimeType,id,name,subtitle,hasInnateSpells,offersAbilityChoice);
 
 @override
 String toString() {
-  return 'LineageOption(id: $id, name: $name, subtitle: $subtitle)';
+  return 'LineageOption(id: $id, name: $name, subtitle: $subtitle, hasInnateSpells: $hasInnateSpells, offersAbilityChoice: $offersAbilityChoice)';
 }
 
 
@@ -52,7 +58,7 @@ abstract mixin class $LineageOptionCopyWith<$Res>  {
   factory $LineageOptionCopyWith(LineageOption value, $Res Function(LineageOption) _then) = _$LineageOptionCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String? subtitle
+ int id, String name, String? subtitle, bool hasInnateSpells, bool offersAbilityChoice
 });
 
 
@@ -69,12 +75,14 @@ class _$LineageOptionCopyWithImpl<$Res>
 
 /// Create a copy of LineageOption
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? subtitle = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? subtitle = freezed,Object? hasInnateSpells = null,Object? offersAbilityChoice = null,}) {
   return _then(LineageOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,hasInnateSpells: null == hasInnateSpells ? _self.hasInnateSpells : hasInnateSpells // ignore: cast_nullable_to_non_nullable
+as bool,offersAbilityChoice: null == offersAbilityChoice ? _self.offersAbilityChoice : offersAbilityChoice // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -159,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? subtitle)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String? subtitle,  bool hasInnateSpells,  bool offersAbilityChoice)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LineageOption() when $default != null:
-return $default(_that.id,_that.name,_that.subtitle);case _:
+return $default(_that.id,_that.name,_that.subtitle,_that.hasInnateSpells,_that.offersAbilityChoice);case _:
   return orElse();
 
 }
@@ -180,10 +188,10 @@ return $default(_that.id,_that.name,_that.subtitle);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? subtitle)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String? subtitle,  bool hasInnateSpells,  bool offersAbilityChoice)  $default,) {final _that = this;
 switch (_that) {
 case _LineageOption():
-return $default(_that.id,_that.name,_that.subtitle);case _:
+return $default(_that.id,_that.name,_that.subtitle,_that.hasInnateSpells,_that.offersAbilityChoice);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +208,10 @@ return $default(_that.id,_that.name,_that.subtitle);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? subtitle)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String? subtitle,  bool hasInnateSpells,  bool offersAbilityChoice)?  $default,) {final _that = this;
 switch (_that) {
 case _LineageOption() when $default != null:
-return $default(_that.id,_that.name,_that.subtitle);case _:
+return $default(_that.id,_that.name,_that.subtitle,_that.hasInnateSpells,_that.offersAbilityChoice);case _:
   return null;
 
 }
@@ -215,7 +223,7 @@ return $default(_that.id,_that.name,_that.subtitle);case _:
 
 
 class _LineageOption implements LineageOption {
-  const _LineageOption({required this.id, required this.name, this.subtitle});
+  const _LineageOption({required this.id, required this.name, this.subtitle, this.hasInnateSpells = false, this.offersAbilityChoice = false});
   
 
 /// `race_lineages.id` — devient `characters.lineage_id` à la création
@@ -227,6 +235,14 @@ class _LineageOption implements LineageOption {
 /// `racial_innate_spells` tous deux absents — ne JAMAIS inventer un
 /// effet non stocké).
 @override final  String? subtitle;
+/// `true` si la lignée a des lignes `racial_innate_spells` (Tieffelin :
+/// legs fiélons 2024, « Legs infernal » 2014).
+@override@JsonKey() final  bool hasInnateSpells;
+/// `true` si une ligne `racial_innate_spells` de la lignée laisse le
+/// choix de la caractéristique d'incantation (`ability_used_for_dc`
+/// 'int|wis|cha') — l'écran « Lignée » la demande alors (ticket Nexus
+/// #384).
+@override@JsonKey() final  bool offersAbilityChoice;
 
 /// Create a copy of LineageOption
 /// with the given fields replaced by the non-null parameter values.
@@ -238,16 +254,16 @@ _$LineageOptionCopyWith<_LineageOption> get copyWith => __$LineageOptionCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LineageOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _LineageOption&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.subtitle, subtitle) || other.subtitle == subtitle)&&(identical(other.hasInnateSpells, hasInnateSpells) || other.hasInnateSpells == hasInnateSpells)&&(identical(other.offersAbilityChoice, offersAbilityChoice) || other.offersAbilityChoice == offersAbilityChoice));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,id,name,subtitle);
+int get hashCode => Object.hash(runtimeType,id,name,subtitle,hasInnateSpells,offersAbilityChoice);
 
 @override
 String toString() {
-  return 'LineageOption(id: $id, name: $name, subtitle: $subtitle)';
+  return 'LineageOption(id: $id, name: $name, subtitle: $subtitle, hasInnateSpells: $hasInnateSpells, offersAbilityChoice: $offersAbilityChoice)';
 }
 
 
@@ -258,7 +274,7 @@ abstract mixin class _$LineageOptionCopyWith<$Res> implements $LineageOptionCopy
   factory _$LineageOptionCopyWith(_LineageOption value, $Res Function(_LineageOption) _then) = __$LineageOptionCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String? subtitle
+ int id, String name, String? subtitle, bool hasInnateSpells, bool offersAbilityChoice
 });
 
 
@@ -275,12 +291,14 @@ class __$LineageOptionCopyWithImpl<$Res>
 
 /// Create a copy of LineageOption
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? subtitle = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? subtitle = freezed,Object? hasInnateSpells = null,Object? offersAbilityChoice = null,}) {
   return _then(_LineageOption(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,subtitle: freezed == subtitle ? _self.subtitle : subtitle // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,hasInnateSpells: null == hasInnateSpells ? _self.hasInnateSpells : hasInnateSpells // ignore: cast_nullable_to_non_nullable
+as bool,offersAbilityChoice: null == offersAbilityChoice ? _self.offersAbilityChoice : offersAbilityChoice // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

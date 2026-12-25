@@ -20,6 +20,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
 import '../../xml_export/presentation/character_xml_export_action.dart';
 import '../data/character_repository.dart';
+import '../data/racial_spellcasting_ability_repository.dart';
 import '../domain/armor_slot_rules.dart';
 import '../domain/attunement_rules.dart';
 import '../domain/character_class_feature.dart';
@@ -76,6 +77,7 @@ import 'widgets/magical_tinkering_item_picker_sheet.dart';
 import 'widgets/pact_weapon_picker_sheet.dart';
 import 'widgets/portrait_upload_sheet.dart';
 import 'widgets/prepare_spells_sheet.dart';
+import 'widgets/racial_spellcasting_ability_sheet.dart';
 import 'widgets/rest_sheet.dart';
 import 'widgets/spell_slot_correction_sheet.dart';
 import 'widgets/spell_slot_used_snack_bar.dart';
@@ -2668,6 +2670,39 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
+  /// Choix de la caractéristique d'incantation des sorts innés raciaux
+  /// (ticket Nexus #384, bandeau de l'onglet « Sorts ») : sheet de choix,
+  /// puis écriture directe (`RacialSpellcastingAbilityRepository`, jamais
+  /// mise en file — même catégorie que [_toggleDead]) et relecture de la
+  /// fiche.
+  Future<void> _chooseRacialSpellcastingAbility(CharacterDetail detail) async {
+    final l10n = AppLocalizations.of(context)!;
+    final chosen = await showRacialSpellcastingAbilitySheet(
+      context,
+      options: detail.racialSpellcastingAbilityOptions,
+    );
+    if (chosen == null || !mounted) return;
+    try {
+      final result = await ref
+          .read(racialSpellcastingAbilityRepositoryProvider)
+          .setAbility(characterId: widget.characterId, abilityKey: chosen);
+      if (!mounted) return;
+      switch (result) {
+        case RacialSpellcastingAbilityWriteResult.offline:
+          _showSnackBar(l10n.characterOfflineNotPersistedMessage);
+        case RacialSpellcastingAbilityWriteResult.unavailable:
+          _showSnackBar(l10n.racialSpellcastingAbilityUnavailableMessage);
+        case RacialSpellcastingAbilityWriteResult.saved:
+          ref.invalidate(characterDetailProvider(widget.characterId));
+          _showSnackBar(l10n.racialSpellcastingAbilitySavedMessage);
+      }
+    } on CharacterFailure catch (failure) {
+      _showSnackBar(failure.localizedWith(l10n));
+    } catch (_) {
+      _showSnackBar(l10n.racialSpellcastingAbilityErrorMessage);
+    }
+  }
+
   /// Bascule `characters.is_archived` (lien "Archiver ce
   /// personnage"/"Désarchiver", `CharacterVitalsCard`) — même contrat que
   /// [_toggleDead] (flag simple, réversible, sans confirmation à double
@@ -3740,6 +3775,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onUseFeature: (feature) =>
             _useClassFeature(_effectiveDetail(detail), feature),
         onCorrectSlots: _openSlotCorrection,
+        onChooseRacialSpellcastingAbility: () =>
+            _chooseRacialSpellcastingAbility(detail),
         actionsDisabled: _isApplyingRest || _isCastingSpell || _isUsingFeature,
         searchFocusNode: _spellsSearchFocusNode,
       ),

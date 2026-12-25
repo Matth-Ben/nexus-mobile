@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_racial_trait.dart';
 import '../../domain/class_feature_usage_formatter.dart';
+import '../../domain/racial_spell_badge_catalog.dart';
 import '../../domain/racial_spell_badge_resolver.dart';
 import 'limited_use_pips_row.dart';
 import 'racial_trait_info_panel.dart';
@@ -51,12 +52,19 @@ class CharacterRacialTraitsCard extends StatelessWidget {
     required this.characterLevel,
     this.raceId,
     this.lineageId,
+    this.sheetInnateSpells = const [],
     this.onUseTrait,
     this.actionsDisabled = false,
     super.key,
   });
 
   final List<CharacterRacialTrait> traits;
+
+  /// Sorts innés raciaux présents sur la fiche (ticket Nexus #384, badges
+  /// « Legs infernal » 2014 et « Legs fiélon » 2024) — voir
+  /// `RacialSpellBadgeRule.sheetSpells` et
+  /// [RacialSpellBadgeResolver.sheetInnateSpellRefs]. Vide par défaut.
+  final List<RacialSpellBadgeSpellRef> sheetInnateSpells;
 
   /// `CharacterDetail.raceId`/`CharacterDetail.lineageId` — `null` par
   /// défaut (comportement historique inchangé pour tout appelant qui ne les
@@ -115,6 +123,7 @@ class CharacterRacialTraitsCard extends StatelessWidget {
               trait: trait,
               raceId: raceId,
               lineageId: lineageId,
+              sheetInnateSpells: sheetInnateSpells,
               characterLevel: characterLevel,
               onUseTrait: onUseTrait,
               enabled: !actionsDisabled,
@@ -130,6 +139,7 @@ class _RacialTraitRow extends StatelessWidget {
     required this.trait,
     required this.raceId,
     required this.lineageId,
+    required this.sheetInnateSpells,
     required this.characterLevel,
     required this.onUseTrait,
     required this.enabled,
@@ -138,6 +148,7 @@ class _RacialTraitRow extends StatelessWidget {
   final CharacterRacialTrait trait;
   final int? raceId;
   final int? lineageId;
+  final List<RacialSpellBadgeSpellRef> sheetInnateSpells;
   final int characterLevel;
   final UseRacialTraitCallback? onUseTrait;
   final bool enabled;
@@ -150,6 +161,7 @@ class _RacialTraitRow extends StatelessWidget {
       lineageId: lineageId,
       traitName: trait.name,
       characterLevel: characterLevel,
+      sheetInnateSpells: sheetInnateSpells,
     );
     final isUsable = trait.isUsableAtLevel(characterLevel);
 

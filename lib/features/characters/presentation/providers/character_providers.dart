@@ -10,6 +10,7 @@ import '../../data/character_detail_prefetcher.dart';
 import '../../data/character_repository.dart';
 import '../../data/pending_character_write_syncer.dart';
 import '../../data/racial_innate_spell_repository.dart';
+import '../../data/racial_spellcasting_ability_repository.dart';
 import '../../data/sync_alert_recorder.dart';
 import '../../data/warlock_pact_spell_repository.dart';
 import '../../domain/character_summary.dart';
@@ -48,6 +49,19 @@ RacialInnateSpellRepository racialInnateSpellRepository(Ref ref) {
   return SupabaseRacialInnateSpellRepository(
     ref.watch(supabaseClientProvider),
     ref.watch(referenceDataCacheProvider),
+  );
+}
+
+/// Écriture de la caractéristique d'incantation des sorts innés raciaux
+/// depuis la fiche (ticket Nexus #384) — voir
+/// `RacialSpellcastingAbilityRepository`.
+@Riverpod(keepAlive: true)
+RacialSpellcastingAbilityRepository racialSpellcastingAbilityRepository(
+  Ref ref,
+) {
+  return SupabaseRacialSpellcastingAbilityRepository(
+    ref.watch(supabaseClientProvider),
+    ref.watch(connectivityCheckerProvider),
   );
 }
 

@@ -24,5 +24,15 @@ abstract class LineageOption with _$LineageOption {
     /// `racial_innate_spells` tous deux absents — ne JAMAIS inventer un
     /// effet non stocké).
     String? subtitle,
+
+    /// `true` si la lignée a des lignes `racial_innate_spells` (Tieffelin :
+    /// legs fiélons 2024, « Legs infernal » 2014).
+    @Default(false) bool hasInnateSpells,
+
+    /// `true` si une ligne `racial_innate_spells` de la lignée laisse le
+    /// choix de la caractéristique d'incantation (`ability_used_for_dc`
+    /// 'int|wis|cha') — l'écran « Lignée » la demande alors (ticket Nexus
+    /// #384).
+    @Default(false) bool offersAbilityChoice,
   }) = _LineageOption;
 }

@@ -97,7 +97,16 @@ Future<void> castSpellFlow(
   // direct à [onCastSpell] (`spell`, `null`) depuis le panneau "Infos"
   // (`spell_info_panel.dart`), jamais via cette fonction — avec sa propre
   // confirmation, voir sa doc.
-  if (spell.status == SpellStatus.innate && InnateSpellUsage.isLimited(spell)) {
+  //
+  // Sort inné lançable aussi avec un emplacement (Legs fiélon 2024, ticket
+  // Nexus #384, [InnateSpellUsage.hasSlotRoute]) : ce flux est celui de sa
+  // route « emplacement » (choix de l'emplacement ci-dessous, comme pour un
+  // sort préparé de classe) ; sa route gratuite passe par le second bouton
+  // du panneau "Infos", comme pour un sort à double route (D43).
+  final combinedSlots = [...spellSlots, ?pactSlot];
+  if (spell.status == SpellStatus.innate &&
+      InnateSpellUsage.isLimited(spell) &&
+      !InnateSpellUsage.hasSlotRoute(spell, combinedSlots)) {
     final confirmed = await showCastInnateSpellConfirmationDialog(
       context,
       spell: spell,
@@ -107,7 +116,6 @@ Future<void> castSpellFlow(
     return;
   }
 
-  final combinedSlots = [...spellSlots, ?pactSlot];
   final eligible = SpellCastEligibility.eligibleSlots(
     spellSlots: combinedSlots,
     spellLevel: spell.level,

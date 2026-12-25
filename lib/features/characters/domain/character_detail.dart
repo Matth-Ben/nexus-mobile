@@ -28,6 +28,7 @@ import 'pact_weapon_rules.dart';
 import 'warlock_pact.dart';
 import 'prepared_spells_limit.dart';
 import 'proficiency_bonus.dart';
+import 'racial_spellcasting_ability.dart';
 import 'spellcasting_stats.dart';
 import 'weapon_slot.dart';
 
@@ -103,6 +104,19 @@ abstract class CharacterDetail with _$CharacterDetail {
     /// via `translations` ici (aucun écran n'affiche le nom de la lignée
     /// dans la fiche personnage à ce jour).
     int? lineageId,
+
+    /// `characters.racial_spellcasting_ability` (DeepCore `20261225090000`,
+    /// ticket Nexus #384) : caractéristique d'incantation des sorts innés
+    /// raciaux choisie ('int'/'wis'/'cha'), `null` si non choisie, colonne
+    /// absente ou ancien cache — voir `domain/racial_spellcasting_ability
+    /// .dart` pour le repli.
+    String? racialSpellcastingAbility,
+
+    /// Caractéristiques proposées par les règles `ability_used_for_dc` des
+    /// sorts innés raciaux du personnage (ex. ['int', 'wis', 'cha'] pour un
+    /// Tieffelin 2024), liste vide si aucune ne laisse de choix — voir
+    /// [needsRacialSpellcastingAbilityChoice].
+    @Default(<String>[]) List<String> racialSpellcastingAbilityOptions,
 
     /// Nom d'historique traduit, `null` si `background_id` est nul.
     String? backgroundName,
@@ -519,6 +533,17 @@ abstract class CharacterDetail with _$CharacterDetail {
         classes: classes,
         abilityScores: abilityScores,
         proficiencyBonus: ProficiencyBonusRules.forTotalLevel(totalLevel),
+      );
+
+  /// `true` si le personnage doit encore choisir la caractéristique
+  /// d'incantation de ses sorts innés raciaux (2024, aucune valeur stockée,
+  /// au moins une règle à choix) — ticket Nexus #384, voir
+  /// [RacialSpellcastingAbility.needsChoice].
+  bool get needsRacialSpellcastingAbilityChoice =>
+      RacialSpellcastingAbility.needsChoice(
+        stored: racialSpellcastingAbility,
+        options: racialSpellcastingAbilityOptions,
+        edition: edition,
       );
 
   /// Classe "principale" : celle marquée `is_primary`, ou la première de la

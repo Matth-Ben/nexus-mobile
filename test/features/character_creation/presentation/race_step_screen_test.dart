@@ -171,11 +171,16 @@ class _FakeLineageChoiceRepository implements LineageChoiceRepository {
   final Map<String, LineageChoiceCatalog> catalogsByEdition = {};
   final List<String> requestedEditions = [];
 
+  /// Chargement en cours simulé par édition (ticket Nexus #384).
+  final Map<String, Completer<LineageChoiceCatalog>> pendingByEdition = {};
+
   @override
   Future<LineageChoiceCatalog> fetchLineageChoices({
     required String edition,
   }) async {
     requestedEditions.add(edition);
+    final pending = pendingByEdition[edition];
+    if (pending != null) return pending.future;
     return catalogsByEdition[edition] ?? catalog;
   }
 }
@@ -1367,23 +1372,35 @@ void main() {
       expect(find.text('Étape suivante'), findsNothing);
     });
 
-    testWidgets('édition 2014, Tieffelin : un seul legs RAW (Infernal), '
-        'LineageStepScreen sautée, lignée Infernal assignée directement', (
+    testWidgets('édition 2014, Tieffelin (ticket Nexus #384) : legs 2014 '
+        '« Legs infernal » du catalogue 2014 assigné directement, Charisme, '
+        'LineageStepScreen sautée, jamais le legs 2024 « Infernal »', (
       WidgetTester tester,
     ) async {
       fakeRepository.catalogToReturn = const RaceCatalog(
         races: [_tieffelin],
         subraces: [],
       );
-      fakeLineageRepository.catalog = const LineageChoiceCatalog(
+      // `isConcerned(9)` est vrai dans le catalogue 2014 : l'écran de choix
+      // ne doit pas pour autant être proposé.
+      fakeLineageRepository
+          .catalogsByEdition['2014'] = const LineageChoiceCatalog(
         optionsByRaceId: {
           9: [
-            LineageOption(id: 31, name: 'Abyssal'),
-            LineageOption(id: 32, name: 'Chtonien'),
-            LineageOption(id: 33, name: 'Infernal'),
+            LineageOption(id: 40, name: 'Legs infernal', hasInnateSpells: true),
           ],
         },
       );
+      fakeLineageRepository.catalogsByEdition['2024'] =
+          const LineageChoiceCatalog(
+            optionsByRaceId: {
+              9: [
+                LineageOption(id: 31, name: 'Abyssal'),
+                LineageOption(id: 32, name: 'Chtonien'),
+                LineageOption(id: 33, name: 'Infernal'),
+              ],
+            },
+          );
 
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
@@ -1395,7 +1412,72 @@ void main() {
 
       expect(find.text('Étape lignée'), findsNothing);
       expect(find.text('Étape suivante'), findsOneWidget);
-      expect(readDraft().lineageId, 33);
+      expect(readDraft().lineageId, 40);
+      expect(readDraft().racialSpellcastingAbility, 'cha');
+      expect(fakeLineageRepository.requestedEditions, isNot(contains('2024')));
+    });
+
+    testWidgets('édition 2014, Tieffelin, catalogue 2014 encore en cours de '
+        'chargement : attendu, puis legs 2014 bien attribué', (
+      WidgetTester tester,
+    ) async {
+      fakeRepository.catalogToReturn = const RaceCatalog(
+        races: [_tieffelin],
+        subraces: [],
+      );
+      final pending = Completer<LineageChoiceCatalog>();
+      fakeLineageRepository.pendingByEdition['2014'] = pending;
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tieffelin'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pump();
+
+      expect(find.text('Étape suivante'), findsNothing);
+      expect(readDraft().lineageId, isNull);
+
+      pending.complete(
+        const LineageChoiceCatalog(
+          optionsByRaceId: {
+            9: [LineageOption(id: 40, name: 'Legs infernal')],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape suivante'), findsOneWidget);
+      expect(readDraft().lineageId, 40);
+      expect(readDraft().racialSpellcastingAbility, 'cha');
+    });
+
+    testWidgets('édition 2014, Tieffelin, legs 2014 absent (DeepCore sans '
+        '20261225090000) : aucune lignée (pas de Trait de feu), Charisme, '
+        'étape suivante', (WidgetTester tester) async {
+      fakeRepository.catalogToReturn = const RaceCatalog(
+        races: [_tieffelin],
+        subraces: [],
+      );
+      fakeLineageRepository.catalogsByEdition['2024'] =
+          const LineageChoiceCatalog(
+            optionsByRaceId: {
+              9: [LineageOption(id: 33, name: 'Infernal')],
+            },
+          );
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Tieffelin'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SUIVANT'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Étape lignée'), findsNothing);
+      expect(find.text('Étape suivante'), findsOneWidget);
+      expect(readDraft().lineageId, isNull);
+      expect(readDraft().racialSpellcastingAbility, 'cha');
     });
 
     testWidgets(
