@@ -1,4 +1,4 @@
-import '../../../core/utils/french_text_normalizer.dart';
+import 'artificer_infusion.dart';
 
 /// Une infusion CONNUE (Artificier, `character_class_options` dont la ligne
 /// `class_features` associée porte `choice_type = 'infusion'`), avec son
@@ -39,12 +39,7 @@ class KnownInfusion {
   /// EN) : aucune autre donnée côté app ne la distingue (DeepCore la reconnaît
   /// par la traduction EN de `class_options`, voir `set_character_infused_item`).
   bool get isReplica =>
-      _replicaNames.contains(FrenchTextNormalizer.normalize(name));
-
-  static const Set<String> _replicaNames = {
-    "replique d'objet magique",
-    'replicate magic item',
-  };
+      ArtificerInfusion.recognize(name) == ArtificerInfusion.replicateMagicItem;
 
   /// Harmonisation requise par cette infusion : donnée du catalogue
   /// ([requiresAttunement]) ou choix du joueur pour une réplique

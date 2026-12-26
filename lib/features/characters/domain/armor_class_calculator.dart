@@ -1,5 +1,6 @@
 import '../../character_creation/domain/ability_score_rules.dart';
 import 'armor_slot_rules.dart';
+import 'artificer_infusion.dart';
 import 'character_inventory_item.dart';
 
 /// Calcul pur de la Classe d'Armure (CA), affichée sur l'onglet "Personnage"
@@ -63,7 +64,23 @@ import 'character_inventory_item.dart';
 /// équipée est toujours retenue, même si s'en passer donnerait plus (Moine
 /// avec bouclier). Reproduction exacte de `private.character_armor_class`
 /// (DeepCore, migration `20261120090000`), dont les cas de parité (C1 à C27)
-/// sont rejoués par `armor_class_deepcore_parity_test.dart`.
+/// sont rejoués par `armor_class_deepcore_parity_test.dart` (avec les cas
+/// d'infusion T1 à T18 de `20261226090000`).
+///
+/// Infusions d'Artificier (TCE, ticket Nexus #400, D371, décision de
+/// Matthias du 26/12/2026 : fiche ET DeepCore, migration `20261226090000`),
+/// [infusions] (`{inventory_id: infusion reconnue}`) et [artificerLevel]
+/// (niveaux d'Artificier seuls, multiclasse comprise) :
+/// - Défense améliorée : +1, +2 dès le niveau 10 d'Artificier, sur l'armure
+///   ou le bouclier RETENU dans la combinaison évaluée (comme son bonus
+///   magique) ; jamais suspendue par l'harmonisation.
+/// - Bouclier de répulsion : +1 fixe sur le bouclier retenu, suspendu si
+///   l'infusion requiert l'harmonisation et que l'objet n'est pas harmonisé
+///   valablement (même test que D349 pour les armes) ; la CA de base du
+///   bouclier compte toujours.
+/// - Posées sur un autre objet (arme, corde, armure pour le Bouclier de
+///   répulsion), et toute autre infusion : 0. Cumul brut avec le bonus
+///   magique de l'objet.
 ///
 /// Non couvert (hors périmètre, "reste un simple affichage", même principe
 /// que le statut "mort" qui ne simule pas les règles complètes) : pénalité
@@ -88,6 +105,8 @@ abstract final class ArmorClassCalculator {
     Set<String> classNames = const {},
     Set<String> subclassNames = const {},
     Set<String> fightingStyles = const {},
+    Map<String, ArtificerInfusion> infusions = const {},
+    int artificerLevel = 0,
   }) {
     int modifier(String key) =>
         AbilityScoreRules.abilityModifier(abilityScores[key] ?? 10);
@@ -176,6 +195,19 @@ abstract final class ArmorClassCalculator {
           // 0 pour le catalogue (son bonus passe par `ac_bonus`).
           _magicBonusOf(armor) +
           _magicBonusOf(shield) +
+          // Infusions de l'armure et du bouclier retenus (#400).
+          _infusionBonusOf(
+            armor,
+            infusions,
+            artificerLevel: artificerLevel,
+            isShield: false,
+          ) +
+          _infusionBonusOf(
+            shield,
+            infusions,
+            artificerLevel: artificerLevel,
+            isShield: true,
+          ) +
           alwaysBonus;
       if (armor != null) total += withArmorBonus;
       if (armor == null && shield == null) total += bareBonus;
@@ -218,6 +250,32 @@ abstract final class ArmorClassCalculator {
   /// invalide suspend les bonus, ticket Nexus #379).
   static bool _grantsMagicBonus(CharacterInventoryItem item) =>
       item.equipped && (!item.requiresAttunement || item.hasActiveAttunement);
+
+  /// Bonus de CA de l'infusion posée sur l'objet d'emplacement retenu [item]
+  /// ([isShield] : emplacement bouclier), 0 sans infusion reconnue.
+  static int _infusionBonusOf(
+    CharacterInventoryItem? item,
+    Map<String, ArtificerInfusion> infusions, {
+    required int artificerLevel,
+    required bool isShield,
+  }) {
+    if (item == null) return 0;
+    switch (infusions[item.id]) {
+      case ArtificerInfusion.enhancedDefense:
+        return artificerLevel >= 10 ? 2 : 1;
+      case ArtificerInfusion.repulsionShield:
+        final suspended =
+            item.infusionRequiresAttunement && !item.hasActiveAttunement;
+        return isShield && !suspended ? 1 : 0;
+      case ArtificerInfusion.enhancedWeapon:
+      case ArtificerInfusion.radiantWeapon:
+      case ArtificerInfusion.returningWeapon:
+      case ArtificerInfusion.repeatingShot:
+      case ArtificerInfusion.replicateMagicItem:
+      case null:
+        return 0;
+    }
+  }
 
   static int _magicBonusOf(CharacterInventoryItem? item) =>
       item != null && _grantsMagicBonus(item) ? item.magicBonus : 0;

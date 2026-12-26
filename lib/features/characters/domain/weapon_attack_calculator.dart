@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../../character_creation/domain/ability_score_rules.dart';
+import 'artificer_infusion.dart';
 import 'character_inventory_item.dart';
 import 'custom_item_enrichment.dart';
 import 'dice_notation_parser.dart';
@@ -335,34 +336,23 @@ abstract final class WeaponAttackCalculator {
   /// traduction « Arme rayonnante »/« Arme de retour », et noms anglais) ; 0
   /// pour toute autre infusion (ex. « Défense améliorée », qui ne s'applique
   /// pas à une arme). Arme améliorée : +2 à partir du niveau 10
-  /// d'Artificier ([artificerLevel]), +1 avant.
+  /// d'Artificier ([artificerLevel]), +1 avant. Noms reconnus par
+  /// [ArtificerInfusion.recognize] (un seul endroit, partagé avec la CA).
   static int infusionBonusFor(
     String infusionName, {
     required int artificerLevel,
   }) {
-    final key = PactWeaponRules.normalize(infusionName);
-    if (_enhancedWeaponInfusions.contains(key)) {
-      return artificerLevel >= 10 ? 2 : 1;
-    }
-    if (_plusOneWeaponInfusions.contains(key)) return 1;
-    return 0;
+    return switch (ArtificerInfusion.recognize(infusionName)) {
+      ArtificerInfusion.enhancedWeapon => artificerLevel >= 10 ? 2 : 1,
+      ArtificerInfusion.radiantWeapon ||
+      ArtificerInfusion.returningWeapon ||
+      ArtificerInfusion.repeatingShot => 1,
+      ArtificerInfusion.enhancedDefense ||
+      ArtificerInfusion.repulsionShield ||
+      ArtificerInfusion.replicateMagicItem ||
+      null => 0,
+    };
   }
-
-  static const Set<String> _enhancedWeaponInfusions = {
-    'arme amelioree',
-    'enhanced weapon',
-  };
-
-  static const Set<String> _plusOneWeaponInfusions = {
-    'arme radieuse',
-    'arme rayonnante',
-    'radiant weapon',
-    'arme boomerang',
-    'arme de retour',
-    'returning weapon',
-    'tir repete',
-    'repeating shot',
-  };
 
   /// Formule de dégâts d'une arme selon les options de la feuille de jet
   /// d'attaque (ticket Project #7 #378), ou `null` si [stats] n'a ni dé ni

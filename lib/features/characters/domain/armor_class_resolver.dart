@@ -1,4 +1,5 @@
 import 'armor_class_calculator.dart';
+import 'artificer_infusion.dart';
 import 'character_inventory_item.dart';
 
 /// Point d'entrée unique de la Classe d'Armure « finale » (calcul RAW +
@@ -19,6 +20,8 @@ abstract final class ArmorClassResolver {
     required Set<String> classNames,
     required Set<String> subclassNames,
     required Set<String> fightingStyles,
+    Map<String, ArtificerInfusion> infusions = const {},
+    int artificerLevel = 0,
     int bonus = 0,
   }) {
     return ArmorClassCalculator.compute(
@@ -27,7 +30,21 @@ abstract final class ArmorClassResolver {
           classNames: classNames,
           subclassNames: subclassNames,
           fightingStyles: fightingStyles,
+          infusions: infusions,
+          artificerLevel: artificerLevel,
         ) +
         bonus;
   }
+
+  /// `{inventory_id: infusion reconnue}` depuis `{inventory_id: nom de
+  /// l'infusion posée}` (ticket Nexus #400) : seules les infusions reconnues
+  /// par [ArtificerInfusion.recognize] sont gardées. Partagé par la fiche
+  /// (`CharacterDetail.knownInfusions`) et la liste/le groupe
+  /// (`ArmorClassRowResolver`).
+  static Map<String, ArtificerInfusion> recognizeInfusions(
+    Map<String, String> infusionNamesByInventoryId,
+  ) => {
+    for (final entry in infusionNamesByInventoryId.entries)
+      entry.key: ?ArtificerInfusion.recognize(entry.value),
+  };
 }

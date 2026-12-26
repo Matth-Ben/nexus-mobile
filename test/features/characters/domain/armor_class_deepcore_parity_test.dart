@@ -16,14 +16,23 @@
 //
 // Hors Dart (SQL seulement) : droits EXECUTE/USAGE, personnage inconnu ou
 // identifiant NULL (aucune ligne).
+//
+// Infusions (ticket Nexus #400, D371) : cas T1 à T18 de
+// `supabase/tests/character_armor_class_infusions_test.sql` (migration
+// `20261226090000`), mêmes valeurs, groupe « Infusions » en fin de fichier.
+// Exceptions de parité documentées : T9 (harmonisation invalide, inconnue du
+// serveur) et T18E (ancrage `class_option_id` contredit par `chosen_value`,
+// jamais écrit par Nexus).
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/characters/data/character_inventory_row_mapper.dart';
 import 'package:personnages/features/characters/domain/armor_class_resolver.dart';
+import 'package:personnages/features/characters/domain/attunement_rules.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
+import 'package:personnages/features/characters/domain/known_infusion.dart';
 
 Map<String, dynamic> _armorRow(
   String category,
@@ -63,6 +72,17 @@ final Map<String, ({int id, Map<String, dynamic> items})> _catalog = {
   'Cuirasse': (id: 103, items: _armorRow('armure', 14, 'max_2')),
   'Cotte de mailles': (id: 104, items: _armorRow('armure', 16, 'aucun')),
   'Armure complète': (id: 105, items: _armorRow('armure', 18, 'aucun')),
+  // Infusions (#400).
+  "Armure d'écailles": (id: 120, items: _armorRow('armure', 14, 'max_2')),
+  'Demi-plate': (id: 121, items: _armorRow('armure', 15, 'max_2')),
+  'Corde en chanvre (15 mètres)': (
+    id: 122,
+    items: {'category': 'equipement', 'requires_attunement': false},
+  ),
+  'Épée longue': (
+    id: 123,
+    items: {'category': 'arme', 'requires_attunement': false},
+  ),
   'Bouclier': (id: 106, items: _armorRow('bouclier', 2, 'illimite')),
   'Bouclier +2': (
     id: 107,
@@ -265,6 +285,86 @@ int _ac(
 ).armorClass;
 
 const _defense = ('Style de combat', 'Défense');
+
+/// Infusions (#400) : `pg_temp.infuse` -> `CharacterDetail.knownInfusions`
+/// (`class_options.requires_attunement` du catalogue : vrai pour le Bouclier
+/// de répulsion et l'Armure résistante, faux pour la Défense améliorée), puis
+/// `AttunementRules.resolve` comme à la lecture de la fiche. [infused] :
+/// `{id de la ligne d'inventaire: chosen_value}`.
+int _infusedAc(
+  List<Map<String, dynamic>> rows,
+  Map<String, int> classes, {
+  Map<String, String> infused = const {},
+  Set<String> attunementInfusions = const {
+    'Bouclier de répulsion',
+    'Bouclier de repulsion',
+    'Armure résistante',
+  },
+  Map<String, int> scores = const {'dex': 14},
+  bool defense = false,
+}) {
+  var index = 0;
+  final detail = CharacterDetail(
+    id: 'char',
+    name: 'CA inf',
+    classes: [
+      for (final entry in classes.entries)
+        CharacterDetailClassRow(
+          classId: ++index,
+          className: entry.key,
+          level: entry.value,
+          isPrimary: index == 1,
+          savingThrowProficiencies: const [],
+          hitDie: 8,
+        ),
+    ],
+    currentHp: 10,
+    maxHp: 10,
+    temporaryHp: 0,
+    isDead: false,
+    abilityScores: scores,
+    classChoices: [
+      if (defense)
+        CharacterClassChoice(
+          featureName: _defense.$1,
+          chosenValue: _defense.$2,
+        ),
+    ],
+    inventory: CharacterInventoryRowMapper.toCharacterInventoryItems(
+      rows,
+      names: const {},
+      descriptions: const {},
+    ),
+    knownInfusions: [
+      for (final entry in infused.entries)
+        KnownInfusion(
+          characterClassOptionId: 'cco-${entry.key}',
+          name: entry.value,
+          classOptionId: 1,
+          assignedInventoryItemId: entry.key,
+          requiresAttunement: attunementInfusions.contains(entry.value),
+        ),
+    ],
+  );
+  return AttunementRules.resolve(detail).armorClass;
+}
+
+String _idOf(Map<String, dynamic> row) => row['id'] as String;
+
+/// [expected] dans tous les ordres de [rows] (infusions : ids conservés).
+void _expectInfusedInAllOrders(
+  List<Map<String, dynamic>> rows,
+  int Function(List<Map<String, dynamic>> rows) ac,
+  int expected,
+) {
+  for (final order in _permutations(rows)) {
+    expect(
+      ac(order),
+      expected,
+      reason: 'ordre : ${[for (final row in order) row['item_id']]}',
+    );
+  }
+}
 
 /// Toutes les permutations de [items] (au plus 4 objets ici : 24 ordres).
 List<List<T>> _permutations<T>(List<T> items) {
@@ -897,6 +997,291 @@ void main() {
       expect(
         _ac([_giveCustom('armure', 15, magic: 2)], scores: {'dex': 14}),
         12,
+      );
+    });
+  });
+
+  group('Infusions (T1 à T18, 20261226090000)', () {
+    const enhancedDefense = 'Défense améliorée';
+    const repulsionShield = 'Bouclier de répulsion';
+
+    test('T1 : Artificier 3, cotte de mailles + Défense améliorée -> 17', () {
+      final armor = _give('Cotte de mailles');
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 3},
+          infused: {_idOf(armor): enhancedDefense},
+        ),
+        17,
+      );
+    });
+
+    test('T2 : Artificier 10 -> 18 (+2)', () {
+      final armor = _give('Cotte de mailles');
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 10},
+          infused: {_idOf(armor): enhancedDefense},
+        ),
+        18,
+      );
+    });
+
+    test('T3 : Artificier 9 / Guerrier 5 -> 17 ; T3 bis : Artificier 10 / '
+        'Guerrier 9 -> 18', () {
+      final armor = _give('Cotte de mailles');
+      final infused = {_idOf(armor): enhancedDefense};
+      expect(
+        _infusedAc([armor], {'Artificier': 9, 'Guerrier': 5}, infused: infused),
+        17,
+      );
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 10, 'Guerrier': 9},
+          infused: infused,
+        ),
+        18,
+      );
+    });
+
+    test('T4 : cuir + bouclier infusé -> 16', () {
+      final shield = _give('Bouclier');
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), shield],
+          {'Artificier': 3},
+          infused: {_idOf(shield): enhancedDefense},
+        ),
+        16,
+      );
+    });
+
+    test('T5 : bouclier infusé non équipé -> 13', () {
+      final shield = _give('Bouclier', equipped: false);
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), shield],
+          {'Artificier': 3},
+          infused: {_idOf(shield): enhancedDefense},
+        ),
+        13,
+      );
+    });
+
+    test('T6 : Défense améliorée sur une corde ou une arme équipée -> 13', () {
+      for (final name in ['Corde en chanvre (15 mètres)', 'Épée longue']) {
+        final other = _give(name);
+        expect(
+          _infusedAc(
+            [_give('Armure de cuir'), other],
+            {'Artificier': 3},
+            infused: {_idOf(other): enhancedDefense},
+          ),
+          13,
+          reason: name,
+        );
+      }
+    });
+
+    test('T7 : Bouclier de répulsion harmonisé -> 16 ; T8 : non harmonisé '
+        '-> 15', () {
+      final attuned = _give('Bouclier', attuned: true);
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), attuned],
+          {'Artificier': 6},
+          infused: {_idOf(attuned): repulsionShield},
+        ),
+        16,
+      );
+      final notAttuned = _give('Bouclier');
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), notAttuned],
+          {'Artificier': 6},
+          infused: {_idOf(notAttuned): repulsionShield},
+        ),
+        15,
+      );
+    });
+
+    // T9 (harmonisation invalide) : exception de parité. DeepCore ne lit que
+    // `is_attuned` (16), la fiche suspend le +1 (15, voir
+    // `armor_class_infusion_test.dart`). Inatteignable aujourd'hui : aucun
+    // bouclier ni armure du catalogue n'a de prérequis d'harmonisation
+    // (garde-fou du test pgTAP).
+
+    test('T10 : Artificier 10, répulsion harmonisé -> 16 (jamais +2) ; '
+        'répulsion sur une armure harmonisée -> 13', () {
+      final shield = _give('Bouclier', attuned: true);
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), shield],
+          {'Artificier': 10},
+          infused: {_idOf(shield): repulsionShield},
+        ),
+        16,
+      );
+      final armor = _give('Armure de cuir', attuned: true);
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 6},
+          infused: {_idOf(armor): repulsionShield},
+        ),
+        13,
+      );
+    });
+
+    test('T11 : demi-plate + Défense améliorée, Bouclier de répulsion '
+        'harmonisé, style Défense -> 23', () {
+      final armor = _give('Demi-plate');
+      final shield = _give('Bouclier', attuned: true);
+      expect(
+        _infusedAc(
+          [armor, shield],
+          {'Artificier': 10},
+          defense: true,
+          infused: {
+            _idOf(armor): enhancedDefense,
+            _idOf(shield): repulsionShield,
+          },
+        ),
+        23,
+      );
+    });
+
+    test('T12 : Défense améliorée sur une cotte harmonisée -> 17', () {
+      final armor = _give('Cotte de mailles', attuned: true);
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 3},
+          infused: {_idOf(armor): enhancedDefense},
+        ),
+        17,
+      );
+    });
+
+    test('T13 : cuir infusé (14) contre cotte de mailles (16) -> 16', () {
+      final leather = _give('Armure de cuir');
+      _expectInfusedInAllOrders(
+        [leather, _give('Cotte de mailles')],
+        (rows) => _infusedAc(
+          rows,
+          {'Artificier': 3},
+          infused: {_idOf(leather): enhancedDefense},
+        ),
+        16,
+      );
+    });
+
+    test('T14 : cuir clouté infusé +2 (16) contre écailles (16) -> 16 ; '
+        'T14 bis : bouclier infusé contre Bouclier +2 -> 17', () {
+      final studded = _give('Armure de cuir clouté');
+      _expectInfusedInAllOrders(
+        [studded, _give("Armure d'écailles")],
+        (rows) => _infusedAc(
+          rows,
+          {'Artificier': 10},
+          infused: {_idOf(studded): enhancedDefense},
+        ),
+        16,
+      );
+      final shield = _give('Bouclier');
+      _expectInfusedInAllOrders(
+        [_give('Armure de cuir'), shield, _give('Bouclier +2')],
+        (rows) => _infusedAc(
+          rows,
+          {'Artificier': 3},
+          infused: {_idOf(shield): enhancedDefense},
+        ),
+        17,
+      );
+    });
+
+    test('T15 : Armure résistante sur une cotte harmonisée -> 16', () {
+      final armor = _give('Cotte de mailles', attuned: true);
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 6},
+          infused: {_idOf(armor): 'Armure résistante'},
+        ),
+        16,
+      );
+    });
+
+    test(
+      'T16 : Moine 5 / Artificier 2, bouclier + Défense améliorée -> 15',
+      () {
+        final shield = _give('Bouclier');
+        expect(
+          _infusedAc(
+            [shield],
+            {'Moine': 5, 'Artificier': 2},
+            scores: {'dex': 14, 'wis': 16},
+            infused: {_idOf(shield): enhancedDefense},
+          ),
+          15,
+        );
+      },
+    );
+
+    test('T17 : armure perso lourde 16 +1 + Défense améliorée -> 18', () {
+      final armor = _giveCustom('armure', 16, category: 'lourde', magic: 1);
+      expect(
+        _infusedAc(
+          [armor],
+          {'Artificier': 3},
+          infused: {_idOf(armor): enhancedDefense},
+        ),
+        18,
+      );
+    });
+
+    test('T18 : nom FR, EN, sans accents/casse/espaces -> même CA', () {
+      for (final name in [
+        enhancedDefense,
+        'Enhanced Defense',
+        '  defense   AMELIOREE ',
+      ]) {
+        final armor = _give('Cotte de mailles');
+        expect(
+          _infusedAc([armor], {'Artificier': 3}, infused: {_idOf(armor): name}),
+          17,
+          reason: name,
+        );
+      }
+      final shield = _give('Bouclier', attuned: true);
+      expect(
+        _infusedAc(
+          [_give('Armure de cuir'), shield],
+          {'Artificier': 6},
+          infused: {_idOf(shield): 'Bouclier de repulsion'},
+        ),
+        16,
+      );
+    });
+
+    // T18E (`class_option_id` de l'Armure résistante, `chosen_value`
+    // « Défense améliorée ») : exception de parité. La fiche ne lit que
+    // `chosen_value` (17), DeepCore l'ancrage (16) ; Nexus écrit toujours le
+    // nom du catalogue de l'option ancrée, cet état n'est jamais produit par
+    // l'app.
+
+    test('Sans infusion : demi-plate + bouclier harmonisé, Artificier 10, '
+        'Défense -> 20 (inchangé)', () {
+      expect(
+        _infusedAc(
+          [_give('Demi-plate'), _give('Bouclier', attuned: true)],
+          {'Artificier': 10},
+          defense: true,
+        ),
+        20,
       );
     });
   });
