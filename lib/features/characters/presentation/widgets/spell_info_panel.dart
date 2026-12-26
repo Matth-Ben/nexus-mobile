@@ -63,9 +63,11 @@ import 'spell_action_sheet.dart';
 /// personnage affiche alors PLUSIEURS lignes (une par classe, son nom
 /// précisé entre parenthèses) — RAW confirmé par `regles-dnd` (Sage Advice
 /// Compendium) : pas de DD canonique unique dans ce cas, le joueur choisit
-/// la caractéristique à chaque lancer. Aucune ligne (liste vide, ou aucune
-/// classe ne correspond à ce sort — sort purement inné, ou sort multiclassé
-/// d'origine inconnue) plutôt qu'un DD erroné.
+/// la caractéristique à chaque lancer. Aucune ligne de classe (liste vide, ou
+/// aucune classe ne correspond à ce sort — sort multiclassé d'origine
+/// inconnue) plutôt qu'un DD erroné. Dès que [CharacterSpellEntry.racialInnate]
+/// est renseigné, une ligne au DD RACIAL s'ajoute aux lignes de classe, ou les
+/// remplace si le sort n'est lancé que par sa route innée.
 ///
 /// [readOnly] (`false` par défaut) retire tout élément d'action de ce
 /// panneau — ni [_TogglePreparedLink], ni le pied "Lancer"/"Lancer (sort
@@ -471,9 +473,11 @@ class _SpellInfoPanelContent extends StatelessWidget {
                         ),
                       ],
                       // Second bouton, route innée indépendante d'un sort à
-                      // double route (D43) — voir [innateDualRoute]. Jamais
-                      // affiché pour un sort SEULEMENT inné : son unique
-                      // bouton "Lancer" ci-dessus est déjà celui-ci.
+                      // double route (D43) — voir [innateDualRoute]. Pour un
+                      // sort SEULEMENT inné, affiché uniquement si le legs
+                      // 2024 le lance aussi avec un emplacement
+                      // ([innateSlotRoute]) : sinon l'unique bouton "Lancer"
+                      // ci-dessus est déjà celui-ci.
                       if (innateDualRoute) ...[
                         const SizedBox(height: AppSpacing.sm),
                         SecondaryButton(
