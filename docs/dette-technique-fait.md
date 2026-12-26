@@ -281,4 +281,4 @@ jamais dans `character_class_options`.
 
 | ID | Constat | Gravité | Correction | État |
 |---|---|---|---|---|
-| D382 | Relevé le 25/12/2026 par `qa-testeur` (ticket Nexus #384) : la carte « Sorts prêts » exclut les sorts purement innés, alors que les sorts du Legs fiélon 2024 sont « toujours préparés » (RAW) | C (choix produit) | À trancher par Matthias | Traité le 26/12/2026 (ticket Nexus #403, sur décision de Matthias) : groupe « Legs fiélon » à part dans la carte, avec le DD racial, affiché aussi sans classe lanceuse |
+| D382 | Relevé le 25/12/2026 par `qa-testeur` (ticket Nexus #384) : la carte « Sorts prêts » exclut les sorts purement innés, alors que les sorts du Legs fiélon 2024 sont « toujours préparés » (RAW) | C (choix produit) | À trancher par Matthias | Traité le 26/12/2026 (ticket Nexus #403, PR #404, sur décision de Matthias) : groupe « Legs fiélon » à part dans la carte, avec le DD racial, affiché aussi sans classe lanceuse |
