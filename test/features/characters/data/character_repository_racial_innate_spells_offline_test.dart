@@ -8,10 +8,14 @@ import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
+import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/features/characters/data/character_detail_cache.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
+import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/innate_spell_usage.dart';
+import 'package:personnages/features/characters/domain/ready_spells_grouper.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -223,6 +227,213 @@ void main() {
       SpellCastBlockReason.of(spell: ray, spellSlots: offline.spellSlots),
       isNull,
     );
+  });
+
+  group('sort du legs connu, non préparé par le Magicien (ticket Nexus '
+      '#403)', () {
+    // Même personnage, avec en plus la ligne « connu » du Magicien pour le
+    // sort 30 (double route D43) et un emplacement de pacte.
+    final character = tables['characters']!.single;
+    final dualRouteTables = {
+      ...tables,
+      'characters': [
+        {
+          ...character,
+          'character_spells': [
+            {
+              'spell_id': 30,
+              'status': 'connu',
+              'source_class_id': 1,
+              'innate_uses_spent': 0,
+            },
+            ...character['character_spells'] as List<Map<String, dynamic>>,
+          ],
+          'character_pact_slots': [
+            {'slot_level': 1, 'slots_total': 1, 'slots_used': 0},
+          ],
+        },
+      ],
+      'translations': [
+        ...tables['translations']!,
+        {'entity_id': '1', 'value': 'Magicien'},
+      ],
+    };
+
+    late SupabaseClient client;
+    late SupabaseCharacterRepository repo;
+
+    Future<void> openThenGoOffline({String edition = '2024'}) async {
+      final connectivity = _ToggleConnectivity();
+      client = await _client(
+        ownerId: ownerId,
+        requests: requests,
+        tableRows: {
+          ...dualRouteTables,
+          'characters': [
+            {...dualRouteTables['characters']!.single, 'edition': edition},
+          ],
+        },
+      );
+      repo = SupabaseCharacterRepository(
+        client,
+        cache,
+        pendingWrites,
+        connectivity,
+      );
+      await repo.fetchCharacterDetail(characterId);
+      connectivity.online = false;
+      requests.clear();
+    }
+
+    /// Rejoue la file et rend les écritures envoyées (table, corps).
+    Future<List<(String, String)>> syncedWrites() async {
+      final syncer = PendingCharacterWriteSyncer(
+        client,
+        pendingWrites,
+        cache,
+        repo,
+      );
+      await syncer.sync();
+      return [
+        for (final request in requests)
+          if (request.method != 'GET')
+            (request.url.pathSegments.last, request.body),
+      ];
+    }
+
+    test('hors ligne : fusionné en une entrée non atténuée, prête sur la '
+        'carte, lançable avec un emplacement', () async {
+      await openThenGoOffline();
+
+      final offline = await repo.fetchCharacterDetail(characterId);
+
+      final ray = spellOf(offline, 30);
+      expect(ray.status, SpellStatus.known);
+      expect(ray.requiresPreparation, isTrue);
+      expect(ray.hasInnateRoute, isTrue);
+      expect(InnateSpellUsage.awaitsPreparation(ray), isFalse);
+      expect(
+        SpellCastBlockReason.of(spell: ray, spellSlots: offline.spellSlots),
+        isNull,
+      );
+      final groups = ReadySpellsGrouper.group(offline);
+      expect(groups.last.isFiendishLegacy, isTrue);
+      expect(groups.last.legacySpellcasting!.saveDc, 13);
+    });
+
+    test('hors ligne, personnage 2014 portant ce legs 2024 : pas de route '
+        'emplacement raciale, sort en attente de préparation, usage gratuit '
+        'conservé puis dépensé', () async {
+      await openThenGoOffline(edition: '2014');
+
+      var offline = await repo.fetchCharacterDetail(characterId);
+
+      expect(requests, isEmpty);
+      expect(offline.edition, '2014');
+      var ray = spellOf(offline, 30);
+      expect(ray.racialInnate!.castableWithSlot, isFalse);
+      expect(ray.racialInnate!.spellcasting!.saveDc, 13);
+      expect(InnateSpellUsage.hasSlotRoute(ray, offline.spellSlots), isFalse);
+      expect(InnateSpellUsage.awaitsPreparation(ray), isTrue);
+      expect(
+        SpellCastBlockReason.of(spell: ray, spellSlots: offline.spellSlots),
+        SpellCastBlockReason.unprepared,
+      );
+      expect(SpellCastBlockReason.ofInnateRoute(ray), isNull);
+      expect(
+        ReadySpellsGrouper.group(offline).where((g) => g.isFiendishLegacy),
+        isEmpty,
+      );
+
+      await repo.setInnateSpellUsesSpent(
+        characterId: characterId,
+        spellId: 30,
+        usesSpent: 1,
+      );
+      offline = await repo.fetchCharacterDetail(characterId);
+      ray = spellOf(offline, 30);
+      expect(ray.racialInnate!.castableWithSlot, isFalse);
+      expect(
+        SpellCastBlockReason.ofInnateRoute(ray),
+        SpellCastBlockReason.innateUseSpent,
+      );
+    });
+
+    for (final isPact in [false, true]) {
+      test('lancer avec un emplacement (pacte : $isPact) : une écriture en '
+          'file puis une seule synchronisée, usage gratuit intact', () async {
+        await openThenGoOffline();
+
+        await repo.castSpell(
+          characterId: characterId,
+          slotLevel: 1,
+          slotsUsed: 1,
+          isPactSlot: isPact,
+        );
+
+        final offline = await repo.fetchCharacterDetail(characterId);
+        expect(offline.pactSpellSlot!.used, isPact ? 1 : 0);
+        expect(
+          offline.spellSlots.singleWhere((slot) => slot.level == 1).used,
+          isPact ? 0 : 1,
+        );
+        expect(spellOf(offline, 30).innateUsesSpent, 0);
+
+        expect(await syncedWrites(), [
+          (
+            isPact ? 'character_pact_slots' : 'character_spell_slots',
+            '{"slots_used":1}',
+          ),
+        ]);
+        expect(await pendingWrites.allForOwner(ownerId), isEmpty);
+      });
+    }
+
+    test('lancer gratuit : un usage en file puis synchronisé sur la seule '
+        'ligne « inné », aucun emplacement dépensé', () async {
+      await openThenGoOffline();
+
+      await repo.setInnateSpellUsesSpent(
+        characterId: characterId,
+        spellId: 30,
+        usesSpent: 1,
+      );
+
+      final offline = await repo.fetchCharacterDetail(characterId);
+      final ray = spellOf(offline, 30);
+      expect(ray.innateUsesSpent, 1);
+      expect(offline.spellSlots.map((slot) => slot.used), everyElement(0));
+      expect(offline.pactSpellSlot!.used, 0);
+
+      expect(await syncedWrites(), [
+        ('character_spells', '{"innate_uses_spent":1}'),
+      ]);
+      final write = requests.singleWhere((request) => request.method != 'GET');
+      expect(write.url.queryParameters['status'], 'eq.inné');
+      expect(await pendingWrites.allForOwner(ownerId), isEmpty);
+    });
+
+    test('fiche en cache sans annotation raciale (ancienne version) : lisible, '
+        'aucun groupe du legs, sort en attente de préparation', () async {
+      await openThenGoOffline();
+      final key = CharacterDetailCache.keyFor(
+        ownerId: ownerId,
+        characterId: characterId,
+      );
+      final payload = Map<String, dynamic>.from((await cache.get(key))! as Map);
+      expect(payload.remove('racialInnateSpellRows'), isNotNull);
+      await cache.put(key, payload);
+
+      final offline = await repo.fetchCharacterDetail(characterId);
+
+      final ray = spellOf(offline, 30);
+      expect(ray.racialInnate, isNull);
+      expect(InnateSpellUsage.awaitsPreparation(ray), isTrue);
+      expect(
+        ReadySpellsGrouper.group(offline).where((g) => g.isFiendishLegacy),
+        isEmpty,
+      );
+    });
   });
 }
 

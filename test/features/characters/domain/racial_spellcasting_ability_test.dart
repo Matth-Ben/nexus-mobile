@@ -176,6 +176,44 @@ void main() {
       expect(result[1].racialInnate, isNull);
     });
 
+    test('legs 2024 : lancer avec emplacement gardé en 2024, retiré en 2014 '
+        '(ticket Nexus #403), autres données conservées', () {
+      const legacy = CharacterSpellEntry(
+        id: 3,
+        name: 'Représailles infernales',
+        level: 1,
+        school: '',
+        status: SpellStatus.known,
+        hasInnateRoute: true,
+      );
+      RacialInnateSpellTraits traitsFor(String edition) =>
+          RacialInnateSpellAnnotator.annotate(
+            const [legacy],
+            traitsBySpellId: const {
+              3: RacialInnateSpellTraits(
+                castAtSpellLevel: 2,
+                castableWithSlot: true,
+                fromLineage: true,
+                abilityRule: 'int|wis|cha',
+              ),
+            },
+            storedAbility: 'cha',
+            edition: edition,
+            abilityScores: const {'cha': 14},
+            proficiencyBonus: 2,
+          ).single.racialInnate!;
+
+      expect(traitsFor('2024').castableWithSlot, isTrue);
+      expect(traitsFor('2014').castableWithSlot, isFalse);
+      for (final edition in ['2014', '2024']) {
+        final traits = traitsFor(edition);
+        expect(traits.castAtSpellLevel, 2);
+        expect(traits.fromLineage, isTrue);
+        expect(traits.abilityRule, 'int|wis|cha');
+        expect(traits.spellcasting!.saveDc, 12);
+      }
+    });
+
     test('table vide : liste inchangée', () {
       final spells = [innate];
       expect(

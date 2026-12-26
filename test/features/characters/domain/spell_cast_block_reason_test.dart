@@ -560,7 +560,7 @@ void main() {
 
     test('hasSlotRoute : faux sans emplacement, avec seulement des '
         'emplacements inférieurs, sans castable_with_slot, ou pour un sort '
-        'à double route (D43, route de classe déjà présente)', () {
+        'à double route (D43) dont la route de classe est lançable', () {
       expect(InnateSpellUsage.hasSlotRoute(slotInnate(), const []), isFalse);
       expect(
         InnateSpellUsage.hasSlotRoute(slotInnate(level: 2), slots),
@@ -617,8 +617,96 @@ void main() {
       );
     });
 
+    group('connu mais non préparé par la classe (ticket Nexus #403)', () {
+      CharacterSpellEntry knownLegacy({
+        bool castableWithSlot = true,
+        int level = 1,
+        int spent = 0,
+      }) => CharacterSpellEntry(
+        id: 7,
+        name: 'Rayon empoisonné',
+        level: level,
+        school: '',
+        status: SpellStatus.known,
+        hasInnateRoute: true,
+        innateUsesSpent: spent,
+        sourceClassIds: const {11},
+        racialInnate: RacialInnateSpellTraits(
+          castableWithSlot: castableWithSlot,
+        ),
+      );
+
+      test('le legs le tient préparé : lançable avec un emplacement, même '
+          'usage gratuit dépensé', () {
+        for (final spent in [0, 1]) {
+          final spell = knownLegacy(spent: spent);
+          expect(InnateSpellUsage.hasSlotRoute(spell, slots), isTrue);
+          expect(
+            SpellCastBlockReason.of(spell: spell, spellSlots: slots),
+            isNull,
+          );
+        }
+      });
+
+      test('emplacements épuisés : noSlotAvailable, jamais unprepared', () {
+        const used = [CharacterSpellSlot(level: 1, total: 2, used: 2)];
+        expect(
+          SpellCastBlockReason.of(spell: knownLegacy(), spellSlots: used),
+          SpellCastBlockReason.noSlotAvailable,
+        );
+      });
+
+      test('aucun emplacement, ou aucun de niveau suffisant : '
+          'noSlotAvailable (préparer n\'y changerait rien), route gratuite '
+          'indépendante', () {
+        for (final insufficient in [
+          const <CharacterSpellSlot>[],
+          const [CharacterSpellSlot(level: 1, total: 0, used: 0)],
+        ]) {
+          for (final spent in [0, 1]) {
+            final spell = knownLegacy(spent: spent);
+            expect(InnateSpellUsage.hasSlotRoute(spell, insufficient), isFalse);
+            expect(
+              SpellCastBlockReason.of(spell: spell, spellSlots: insufficient),
+              SpellCastBlockReason.noSlotAvailable,
+            );
+            expect(
+              SpellCastBlockReason.ofInnateRoute(spell),
+              spent == 0 ? isNull : SpellCastBlockReason.innateUseSpent,
+            );
+          }
+        }
+        // Sort de niveau 2, seulement des emplacements de niveau 1.
+        expect(
+          SpellCastBlockReason.of(
+            spell: knownLegacy(level: 2),
+            spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+          ),
+          SpellCastBlockReason.noSlotAvailable,
+        );
+      });
+
+      test('sans castable_with_slot (ex. Drow) : reste unprepared, avec ou '
+          'sans emplacement', () {
+        final drow = knownLegacy(castableWithSlot: false);
+        expect(InnateSpellUsage.hasSlotRoute(drow, slots), isFalse);
+        expect(
+          SpellCastBlockReason.of(spell: drow, spellSlots: slots),
+          SpellCastBlockReason.unprepared,
+        );
+        expect(
+          SpellCastBlockReason.of(spell: drow, spellSlots: const []),
+          SpellCastBlockReason.unprepared,
+        );
+      });
+    });
+
     test('sans emplacement : seule la route gratuite (comportement '
         'historique)', () {
+      expect(
+        SpellCastBlockReason.of(spell: slotInnate(), spellSlots: const []),
+        isNull,
+      );
       expect(
         SpellCastBlockReason.of(
           spell: slotInnate(spent: 1),

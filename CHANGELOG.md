@@ -38,7 +38,8 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   DD de sauvegarde et le bonus d'attaque de sorts de chaque classe qui lance (un lanceur
   multiclassé, ex. Magicien/Occultiste, voit ses 2 DD/bonus d'attaque distincts, jamais un
   total fusionné) et un lien "Gérer ›" vers l'onglet "Sorts" — carte masquée pour un
-  personnage non lanceur (ticket #369, chantier "Fiche V3").
+  personnage non lanceur, sauf Tieffelin 2024 (voir ticket #403 plus bas) (ticket #369,
+  chantier "Fiche V3").
 - Carte "ARMES ÉQUIPÉES" : le personnage a désormais un set d'armes "actif" unique parmi
   son set principal/secondaire, visible via un badge "EN MAIN" ; un lien "Prendre en main"
   permet de basculer le set inactif en set actif, sans déséquiper l'autre set (ticket #369).
@@ -131,6 +132,10 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   sert au DD affiché ; Représailles infernales du Legs infernal 2014 indique « lancé comme un
   sort de niveau 2 » ; badge « Sort(s) inné(s) » complété (Legs infernal 2014, Présence
   d'outre-monde et Legs fiélon 2024). Nécessite la migration DeepCore PR #96.
+- Carte "SORTS PRÊTS" : les sorts du Legs fiélon du Tieffelin 2024, toujours préparés, ont
+  leur propre groupe avec le DD et le bonus d'attaque de la caractéristique raciale ; un sort
+  aussi préparé par la classe figure dans les deux groupes, chacun avec son DD. La carte
+  s'affiche aussi pour un Tieffelin 2024 sans classe lanceuse (ticket #403, D382).
 
 ### Corrigé
 
@@ -139,6 +144,10 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   niveau 3, Ténèbres au niveau 5) et le texte du trait ne mentionne plus « Repli sinistre »
   (ticket #384).
 - Un sort purement inné n'emprunte plus le DD de la classe du personnage (ticket #384).
+- Un sort du Legs fiélon 2024 que la classe connaît sans l'avoir préparé se lance désormais
+  avec un emplacement, au DD racial, et n'est plus grisé ni rangé parmi les sorts non préparés
+  de l'onglet "Sorts" ; un Tieffelin 2014 portant encore le legs de 2024 ne peut plus lancer
+  ces sorts innés avec un emplacement (ticket #403).
 - Classe d'armure de l'Artificier : les infusions Défense améliorée (+1, +2 à partir du
   niveau 10 d'Artificier, sur l'armure ou le bouclier porté) et Bouclier de répulsion (+1,
   bouclier harmonisé) sont désormais comptées, sur la fiche, la liste des personnages,

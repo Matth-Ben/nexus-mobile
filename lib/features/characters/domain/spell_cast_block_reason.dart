@@ -11,10 +11,11 @@ import 'spell_status_formatter.dart';
 /// sans explication pour le joueur.
 enum SpellCastBlockReason {
   /// Sort de niveau >= 1 simplement 'connu' : [SpellStatusFormatter.canCast]
-  /// est faux.
+  /// est faux, et sa route innée ne le tient pas préparé pour autant
+  /// ([InnateSpellUsage.isKeptPreparedByInnateRoute]).
   unprepared('Sort non préparé : préparez-le pour pouvoir le lancer.'),
 
-  /// Plus aucun emplacement de niveau égal ou supérieur :
+  /// Aucun emplacement disponible de niveau égal ou supérieur :
   /// [SpellCastEligibility.hasAvailableSlot] est faux.
   noSlotAvailable(
     "Plus d'emplacement de sort disponible pour ce niveau ou un niveau "
@@ -22,8 +23,9 @@ enum SpellCastBlockReason {
   ),
 
   /// Sort inné de niveau >= 1 dont l'usage a déjà été dépensé depuis le
-  /// dernier repos long : [InnateSpellUsage.hasUseAvailable] est faux. Pas
-  /// de relance avec un emplacement dans cette version.
+  /// dernier repos long : [InnateSpellUsage.hasUseAvailable] est faux. Ne
+  /// bloque que la route gratuite : un sort qui a aussi une route
+  /// « emplacement » reste lançable par celle-ci.
   innateUseSpent('Déjà utilisé : disponible après un repos long.');
 
   const SpellCastBlockReason(this.message);
@@ -33,8 +35,8 @@ enum SpellCastBlockReason {
   /// `spell_info_panel_test.dart`).
   final String message;
 
-  /// Raison bloquant le lancer de [spell] par sa route ORDINAIRE
-  /// (emplacement/préparation — classe), `null` s'il peut être lancé ainsi
+  /// Raison bloquant le lancer de [spell] par sa route « emplacement »
+  /// (classe, ou legs — voir plus bas), `null` s'il peut être lancé ainsi
   /// (donc toujours `null` pour un sort mineur, voir les deux règles
   /// réutilisées ici sans les redéfinir : [SpellStatusFormatter.canCast] et
   /// [SpellCastEligibility.hasAvailableSlot]).
@@ -46,16 +48,22 @@ enum SpellCastBlockReason {
   /// volonté, sans notion d'usage — ou, en toute rigueur, un sort accordé
   /// par une sous-classe dont [status] vaudrait malgré tout 'inné' — ne
   /// devrait jamais arriver en pratique, voir [CharacterSpellEntry
-  /// .grantSource]) est tranché en premier par [ofInnateRoute], sans jamais
-  /// regarder [spellSlots] : il n'a AUCUNE route ordinaire, juste la
-  /// sienne, gratuite.
+  /// .grantSource]) n'a aucune route de classe : il est tranché par
+  /// [ofInnateRoute] (sa seule route, gratuite), SAUF si sa route raciale
+  /// permet aussi de le lancer avec un des emplacements de [spellSlots]
+  /// ([InnateSpellUsage.hasSlotRoute], Legs fiélon 2024, ticket Nexus #384)
+  /// — cette méthode raisonne alors sur cette route « emplacement ».
   ///
   /// Un sort à double route (D43 du registre de dette technique,
   /// `docs/dette-technique.md` : inné ET connu/préparé, les deux lignes
   /// coexistent) NE prend PAS cette branche : [spell.status] y vaut déjà le
   /// statut ordinaire (toujours gagnant pour cette facette, voir
   /// [CharacterSpellEntry.hasInnateRoute]), donc cette méthode raisonne ici
-  /// uniquement sur sa route ordinaire — sa route innée, indépendante, se
+  /// uniquement sur sa route « emplacement » (celle de la classe, ou celle du
+  /// Legs fiélon 2024 si le sort est connu mais non préparé, ticket Nexus
+  /// #403 : jamais [unprepared] dans ce cas, mais [noSlotAvailable] sans
+  /// emplacement suffisant — le legs le tient déjà préparé, le préparer n'y
+  /// changerait rien) — sa route innée gratuite, indépendante, se
   /// teste séparément avec [ofInnateRoute], affichée comme une action à
   /// part dans le panneau "Infos" (`presentation/widgets/spell_info_panel
   /// .dart`), jamais fusionnée avec celle-ci : aucune des deux ne doit
@@ -68,23 +76,23 @@ enum SpellCastBlockReason {
     required CharacterSpellEntry spell,
     required List<CharacterSpellSlot> spellSlots,
   }) {
-    if (spell.status == SpellStatus.innate &&
-        InnateSpellUsage.isLimited(spell)) {
-      // Sort inné lançable aussi avec un emplacement (Legs fiélon 2024,
-      // ticket Nexus #384) : cette méthode raisonne alors sur sa route
-      // « emplacement », comme pour un sort à double route (D43) ; sa route
-      // gratuite se teste avec [ofInnateRoute].
-      if (!InnateSpellUsage.hasSlotRoute(spell, spellSlots)) {
+    // Sort lançable avec un emplacement par sa route raciale (Legs fiélon
+    // 2024 : seulement inné, ticket Nexus #384, ou connu mais non préparé par
+    // la classe, ticket Nexus #403) : cette méthode raisonne alors sur cette
+    // route « emplacement », comme pour un sort préparé ; sa route gratuite
+    // se teste avec [ofInnateRoute].
+    if (!InnateSpellUsage.hasSlotRoute(spell, spellSlots)) {
+      if (spell.status == SpellStatus.innate &&
+          InnateSpellUsage.isLimited(spell)) {
         return ofInnateRoute(spell);
       }
-      return SpellCastEligibility.hasAvailableSlot(
-            spellSlots: spellSlots,
-            spellLevel: spell.level,
-          )
-          ? null
-          : noSlotAvailable;
+      if (!SpellStatusFormatter.canCast(spell)) {
+        // Tenu préparé par le legs : il ne manque qu'un emplacement.
+        return InnateSpellUsage.isKeptPreparedByInnateRoute(spell)
+            ? noSlotAvailable
+            : unprepared;
+      }
     }
-    if (!SpellStatusFormatter.canCast(spell)) return unprepared;
     final hasSlot = SpellCastEligibility.hasAvailableSlot(
       spellSlots: spellSlots,
       spellLevel: spell.level,
@@ -99,13 +107,14 @@ enum SpellCastBlockReason {
   /// ou accordé par une sous-classe) ou s'il lui reste un usage, sinon
   /// [innateUseSpent].
   ///
-  /// Ignore totalement [spellSlots] : l'usage gratuit par repos long est
-  /// indépendant de la route de classe (D43) — jamais de relance avec un
-  /// emplacement dans cette version si l'usage inné est épuisé.
+  /// Ne dépend pas des emplacements : l'usage gratuit par repos long est
+  /// indépendant de la route « emplacement » (classe ou legs), qui se teste
+  /// avec [of].
   ///
-  /// Appelée par [of] pour un sort SEULEMENT inné (voir sa doc), et
-  /// directement par le panneau "Infos" pour l'action "Lancer (sort inné)"
-  /// séparée d'un sort à double route (D43).
+  /// Appelée par [of] pour un sort SEULEMENT inné sans route « emplacement »
+  /// (voir sa doc), et directement par le panneau "Infos" pour l'action
+  /// "Lancer (sort inné)" séparée d'un sort qui a les deux routes (D43, Legs
+  /// fiélon 2024).
   static SpellCastBlockReason? ofInnateRoute(CharacterSpellEntry spell) {
     if (!InnateSpellUsage.isLimited(spell)) return null;
     return InnateSpellUsage.hasUseAvailable(spell) ? null : innateUseSpent;

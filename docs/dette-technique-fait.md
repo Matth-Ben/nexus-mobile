@@ -276,3 +276,9 @@ jamais dans `character_class_options`.
 | ID | Constat | Gravité | Correction | État |
 |---|---|---|---|---|
 | D371 | Relevé le 24/12/2026 par `regles-dnd` (ticket Nexus #379), antérieur au ticket : le calcul de CA ne connaît aucune infusion : Défense améliorée (+1, +2 au niveau 10 d'Artificier) et Bouclier de répulsion (+1, harmonisé) ne sont pas comptés ; CA affichée trop basse de 1 ou 2 | B (règle fausse au joueur) | Appliquer ces infusions dans `armor_class_calculator.dart`, Bouclier de répulsion conditionné à l'harmonisation | Traité le 26/12/2026 (ticket Nexus #400) : Défense améliorée (+1, +2 au niveau 10 d'Artificier) et Bouclier de répulsion (+1, harmonisé) comptés dans la CA de la fiche, de la liste, de l'onglet Membres et du calcul DeepCore `private.character_armor_class` (PR DeepCore #97), parité Dart/DeepCore conservée |
+
+## Traités par le ticket #403 (Legs fiélon dans « Sorts prêts », 26/12/2026)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D382 | Relevé le 25/12/2026 par `qa-testeur` (ticket Nexus #384) : la carte « Sorts prêts » exclut les sorts purement innés, alors que les sorts du Legs fiélon 2024 sont « toujours préparés » (RAW) | C (choix produit) | À trancher par Matthias | Traité le 26/12/2026 (ticket Nexus #403, sur décision de Matthias) : groupe « Legs fiélon » à part dans la carte, avec le DD racial, affiché aussi sans classe lanceuse |

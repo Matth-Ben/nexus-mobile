@@ -183,11 +183,12 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // SpellStatus.innate`), dont l'UNIQUE bouton "Lancer" ci-dessus est déjà
     // celui de cette route (voir [SpellCastBlockReason.of]).
     //
-    // Sort SEULEMENT inné lançable aussi avec un emplacement (Legs fiélon
-    // 2024, ticket Nexus #384, [InnateSpellUsage.hasSlotRoute]) : même
-    // présentation qu'un sort à double route — le bouton principal lance
-    // avec un emplacement ([castSpellFlow]), le second bouton lance la route
-    // gratuite 1/repos long.
+    // Sort inné lançable aussi avec un emplacement par sa route raciale (Legs
+    // fiélon 2024, [InnateSpellUsage.hasSlotRoute]) — SEULEMENT inné (ticket
+    // Nexus #384) ou connu mais non préparé par la classe (ticket Nexus
+    // #403) : même présentation qu'un sort à double route — le bouton
+    // principal lance avec un emplacement ([castSpellFlow]), le second bouton
+    // lance la route gratuite 1/repos long.
     final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, [
       ...spellSlots,
       ?pactSlot,
@@ -215,9 +216,15 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // d'une classe — un sort seulement inné n'a donc aucune ligne de classe
     // (avant ce ticket, un personnage mono-classe lui prêtait à tort le DD de
     // sa classe), un sort à double route (D43) garde ses lignes de classe et
-    // ajoute la ligne raciale.
+    // ajoute la ligne raciale. Exception (ticket Nexus #403) : connu mais non
+    // préparé, mais tenu préparé par le legs, il n'est lancé que par ce
+    // dernier (avec ou sans emplacement disponible), donc au seul DD racial.
+    final castOnlyByInnateRoute =
+        spell.status == SpellStatus.innate ||
+        (InnateSpellUsage.isKeptPreparedByInnateRoute(spell) &&
+            !SpellStatusFormatter.canCast(spell));
     final spellcastingStatsForSpell =
-        racialInnate != null && spell.status == SpellStatus.innate
+        racialInnate != null && castOnlyByInnateRoute
         ? const <SpellcastingStats>[]
         : SpellcastingStatsCalculator.statsForSpell(
             statsByClass: spellcastingStatsByClass,

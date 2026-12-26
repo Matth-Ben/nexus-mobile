@@ -3034,6 +3034,9 @@ class AppLocalizationsEn extends AppLocalizations {
       ', requires concentration';
 
   @override
+  String get characterReadySpellsCardFiendishLegacyTitle => 'Fiendish Legacy';
+
+  @override
   String get addItemFlowCatalogEntryLabel => 'From the catalog';
 
   @override

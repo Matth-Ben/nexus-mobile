@@ -4070,6 +4070,10 @@
   "@characterReadySpellsCardConcentrationSemanticsSuffix": {
     "description": "Segment \"concentration\" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite."
   },
+  "characterReadySpellsCardFiendishLegacyTitle": "Legs fiélon",
+  "@characterReadySpellsCardFiendishLegacyTitle": {
+    "description": "Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte \"Sorts prêts\" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité."
+  },
   "addItemFlowCatalogEntryLabel": "Depuis le catalogue",
   "@addItemFlowCatalogEntryLabel": {
     "description": "Première option de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."

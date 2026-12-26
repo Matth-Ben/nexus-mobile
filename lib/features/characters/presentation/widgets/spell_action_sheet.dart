@@ -93,10 +93,11 @@ Future<void> castSpellFlow(
   // cette branche : `spell.status` y vaut déjà le statut ordinaire (voir
   // [InnateSpellUsage.isLimited], vrai pour les deux cas via
   // `CharacterSpellEntry.hasInnateRoute`) — ce flux reste donc celui de SA
-  // route ordinaire ; sa route innée, indépendante, est lancée par un appel
-  // direct à [onCastSpell] (`spell`, `null`) depuis le panneau "Infos"
-  // (`spell_info_panel.dart`), jamais via cette fonction — avec sa propre
-  // confirmation, voir sa doc.
+  // route « emplacement » (celle de la classe, ou celle du legs s'il est connu
+  // mais non préparé, ticket Nexus #403) ; sa route innée gratuite,
+  // indépendante, est lancée par un appel direct à [onCastSpell] (`spell`,
+  // `null`) depuis le panneau "Infos" (`spell_info_panel.dart`), jamais via
+  // cette fonction — avec sa propre confirmation, voir sa doc.
   //
   // Sort inné lançable aussi avec un emplacement (Legs fiélon 2024, ticket
   // Nexus #384, [InnateSpellUsage.hasSlotRoute]) : ce flux est celui de sa

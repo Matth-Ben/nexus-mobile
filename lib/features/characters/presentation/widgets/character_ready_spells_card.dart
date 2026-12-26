@@ -11,6 +11,7 @@ import '../../domain/ready_spells_grouper.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/spellcasting_stats.dart';
 import '../../domain/spells_by_level_grouper.dart';
+import 'racial_spellcasting_ability_sheet.dart';
 
 /// Carte "SORTS PRÊTS" de l'onglet "Personnage" (ticket Project #7 #369,
 /// chantier "Fiche V3") — maquette source `V3Perso.dc.html`/
@@ -38,6 +39,12 @@ import '../../domain/spells_by_level_grouper.dart';
 /// sous-titre par classe au-dessus de chacun de ses groupes, jamais fusionné
 /// (RAW 5e, PHB "Multiclassing").
 ///
+/// Tieffelin 2024 (ticket Nexus #403) : un dernier groupe « LEGS FIÉLON ·
+/// CHARISME » porte les sorts du legs, avec le DD/l'attaque de la
+/// caractéristique d'incantation raciale (ou la mention « Caractéristique à
+/// choisir »). Son titre est toujours affiché, même seul, et sa présence
+/// fait apparaître le sous-titre de la classe.
+///
 /// Simplification volontaire par rapport à la maquette source (effort/
 /// risque de ce ticket, signalée au chef de projet) : ni dégâts de sort
 /// (`CharacterSpellEntry` ne porte aucun champ de dégâts générique
@@ -63,19 +70,27 @@ class CharacterReadySpellsCard extends StatelessWidget {
   final CharacterDetail detail;
   final VoidCallback onTapManage;
 
-  /// `true` si cette carte doit être affichée : au moins une classe du
-  /// personnage lance des sorts ([CharacterDetail.spellcastingStatsByClass]
-  /// non vide). Un personnage non lanceur (Barbare, Guerrier, Moine,
-  /// Roublard sans sous-classe lanceuse modélisée) ne doit JAMAIS afficher
-  /// cette carte, même vide — spec `direction-artistique` du ticket #369.
+  /// `true` si cette carte doit être affichée : au moins une classe
+  /// lanceuse, ou au moins un sort du Legs fiélon — voir
+  /// [ReadySpellsGrouper.hasContent]. Un autre personnage non lanceur
+  /// (Barbare, Guerrier, Moine, Roublard sans sous-classe lanceuse modélisée)
+  /// ne doit JAMAIS afficher cette carte, même vide — spec
+  /// `direction-artistique` du ticket #369.
   static bool hasContent(CharacterDetail detail) =>
-      ReadySpellsGrouper.hasAnyCasterClass(detail);
+      ReadySpellsGrouper.hasContent(detail);
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final groups = ReadySpellsGrouper.group(detail);
-    final hasAnyReadySpell = groups.any((group) => !group.isEmpty);
+    final allGroups = ReadySpellsGrouper.group(detail);
+    // Calculé AVANT le filtrage des groupes vides : une classe seule à avoir
+    // des sorts prêts garde son sous-titre si le personnage a d'autres
+    // groupes.
+    final showClassLabel = allGroups.length > 1;
+    final groups = [
+      for (final group in allGroups)
+        if (!group.isEmpty) group,
+    ];
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -103,7 +118,7 @@ class CharacterReadySpellsCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          if (!hasAnyReadySpell)
+          if (groups.isEmpty)
             Text(
               l10n.characterReadySpellsCardEmptyMessage,
               style: AppTypography.body(
@@ -115,7 +130,7 @@ class CharacterReadySpellsCard extends StatelessWidget {
             for (var i = 0; i < groups.length; i++) ...[
               _ReadySpellsGroupSection(
                 group: groups[i],
-                showClassLabel: groups.length > 1,
+                showClassLabel: showClassLabel,
               ),
               if (i < groups.length - 1) const SizedBox(height: AppSpacing.md),
             ],
@@ -159,12 +174,10 @@ class _ManageLink extends StatelessWidget {
   }
 }
 
-/// Un groupe de classe lanceuse : sous-titre de classe (si multiclassé),
-/// ligne DD/Attaque, puis les sorts "prêts" de cette classe groupés par
-/// niveau. Rien n'est rendu si [ReadySpellsGroup.isEmpty] (groupe de secours
-/// sans sort assigné, ou classe lanceuse sans aucun sort prêt pour l'instant)
-/// — la carte entière garde son message vide global plutôt qu'un message par
-/// classe.
+/// Un groupe non vide (les groupes vides sont filtrés par la carte) :
+/// sous-titre (classe si [showClassLabel], ou « Legs fiélon » toujours),
+/// pastilles Attaque/DD — ou mention « Caractéristique à choisir » pour un
+/// legs sans caractéristique —, puis les sorts "prêts" groupés par niveau.
 class _ReadySpellsGroupSection extends StatelessWidget {
   const _ReadySpellsGroupSection({
     required this.group,
@@ -176,37 +189,51 @@ class _ReadySpellsGroupSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (group.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final stats = group.stats;
+    final legacy = group.legacySpellcasting;
+    final titleParts = [
+      if (group.isFiendishLegacy) ...[
+        l10n.characterReadySpellsCardFiendishLegacyTitle,
+        if (legacy != null)
+          racialSpellcastingAbilityLabel(l10n, legacy.abilityKey),
+      ] else if (showClassLabel && stats != null)
+        stats.className,
+    ];
+    final attackBonus = stats?.attackBonus ?? legacy?.attackBonus;
+    final saveDc = stats?.saveDc ?? legacy?.saveDc;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (showClassLabel && stats != null) ...[
-          Text(
-            stats.className.toUpperCase(),
-            style: AppTypography.body(
-              fontSize: 9,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-            ),
-          ),
+        if (titleParts.isNotEmpty) ...[
+          _GroupTitle(parts: titleParts),
           const SizedBox(height: AppSpacing.xs),
         ],
-        if (stats != null) ...[
-          Row(
+        if (attackBonus != null && saveDc != null) ...[
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               _StatBadge(
                 label: l10n.characterReadySpellsCardAttackBadge(
-                  SignedModifierFormatter.format(stats.attackBonus),
+                  SignedModifierFormatter.format(attackBonus),
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
               _StatBadge(
-                label: l10n.characterReadySpellsCardSaveDcBadge(stats.saveDc),
+                label: l10n.characterReadySpellsCardSaveDcBadge(saveDc),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+        ] else if (group.isFiendishLegacy) ...[
+          Text(
+            l10n.innateSpellAbilityPendingValue,
+            style: AppTypography.body(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accentBrick,
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -216,6 +243,33 @@ class _ReadySpellsGroupSection extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
         ],
       ],
+    );
+  }
+}
+
+/// Sous-titre d'un groupe : [parts] en majuscules séparées par « · » à
+/// l'écran (« LEGS FIÉLON · CHARISME »), en casse normale séparées par une
+/// virgule pour un lecteur d'écran. Passe à la ligne si besoin.
+class _GroupTitle extends StatelessWidget {
+  const _GroupTitle({required this.parts});
+
+  final List<String> parts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      header: true,
+      label: parts.join(', '),
+      excludeSemantics: true,
+      child: Text(
+        parts.join(' · ').toUpperCase(),
+        style: AppTypography.body(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: AppColors.textSecondary,
+        ),
+      ),
     );
   }
 }
@@ -242,7 +296,7 @@ class _StatBadge extends StatelessWidget {
       child: Text(
         label,
         style: AppTypography.body(
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           color: AppColors.textPrimary,
         ),

@@ -1,6 +1,6 @@
 import '../../../core/utils/french_text_normalizer.dart';
 import 'character_spell_entry.dart';
-import 'spell_status_formatter.dart';
+import 'innate_spell_usage.dart';
 
 /// Un groupe de sorts d'un même niveau, pour la section "SORTS" de l'onglet
 /// Compétences (`presentation/widgets/character_spells_section.dart`).
@@ -28,7 +28,7 @@ abstract final class SpellsByLevelGrouper {
 
   /// Groupes triés par niveau croissant (mineurs en premier), sorts triés
   /// par nom au sein d'un même niveau. Avec [preparedFirst], les sorts
-  /// restant à préparer ([SpellStatusFormatter.isUnprepared]) passent après
+  /// restant à préparer ([InnateSpellUsage.awaitsPreparation]) passent après
   /// tous les autres au sein de leur niveau (onglet "Sorts", demande
   /// utilisateur du 06/10/2026).
   static List<SpellLevelGroup> group(
@@ -49,9 +49,9 @@ abstract final class SpellsByLevelGrouper {
           spells: byLevel[level]!
             ..sort((a, b) {
               if (preparedFirst) {
-                final aUnprepared = SpellStatusFormatter.isUnprepared(a);
-                final bUnprepared = SpellStatusFormatter.isUnprepared(b);
-                if (aUnprepared != bUnprepared) return aUnprepared ? 1 : -1;
+                final aAwaits = InnateSpellUsage.awaitsPreparation(a);
+                final bAwaits = InnateSpellUsage.awaitsPreparation(b);
+                if (aAwaits != bAwaits) return aAwaits ? 1 : -1;
               }
               return FrenchTextNormalizer.compare(a.name, b.name);
             }),

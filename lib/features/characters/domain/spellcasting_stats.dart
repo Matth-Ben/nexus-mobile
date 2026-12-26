@@ -54,13 +54,12 @@ class SpellcastingStats {
 /// dupliqué : seule source de vérité pour ce calcul dans ce dépôt.
 ///
 /// Un sort INNÉ racial (trait de race, indépendant de toute classe de
-/// lancement — généralement Charisme, mais variable selon la race et non
-/// modélisé par une caractéristique dédiée dans ce dépôt à ce jour, voir
-/// `domain/innate_spell_usage.dart`) n'est JAMAIS couvert par ce calcul :
-/// aucune classe ne lui correspond. `character_ready_spells_card.dart`
-/// exclut donc les sorts purement innés de son affichage plutôt que de leur
-/// prêter à tort le DD/l'attaque d'une classe de lancement qui ne les
-/// concerne pas.
+/// lancement) n'est JAMAIS couvert par ce calcul : aucune classe ne lui
+/// correspond, son DD/attaque vient de `InnateSpellcasting`
+/// (`domain/racial_innate_spell_traits.dart`).
+/// `domain/ready_spells_grouper.dart` exclut donc les sorts purement innés
+/// des groupes de classe, et range ceux du Legs fiélon 2024 dans un groupe à
+/// part.
 abstract final class SpellcastingStatsCalculator {
   /// DD/bonus d'attaque de [className], `null` si cette classe ne lance
   /// aucun sort ([ClassSpellcastingRule.spellcastingAbilityKey] absent —

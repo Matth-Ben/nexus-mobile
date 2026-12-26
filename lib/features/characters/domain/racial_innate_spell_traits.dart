@@ -50,7 +50,8 @@ class RacialInnateSpellTraits {
 
   /// Lançable aussi avec un emplacement du niveau approprié (Legs fiélon
   /// 2024, sorts des niveaux 3 et 5) — voir
-  /// `InnateSpellUsage.hasSlotRoute`.
+  /// `InnateSpellUsage.hasSlotRoute`. Toujours `false` sur la fiche d'un
+  /// personnage 2014, voir [withoutSlotCasting].
   final bool castableWithSlot;
 
   /// `true` si la ligne vient de la lignée du personnage (`lineage_id` non
@@ -84,6 +85,15 @@ class RacialInnateSpellTraits {
             : abilityRule ?? other.abilityRule,
         spellcasting: spellcasting ?? other.spellcasting,
       );
+
+  /// Copie sans lancer avec emplacement — personnage 2014, voir
+  /// `RacialInnateSpellAnnotator.annotate`.
+  RacialInnateSpellTraits withoutSlotCasting() => RacialInnateSpellTraits(
+    castAtSpellLevel: castAtSpellLevel,
+    fromLineage: fromLineage,
+    abilityRule: abilityRule,
+    spellcasting: spellcasting,
+  );
 
   RacialInnateSpellTraits withSpellcasting(InnateSpellcasting? value) =>
       RacialInnateSpellTraits(

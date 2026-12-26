@@ -856,6 +856,7 @@
   "characterReadySpellsCardConcentrationTooltip": "Requires concentration",
   "characterReadySpellsCardSpellSemanticsLabel": "Ready spell: {name}",
   "characterReadySpellsCardConcentrationSemanticsSuffix": ", requires concentration",
+  "characterReadySpellsCardFiendishLegacyTitle": "Fiendish Legacy",
   "addItemFlowCatalogEntryLabel": "From the catalog",
   "addItemFlowCustomEntryLabel": "Custom item",
   "addItemFlowCatalogTitleSingle": "ADD AN ITEM",

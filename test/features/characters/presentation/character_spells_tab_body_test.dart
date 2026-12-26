@@ -23,6 +23,7 @@ import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/providers/spell_preparation_filter_preference_provider.dart';
@@ -1071,6 +1072,83 @@ void main() {
       expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
       expect(find.text('NON PRÉPARÉS'), findsNothing);
       expect(find.text('Lumière'), findsOneWidget);
+    });
+  });
+
+  group('sort du Legs fiélon 2024 connu mais non préparé par la classe '
+      '(ticket Nexus #403)', () {
+    const legacy = CharacterSpellEntry(
+      id: 20,
+      name: 'Rayon empoisonné',
+      level: 1,
+      school: 'Nécromancie',
+      status: SpellStatus.known,
+      hasInnateRoute: true,
+      racialInnate: RacialInnateSpellTraits(castableWithSlot: true),
+    );
+    const unprepared = CharacterSpellEntry(
+      id: 21,
+      name: 'Armure de mage',
+      level: 1,
+      school: 'Abjuration',
+      status: SpellStatus.known,
+    );
+    const prepared = CharacterSpellEntry(
+      id: 22,
+      name: 'Sommeil',
+      level: 1,
+      school: 'Enchantement',
+      status: SpellStatus.prepared,
+    );
+    // Magicien niveau 1, Int 16 : limite 4. Aucun emplacement : le sort du
+    // legs reste lançable gratuitement, donc jamais atténué.
+    final detail = _detail(
+      abilityScores: const {'int': 16},
+      spells: const [unprepared, prepared, legacy],
+    );
+
+    testWidgets('ligne non atténuée et triée avec les préparés, libellé et '
+        'pastille inchangés, décompte de la classe inchangé', (tester) async {
+      await _pump(tester, detail);
+
+      double opacityOf(String name) => tester
+          .widget<Opacity>(
+            find.ancestor(of: find.text(name), matching: find.byType(Opacity)),
+          )
+          .opacity;
+      expect(opacityOf('Rayon empoisonné'), 1);
+      expect(opacityOf('Sommeil'), 1);
+      expect(opacityOf('Armure de mage'), 0.5);
+
+      double topOf(String name) => tester.getTopLeft(find.text(name)).dy;
+      expect(topOf('Rayon empoisonné'), lessThan(topOf('Sommeil')));
+      expect(topOf('Sommeil'), lessThan(topOf('Armure de mage')));
+
+      expect(find.text('NON PRÉPARÉ'), findsNWidgets(2));
+      expect(find.text('INNÉ'), findsOneWidget);
+      expect(find.text('1 / 4'), findsOneWidget);
+    });
+
+    testWidgets('filtre "Préparés" : gardé ; le sort ordinaire non préparé '
+        'est masqué', (tester) async {
+      await _pump(tester, detail);
+      await tester.tap(find.text('PRÉPARÉS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rayon empoisonné'), findsOneWidget);
+      expect(find.text('Sommeil'), findsOneWidget);
+      expect(find.text('Armure de mage'), findsNothing);
+    });
+
+    testWidgets('filtre "Non préparés" : absent ; le sort ordinaire non '
+        'préparé est listé', (tester) async {
+      await _pump(tester, detail);
+      await tester.tap(find.text('NON PRÉPARÉS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Rayon empoisonné'), findsNothing);
+      expect(find.text('Sommeil'), findsNothing);
+      expect(find.text('Armure de mage'), findsOneWidget);
     });
   });
 

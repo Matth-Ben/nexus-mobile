@@ -23,6 +23,7 @@ import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spellcasting_stats.dart';
@@ -1586,6 +1587,69 @@ void main() {
         isNotNull,
       );
     });
+
+    for (final slots in [
+      const <CharacterSpellSlot>[],
+      const [CharacterSpellSlot(level: 1, total: 2, used: 2)],
+    ]) {
+      testWidgets('sort du Legs fiélon 2024 connu, non préparé, emplacements '
+          '${slots.isEmpty ? 'absents' : 'épuisés'} : raison "plus '
+          'd\'emplacement", seul DD racial, lancer gratuit actif (ticket '
+          'Nexus #403)', (tester) async {
+        const legacy = CharacterSpellEntry(
+          id: 43,
+          name: 'Rayon empoisonné',
+          level: 1,
+          school: 'Nécromancie',
+          status: SpellStatus.known,
+          hasInnateRoute: true,
+          sourceClassIds: {11},
+          racialInnate: RacialInnateSpellTraits(
+            castableWithSlot: true,
+            fromLineage: true,
+            abilityRule: 'int|wis|cha',
+            spellcasting: InnateSpellcasting(
+              abilityKey: 'cha',
+              attackBonus: 5,
+              saveDc: 13,
+            ),
+          ),
+        );
+        await pumpPanel(
+          tester,
+          spell: legacy,
+          spellSlots: slots,
+          spellcastingStatsByClass: const [
+            SpellcastingStats(
+              classId: 11,
+              className: 'Magicien',
+              abilityKey: 'int',
+              attackBonus: 7,
+              saveDc: 15,
+            ),
+          ],
+        );
+
+        expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+        expect(
+          find.text(SpellCastBlockReason.noSlotAvailable.message),
+          findsOneWidget,
+        );
+        expect(
+          find.text(SpellCastBlockReason.unprepared.message),
+          findsNothing,
+        );
+        expect(find.text('Charisme · DD 13'), findsOneWidget);
+        expect(find.textContaining('Intelligence · DD'), findsNothing);
+
+        await tester.tap(innateCastButton());
+        await tester.pumpAndSettle();
+        await tester.tap(_confirmDialogCastButton(tester, legacy.name));
+        await tester.pumpAndSettle();
+        expect(castCalls, [legacy]);
+        expect(castLevels, [null]);
+      });
+    }
 
     testWidgets('route innée épuisée : bouton inné désactivé avec sa '
         'raison, bouton principal resté actif, indépendamment', (tester) async {

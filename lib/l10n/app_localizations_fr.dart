@@ -3064,6 +3064,9 @@ class AppLocalizationsFr extends AppLocalizations {
       ', nécessite de la concentration';
 
   @override
+  String get characterReadySpellsCardFiendishLegacyTitle => 'Legs fiélon';
+
+  @override
   String get addItemFlowCatalogEntryLabel => 'Depuis le catalogue';
 
   @override
