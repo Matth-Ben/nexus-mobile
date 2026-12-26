@@ -580,6 +580,13 @@ abstract class CharacterDetail with _$CharacterDetail {
     classNames: {for (final row in classes) row.className},
     subclassNames: {for (final row in classes) ?row.subclassName},
     fightingStyles: fightingStyles,
+    // Défense améliorée / Bouclier de répulsion (ticket Nexus #400) : mêmes
+    // données que `WeaponAttackProfile.fromDetail`.
+    infusions: ArmorClassResolver.recognizeInfusions({
+      for (final infusion in knownInfusions)
+        ?infusion.assignedInventoryItemId: infusion.name,
+    }),
+    artificerLevel: AttunementRules.artificerLevelOf(classes),
   );
 
   /// Styles de combat choisis (`character_class_options` dont l'aptitude est

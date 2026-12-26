@@ -139,6 +139,11 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   niveau 3, Ténèbres au niveau 5) et le texte du trait ne mentionne plus « Repli sinistre »
   (ticket #384).
 - Un sort purement inné n'emprunte plus le DD de la classe du personnage (ticket #384).
+- Classe d'armure de l'Artificier : les infusions Défense améliorée (+1, +2 à partir du
+  niveau 10 d'Artificier, sur l'armure ou le bouclier porté) et Bouclier de répulsion (+1,
+  bouclier harmonisé) sont désormais comptées, sur la fiche, la liste des personnages,
+  l'onglet Membres du groupe et côté MJ (Grimoire) ; la CA affichée était trop basse de 1
+  à 3 (ticket #400, D371). Nécessite la migration DeepCore PR #97.
 
 ### Modifié
 

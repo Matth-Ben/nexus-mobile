@@ -337,4 +337,151 @@ void main() {
       expect(member.armorClass, 19);
     });
   });
+
+  group('infusions (ticket Nexus #400) : liste et groupe', () {
+    // Artificier (class_id 13) niveau [level], cotte de mailles 16 infusée
+    // « Défense améliorée » (ou [armorInfusion]), bouclier harmonisé ou non
+    // portant [shieldInfusion].
+    Map<String, dynamic> artificer({
+      int level = 3,
+      String? armorInfusion = 'Défense améliorée',
+      String? shieldInfusion,
+      bool shieldAttuned = false,
+      bool withInfusedEmbed = true,
+    }) => {
+      'armor_class_bonus': 0,
+      'character_classes': [
+        {'class_id': 13, 'level': level},
+      ],
+      'character_ability_scores': _scores(),
+      'character_class_options': [
+        if (armorInfusion != null)
+          {
+            'id': 'cco-armor',
+            'class_feature_id': 50,
+            'class_option_id': 1,
+            'chosen_value': armorInfusion,
+          },
+        if (shieldInfusion != null)
+          {
+            'id': 'cco-shield',
+            'class_feature_id': 50,
+            'class_option_id': 2,
+            'chosen_value': shieldInfusion,
+          },
+      ],
+      if (withInfusedEmbed)
+        'character_infused_items': [
+          if (armorInfusion != null)
+            {'character_class_option_id': 'cco-armor', 'inventory_id': 'armor'},
+          if (shieldInfusion != null)
+            {
+              'character_class_option_id': 'cco-shield',
+              'inventory_id': 'shield',
+            },
+        ],
+      'character_inventory': [
+        _armorRow('aucun', 16),
+        if (shieldInfusion != null)
+          _inv(
+            'shield',
+            {
+              'category': 'bouclier',
+              'armor_properties': {'ac_base': 2, 'ac_dex_bonus': 'aucun'},
+            },
+            attuned: shieldAttuned,
+            itemId: 2,
+          ),
+      ],
+    };
+
+    const classNames = {'13': 'Artificier'};
+
+    int listAc(Map<String, dynamic> character) => CharacterRowMapper.toSummary(
+      {'id': 'c', 'name': 'x', ...character},
+      raceNames: const {},
+      classNames: classNames,
+      subclassNames: const {},
+      classFeatureNames: const {},
+    ).armorClass!;
+
+    int groupAc(Map<String, dynamic> character) =>
+        GroupMemberRowMapper.toGroupMember(
+          {
+            'id': 'm',
+            'character_id': 'c',
+            'user_id': 'u',
+            'role': 'membre',
+            'is_game_master': false,
+            'characters': {'name': 'x', ...character},
+          },
+          raceNames: const {},
+          classNames: classNames,
+          subclassNames: const {},
+          classFeatureNames: const {},
+        ).armorClass!;
+
+    test('Défense améliorée : 17 (niveau 3), 18 (niveau 10), partout', () {
+      for (final (level, expected) in [(3, 17), (10, 18)]) {
+        final character = artificer(level: level);
+        expect(_row(character, classNames: classNames), expected);
+        expect(listAc(character), expected);
+        expect(groupAc(character), expected);
+      }
+    });
+
+    test('nom anglais ou sans accents : même CA', () {
+      for (final name in ['Enhanced Defense', 'defense amelioree']) {
+        final character = artificer(armorInfusion: name);
+        expect(listAc(character), 17, reason: name);
+        expect(groupAc(character), 17, reason: name);
+      }
+    });
+
+    test(
+      'Bouclier de répulsion : is_attuned seul fait foi (comme DeepCore)',
+      () {
+        final attuned = artificer(
+          armorInfusion: null,
+          shieldInfusion: 'Bouclier de répulsion',
+          shieldAttuned: true,
+        );
+        final notAttuned = artificer(
+          armorInfusion: null,
+          shieldInfusion: 'Bouclier de répulsion',
+        );
+        expect(listAc(attuned), 19); // 16 + 2 + 1
+        expect(groupAc(attuned), 19);
+        expect(listAc(notAttuned), 18);
+        expect(groupAc(notAttuned), 18);
+      },
+    );
+
+    test('embed character_infused_items absent (ancien cache) ou vide '
+        '(coéquipier sans la politique DeepCore) : aucune infusion', () {
+      final absent = artificer(withInfusedEmbed: false);
+      expect(absent.containsKey('character_infused_items'), isFalse);
+      expect(listAc(absent), 16);
+      expect(groupAc(absent), 16);
+      final empty = {...artificer(), 'character_infused_items': const []};
+      expect(listAc(empty), 16);
+      expect(groupAc(empty), 16);
+    });
+
+    test('ancienne forme de character_class_options (sans id) : aucune '
+        'infusion, pas de crash', () {
+      final character = {
+        ...artificer(),
+        'character_class_options': [
+          {'class_feature_id': 50, 'chosen_value': 'Défense améliorée'},
+        ],
+      };
+      expect(listAc(character), 16);
+    });
+
+    test('classe non résolue : Défense améliorée à +1 (niveau 0)', () {
+      final character = artificer(level: 10);
+      expect(_row(character), 17);
+    });
+  });
 }

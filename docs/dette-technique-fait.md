@@ -270,3 +270,9 @@ jamais dans `character_class_options`.
 | ID | Constat | Gravité | Correction | État |
 |---|---|---|---|---|
 | D349 | Relevé le 23/12/2026 par `dev-flutter` (ticket Nexus #378) : le +1 de Tir répété et d'Arme radieuse est appliqué sans condition, alors que RAW ces infusions requièrent l'harmonisation ; aucune donnée d'harmonisation n'existe pour une arme du catalogue infusée | C | Conditionner au futur suivi d'harmonisation des objets du catalogue | Traité le 24/12/2026 (ticket Nexus #379, PR #397) : le +1 de Tir répété / Arme radieuse ne s'applique que si l'objet est harmonisé ; donnée `class_options.requires_attunement` (PR DeepCore #94) |
+
+## Traités par le ticket #400 (CA des infusions, 26/12/2026)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D371 | Relevé le 24/12/2026 par `regles-dnd` (ticket Nexus #379), antérieur au ticket : le calcul de CA ne connaît aucune infusion : Défense améliorée (+1, +2 au niveau 10 d'Artificier) et Bouclier de répulsion (+1, harmonisé) ne sont pas comptés ; CA affichée trop basse de 1 ou 2 | B (règle fausse au joueur) | Appliquer ces infusions dans `armor_class_calculator.dart`, Bouclier de répulsion conditionné à l'harmonisation | Traité le 26/12/2026 (ticket Nexus #400) : Défense améliorée (+1, +2 au niveau 10 d'Artificier) et Bouclier de répulsion (+1, harmonisé) comptés dans la CA de la fiche, de la liste, de l'onglet Membres et du calcul DeepCore `private.character_armor_class` (PR DeepCore #97), parité Dart/DeepCore conservée |

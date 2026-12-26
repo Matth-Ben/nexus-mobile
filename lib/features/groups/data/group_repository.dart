@@ -677,7 +677,10 @@ class SupabaseGroupRepository implements GroupRepository {
               is_dead, race_id, armor_class_bonus, conditions,
               character_classes(class_id, subclass_id, level, is_primary),
               character_ability_scores(ability_id, score),
-              character_class_options(class_feature_id, chosen_value),
+              character_class_options(
+                id, class_feature_id, class_option_id, chosen_value
+              ),
+              character_infused_items(character_class_option_id, inventory_id),
               character_inventory(
                 id, item_id, quantity, equipped, is_attuned,
                 custom_kind, custom_magic_bonus, custom_ac_base,
