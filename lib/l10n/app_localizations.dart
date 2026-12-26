@@ -4969,6 +4969,12 @@ abstract class AppLocalizations {
   /// **', nécessite de la concentration'**
   String get characterReadySpellsCardConcentrationSemanticsSuffix;
 
+  /// Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte "Sorts prêts" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité.
+  ///
+  /// In fr, this message translates to:
+  /// **'Legs fiélon'**
+  String get characterReadySpellsCardFiendishLegacyTitle;
+
   /// Première option de la sheet d'entrée "+ Ajouter un objet" (`_AddItemEntrySheetContent`).
   ///
   /// In fr, this message translates to:

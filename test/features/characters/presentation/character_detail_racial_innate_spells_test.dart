@@ -48,6 +48,18 @@ CharacterSpellEntry _ray({int spent = 0}) => CharacterSpellEntry(
   ),
 );
 
+/// Le même sort, aussi présent dans la liste de la classe (double route D43).
+CharacterSpellEntry _dualRouteRay(SpellStatus status) => CharacterSpellEntry(
+  id: _rayId,
+  name: 'Rayon empoisonné',
+  level: 1,
+  school: 'Nécromancie',
+  status: status,
+  hasInnateRoute: true,
+  sourceClassIds: const {1},
+  racialInnate: _ray().racialInnate,
+);
+
 /// Représailles infernales du legs 2014 : lancé comme un sort de niveau 2.
 const _rebuke = CharacterSpellEntry(
   id: _rebukeId,
@@ -73,6 +85,7 @@ CharacterDetail _detail({
     CharacterSpellSlot(level: 1, total: 2, used: 0),
     CharacterSpellSlot(level: 2, total: 1, used: 0),
   ],
+  CharacterSpellSlot? pactSlot,
   String edition = '2024',
   String? racialAbility,
   List<String> racialOptions = const [],
@@ -96,6 +109,7 @@ CharacterDetail _detail({
   abilityScores: const {'int': 18, 'wis': 16, 'cha': 16},
   spells: spells ?? [_ray()],
   spellSlots: spellSlots,
+  pactSpellSlot: pactSlot,
   racialSpellcastingAbility: racialAbility,
   racialSpellcastingAbilityOptions: racialOptions,
 );
@@ -107,6 +121,7 @@ class _FakeRepository implements CharacterRepository {
   int fetchCount = 0;
   final innateCalls = <({int spellId, int usesSpent})>[];
   final castCalls = <({int slotLevel, int slotsUsed})>[];
+  final castPactFlags = <bool>[];
   WriteOutcome castOutcome = WriteOutcome.synced;
 
   @override
@@ -133,6 +148,7 @@ class _FakeRepository implements CharacterRepository {
     bool isPactSlot = false,
   }) async {
     castCalls.add((slotLevel: slotLevel, slotsUsed: slotsUsed));
+    castPactFlags.add(isPactSlot);
     return castOutcome;
   }
 
@@ -356,6 +372,57 @@ void main() {
       );
     });
 
+    testWidgets('sort du legs connu mais NON préparé par le Magicien : '
+        'lançable avec un emplacement, au seul DD racial (ticket Nexus '
+        '#403)', (tester) async {
+      final (repository, _) = await _pump(
+        tester,
+        _detail(spells: [_dualRouteRay(SpellStatus.known)]),
+      );
+
+      await tester.tap(find.text('Rayon empoisonné'));
+      await tester.pumpAndSettle();
+      expect(_castButton, findsOneWidget);
+      expect(_castInnateButton, findsOneWidget);
+      expect(tester.widget<PrimaryButton>(_castButton).onPressed, isNotNull);
+      expect(find.textContaining('Sort non préparé'), findsNothing);
+      expect(
+        find.text(
+          'Peut aussi se lancer avec un emplacement de niveau 1 ou plus',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Sagesse · DD 13'), findsOneWidget);
+      expect(find.textContaining('Intelligence · DD'), findsNothing);
+
+      await tester.tap(_castButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
+      expect(repository.innateCalls, isEmpty);
+    });
+
+    testWidgets('même sort préparé par le Magicien : inchangé, DD de classe '
+        'et DD racial', (tester) async {
+      await _pump(
+        tester,
+        _detail(spells: [_dualRouteRay(SpellStatus.prepared)]),
+      );
+
+      await tester.tap(find.text('Rayon empoisonné'));
+      await tester.pumpAndSettle();
+      expect(_castButton, findsOneWidget);
+      expect(_castInnateButton, findsOneWidget);
+      expect(
+        find.textContaining('Peut aussi se lancer avec un emplacement'),
+        findsNothing,
+      );
+      expect(find.textContaining('Intelligence · DD'), findsOneWidget);
+      expect(find.text('Sagesse · DD 13 (sort inné)'), findsOneWidget);
+    });
+
     testWidgets("lancer avec emplacement mis en file (hors ligne) : l'usage "
         "gratuit n'est pas dépensé", (tester) async {
       final (repository, _) = await _pump(tester, _detail());
@@ -403,6 +470,110 @@ void main() {
 
       expect(repository.innateCalls, [(spellId: _rebukeId, usesSpent: 1)]);
       expect(repository.castCalls, isEmpty);
+    });
+  });
+
+  group('sort du legs connu, non préparé par la classe (ticket Nexus '
+      '#403)', () {
+    Future<void> openPanel(WidgetTester tester) async {
+      await tester.tap(find.text('Rayon empoisonné'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('« Lancer (sort inné) » : un usage dépensé, aucun '
+        'emplacement', (tester) async {
+      final (repository, _) = await _pump(
+        tester,
+        _detail(spells: [_dualRouteRay(SpellStatus.known)]),
+      );
+
+      await openPanel(tester);
+      await tester.tap(_castInnateButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.innateCalls, [(spellId: _rayId, usesSpent: 1)]);
+      expect(repository.castCalls, isEmpty);
+    });
+
+    testWidgets('hors ligne, avec un emplacement : un seul emplacement mis en '
+        'file, usage gratuit toujours disponible', (tester) async {
+      final (repository, _) = await _pump(
+        tester,
+        _detail(spells: [_dualRouteRay(SpellStatus.known)]),
+      );
+      repository.castOutcome = WriteOutcome.queued;
+
+      await openPanel(tester);
+      await tester.tap(_castButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
+      expect(repository.castPactFlags, [isFalse]);
+      expect(repository.innateCalls, isEmpty);
+
+      await openPanel(tester);
+      expect(
+        tester.widget<SecondaryButton>(_castInnateButton).onPressed,
+        isNotNull,
+      );
+    });
+
+    testWidgets('seul un emplacement de pacte : lancé avec lui, sans feuille '
+        'de choix ni usage gratuit dépensé', (tester) async {
+      final (repository, _) = await _pump(
+        tester,
+        _detail(
+          spells: [_dualRouteRay(SpellStatus.known)],
+          spellSlots: const [],
+          pactSlot: const CharacterSpellSlot(
+            level: 2,
+            total: 2,
+            used: 0,
+            isPact: true,
+          ),
+        ),
+      );
+
+      await openPanel(tester);
+      expect(_castInnateButton, findsOneWidget);
+      await tester.tap(_castButton);
+      await tester.pumpAndSettle();
+
+      expect(repository.castCalls, [(slotLevel: 2, slotsUsed: 1)]);
+      expect(repository.castPactFlags, [isTrue]);
+      expect(repository.innateCalls, isEmpty);
+      expect(find.text('Emplacement de pacte utilisé'), findsOneWidget);
+    });
+
+    testWidgets('emplacements classiques épuisés, pacte disponible : le pacte '
+        'est présélectionné et seul dépensé', (tester) async {
+      final (repository, _) = await _pump(
+        tester,
+        _detail(
+          spells: [_dualRouteRay(SpellStatus.known)],
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 2)],
+          pactSlot: const CharacterSpellSlot(
+            level: 1,
+            total: 1,
+            used: 0,
+            isPact: true,
+          ),
+        ),
+      );
+
+      await openPanel(tester);
+      await tester.tap(_castButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.pumpAndSettle();
+
+      expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
+      expect(repository.castPactFlags, [isTrue]);
+      expect(repository.innateCalls, isEmpty);
     });
   });
 

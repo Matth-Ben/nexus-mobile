@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/innate_spell_usage.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 
 CharacterSpellEntry _spell({
@@ -238,4 +239,49 @@ void main() {
     expect(copy.status, SpellStatus.known);
     expect(copy.innateUsesSpent, 1);
   });
+
+  group(
+    'isKeptPreparedByInnateRoute / awaitsPreparation (ticket Nexus #403)',
+    () {
+      CharacterSpellEntry spell(
+        SpellStatus status, {
+        bool hasInnateRoute = true,
+        RacialInnateSpellTraits? racialInnate = const RacialInnateSpellTraits(
+          castableWithSlot: true,
+        ),
+      }) => CharacterSpellEntry(
+        id: 1,
+        name: 'Test',
+        level: 1,
+        school: '',
+        status: status,
+        hasInnateRoute: hasInnateRoute,
+        racialInnate: racialInnate,
+      );
+
+      test('legs 2024 : toujours préparé quel que soit le statut de classe, '
+          "n'attend jamais de préparation", () {
+        for (final status in SpellStatus.values) {
+          final entry = spell(status);
+          expect(InnateSpellUsage.isKeptPreparedByInnateRoute(entry), isTrue);
+          expect(InnateSpellUsage.awaitsPreparation(entry), isFalse);
+        }
+      });
+
+      test('connu, non préparé, sans legs 2024 (route innée ordinaire, sans '
+          'données raciales, ou sans route innée) : attend sa préparation', () {
+        for (final entry in [
+          spell(
+            SpellStatus.known,
+            racialInnate: const RacialInnateSpellTraits(),
+          ),
+          spell(SpellStatus.known, racialInnate: null),
+          spell(SpellStatus.known, hasInnateRoute: false),
+        ]) {
+          expect(InnateSpellUsage.isKeptPreparedByInnateRoute(entry), isFalse);
+          expect(InnateSpellUsage.awaitsPreparation(entry), isTrue);
+        }
+      });
+    },
+  );
 }

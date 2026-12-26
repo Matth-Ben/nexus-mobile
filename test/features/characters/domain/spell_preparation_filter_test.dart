@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 
@@ -87,5 +88,28 @@ void main() {
     test('unprepared : jamais listé', () {
       expect(SpellPreparationFilter.unprepared.apply(withKnown), [_unprepared]);
     });
+  });
+
+  test('sort du Legs fiélon 2024 connu mais non préparé par la classe : '
+      'rangé avec les préparés (ticket Nexus #403)', () {
+    const legacy = CharacterSpellEntry(
+      id: 20,
+      name: 'Rayon empoisonné',
+      level: 1,
+      school: '',
+      status: SpellStatus.known,
+      hasInnateRoute: true,
+      racialInnate: RacialInnateSpellTraits(castableWithSlot: true),
+    );
+    const withLegacy = [..._all, legacy];
+
+    expect(SpellPreparationFilter.prepared.apply(withLegacy), [
+      _cantrip,
+      _prepared,
+      _granted,
+      _innate,
+      legacy,
+    ]);
+    expect(SpellPreparationFilter.unprepared.apply(withLegacy), [_unprepared]);
   });
 }

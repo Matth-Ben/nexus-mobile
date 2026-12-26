@@ -145,19 +145,24 @@ class RacialSpellBadgeRule {
 /// fusion multi-règles, tri, troncature d'affichage — est déjà générique et
 /// testé pour le cas pluriel).
 abstract final class RacialSpellBadgeCatalog {
+  /// `races.id` du Tieffelin (2014 et 2024 : même ligne), partagé avec
+  /// `domain/ready_spells_grouper.dart` (groupe « Legs fiélon » de la carte
+  /// « SORTS PRÊTS »).
+  static const int tieffelinRaceId = 9;
+
   static const List<RacialSpellBadgeRule> rules = [
     // Tieffelin 2014 (`races.traits`), ticket Nexus #384 : Thaumaturgie
     // commune + legs 2014 « Legs infernal » (DeepCore `20261225090000`),
     // lus sur la fiche.
     RacialSpellBadgeRule(
-      raceId: 9,
+      raceId: tieffelinRaceId,
       traitName: 'Legs infernal',
       sheetSpells: RacialSpellBadgeSheetSource.all,
     ),
     // Tieffelin 2024 (`races.traits_2024`), ticket Nexus #384 : Thaumaturgie,
     // commune aux trois legs (ligne `lineage_id IS NULL`).
     RacialSpellBadgeRule(
-      raceId: 9,
+      raceId: tieffelinRaceId,
       traitName: "Présence d'outre-monde",
       spells: [
         RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 1),
@@ -165,7 +170,7 @@ abstract final class RacialSpellBadgeCatalog {
     ),
     // Tieffelin 2024 : sorts du legs choisi, lus sur la fiche.
     RacialSpellBadgeRule(
-      raceId: 9,
+      raceId: tieffelinRaceId,
       traitName: 'Legs fiélon',
       sheetSpells: RacialSpellBadgeSheetSource.lineage,
     ),

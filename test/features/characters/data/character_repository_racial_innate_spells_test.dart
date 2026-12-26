@@ -11,6 +11,8 @@ import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/innate_spell_usage.dart';
+import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Sorts innés raciaux sur la fiche (ticket Nexus #384) : lecture tolérante
@@ -236,6 +238,64 @@ void main() {
     // Thaumaturgie sans ligne correspondante dans cette réponse : intacte.
     expect(spellOf(detail, 31).racialInnate, isNull);
   });
+
+  // Tieffelin 2014 créé en v1.0.12 : `lineage_id` d'un legs 2024.
+  for (final known in [false, true]) {
+    for (final edition in ['2014', '2024']) {
+      final is2024 = edition == '2024';
+      test('legs 2024 porté par un personnage $edition, sort '
+          '${known ? 'aussi connu, non préparé' : 'seulement inné'} : route '
+          'emplacement ${is2024 ? 'ouverte' : 'absente'}, usage gratuit '
+          'conservé (ticket Nexus #403)', () async {
+        final repo = await repository(
+          rows: tables(
+            character: {
+              ...characterRow(
+                edition: edition,
+                racialAbility: 'cha',
+                spells: [
+                  if (known)
+                    {
+                      'spell_id': 30,
+                      'status': 'connu',
+                      'source_class_id': 1,
+                      'innate_uses_spent': 0,
+                    },
+                  {
+                    'spell_id': 30,
+                    'status': 'inné',
+                    'source_class_id': null,
+                    'innate_uses_spent': 0,
+                  },
+                ],
+              ),
+              'character_spell_slots': [
+                {'slot_level': 1, 'slots_total': 4, 'slots_used': 0},
+              ],
+            },
+          ),
+        );
+
+        final detail = await repo.fetchCharacterDetail(characterId);
+
+        final ray = spellOf(detail, 30);
+        final slots = detail.spellSlots;
+        expect(slots, isNotEmpty);
+        expect(ray.racialInnate!.fromLineage, isTrue);
+        expect(ray.racialInnate!.castableWithSlot, is2024);
+        expect(InnateSpellUsage.hasSlotRoute(ray, slots), is2024);
+        expect(InnateSpellUsage.isKeptPreparedByInnateRoute(ray), is2024);
+        expect(InnateSpellUsage.awaitsPreparation(ray), known && !is2024);
+        expect(
+          SpellCastBlockReason.of(spell: ray, spellSlots: slots),
+          known && !is2024 ? SpellCastBlockReason.unprepared : isNull,
+        );
+        // Lancer gratuit 1/repos long : disponible dans tous les cas.
+        expect(InnateSpellUsage.isLimited(ray), isTrue);
+        expect(SpellCastBlockReason.ofInnateRoute(ray), isNull);
+      });
+    }
+  }
 
   test('DeepCore sans 20261225090000 (42703 sur racial_innate_spells) : '
       'repli sans les colonnes, fiche chargée, valeurs par défaut', () async {

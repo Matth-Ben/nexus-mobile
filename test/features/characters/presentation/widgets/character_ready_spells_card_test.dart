@@ -9,6 +9,7 @@ import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -26,8 +27,12 @@ CharacterDetail _detail({
   required List<CharacterDetailClassRow> classes,
   Map<String, int> abilityScores = const {},
   List<CharacterSpellEntry> spells = const [],
+  int? raceId,
+  String edition = '2014',
 }) => CharacterDetail(
   id: '1',
+  raceId: raceId,
+  edition: edition,
   name: 'Test',
   classes: classes,
   currentHp: 10,
@@ -37,21 +42,76 @@ CharacterDetail _detail({
   spells: spells,
 );
 
+/// Rayon empoisonné du Legs fiélon 2024 ; [chosen] faux si la
+/// caractéristique d'incantation raciale reste à choisir.
+CharacterSpellEntry _ray({
+  SpellStatus status = SpellStatus.innate,
+  bool chosen = true,
+}) => CharacterSpellEntry(
+  id: 11,
+  name: 'Rayon empoisonné',
+  level: 1,
+  school: '',
+  status: status,
+  hasInnateRoute: true,
+  racialInnate: RacialInnateSpellTraits(
+    castableWithSlot: true,
+    fromLineage: true,
+    abilityRule: 'int|wis|cha',
+    spellcasting: chosen
+        ? const InnateSpellcasting(
+            abilityKey: 'cha',
+            attackBonus: 5,
+            saveDc: 13,
+          )
+        : null,
+  ),
+);
+
+CharacterDetail _tiefling(
+  String className, {
+  required List<CharacterSpellEntry> spells,
+}) => _detail(
+  classes: [_row(className, 5)],
+  abilityScores: const {'int': 18, 'cha': 14},
+  spells: spells,
+  raceId: 9,
+  edition: '2024',
+);
+
+const _shield = CharacterSpellEntry(
+  id: 1,
+  name: 'Bouclier',
+  level: 1,
+  school: '',
+  status: SpellStatus.prepared,
+);
+
+const _emptyMessage = 'Aucun sort prêt à être lancé pour l\'instant.';
+
 void main() {
   Future<void> pumpCard(
     WidgetTester tester, {
     required CharacterDetail detail,
     VoidCallback? onTapManage,
+    Locale locale = const Locale('fr'),
+    double textScale = 1,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('fr'),
-        home: Scaffold(
-          body: CharacterReadySpellsCard(
-            detail: detail,
-            onTapManage: onTapManage ?? () {},
+        locale: locale,
+        home: MediaQuery.withClampedTextScaling(
+          minScaleFactor: textScale,
+          maxScaleFactor: textScale,
+          child: Scaffold(
+            body: SingleChildScrollView(
+              child: CharacterReadySpellsCard(
+                detail: detail,
+                onTapManage: onTapManage ?? () {},
+              ),
+            ),
           ),
         ),
       ),
@@ -166,5 +226,175 @@ void main() {
 
       expect(tapped, isTrue);
     });
+  });
+
+  group('Legs fiélon 2024 (ticket Nexus #403)', () {
+    testWidgets('Magicien avec un sort préparé : sous-titre de classe puis '
+        'groupe du legs, chacun avec son DD', (tester) async {
+      await pumpCard(
+        tester,
+        detail: _tiefling('Magicien', spells: [_ray(), _shield]),
+      );
+
+      expect(find.text('MAGICIEN'), findsOneWidget);
+      expect(find.text('Attaque +7'), findsOneWidget);
+      expect(find.text('DD 15'), findsOneWidget);
+      expect(find.text('LEGS FIÉLON · CHARISME'), findsOneWidget);
+      expect(find.text('Attaque +5'), findsOneWidget);
+      expect(find.text('DD 13'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Bouclier')).dy,
+        lessThan(tester.getTopLeft(find.text('LEGS FIÉLON · CHARISME')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('LEGS FIÉLON · CHARISME')).dy,
+        lessThan(tester.getTopLeft(find.text('Rayon empoisonné')).dy),
+      );
+    });
+
+    testWidgets('sort du legs aussi préparé par la classe : affiché deux '
+        'fois', (tester) async {
+      await pumpCard(
+        tester,
+        detail: _tiefling(
+          'Magicien',
+          spells: [_ray(status: SpellStatus.prepared)],
+        ),
+      );
+
+      expect(find.text('Rayon empoisonné'), findsNWidgets(2));
+      expect(find.text('DD 15'), findsOneWidget);
+      expect(find.text('DD 13'), findsOneWidget);
+    });
+
+    testWidgets('Magicien sans sort prêt : legs seul, ni sous-titre de '
+        'classe, ni message vide, ni espace résiduel', (tester) async {
+      await pumpCard(tester, detail: _tiefling('Magicien', spells: [_ray()]));
+      final wizardTitleTop = tester
+          .getTopLeft(find.text('LEGS FIÉLON · CHARISME'))
+          .dy;
+      expect(find.text('MAGICIEN'), findsNothing);
+      expect(find.text('DD 15'), findsNothing);
+      expect(find.text(_emptyMessage), findsNothing);
+
+      // Même position que pour un non-lanceur, qui n'a aucun groupe vide.
+      await pumpCard(tester, detail: _tiefling('Guerrier', spells: [_ray()]));
+      expect(
+        tester.getTopLeft(find.text('LEGS FIÉLON · CHARISME')).dy,
+        wizardTitleTop,
+      );
+    });
+
+    testWidgets('Guerrier Tieffelin 2024 : carte affichable, groupe titré', (
+      tester,
+    ) async {
+      final detail = _tiefling('Guerrier', spells: [_ray()]);
+      expect(CharacterReadySpellsCard.hasContent(detail), isTrue);
+      await pumpCard(tester, detail: detail);
+
+      expect(find.text('LEGS FIÉLON · CHARISME'), findsOneWidget);
+      expect(find.text('Attaque +5'), findsOneWidget);
+      expect(find.text('DD 13'), findsOneWidget);
+      expect(find.text('Rayon empoisonné'), findsOneWidget);
+    });
+
+    testWidgets('caractéristique à choisir : mention seule, sans pastille', (
+      tester,
+    ) async {
+      await pumpCard(
+        tester,
+        detail: _tiefling('Guerrier', spells: [_ray(chosen: false)]),
+      );
+
+      expect(find.text('LEGS FIÉLON'), findsOneWidget);
+      expect(find.text('Caractéristique à choisir'), findsOneWidget);
+      expect(find.textContaining('DD '), findsNothing);
+      expect(find.textContaining('Attaque'), findsNothing);
+      expect(find.text('Rayon empoisonné'), findsOneWidget);
+    });
+
+    testWidgets('Magicien Tieffelin sans legs ni sort prêt : message vide', (
+      tester,
+    ) async {
+      await pumpCard(tester, detail: _tiefling('Magicien', spells: const []));
+
+      expect(find.text(_emptyMessage), findsOneWidget);
+      expect(find.textContaining('LEGS FIÉLON'), findsNothing);
+    });
+
+    testWidgets('titres annoncés comme en-têtes, en casse normale', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(
+        tester,
+        detail: _tiefling('Magicien', spells: [_ray(), _shield]),
+      );
+
+      for (final label in ['Legs fiélon, Charisme', 'Magicien']) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(label: label, isHeader: true),
+        );
+      }
+      expect(find.bySemanticsLabel('LEGS FIÉLON · CHARISME'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('sous-titres et pastilles à 11 px', (tester) async {
+      await pumpCard(
+        tester,
+        detail: _tiefling('Magicien', spells: [_ray(), _shield]),
+      );
+      for (final label in [
+        'MAGICIEN',
+        'LEGS FIÉLON · CHARISME',
+        'Attaque +7',
+        'DD 15',
+        'Attaque +5',
+        'DD 13',
+      ]) {
+        final text = tester.widget<Text>(find.text(label));
+        expect(text.style?.fontSize, 11, reason: label);
+      }
+    });
+
+    testWidgets('titre traduit en anglais', (tester) async {
+      await pumpCard(
+        tester,
+        detail: _tiefling('Guerrier', spells: [_ray()]),
+        locale: const Locale('en'),
+      );
+
+      expect(find.text('FIENDISH LEGACY · CHARISMA'), findsOneWidget);
+    });
+
+    for (final chosen in [true, false]) {
+      testWidgets('320 px et texte ×2 sans débordement '
+          '(caractéristique ${chosen ? 'choisie' : 'à choisir'})', (
+        tester,
+      ) async {
+        tester.view.physicalSize = const Size(320, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        await pumpCard(
+          tester,
+          detail: _tiefling(
+            'Magicien',
+            spells: [
+              _ray(chosen: chosen),
+              _shield,
+            ],
+          ),
+          textScale: 2,
+        );
+
+        expect(tester.takeException(), isNull);
+        final title = chosen ? 'LEGS FIÉLON · CHARISME' : 'LEGS FIÉLON';
+        expect(find.text(title), findsOneWidget);
+        expect(tester.getRect(find.text(title)).right, lessThanOrEqualTo(320));
+      });
+    }
   });
 }

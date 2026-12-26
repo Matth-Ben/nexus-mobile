@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spells_by_level_grouper.dart';
 
 CharacterSpellEntry _spell({
@@ -130,5 +131,40 @@ void main() {
     ], preparedFirst: true);
 
     expect(groups.single.spells, [knownC, preparedZ, unpreparedA]);
+  });
+
+  test('preparedFirst : un sort du Legs fiélon 2024 connu mais non préparé '
+      'par la classe reste dans le premier bloc (ticket Nexus #403)', () {
+    const legacy = CharacterSpellEntry(
+      id: 20,
+      name: 'Rayon empoisonné',
+      level: 1,
+      school: '',
+      status: SpellStatus.known,
+      hasInnateRoute: true,
+      racialInnate: RacialInnateSpellTraits(castableWithSlot: true),
+    );
+    const unpreparedA = CharacterSpellEntry(
+      id: 2,
+      name: 'Armure de mage',
+      level: 1,
+      school: '',
+      status: SpellStatus.known,
+    );
+    const preparedZ = CharacterSpellEntry(
+      id: 3,
+      name: 'Zone de vérité',
+      level: 1,
+      school: '',
+      status: SpellStatus.prepared,
+    );
+
+    final groups = SpellsByLevelGrouper.group(const [
+      unpreparedA,
+      preparedZ,
+      legacy,
+    ], preparedFirst: true);
+
+    expect(groups.single.spells, [legacy, preparedZ, unpreparedA]);
   });
 }

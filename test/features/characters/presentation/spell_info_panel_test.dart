@@ -23,6 +23,8 @@ import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_annotator.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spellcasting_stats.dart';
@@ -1585,6 +1587,130 @@ void main() {
         tester.widget<SecondaryButton>(innateCastButton()).onPressed,
         isNotNull,
       );
+    });
+
+    for (final slots in [
+      const <CharacterSpellSlot>[],
+      const [CharacterSpellSlot(level: 1, total: 2, used: 2)],
+    ]) {
+      testWidgets('sort du Legs fiélon 2024 connu, non préparé, emplacements '
+          '${slots.isEmpty ? 'absents' : 'épuisés'} : raison "plus '
+          'd\'emplacement", seul DD racial, lancer gratuit actif (ticket '
+          'Nexus #403)', (tester) async {
+        const legacy = CharacterSpellEntry(
+          id: 43,
+          name: 'Rayon empoisonné',
+          level: 1,
+          school: 'Nécromancie',
+          status: SpellStatus.known,
+          hasInnateRoute: true,
+          sourceClassIds: {11},
+          racialInnate: RacialInnateSpellTraits(
+            castableWithSlot: true,
+            fromLineage: true,
+            abilityRule: 'int|wis|cha',
+            spellcasting: InnateSpellcasting(
+              abilityKey: 'cha',
+              attackBonus: 5,
+              saveDc: 13,
+            ),
+          ),
+        );
+        await pumpPanel(
+          tester,
+          spell: legacy,
+          spellSlots: slots,
+          spellcastingStatsByClass: const [
+            SpellcastingStats(
+              classId: 11,
+              className: 'Magicien',
+              abilityKey: 'int',
+              attackBonus: 7,
+              saveDc: 15,
+            ),
+          ],
+        );
+
+        expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+        expect(
+          find.text(SpellCastBlockReason.noSlotAvailable.message),
+          findsOneWidget,
+        );
+        expect(
+          find.text(SpellCastBlockReason.unprepared.message),
+          findsNothing,
+        );
+        expect(find.text('Charisme · DD 13'), findsOneWidget);
+        expect(find.textContaining('Intelligence · DD'), findsNothing);
+
+        await tester.tap(innateCastButton());
+        await tester.pumpAndSettle();
+        await tester.tap(_confirmDialogCastButton(tester, legacy.name));
+        await tester.pumpAndSettle();
+        expect(castCalls, [legacy]);
+        expect(castLevels, [null]);
+      });
+    }
+
+    // Annoté comme sur la fiche : l'édition 2014 retire `castableWithSlot`,
+    // le legs ne tient donc plus le sort préparé.
+    testWidgets('Tieffelin 2014 portant le legs 2024, sort connu non préparé, '
+        'emplacements disponibles : "Lancer" bloqué "non préparé", lancer '
+        'gratuit actif, DD de classe et DD racial (ticket Nexus #403)', (
+      tester,
+    ) async {
+      final legacy = RacialInnateSpellAnnotator.annotate(
+        const [
+          CharacterSpellEntry(
+            id: 44,
+            name: 'Rayon empoisonné',
+            level: 1,
+            school: 'Nécromancie',
+            status: SpellStatus.known,
+            hasInnateRoute: true,
+            sourceClassIds: {11},
+          ),
+        ],
+        traitsBySpellId: const {
+          44: RacialInnateSpellTraits(
+            castableWithSlot: true,
+            fromLineage: true,
+            abilityRule: 'int|wis|cha',
+          ),
+        },
+        storedAbility: null,
+        edition: '2014',
+        abilityScores: const {'int': 20, 'cha': 16},
+        proficiencyBonus: 2,
+      ).single;
+      expect(legacy.racialInnate!.castableWithSlot, isFalse);
+
+      await pumpPanel(
+        tester,
+        spell: legacy,
+        spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+        spellcastingStatsByClass: const [
+          SpellcastingStats(
+            classId: 11,
+            className: 'Magicien',
+            abilityKey: 'int',
+            attackBonus: 7,
+            saveDc: 15,
+          ),
+        ],
+      );
+
+      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+      expect(
+        find.text(SpellCastBlockReason.unprepared.message),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        isNotNull,
+      );
+      expect(find.text('Intelligence · DD 15 (Magicien)'), findsOneWidget);
+      expect(find.text('Charisme · DD 13 (sort inné)'), findsOneWidget);
     });
 
     testWidgets('route innée épuisée : bouton inné désactivé avec sa '

@@ -520,9 +520,11 @@ class _SpellRow extends StatelessWidget {
         ),
         // Sort restant à préparer : ligne entière atténuée (non lançable
         // en l'état, mais toujours tappable pour ouvrir "Infos" et le
-        // préparer) — demande utilisateur du 06/10/2026.
+        // préparer) — demande utilisateur du 06/10/2026. Pas un sort que sa
+        // route innée tient toujours préparé (Legs fiélon 2024, ticket Nexus
+        // #403), même si le libellé « NON PRÉPARÉ » (la classe) reste.
         child: Opacity(
-          opacity: unprepared ? 0.5 : 1,
+          opacity: InnateSpellUsage.awaitsPreparation(spell) ? 0.5 : 1,
           child: ConstrainedBox(
             // Une seule ligne de contenu par sort : même plancher réduit que
             // celui déjà retenu pour les sorts mineurs (demande utilisateur du

@@ -63,12 +63,15 @@ abstract final class SpellStatusFormatter {
         spell.status == SpellStatus.prepared;
   }
 
-  /// `true` si ce sort attend d'être préparé pour pouvoir être lancé : un
-  /// sort de niveau >= 1 simplement 'connu' — exactement les sorts pour
-  /// lesquels [canCast] est faux et [canTogglePrepared] vrai. Affiché grisé
-  /// et après les sorts préparés dans l'onglet "Sorts" (voir
-  /// `presentation/widgets/character_spells_section.dart::_SpellRow`,
-  /// `SpellsByLevelGrouper.group`).
+  /// `true` si ce sort n'est pas préparé PAR LA CLASSE : un sort de niveau
+  /// >= 1 simplement 'connu' — exactement les sorts pour lesquels [canCast]
+  /// est faux et [canTogglePrepared] vrai. Choisit l'icône à côté de « NON
+  /// PRÉPARÉ » dans l'onglet "Sorts" (voir
+  /// `presentation/widgets/character_spells_section.dart::_SpellRow`).
+  ///
+  /// La ligne grisée et le tri de cet onglet suivent, eux,
+  /// `InnateSpellUsage.awaitsPreparation`, qui part de cette règle mais
+  /// exclut les sorts que le Legs fiélon 2024 tient préparés.
   static bool isUnprepared(CharacterSpellEntry spell) =>
       canTogglePrepared(spell) && spell.status == SpellStatus.known;
 

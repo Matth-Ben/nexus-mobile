@@ -2,6 +2,7 @@ import '../../../core/rules/spell_status.dart';
 import 'character_spell_entry.dart';
 import 'character_spell_slot.dart';
 import 'class_feature_usage_formatter.dart';
+import 'spell_status_formatter.dart';
 
 /// Règles d'usage d'un sort inné « à charge » : tout sort au statut 'inné'
 /// de niveau >= 1 (racial, ou venu d'un import XML) se lance sans
@@ -39,23 +40,53 @@ abstract final class InnateSpellUsage {
   static bool isLimited(CharacterSpellEntry spell) =>
       spell.grantSource == null && spell.hasInnateRoute && spell.level >= 1;
 
-  /// `true` si [spell], SEULEMENT inné (`status == SpellStatus.innate`, aucune
-  /// route de classe), peut AUSSI se lancer avec un emplacement — Legs
-  /// fiélon 2024 (`racial_innate_spells.castable_with_slot`, ticket Nexus
-  /// #384 : « toujours préparé », 1/repos long sans emplacement ET avec tout
+  /// `true` si la route innée de [spell] le tient TOUJOURS préparé — Legs
+  /// fiélon 2024 (`racial_innate_spells.castable_with_slot`), que le sort
+  /// soit ou non aussi dans la liste d'une classe (D43).
+  ///
+  /// Indépendant des emplacements, à la différence de [hasSlotRoute] : sans
+  /// emplacement suffisant, le lancer gratuit 1/repos long reste possible.
+  /// Ne dit rien de la préparation PAR LA CLASSE : le sort ne compte pas dans
+  /// sa limite de sorts préparés et garde son libellé « non préparé »
+  /// ([SpellStatusFormatter.preparationLabel]). À ne pas confondre avec
+  /// [CharacterSpellEntry.isAlwaysPrepared] (sort accordé par une
+  /// sous-classe).
+  static bool isKeptPreparedByInnateRoute(CharacterSpellEntry spell) =>
+      spell.hasInnateRoute && (spell.racialInnate?.castableWithSlot ?? false);
+
+  /// `true` si [spell] attend vraiment d'être préparé : « connu, non préparé »
+  /// par la classe ([SpellStatusFormatter.isUnprepared]) et pas déjà tenu
+  /// préparé par sa route innée ([isKeptPreparedByInnateRoute]). Règle
+  /// commune à l'onglet "Sorts" : ligne atténuée, filtre
+  /// "Préparés"/"Non préparés"
+  /// (`SpellPreparationFilter`) et tri « préparés d'abord »
+  /// (`SpellsByLevelGrouper`).
+  static bool awaitsPreparation(CharacterSpellEntry spell) =>
+      SpellStatusFormatter.isUnprepared(spell) &&
+      !isKeptPreparedByInnateRoute(spell);
+
+  /// `true` si la route innée de [spell] permet AUSSI de le lancer avec un
+  /// emplacement — Legs fiélon 2024
+  /// (`racial_innate_spells.castable_with_slot`, ticket Nexus #384 :
+  /// « toujours préparé », 1/repos long sans emplacement ET avec tout
   /// emplacement du niveau approprié) — et si [spellSlots] (pacte compris,
   /// fusionnés par l'appelant) contient au moins un emplacement de niveau
   /// `>=` celui du sort, épuisé ou non. Sans aucun emplacement de ce
   /// niveau, seule la route 1/repos long reste (`false`).
   ///
-  /// Jamais vrai pour un sort à double route (D43, `status` ordinaire) : sa
-  /// route de classe lance déjà le sort avec un emplacement, aucune seconde
-  /// route « emplacement » n'est ajoutée (pas de doublon).
+  /// Concerne un sort sans route de classe LANÇABLE : soit SEULEMENT inné
+  /// (`status == SpellStatus.innate`), soit à double route (D43) mais
+  /// « connu, non préparé » par sa classe ([SpellStatusFormatter.canCast]
+  /// faux, ticket Nexus #403) — le legs le tient toujours préparé, au DD
+  /// racial. Faux dès que la route de classe est lançable : elle lance déjà
+  /// le sort avec un emplacement, aucune seconde route « emplacement » n'est
+  /// ajoutée (pas de doublon).
   static bool hasSlotRoute(
     CharacterSpellEntry spell,
     List<CharacterSpellSlot> spellSlots,
   ) =>
-      spell.status == SpellStatus.innate &&
+      (spell.status == SpellStatus.innate ||
+          !SpellStatusFormatter.canCast(spell)) &&
       (spell.racialInnate?.castableWithSlot ?? false) &&
       isLimited(spell) &&
       spellSlots.any((slot) => slot.level >= spell.level && slot.total > 0);

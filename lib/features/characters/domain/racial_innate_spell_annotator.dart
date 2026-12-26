@@ -12,6 +12,12 @@ abstract final class RacialInnateSpellAnnotator {
   /// résolue par [RacialSpellcastingAbility.effective] puis le DD/l'attaque
   /// calculés depuis [abilityScores]/[proficiencyBonus]. Un sort sans route
   /// innée ou absent de [traitsBySpellId] est rendu tel quel.
+  ///
+  /// Pour une [edition] 2014, [RacialInnateSpellTraits.castableWithSlot] est
+  /// toujours faux : lancer un sort inné racial avec un emplacement est une
+  /// règle 2024, or un Tieffelin 2014 créé avant #384 peut porter le legs
+  /// 2024 « Infernal » (`racial_innate_spells` est lue sans filtre
+  /// d'édition). Il garde son lancer gratuit 1/repos long.
   static List<CharacterSpellEntry> annotate(
     List<CharacterSpellEntry> spells, {
     required Map<int, RacialInnateSpellTraits> traitsBySpellId,
@@ -56,7 +62,10 @@ abstract final class RacialInnateSpellAnnotator {
       characterOffersChoice: offersChoice,
       edition: edition,
     );
-    return traits.withSpellcasting(
+    final editionTraits = edition == '2014'
+        ? traits.withoutSlotCasting()
+        : traits;
+    return editionTraits.withSpellcasting(
       abilityKey == null
           ? null
           : InnateSpellcasting.compute(

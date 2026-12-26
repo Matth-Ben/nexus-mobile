@@ -63,9 +63,11 @@ import 'spell_action_sheet.dart';
 /// personnage affiche alors PLUSIEURS lignes (une par classe, son nom
 /// précisé entre parenthèses) — RAW confirmé par `regles-dnd` (Sage Advice
 /// Compendium) : pas de DD canonique unique dans ce cas, le joueur choisit
-/// la caractéristique à chaque lancer. Aucune ligne (liste vide, ou aucune
-/// classe ne correspond à ce sort — sort purement inné, ou sort multiclassé
-/// d'origine inconnue) plutôt qu'un DD erroné.
+/// la caractéristique à chaque lancer. Aucune ligne de classe (liste vide, ou
+/// aucune classe ne correspond à ce sort — sort multiclassé d'origine
+/// inconnue) plutôt qu'un DD erroné. Dès que [CharacterSpellEntry.racialInnate]
+/// est renseigné, une ligne au DD RACIAL s'ajoute aux lignes de classe, ou les
+/// remplace si le sort n'est lancé que par sa route innée.
 ///
 /// [readOnly] (`false` par défaut) retire tout élément d'action de ce
 /// panneau — ni [_TogglePreparedLink], ni le pied "Lancer"/"Lancer (sort
@@ -183,11 +185,12 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // SpellStatus.innate`), dont l'UNIQUE bouton "Lancer" ci-dessus est déjà
     // celui de cette route (voir [SpellCastBlockReason.of]).
     //
-    // Sort SEULEMENT inné lançable aussi avec un emplacement (Legs fiélon
-    // 2024, ticket Nexus #384, [InnateSpellUsage.hasSlotRoute]) : même
-    // présentation qu'un sort à double route — le bouton principal lance
-    // avec un emplacement ([castSpellFlow]), le second bouton lance la route
-    // gratuite 1/repos long.
+    // Sort inné lançable aussi avec un emplacement par sa route raciale (Legs
+    // fiélon 2024, [InnateSpellUsage.hasSlotRoute]) — SEULEMENT inné (ticket
+    // Nexus #384) ou connu mais non préparé par la classe (ticket Nexus
+    // #403) : même présentation qu'un sort à double route — le bouton
+    // principal lance avec un emplacement ([castSpellFlow]), le second bouton
+    // lance la route gratuite 1/repos long.
     final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, [
       ...spellSlots,
       ?pactSlot,
@@ -215,9 +218,15 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // d'une classe — un sort seulement inné n'a donc aucune ligne de classe
     // (avant ce ticket, un personnage mono-classe lui prêtait à tort le DD de
     // sa classe), un sort à double route (D43) garde ses lignes de classe et
-    // ajoute la ligne raciale.
+    // ajoute la ligne raciale. Exception (ticket Nexus #403) : connu mais non
+    // préparé, mais tenu préparé par le legs, il n'est lancé que par ce
+    // dernier (avec ou sans emplacement disponible), donc au seul DD racial.
+    final castOnlyByInnateRoute =
+        spell.status == SpellStatus.innate ||
+        (InnateSpellUsage.isKeptPreparedByInnateRoute(spell) &&
+            !SpellStatusFormatter.canCast(spell));
     final spellcastingStatsForSpell =
-        racialInnate != null && spell.status == SpellStatus.innate
+        racialInnate != null && castOnlyByInnateRoute
         ? const <SpellcastingStats>[]
         : SpellcastingStatsCalculator.statsForSpell(
             statsByClass: spellcastingStatsByClass,
@@ -464,9 +473,11 @@ class _SpellInfoPanelContent extends StatelessWidget {
                         ),
                       ],
                       // Second bouton, route innée indépendante d'un sort à
-                      // double route (D43) — voir [innateDualRoute]. Jamais
-                      // affiché pour un sort SEULEMENT inné : son unique
-                      // bouton "Lancer" ci-dessus est déjà celui-ci.
+                      // double route (D43) — voir [innateDualRoute]. Pour un
+                      // sort SEULEMENT inné, affiché uniquement si le legs
+                      // 2024 le lance aussi avec un emplacement
+                      // ([innateSlotRoute]) : sinon l'unique bouton "Lancer"
+                      // ci-dessus est déjà celui-ci.
                       if (innateDualRoute) ...[
                         const SizedBox(height: AppSpacing.sm),
                         SecondaryButton(

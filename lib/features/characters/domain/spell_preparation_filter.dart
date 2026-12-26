@@ -1,5 +1,5 @@
 import 'character_spell_entry.dart';
-import 'spell_status_formatter.dart';
+import 'innate_spell_usage.dart';
 
 /// Filtre d'affichage de l'onglet "Sorts" selon l'état de préparation —
 /// bascule "Tous"/"Préparés"/"Non préparés" de la carte "PRÉPARATION DES
@@ -17,21 +17,23 @@ enum SpellPreparationFilter {
   final String label;
 
   /// [prepared] garde tout ce qui n'attend pas d'être préparé (sorts
-  /// préparés, mais aussi sorts mineurs, innés et accordés par une
-  /// sous-classe, qui n'ont jamais à être préparés) — y compris un sort
-  /// momentanément non lançable (plus d'emplacement, sort inné épuisé
-  /// jusqu'au prochain repos long) ; [unprepared] ne garde que les sorts
-  /// restant à préparer (voir [SpellStatusFormatter.isUnprepared]).
+  /// préparés, mais aussi sorts mineurs, innés — même « connus, non
+  /// préparés » par la classe si leur route innée les tient toujours
+  /// préparés — et accordés par une sous-classe, qui n'ont jamais à être
+  /// préparés) — y compris un sort momentanément non lançable (plus
+  /// d'emplacement, sort inné épuisé jusqu'au prochain repos long) ;
+  /// [unprepared] ne garde que les sorts restant à préparer (voir
+  /// [InnateSpellUsage.awaitsPreparation]).
   List<CharacterSpellEntry> apply(List<CharacterSpellEntry> spells) =>
       switch (this) {
         all => spells,
         prepared => [
           for (final spell in spells)
-            if (!SpellStatusFormatter.isUnprepared(spell)) spell,
+            if (!InnateSpellUsage.awaitsPreparation(spell)) spell,
         ],
         unprepared => [
           for (final spell in spells)
-            if (SpellStatusFormatter.isUnprepared(spell)) spell,
+            if (InnateSpellUsage.awaitsPreparation(spell)) spell,
         ],
       };
 }
