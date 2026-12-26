@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../characters/domain/racial_spellcasting_ability.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/creation_step_help.dart';
 import '../domain/lineage_choice_catalog.dart';
@@ -74,7 +77,8 @@ import 'character_creation_failure_l10n.dart';
 ///   .isUnifiedRaceIn2024`), sautent `SubraceStepScreen` même s'ils ont des
 ///   lignes `subraces` (réservées à l'édition 2014) — voir [_submit] ;
 /// - le Tieffelin en 2014 saute `LineageStepScreen` (RAW 2014 n'a qu'un seul
-///   legs, l'Infernal, sans choix) — voir [_submit]/[_infernalLineageId].
+///   legs, sans choix : le legs 2014 « Legs infernal », ticket Nexus #384)
+///   — voir [_submit]/[_infernalLegacy2014Id].
 ///
 /// Mode modification (`CharacterEditSession`, voir [_isRaceLocked]) : la
 /// race est verrouillée inconditionnellement (décision du 09/10/2026, D53 de
@@ -111,8 +115,8 @@ class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
   /// "différenciation 2014/2024 pour les races" (24/10/2026).
   late String _edition;
 
-  /// Race Tieffelin — RAW 2014 n'a qu'un seul legs (Infernal), sans choix
-  /// (contrairement à 2024, qui en propose trois : Infernal/Abyssal/
+  /// Race Tieffelin — RAW 2014 n'a qu'un seul legs (« Legs infernal »), sans
+  /// choix (contrairement à 2024, qui en propose trois : Infernal/Abyssal/
   /// Chthonien) : voir [_submit], qui contourne `LineageStepScreen` pour ce
   /// cas précis plutôt que d'y afficher un unique choix verrouillé — option
   /// la plus simple retenue pour ce chantier. Même précédent de constante
@@ -268,32 +272,20 @@ class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
       context.push('/characters/new/subrace');
       return;
     }
-    // Tieffelin en 2014 : vérifié EN PREMIER, INDÉPENDAMMENT du catalogue de
-    // lignées filtré par [draft.edition] ci-dessous — `race_lineages` n'a
-    // AUCUNE ligne `phb_ancestry` pour le Tieffelin (RAW 2014 n'a pas de
-    // choix d'ascendance du tout, contrairement au Drakéide), donc
-    // `isConcerned(9)` y serait toujours `false` et ce cas ne serait jamais
-    // atteint s'il dépendait de ce même catalogue. Le legs "Infernal" lui-
-    // même n'existe QUE sous `'2024_lineage'` (il représente mécaniquement
-    // le Tieffelin RAW 2014, par coïncidence de modélisation) : le lookup
-    // interroge donc explicitement `edition: '2024'`, jamais
-    // `draft.edition` — voir la doc de [_tieffelinRaceId] et de
-    // `LineageChoiceRepository.fetchLineageChoices`.
+    // Tieffelin en 2014 : vérifié EN PREMIER, avant la décision générique
+    // ci-dessous. RAW 2014 n'a qu'un seul legs, sans choix : le legs 2014
+    // « Legs infernal » (`race_lineages.lineage_group = 'phb_ancestry'`,
+    // DeepCore `20261225090000`, ticket Nexus #384) est donc attribué
+    // directement, sans `LineageStepScreen` — alors même que
+    // `isConcerned(9)` est désormais vrai dans le catalogue 2014 (ce legs y
+    // figure), ce qui ferait sinon proposer à tort un écran de choix à une
+    // seule option. Jamais plus le legs 2024 « Infernal » (Trait de feu en
+    // trop dès le niveau 1, bug de #384). Caractéristique d'incantation
+    // fixée au Charisme (RAW 2014). Voir [_submitTieffelin2014].
     if (!_isCustomRaceSelected &&
         selectedRaceId == _tieffelinRaceId &&
         draft.edition == '2014') {
-      final infernalCatalog = ref
-          .read(lineageChoiceCatalogProvider(edition: '2024'))
-          .value;
-      final infernalId = infernalCatalog == null
-          ? null
-          : _infernalLineageId(infernalCatalog);
-      if (infernalId != null) {
-        ref
-            .read(characterCreationDraftControllerProvider.notifier)
-            .setLineage(infernalId);
-      }
-      context.push('/characters/new/step-2');
+      unawaited(_submitTieffelin2014());
       return;
     }
     final lineageCatalog = ref
@@ -310,18 +302,56 @@ class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
     }
   }
 
-  /// Legs "Infernal" de [catalog] pour le Tieffelin, seul legs RAW 2014 (voir
-  /// [_tieffelinRaceId]) — recherché par nom plutôt qu'un `race_lineages.id`
-  /// en dur (potentiellement différent entre environnements de seed), `null`
-  /// si introuvable (cas défensif, ne devrait pas arriver avec les données
-  /// actuelles : `_submit` retombe alors sur l'étape 2/9 sans lignée
-  /// assignée plutôt que de planter).
-  int? _infernalLineageId(LineageChoiceCatalog catalog) {
-    for (final option in catalog.optionsFor(_tieffelinRaceId)) {
-      if (option.name == 'Infernal') return option.id;
+  /// Branche Tieffelin 2014 de [_submit] : attend le catalogue de lignées
+  /// 2014 s'il est encore en cours de chargement (sans quoi le personnage
+  /// serait créé sans legs, sans rattrapage possible — la race est ensuite
+  /// verrouillée), puis attribue le legs 2014 et le Charisme. Catalogue en
+  /// erreur ou legs introuvable (migration DeepCore non appliquée) : aucune
+  /// lignée, seuls les sorts innés communs (Thaumaturgie) seront accordés.
+  Future<void> _submitTieffelin2014() async {
+    LineageChoiceCatalog? catalog2014;
+    try {
+      catalog2014 = await ref.read(
+        lineageChoiceCatalogProvider(edition: '2014').future,
+      );
+    } catch (_) {
+      catalog2014 = null;
     }
-    return null;
+    if (!mounted) return;
+    final legacyId = catalog2014 == null
+        ? null
+        : _infernalLegacy2014Id(catalog2014);
+    final draftController = ref.read(
+      characterCreationDraftControllerProvider.notifier,
+    );
+    if (legacyId != null) {
+      draftController.setLineage(
+        legacyId,
+        racialSpellcastingAbility: RacialSpellcastingAbility.edition2014Key,
+      );
+    } else {
+      draftController.setRacialSpellcastingAbility(
+        RacialSpellcastingAbility.edition2014Key,
+      );
+    }
+    context.push('/characters/new/step-2');
   }
+
+  /// Legs 2014 « Legs infernal » de [catalog] (catalogue `'2014'`) pour le
+  /// Tieffelin — recherché par nom plutôt qu'un `race_lineages.id` en dur
+  /// (différent d'un environnement à l'autre), avec repli sur l'unique legs
+  /// 2014 de la race s'il n'y en a qu'un ; `null` si introuvable (voir
+  /// [_submit]).
+  int? _infernalLegacy2014Id(LineageChoiceCatalog catalog) {
+    final options = catalog.optionsFor(_tieffelinRaceId);
+    for (final option in options) {
+      if (option.name == _infernalLegacy2014Name) return option.id;
+    }
+    return options.length == 1 ? options.single.id : null;
+  }
+
+  /// Nom FR du legs 2014 (`translations`, DeepCore `20261225090000`).
+  static const String _infernalLegacy2014Name = 'Legs infernal';
 
   @override
   Widget build(BuildContext context) {
@@ -386,14 +416,10 @@ class _RaceStepScreenState extends ConsumerState<RaceStepScreen> {
     // pour qu'il soit déjà résolu — pour N'IMPORTE QUELLE race — au moment
     // où l'utilisateur tape "Suivant" (voir la doc de [_submit]). Catalogue
     // de l'édition du brouillon (celui réellement utilisé pour la décision
-    // générique de `_submit`) ; en 2014, précharge AUSSI le catalogue
-    // `'2024'` (toujours nécessaire pour le lookup du legs "Infernal" du
-    // Tieffelin, voir [_infernalLineageId]) — jamais l'inverse (un brouillon
-    // 2024 n'a besoin que du sien).
+    // générique de `_submit`, et en 2014 du legs 2014 du Tieffelin, voir
+    // [_infernalLegacy2014Id]) — ticket Nexus #384 : plus de préchargement du
+    // catalogue `'2024'` en 2014.
     ref.watch(lineageChoiceCatalogProvider(edition: _edition));
-    if (_edition == '2014') {
-      ref.watch(lineageChoiceCatalogProvider(edition: '2024'));
-    }
     // Défense en profondeur (retour QA, chantier "différenciation 2014/2024
     // pour les races", 24/10/2026) : `CharacterCreationDraftController
     // .setEdition` efface déjà `raceId` à la source dès que l'édition change

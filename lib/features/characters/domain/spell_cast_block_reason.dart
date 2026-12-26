@@ -70,7 +70,19 @@ enum SpellCastBlockReason {
   }) {
     if (spell.status == SpellStatus.innate &&
         InnateSpellUsage.isLimited(spell)) {
-      return ofInnateRoute(spell);
+      // Sort inné lançable aussi avec un emplacement (Legs fiélon 2024,
+      // ticket Nexus #384) : cette méthode raisonne alors sur sa route
+      // « emplacement », comme pour un sort à double route (D43) ; sa route
+      // gratuite se teste avec [ofInnateRoute].
+      if (!InnateSpellUsage.hasSlotRoute(spell, spellSlots)) {
+        return ofInnateRoute(spell);
+      }
+      return SpellCastEligibility.hasAvailableSlot(
+            spellSlots: spellSlots,
+            spellLevel: spell.level,
+          )
+          ? null
+          : noSlotAvailable;
     }
     if (!SpellStatusFormatter.canCast(spell)) return unprepared;
     final hasSlot = SpellCastEligibility.hasAvailableSlot(

@@ -61,8 +61,8 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   Le badge "Sort(s) : …" des traits raciaux (ex. Tieffelin "Legs infernal" → Thaumaturgie,
   Génasi — 4 sous-races — et Elfe noir/Drow) repose sur une table de correspondance codée
   en dur, dont le contenu a été vérifié directement en base plutôt que deviné ; la donnée
-  Tieffelin reste volontairement minimale dans l'attente d'une investigation séparée
-  (#384) et les lignées elfiques 2024 ne sont pas codées, inatteignables par un personnage
+  Tieffelin a été complétée par le ticket #384 (voir plus bas) et les lignées elfiques
+  2024 ne sont pas codées, inatteignables par un personnage
   réel à ce jour (voir `docs/dette-technique.md`). Le panneau "Infos" d'une aptitude de
   classe et d'un don affiche désormais son activation (Action/Action bonus/Réaction/Passif),
   son déclencheur de réaction et sa portée quand renseignés (ticket #371).
@@ -114,6 +114,31 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   jamais recalculé. Un sort partagé entre plusieurs classes lanceuses (RAW confirmé par
   `regles-dnd`, Sage Advice Compendium : pas de DD canonique unique, le joueur choisit la
   caractéristique à chaque lancer) affiche alors plusieurs lignes, chacune précisant sa classe.
+- Harmonisation des objets magiques selon les règles (ticket #379, chantier "Fiche V3") :
+  on s'harmonise à un objet pendant un repos court ou long (un seul objet par repos, section
+  "Harmonisation" de la feuille de repos) ; rompre une harmonisation est instantané, avec
+  annulation. Prérequis d'objet vérifiés (classe, espèce, lanceur de sorts…) avec avertissement
+  « à vérifier avec votre MJ » quand l'app ne peut pas trancher, harmonisation « invalide »
+  (bonus suspendus) si un prérequis n'est plus rempli, pas deux exemplaires du même objet,
+  plafond de l'Artificier (4/5/6 aux niveaux 10/14/18). La mort, la fin ou le déplacement
+  d'une infusion rompent l'harmonisation. Le +1 de Tir répété et d'Arme radieuse ne
+  s'applique qu'à une arme harmonisée ; case « Cette réplique requiert l'harmonisation » pour
+  la Réplique d'objet magique. Migrations DeepCore PR #94 et #95, appliquées en production.
+- Tieffelin (ticket #384) : en règles 2024, les sorts des niveaux 3 et 5 du Legs fiélon se
+  lancent aussi avec un emplacement de sort (en plus de l'utilisation gratuite par repos
+  long) ; la caractéristique d'incantation des sorts innés raciaux (Int/Sag/Cha au choix en
+  2024, Charisme en 2014) est choisie à la création, demandée sur la fiche si elle manque, et
+  sert au DD affiché ; Représailles infernales du Legs infernal 2014 indique « lancé comme un
+  sort de niveau 2 » ; badge « Sort(s) inné(s) » complété (Legs infernal 2014, Présence
+  d'outre-monde et Legs fiélon 2024). Nécessite la migration DeepCore PR #96.
+
+### Corrigé
+
+- Tieffelin en règles 2014 : il recevait à tort Trait de feu en sort inné (legs Infernal de
+  2024) ; il a désormais son propre Legs infernal (Thaumaturgie, Représailles infernales au
+  niveau 3, Ténèbres au niveau 5) et le texte du trait ne mentionne plus « Repli sinistre »
+  (ticket #384).
+- Un sort purement inné n'emprunte plus le DD de la classe du personnage (ticket #384).
 
 ### Modifié
 

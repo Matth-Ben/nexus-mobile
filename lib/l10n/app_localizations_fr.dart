@@ -6559,6 +6559,78 @@ class AppLocalizationsFr extends AppLocalizations {
       'Seule une réplique d\'objet magique peut requérir l\'harmonisation.';
 
   @override
+  String innateSpellCastAtLevelNote(int level) {
+    return 'Lancé comme un sort de niveau $level';
+  }
+
+  @override
+  String innateSpellSlotRouteNote(int level) {
+    return 'Peut aussi se lancer avec un emplacement de niveau $level ou plus';
+  }
+
+  @override
+  String innateSpellSaveValueRacial(String ability, int dc) {
+    return '$ability · DD $dc (sort inné)';
+  }
+
+  @override
+  String get innateSpellAbilityPendingValue => 'Caractéristique à choisir';
+
+  @override
+  String get racialSpellcastingAbilityBannerMessage =>
+      'Choisissez la caractéristique d\'incantation de vos sorts innés raciaux.';
+
+  @override
+  String get racialSpellcastingAbilityChooseButton => 'Choisir';
+
+  @override
+  String get racialSpellcastingAbilitySheetTitle =>
+      'Caractéristique d\'incantation';
+
+  @override
+  String get racialSpellcastingAbilitySheetSubtitle =>
+      'Utilisée pour le DD et l\'attaque de vos sorts innés raciaux.';
+
+  @override
+  String get racialSpellcastingAbilityConfirmButton => 'Valider';
+
+  @override
+  String get racialSpellcastingAbilityCancelButton => 'Annuler';
+
+  @override
+  String get racialSpellcastingAbilityInt => 'Intelligence';
+
+  @override
+  String get racialSpellcastingAbilityWis => 'Sagesse';
+
+  @override
+  String get racialSpellcastingAbilityCha => 'Charisme';
+
+  @override
+  String get racialSpellcastingAbilitySavedMessage =>
+      'Caractéristique d\'incantation enregistrée.';
+
+  @override
+  String get racialSpellcastingAbilityErrorMessage =>
+      'Impossible d\'enregistrer la caractéristique d\'incantation. Réessayez.';
+
+  @override
+  String get racialSpellcastingAbilityUnavailableMessage =>
+      'Ce choix n\'est pas encore disponible sur le serveur. Réessayez plus tard.';
+
+  @override
+  String get lineageStepSpellcastingAbilityTitle =>
+      'Caractéristique d\'incantation des sorts innés';
+
+  @override
+  String levelUpScreenRacialInnateSpellCastAtLevelSubtitle(
+    String spell,
+    int level,
+  ) {
+    return '$spell (lancé comme un sort de niveau $level)';
+  }
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat en cours · round $round';
   }

@@ -76,6 +76,7 @@ class CharacterCreationDraftController
       subraceId: null,
       raceCustomText: null,
       lineageId: null,
+      racialSpellcastingAbility: null,
       racialBonusChoices: const <String, int>{},
       raceSkillChoices: const <String>[],
       raceToolChoices: const <String>[],
@@ -104,6 +105,9 @@ class CharacterCreationDraftController
       // La lignée (Drakéide/Tieffelin/Goliath, voir `LineageStepScreen`) ne
       // vaut que pour la race/sous-race précédente.
       lineageId: raceChanged ? null : state.lineageId,
+      racialSpellcastingAbility: raceChanged
+          ? null
+          : state.racialSpellcastingAbility,
       // Les compétences/outils de race choisis à l'étape 5 (carte "CHOIX DE
       // RACE") ne valent que pour la race précédente — même rationale que
       // `classSkillChoices`/`classToolChoices` dans [setClass].
@@ -116,8 +120,23 @@ class CharacterCreationDraftController
   /// l'étape 1 "Race" pour les races qui en ont (voir
   /// `domain/character_creation_draft.dart::lineageId`). Fusion partielle via
   /// `copyWith`, même rationale que [setClass].
-  void setLineage(int lineageId) {
-    state = state.copyWith(lineageId: lineageId);
+  ///
+  /// [racialSpellcastingAbility] (ticket Nexus #384) : caractéristique
+  /// d'incantation des sorts innés de cette lignée, remplacée à chaque appel
+  /// (`null` si la lignée n'en a pas, voir
+  /// `CharacterCreationDraft.racialSpellcastingAbility`).
+  void setLineage(int lineageId, {String? racialSpellcastingAbility}) {
+    state = state.copyWith(
+      lineageId: lineageId,
+      racialSpellcastingAbility: racialSpellcastingAbility,
+    );
+  }
+
+  /// Caractéristique d'incantation raciale sans lignée à écrire (Tieffelin
+  /// 2014 dont le legs 2014 est introuvable, base DeepCore sans
+  /// `20261225090000`) — voir `presentation/race_step_screen.dart`.
+  void setRacialSpellcastingAbility(String? value) {
+    state = state.copyWith(racialSpellcastingAbility: value);
   }
 
   /// Met à jour le choix de classe (et de sous-classe, [subclassId] `null`

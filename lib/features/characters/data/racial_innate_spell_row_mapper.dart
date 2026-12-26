@@ -1,4 +1,5 @@
 import '../domain/racial_innate_spell_grant.dart';
+import '../domain/racial_innate_spell_traits.dart';
 
 /// Mapping pur entre les lignes brutes `racial_innate_spells`/`translations`
 /// et [RacialInnateSpellGrant] — voir `racial_innate_spell_repository.dart`.
@@ -48,10 +49,62 @@ abstract final class RacialInnateSpellRowMapper {
           spellId: spellId.toInt(),
           spellName: name,
           characterLevel: characterLevel.toInt(),
+          castAtSpellLevel: castAtSpellLevelOf(row),
+          castableWithSlot: castableWithSlotOf(row),
+          abilityRule: abilityRuleOf(row),
         ),
       );
     }
     grants.sort((a, b) => a.characterLevel.compareTo(b.characterLevel));
     return grants;
+  }
+
+  /// `cast_at_spell_level` de [row], `null` si absent (base DeepCore
+  /// antérieure à `20261225090000`, cache ancien) ou hors 1..9.
+  static int? castAtSpellLevelOf(Map<String, dynamic> row) {
+    final value = row['cast_at_spell_level'];
+    if (value is! num) return null;
+    final level = value.toInt();
+    return level >= 1 && level <= 9 ? level : null;
+  }
+
+  /// `castable_with_slot` de [row], `false` si absent (même tolérance que
+  /// [castAtSpellLevelOf]).
+  static bool castableWithSlotOf(Map<String, dynamic> row) =>
+      row['castable_with_slot'] == true;
+
+  /// `ability_used_for_dc` de [row], `null` si absent ou vide.
+  static String? abilityRuleOf(Map<String, dynamic> row) {
+    final value = row['ability_used_for_dc'];
+    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+  }
+
+  /// [RacialInnateSpellTraits] par `spell_id` des lignes [rows] (fiche
+  /// personnage, ticket Nexus #384 — lues par `selectRacialInnateSpellRows`,
+  /// déjà filtrées race/lignée) : même filtre de sous-race que [parse], une
+  /// ligne sans `spell_id` numérique ignorée, deux lignes du même sort
+  /// fusionnées ([RacialInnateSpellTraits.merge]). Sans aucun palier de
+  /// niveau : seul un sort déjà présent sur la fiche est annoté.
+  static Map<int, RacialInnateSpellTraits> parseTraitsBySpellId({
+    required List<Map<String, dynamic>> rows,
+    required int? subraceId,
+  }) {
+    final traits = <int, RacialInnateSpellTraits>{};
+    for (final row in rows) {
+      final spellId = row['spell_id'];
+      if (spellId is! num) continue;
+      final rowSubraceId = row['subrace_id'];
+      if (rowSubraceId is num && rowSubraceId.toInt() != subraceId) continue;
+      final next = RacialInnateSpellTraits(
+        castAtSpellLevel: castAtSpellLevelOf(row),
+        castableWithSlot: castableWithSlotOf(row),
+        fromLineage: row['lineage_id'] is num,
+        abilityRule: abilityRuleOf(row),
+      );
+      final id = spellId.toInt();
+      final previous = traits[id];
+      traits[id] = previous == null ? next : previous.merge(next);
+    }
+    return traits;
   }
 }

@@ -3,11 +3,65 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/cache/reference_data_cache.dart';
 import '../domain/racial_innate_spell_grant.dart';
 import 'character_error_mapper.dart';
+import 'inventory_catalog_cache.dart';
 import 'racial_innate_spell_row_mapper.dart';
 
 /// Langue d'affichage des noms de sorts, en dur pour l'instant — même
 /// rationale que `_locale` de `character_repository.dart`.
 const String _locale = 'fr';
+
+/// Colonnes lues dans `racial_innate_spells` — `cast_at_spell_level` et
+/// `castable_with_slot` viennent de la migration DeepCore `20261225090000`
+/// (ticket Nexus #384), d'où le repli [racialInnateSpellLegacyColumns].
+const String racialInnateSpellColumns =
+    'spell_id, subrace_id, lineage_id, character_level, ability_used_for_dc, '
+    'cast_at_spell_level, castable_with_slot';
+
+/// [racialInnateSpellColumns] sans les colonnes de `20261225090000` : repli
+/// pour une base DeepCore où cette migration n'est pas encore appliquée.
+const String racialInnateSpellLegacyColumns =
+    'spell_id, subrace_id, lineage_id, character_level, ability_used_for_dc';
+
+/// Lignes `racial_innate_spells` de la race [raceId] : celles sans choix de
+/// lignée (`lineage_id IS NULL`, toujours incluses) PLUS celles de la lignée
+/// [lineageId] quand elle est non nulle, `spell_id` non nul, et
+/// `character_level <=` [maxCharacterLevel] s'il est fourni. Le filtre de
+/// sous-race reste côté client (`RacialInnateSpellRowMapper`).
+///
+/// Tolérante (même patron que `isMissingColumnErrorCode` de
+/// `inventory_catalog_cache.dart`) : une colonne absente (42703/PGRST204)
+/// relance la requête avec [racialInnateSpellLegacyColumns] — les lignes
+/// reviennent alors sans `cast_at_spell_level`/`castable_with_slot`, lus
+/// comme leurs valeurs par défaut. Toute autre erreur remonte.
+Future<List<Map<String, dynamic>>> selectRacialInnateSpellRows(
+  SupabaseClient client, {
+  required int raceId,
+  int? lineageId,
+  int? maxCharacterLevel,
+}) async {
+  Future<List<Map<String, dynamic>>> run(String columns) {
+    final baseQuery = client
+        .from('racial_innate_spells')
+        .select(columns)
+        .eq('race_id', raceId);
+    // `.isFilter` seul (comportement historique, inchangé pour un personnage
+    // sans lignée) quand [lineageId] est `null`.
+    final filteredQuery = lineageId == null
+        ? baseQuery.isFilter('lineage_id', null)
+        : baseQuery.or('lineage_id.is.null,lineage_id.eq.$lineageId');
+    final withSpell = filteredQuery.not('spell_id', 'is', null);
+    return maxCharacterLevel == null
+        ? withSpell
+        : withSpell.lte('character_level', maxCharacterLevel);
+  }
+
+  try {
+    return await run(racialInnateSpellColumns);
+  } on PostgrestException catch (error) {
+    if (!isMissingColumnErrorCode(error.code)) rethrow;
+    return run(racialInnateSpellLegacyColumns);
+  }
+}
 
 /// Lecture de référence de `racial_innate_spells` : sorts innés accordés
 /// automatiquement par la race/sous-race d'un personnage à certains niveaux
@@ -71,20 +125,12 @@ class SupabaseRacialInnateSpellRepository
         'racial_innate_spells:$raceId:${subraceId ?? '-'}:'
         '${lineageId ?? '-'}:$maxCharacterLevel';
     try {
-      final baseQuery = _client
-          .from('racial_innate_spells')
-          .select('spell_id, subrace_id, character_level')
-          .eq('race_id', raceId);
-      // Lignes sans choix de lignée, PLUS celles de la lignée choisie
-      // (`lineageId` non nul) — voir la doc de classe. `.isFilter` seul
-      // (comportement historique, inchangé pour un personnage sans lignée)
-      // quand [lineageId] est `null`.
-      final filteredQuery = lineageId == null
-          ? baseQuery.isFilter('lineage_id', null)
-          : baseQuery.or('lineage_id.is.null,lineage_id.eq.$lineageId');
-      final rows = await filteredQuery
-          .not('spell_id', 'is', null)
-          .lte('character_level', maxCharacterLevel);
+      final rows = await selectRacialInnateSpellRows(
+        _client,
+        raceId: raceId,
+        lineageId: lineageId,
+        maxCharacterLevel: maxCharacterLevel,
+      );
       final nameRows = await _fetchNameRows(
         RacialInnateSpellRowMapper.collectSpellIds(rows),
       );

@@ -6,6 +6,16 @@
 /// Même principe que `subrace_step_selection.dart`, extraite pour rester
 /// testable sans widget.
 abstract final class LineageStepSelection {
-  static bool canProceed({required int? selectedLineageId}) =>
-      selectedLineageId != null;
+  /// `true` si une lignée est choisie.
+  ///
+  /// [needsSpellcastingAbility] (ticket Nexus #384, lignée 2024 à sorts
+  /// innés) : la caractéristique d'incantation
+  /// [selectedSpellcastingAbility] doit aussi être choisie.
+  static bool canProceed({
+    required int? selectedLineageId,
+    bool needsSpellcastingAbility = false,
+    String? selectedSpellcastingAbility,
+  }) =>
+      selectedLineageId != null &&
+      (!needsSpellcastingAbility || selectedSpellcastingAbility != null);
 }

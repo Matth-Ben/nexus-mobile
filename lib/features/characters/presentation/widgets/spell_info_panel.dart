@@ -182,7 +182,20 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // (voir plus bas) — jamais pour un sort SEULEMENT inné (`status ==
     // SpellStatus.innate`), dont l'UNIQUE bouton "Lancer" ci-dessus est déjà
     // celui de cette route (voir [SpellCastBlockReason.of]).
-    final innateDualRoute = innateLimited && spell.status != SpellStatus.innate;
+    //
+    // Sort SEULEMENT inné lançable aussi avec un emplacement (Legs fiélon
+    // 2024, ticket Nexus #384, [InnateSpellUsage.hasSlotRoute]) : même
+    // présentation qu'un sort à double route — le bouton principal lance
+    // avec un emplacement ([castSpellFlow]), le second bouton lance la route
+    // gratuite 1/repos long.
+    final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, [
+      ...spellSlots,
+      ?pactSlot,
+    ]);
+    final innateDualRoute =
+        innateLimited &&
+        (spell.status != SpellStatus.innate || innateSlotRoute);
+    final racialInnate = spell.racialInnate;
     final innateBlockReason = innateDualRoute
         ? SpellCastBlockReason.ofInnateRoute(spell)
         : null;
@@ -196,10 +209,24 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // de DD canonique unique, le joueur choisit la caractéristique à chaque
     // lancer) rend ici PLUSIEURS éléments — voir
     // [SpellcastingStatsCalculator.statsForSpell].
-    final spellcastingStatsForSpell = SpellcastingStatsCalculator.statsForSpell(
-      statsByClass: spellcastingStatsByClass,
-      sourceClassIds: spell.sourceClassIds,
-    );
+    //
+    // Sort inné racial connu de `racial_innate_spells` (ticket Nexus #384) :
+    // sa ligne utilise la caractéristique d'incantation RACIALE, jamais celle
+    // d'une classe — un sort seulement inné n'a donc aucune ligne de classe
+    // (avant ce ticket, un personnage mono-classe lui prêtait à tort le DD de
+    // sa classe), un sort à double route (D43) garde ses lignes de classe et
+    // ajoute la ligne raciale.
+    final spellcastingStatsForSpell =
+        racialInnate != null && spell.status == SpellStatus.innate
+        ? const <SpellcastingStats>[]
+        : SpellcastingStatsCalculator.statsForSpell(
+            statsByClass: spellcastingStatsByClass,
+            sourceClassIds: spell.sourceClassIds,
+          );
+    final racialSpellcasting = racialInnate?.spellcasting;
+    final hasRacialSaveRow = racialInnate != null;
+    final multipleSaveRows =
+        spellcastingStatsForSpell.length + (hasRacialSaveRow ? 1 : 0) > 1;
     // Une ligne par classe d'origine valide. Mono-classe (l'immense majorité
     // des cas) : une seule ligne, format historique sans nom de classe. Sort
     // partagé entre plusieurs classes lanceuses : une ligne par classe, avec
@@ -210,7 +237,7 @@ class _SpellInfoPanelContent extends StatelessWidget {
       for (final stats in spellcastingStatsForSpell)
         _SpellInfoRow(
           label: l10n.spellInfoPanelSaveLabel,
-          value: spellcastingStatsForSpell.length > 1
+          value: multipleSaveRows
               ? l10n.spellInfoPanelSaveValueWithClass(
                   _abilityLabel(stats.abilityKey),
                   stats.saveDc,
@@ -220,6 +247,23 @@ class _SpellInfoPanelContent extends StatelessWidget {
                   _abilityLabel(stats.abilityKey),
                   stats.saveDc,
                 ),
+        ),
+      if (hasRacialSaveRow)
+        _SpellInfoRow(
+          key: const ValueKey('spellInfoRacialSaveRow'),
+          label: l10n.spellInfoPanelSaveLabel,
+          value: racialSpellcasting == null
+              ? l10n.innateSpellAbilityPendingValue
+              : multipleSaveRows
+              ? l10n.innateSpellSaveValueRacial(
+                  _abilityLabel(racialSpellcasting.abilityKey),
+                  racialSpellcasting.saveDc,
+                )
+              : l10n.spellInfoPanelSaveValue(
+                  _abilityLabel(racialSpellcasting.abilityKey),
+                  racialSpellcasting.saveDc,
+                ),
+          valueColor: racialSpellcasting == null ? AppColors.accentBrick : null,
         ),
     ];
 
@@ -315,6 +359,32 @@ class _SpellInfoPanelContent extends StatelessWidget {
                           style: AppTypography.body(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                      // « Lancé comme un sort de niveau N » (Représailles
+                      // infernales du legs 2014, ticket Nexus #384).
+                      if (racialInnate?.castAtSpellLevel != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          l10n.innateSpellCastAtLevelNote(
+                            racialInnate!.castAtSpellLevel!,
+                          ),
+                          key: const ValueKey('spellInfoCastAtLevelNote'),
+                          style: AppTypography.body(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                      if (innateSlotRoute) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          l10n.innateSpellSlotRouteNote(spell.level),
+                          key: const ValueKey('spellInfoSlotRouteNote'),
+                          style: AppTypography.body(
+                            fontSize: 13,
                             color: AppColors.textSecondary,
                           ),
                         ),
@@ -493,6 +563,7 @@ class _SpellInfoRow extends StatelessWidget {
     required this.value,
     this.valueColor,
     this.valueWeight,
+    super.key,
   });
 
   final String label;

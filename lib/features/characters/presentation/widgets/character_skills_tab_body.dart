@@ -9,6 +9,7 @@ import '../../domain/character_class_feature.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/proficiency_token_resolver.dart';
+import '../../domain/racial_spell_badge_resolver.dart';
 import '../../domain/skill_bonus_calculator.dart';
 import '../../domain/skill_name_filter.dart';
 import 'character_armor_proficiencies_card.dart';
@@ -449,6 +450,9 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             traits: detail.racialTraits,
             raceId: detail.raceId,
             lineageId: detail.lineageId,
+            sheetInnateSpells: RacialSpellBadgeResolver.sheetInnateSpellRefs(
+              detail.spells,
+            ),
             characterLevel: detail.totalLevel,
             onUseTrait: onUseTrait,
             actionsDisabled: actionsDisabled,

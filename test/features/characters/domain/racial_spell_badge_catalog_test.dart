@@ -4,6 +4,10 @@
 // uniquement) — Drakéide reste volontairement non câblé).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
+import 'package:personnages/features/characters/domain/racial_spell_badge_catalog.dart';
 import 'package:personnages/features/characters/domain/racial_spell_badge_resolver.dart';
 
 void main() {
@@ -16,6 +20,9 @@ void main() {
         lineageId: null,
         traitName: 'Legs infernal',
         characterLevel: 1,
+        sheetInnateSpells: const [
+          RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 0),
+        ],
       ),
       ['Thaumaturgie'],
     );
@@ -25,6 +32,9 @@ void main() {
         lineageId: 32,
         traitName: 'Legs infernal',
         characterLevel: 1,
+        sheetInnateSpells: const [
+          RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 0),
+        ],
       ),
       ['Thaumaturgie'],
     );
@@ -230,8 +240,161 @@ void main() {
         lineageId: null,
         traitName: 'Legs infernal',
         characterLevel: 1,
+        sheetInnateSpells: const [
+          RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 0),
+        ],
       ),
       ['Thaumaturgie'],
     );
+  });
+
+  group('Tieffelin, ticket Nexus #384', () {
+    List<String>? resolve(
+      String trait,
+      int level, {
+      List<RacialSpellBadgeSpellRef> sheetSpells = const [],
+    }) => RacialSpellBadgeResolver.resolve(
+      raceId: 9,
+      lineageId: 40,
+      traitName: trait,
+      characterLevel: level,
+      sheetInnateSpells: sheetSpells,
+    );
+
+    const thaumaturgy = RacialSpellBadgeSpellRef(
+      name: 'Thaumaturgie',
+      characterLevel: 0,
+    );
+    const rebuke = RacialSpellBadgeSpellRef(
+      name: 'Représailles infernales',
+      characterLevel: 1,
+      fromLineage: true,
+    );
+    const darkness = RacialSpellBadgeSpellRef(
+      name: 'Ténèbres',
+      characterLevel: 2,
+      fromLineage: true,
+    );
+
+    test('2014 « Legs infernal » : sorts réellement présents sur la fiche '
+        '(niv. 1 : Thaumaturgie ; niv. 3 : + Représailles infernales ; '
+        'niv. 5 : + Ténèbres), jamais Trait de feu', () {
+      expect(resolve('Legs infernal', 1, sheetSpells: [thaumaturgy]), [
+        'Thaumaturgie',
+      ]);
+      expect(resolve('Legs infernal', 3, sheetSpells: [rebuke, thaumaturgy]), [
+        'Thaumaturgie',
+        'Représailles infernales',
+      ]);
+      expect(
+        resolve(
+          'Legs infernal',
+          5,
+          sheetSpells: [darkness, rebuke, thaumaturgy],
+        ),
+        ['Thaumaturgie', 'Représailles infernales', 'Ténèbres'],
+      );
+      expect(resolve('Legs infernal', 20), isNull);
+    });
+
+    test("2024 « Présence d'outre-monde » : Thaumaturgie", () {
+      expect(resolve("Présence d'outre-monde", 1), ['Thaumaturgie']);
+      expect(resolve("Présence d'outre-monde", 5), ['Thaumaturgie']);
+    });
+
+    test('2024 « Legs fiélon » : sorts du legs réellement présents sur la '
+        'fiche, par niveau de sort ; jamais la ligne commune ; aucun badge '
+        'sans sort de legs', () {
+      expect(resolve('Legs fiélon', 1, sheetSpells: [thaumaturgy]), isNull);
+      expect(
+        resolve(
+          'Legs fiélon',
+          5,
+          sheetSpells: const [
+            thaumaturgy,
+            RacialSpellBadgeSpellRef(
+              name: 'Immobilisation de personne',
+              characterLevel: 2,
+              fromLineage: true,
+            ),
+            RacialSpellBadgeSpellRef(
+              name: 'Aspersion empoisonnée',
+              characterLevel: 0,
+              fromLineage: true,
+            ),
+            RacialSpellBadgeSpellRef(
+              name: 'Rayon empoisonné',
+              characterLevel: 1,
+              fromLineage: true,
+            ),
+          ],
+        ),
+        [
+          'Aspersion empoisonnée',
+          'Rayon empoisonné',
+          'Immobilisation de personne',
+        ],
+      );
+    });
+
+    test('sorts de la fiche ignorés par un trait qui ne les demande pas', () {
+      expect(
+        resolve(
+          "Présence d'outre-monde",
+          5,
+          sheetSpells: const [
+            RacialSpellBadgeSpellRef(
+              name: 'Trait de feu',
+              characterLevel: 0,
+              fromLineage: true,
+            ),
+          ],
+        ),
+        ['Thaumaturgie'],
+      );
+    });
+  });
+
+  test('sheetInnateSpellRefs : seuls les sorts innés raciaux, origine '
+      'conservée', () {
+    final refs = RacialSpellBadgeResolver.sheetInnateSpellRefs(const [
+      CharacterSpellEntry(
+        id: 1,
+        name: 'Thaumaturgie',
+        level: 0,
+        school: '',
+        status: SpellStatus.innate,
+        racialInnate: RacialInnateSpellTraits(),
+      ),
+      CharacterSpellEntry(
+        id: 2,
+        name: 'Rayon empoisonné',
+        level: 1,
+        school: '',
+        status: SpellStatus.innate,
+        racialInnate: RacialInnateSpellTraits(fromLineage: true),
+      ),
+      CharacterSpellEntry(
+        id: 3,
+        name: 'Projectile magique',
+        level: 1,
+        school: '',
+        status: SpellStatus.prepared,
+        racialInnate: RacialInnateSpellTraits(fromLineage: true),
+      ),
+      CharacterSpellEntry(
+        id: 4,
+        name: 'Sort importé',
+        level: 1,
+        school: '',
+        status: SpellStatus.innate,
+      ),
+    ]);
+    expect(
+      [for (final ref in refs) ref.name],
+      ['Thaumaturgie', 'Rayon empoisonné'],
+    );
+    expect([for (final ref in refs) ref.fromLineage], [false, true]);
+    expect(refs[1].characterLevel, 1);
   });
 }

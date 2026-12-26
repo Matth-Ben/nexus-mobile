@@ -174,6 +174,69 @@ final class RacialInnateSpellRepositoryProvider
 String _$racialInnateSpellRepositoryHash() =>
     r'da3f71fc3d04010abac8ef70b84cf898c8c7f749';
 
+/// Écriture de la caractéristique d'incantation des sorts innés raciaux
+/// depuis la fiche (ticket Nexus #384) — voir
+/// `RacialSpellcastingAbilityRepository`.
+
+@ProviderFor(racialSpellcastingAbilityRepository)
+final racialSpellcastingAbilityRepositoryProvider =
+    RacialSpellcastingAbilityRepositoryProvider._();
+
+/// Écriture de la caractéristique d'incantation des sorts innés raciaux
+/// depuis la fiche (ticket Nexus #384) — voir
+/// `RacialSpellcastingAbilityRepository`.
+
+final class RacialSpellcastingAbilityRepositoryProvider
+    extends
+        $FunctionalProvider<
+          RacialSpellcastingAbilityRepository,
+          RacialSpellcastingAbilityRepository,
+          RacialSpellcastingAbilityRepository
+        >
+    with $Provider<RacialSpellcastingAbilityRepository> {
+  /// Écriture de la caractéristique d'incantation des sorts innés raciaux
+  /// depuis la fiche (ticket Nexus #384) — voir
+  /// `RacialSpellcastingAbilityRepository`.
+  RacialSpellcastingAbilityRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'racialSpellcastingAbilityRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() =>
+      _$racialSpellcastingAbilityRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<RacialSpellcastingAbilityRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  RacialSpellcastingAbilityRepository create(Ref ref) {
+    return racialSpellcastingAbilityRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RacialSpellcastingAbilityRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RacialSpellcastingAbilityRepository>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$racialSpellcastingAbilityRepositoryHash() =>
+    r'4f1343c0a899c43cf42bf615e1efb4202ee4007c';
+
 /// Vide, best-effort, la file d'attente hors-ligne (PV/XP/sorts/aptitudes/
 /// repos, D11) — voir `PendingCharacterWriteSyncer`. Seul consommateur :
 /// `character_write_sync_coordinator.dart` (déclenche [sync] au démarrage et

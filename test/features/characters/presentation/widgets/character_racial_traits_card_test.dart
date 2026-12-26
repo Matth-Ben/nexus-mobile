@@ -13,6 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/features/characters/domain/racial_spell_badge_catalog.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_racial_trait.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_racial_traits_card.dart';
@@ -317,6 +318,10 @@ void main() {
         const CharacterRacialTraitsCard(
           raceId: 9,
           characterLevel: 1,
+          // Ticket Nexus #384 : le badge 2014 est lu sur la fiche.
+          sheetInnateSpells: [
+            RacialSpellBadgeSpellRef(name: 'Thaumaturgie', characterLevel: 0),
+          ],
           traits: [
             CharacterRacialTrait(
               name: 'Legs infernal',

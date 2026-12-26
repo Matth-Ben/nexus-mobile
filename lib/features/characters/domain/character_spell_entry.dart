@@ -1,4 +1,5 @@
 import '../../../core/rules/spell_status.dart';
+import 'racial_innate_spell_traits.dart';
 import 'spell_duration.dart';
 import 'spell_grant_source.dart';
 
@@ -32,6 +33,7 @@ class CharacterSpellEntry {
     this.sourceClassIds = const {},
     this.innateUsesSpent = 0,
     bool? hasInnateRoute,
+    this.racialInnate,
   }) : hasInnateRoute = hasInnateRoute ?? (status == SpellStatus.innate);
 
   final int id;
@@ -192,6 +194,42 @@ class CharacterSpellEntry {
   /// fusionnées en une seule entrée.
   final bool hasInnateRoute;
 
+  /// Données de `racial_innate_spells` pour la route innée de ce sort
+  /// (ticket Nexus #384) : « lancé comme un sort de niveau N », lancer
+  /// possible avec un emplacement, caractéristique d'incantation raciale et
+  /// DD/attaque. `null` pour un sort sans route innée, pour un sort inné
+  /// sans ligne de race correspondante (import XML) et pour un cache écrit
+  /// avant ce ticket — comportement historique dans ces cas.
+  final RacialInnateSpellTraits? racialInnate;
+
+  /// Copie avec [racialInnate] remplacé — voir
+  /// `domain/racial_innate_spell_annotator.dart`.
+  CharacterSpellEntry copyWithRacialInnate(RacialInnateSpellTraits? value) =>
+      CharacterSpellEntry(
+        id: id,
+        name: name,
+        level: level,
+        school: school,
+        status: status,
+        castingTime: castingTime,
+        range: range,
+        reactionTrigger: reactionTrigger,
+        components: components,
+        duration: duration,
+        concentration: concentration,
+        ritual: ritual,
+        spellDuration: spellDuration,
+        description: description,
+        grantSource: grantSource,
+        isPersisted: isPersisted,
+        storedStatus: storedStatus,
+        requiresPreparation: requiresPreparation,
+        sourceClassIds: sourceClassIds,
+        innateUsesSpent: innateUsesSpent,
+        hasInnateRoute: hasInnateRoute,
+        racialInnate: value,
+      );
+
   /// Copie avec l'état « préparé » superposé depuis la file hors
   /// ligne (T5a) — voir `SupabaseCharacterRepository._withPendingWrites`. Un
   /// sort accordé par une sous-classe reste préparé (seul [storedStatus] suit) ;
@@ -233,6 +271,7 @@ class CharacterSpellEntry {
       sourceClassIds: sourceClassIds,
       innateUsesSpent: innateUsesSpent,
       hasInnateRoute: hasInnateRoute,
+      racialInnate: racialInnate,
     );
   }
 
@@ -266,6 +305,7 @@ class CharacterSpellEntry {
         // toujours `false` et effacerait silencieusement la route innée de
         // cette copie.
         hasInnateRoute: hasInnateRoute,
+        racialInnate: racialInnate,
       );
 
   /// `true` si le sort est accordé par une sous-classe ([grantSource] non

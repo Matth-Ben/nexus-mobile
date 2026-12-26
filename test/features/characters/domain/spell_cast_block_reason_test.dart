@@ -6,6 +6,7 @@ import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/innate_spell_usage.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_cast_eligibility.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
@@ -535,6 +536,95 @@ void main() {
       expect(
         SpellCastBlockReason.of(spell: knownSpell, spellSlots: const []),
         SpellCastBlockReason.noSlotAvailable,
+      );
+    });
+  });
+
+  group("lancer avec emplacement d'un sort inné (Legs fiélon 2024, ticket "
+      'Nexus #384)', () {
+    CharacterSpellEntry slotInnate({int spent = 0, int level = 1}) =>
+        CharacterSpellEntry(
+          id: 7,
+          name: 'Rayon empoisonné',
+          level: level,
+          school: '',
+          status: SpellStatus.innate,
+          innateUsesSpent: spent,
+          racialInnate: const RacialInnateSpellTraits(castableWithSlot: true),
+        );
+    const slots = [CharacterSpellSlot(level: 1, total: 2, used: 0)];
+
+    test('hasSlotRoute : vrai avec un emplacement de niveau suffisant', () {
+      expect(InnateSpellUsage.hasSlotRoute(slotInnate(), slots), isTrue);
+    });
+
+    test('hasSlotRoute : faux sans emplacement, avec seulement des '
+        'emplacements inférieurs, sans castable_with_slot, ou pour un sort '
+        'à double route (D43, route de classe déjà présente)', () {
+      expect(InnateSpellUsage.hasSlotRoute(slotInnate(), const []), isFalse);
+      expect(
+        InnateSpellUsage.hasSlotRoute(slotInnate(level: 2), slots),
+        isFalse,
+      );
+      expect(
+        InnateSpellUsage.hasSlotRoute(
+          const CharacterSpellEntry(
+            id: 7,
+            name: 'Ténèbres',
+            level: 1,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(),
+          ),
+          slots,
+        ),
+        isFalse,
+      );
+      expect(
+        InnateSpellUsage.hasSlotRoute(
+          const CharacterSpellEntry(
+            id: 7,
+            name: 'Rayon empoisonné',
+            level: 1,
+            school: '',
+            status: SpellStatus.prepared,
+            hasInnateRoute: true,
+            racialInnate: RacialInnateSpellTraits(castableWithSlot: true),
+          ),
+          slots,
+        ),
+        isFalse,
+      );
+    });
+
+    test('emplacements tous épuisés : la route « emplacement » reste '
+        'proposée (hasSlotRoute) mais bloquée', () {
+      const used = [CharacterSpellSlot(level: 1, total: 2, used: 2)];
+      expect(InnateSpellUsage.hasSlotRoute(slotInnate(), used), isTrue);
+      expect(
+        SpellCastBlockReason.of(spell: slotInnate(), spellSlots: used),
+        SpellCastBlockReason.noSlotAvailable,
+      );
+    });
+
+    test("usage gratuit épuisé : la route « emplacement » n'est pas "
+        "bloquée ; la route gratuite l'est", () {
+      final spell = slotInnate(spent: 1);
+      expect(SpellCastBlockReason.of(spell: spell, spellSlots: slots), isNull);
+      expect(
+        SpellCastBlockReason.ofInnateRoute(spell),
+        SpellCastBlockReason.innateUseSpent,
+      );
+    });
+
+    test('sans emplacement : seule la route gratuite (comportement '
+        'historique)', () {
+      expect(
+        SpellCastBlockReason.of(
+          spell: slotInnate(spent: 1),
+          spellSlots: const [],
+        ),
+        SpellCastBlockReason.innateUseSpent,
       );
     });
   });

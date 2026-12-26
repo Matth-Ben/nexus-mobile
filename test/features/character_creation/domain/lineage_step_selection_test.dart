@@ -10,5 +10,24 @@ void main() {
     test('une lignée sélectionnée -> true', () {
       expect(LineageStepSelection.canProceed(selectedLineageId: 31), isTrue);
     });
+
+    test('legs 2024 à sorts innés (ticket Nexus #384) : caractéristique '
+        'requise', () {
+      expect(
+        LineageStepSelection.canProceed(
+          selectedLineageId: 31,
+          needsSpellcastingAbility: true,
+        ),
+        isFalse,
+      );
+      expect(
+        LineageStepSelection.canProceed(
+          selectedLineageId: 31,
+          needsSpellcastingAbility: true,
+          selectedSpellcastingAbility: 'int',
+        ),
+        isTrue,
+      );
+    });
   });
 }

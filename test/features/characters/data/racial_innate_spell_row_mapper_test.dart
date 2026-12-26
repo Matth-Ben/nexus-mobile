@@ -139,4 +139,80 @@ void main() {
       );
     });
   });
+
+  group('colonnes de 20261225090000 (ticket Nexus #384)', () {
+    test('parse : cast_at_spell_level, castable_with_slot, '
+        'ability_used_for_dc lus', () {
+      final grants = RacialInnateSpellRowMapper.parse(
+        rows: const [
+          {
+            'spell_id': 2,
+            'character_level': 3,
+            'cast_at_spell_level': 2,
+            'castable_with_slot': false,
+            'ability_used_for_dc': 'cha',
+          },
+          {
+            'spell_id': 3,
+            'character_level': 3,
+            'castable_with_slot': true,
+            'ability_used_for_dc': 'int|wis|cha',
+          },
+        ],
+        subraceId: null,
+        names: const {'2': 'Représailles infernales', '3': 'Rayon empoisonné'},
+      );
+      expect(grants[0].castAtSpellLevel, 2);
+      expect(grants[0].castableWithSlot, isFalse);
+      expect(grants[0].abilityRule, 'cha');
+      expect(grants[1].castAtSpellLevel, isNull);
+      expect(grants[1].castableWithSlot, isTrue);
+    });
+
+    test('colonnes absentes (base sans la migration) : valeurs par défaut', () {
+      final grant = RacialInnateSpellRowMapper.parse(
+        rows: const [
+          {'spell_id': 2, 'character_level': 3},
+        ],
+        subraceId: null,
+        names: const {'2': 'Représailles infernales'},
+      ).single;
+      expect(grant.castAtSpellLevel, isNull);
+      expect(grant.castableWithSlot, isFalse);
+      expect(grant.abilityRule, isNull);
+    });
+
+    test('cast_at_spell_level hors 1..9 ignoré', () {
+      expect(
+        RacialInnateSpellRowMapper.castAtSpellLevelOf(const {
+          'cast_at_spell_level': 0,
+        }),
+        isNull,
+      );
+    });
+
+    test('parseTraitsBySpellId : legs vs ligne commune, filtre de sous-race, '
+        'fusion', () {
+      final traits = RacialInnateSpellRowMapper.parseTraitsBySpellId(
+        rows: const [
+          {'spell_id': 1, 'lineage_id': null, 'ability_used_for_dc': 'cha'},
+          {
+            'spell_id': 3,
+            'lineage_id': 31,
+            'castable_with_slot': true,
+            'ability_used_for_dc': 'int|wis|cha',
+          },
+          {'spell_id': 4, 'subrace_id': 99, 'lineage_id': null},
+          {'spell_id': 1, 'lineage_id': 31, 'cast_at_spell_level': 2},
+        ],
+        subraceId: null,
+      );
+      expect(traits.keys, unorderedEquals([1, 3]));
+      expect(traits[3]!.fromLineage, isTrue);
+      expect(traits[3]!.castableWithSlot, isTrue);
+      expect(traits[1]!.fromLineage, isTrue);
+      expect(traits[1]!.castAtSpellLevel, 2);
+      expect(traits[1]!.abilityRule, 'cha');
+    });
+  });
 }

@@ -104,7 +104,7 @@ class SupabaseLineageChoiceRepository implements LineageChoiceRepository {
         // sait rien de la race elle-même, seulement de cette présence.
         innateSpellRows = await _client
             .from('racial_innate_spells')
-            .select('lineage_id')
+            .select('lineage_id, ability_used_for_dc')
             .inFilter('lineage_id', [for (final id in ids) int.parse(id)]);
       }
       final payload = <String, dynamic>{
@@ -153,14 +153,20 @@ class SupabaseLineageChoiceRepository implements LineageChoiceRepository {
       : const [];
 
   LineageChoiceCatalog _map(Map<String, dynamic> payload) {
+    final innateRows = _rows(payload['innate_spells']);
     final lineageIdsWithInnateSpells = <int>{
-      for (final row in _rows(payload['innate_spells']))
+      for (final row in innateRows)
         if (row['lineage_id'] case final num id) id.toInt(),
     };
     return LineageChoiceRowMapper.toCatalog(
       lineageRows: _rows(payload['lineages']),
       names: ClassRowMapper.parseTranslatedValues(_rows(payload['names'])),
       lineageIdsWithInnateSpells: lineageIdsWithInnateSpells,
+      // Ticket Nexus #384 : absent d'un cache écrit avant ce ticket (aucun
+      // `ability_used_for_dc`) -> aucun choix proposé ici, la fiche le
+      // proposera.
+      lineageIdsOfferingAbilityChoice:
+          LineageChoiceRowMapper.lineageIdsOfferingAbilityChoice(innateRows),
     );
   }
 }

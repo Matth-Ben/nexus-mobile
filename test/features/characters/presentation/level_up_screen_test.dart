@@ -6954,6 +6954,37 @@ void main() {
     );
 
     testWidgets(
+      'legs 2014 (ticket Nexus #384) : Représailles infernales affiché '
+      '« lancé comme un sort de niveau 2 »',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetailAtLevel(2)
+            .copyWith(raceId: 9, lineageId: 40);
+        fakeRacialInnateSpellRepository.grantsToReturn = const [
+          RacialInnateSpellGrant(
+            spellId: 403,
+            spellName: 'Représailles infernales',
+            characterLevel: 3,
+            castAtSpellLevel: 2,
+          ),
+        ];
+
+        await pushPastAnnouncement(tester, 3);
+        await tester.tap(find.text('CONTINUER'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('CONTINUER'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Représailles infernales (lancé comme un sort de niveau 2)',
+          ),
+          findsOneWidget,
+        );
+        expect(fakeRacialInnateSpellRepository.requests.single.lineageId, 40);
+      },
+    );
+
+    testWidgets(
       'pas de doublon si le sort inné racial est déjà connu (ni ligne de '
       'récapitulatif, ni écriture)',
       (tester) async {

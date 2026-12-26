@@ -10,11 +10,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_feat_summary.dart';
 import 'package:personnages/features/characters/domain/character_racial_trait.dart';
+import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_skills_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -27,6 +30,7 @@ CharacterDetail _detail({
   List<String> knownInvocationNames = const [],
   int? raceId,
   int? lineageId,
+  List<CharacterSpellEntry> spells = const [],
   // Niveau total 10 par défaut (plutôt que la liste vide d'origine, qui
   // donnait `totalLevel == 0`, un cas impossible en pratique — un
   // personnage réel a toujours au moins une classe de niveau >= 1) : assez
@@ -63,6 +67,7 @@ CharacterDetail _detail({
     knownInvocationNames: knownInvocationNames,
     raceId: raceId,
     lineageId: lineageId,
+    spells: spells,
   );
 }
 
@@ -522,10 +527,91 @@ void main() {
             description: 'Tu connais le sort Thaumaturgie.',
           ),
         ],
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Thaumaturgie',
+            level: 0,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(),
+          ),
+          CharacterSpellEntry(
+            id: 2,
+            name: 'Représailles infernales',
+            level: 1,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(fromLineage: true),
+          ),
+          CharacterSpellEntry(
+            id: 3,
+            name: 'Ténèbres',
+            level: 2,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(fromLineage: true),
+          ),
+        ],
+      ),
+    );
+
+    // Legs 2014 lu sur la fiche (ticket Nexus #384).
+    expect(
+      find.text('Sorts : Thaumaturgie, Représailles infernales, Ténèbres'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('badge « Legs fiélon » 2024 (ticket Nexus #384) : sorts du legs '
+      'présents sur la fiche, Thaumaturgie sur « Présence d\'outre-monde »', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _detail(
+        raceId: 9,
+        racialTraits: const [
+          CharacterRacialTrait(
+            name: "Présence d'outre-monde",
+            description: 'Thaumaturgie.',
+          ),
+          CharacterRacialTrait(name: 'Legs fiélon', description: 'Legs.'),
+        ],
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Thaumaturgie',
+            level: 0,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(),
+          ),
+          CharacterSpellEntry(
+            id: 2,
+            name: 'Contact glacial',
+            level: 0,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(fromLineage: true),
+          ),
+          CharacterSpellEntry(
+            id: 3,
+            name: 'Simulacre de vie',
+            level: 1,
+            school: '',
+            status: SpellStatus.innate,
+            racialInnate: RacialInnateSpellTraits(fromLineage: true),
+          ),
+        ],
       ),
     );
 
     expect(find.text('Sort : Thaumaturgie'), findsOneWidget);
+    expect(
+      find.text('Sorts : Contact glacial, Simulacre de vie'),
+      findsOneWidget,
+    );
   });
 
   group('locale anglaise', () {

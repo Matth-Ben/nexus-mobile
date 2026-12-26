@@ -64,6 +64,14 @@ abstract class CharacterCreationDraft with _$CharacterCreationDraft {
     /// `data/character_creation_repository.dart::createCharacter`.
     int? lineageId,
 
+    /// Caractéristique d'incantation des sorts innés raciaux ('int'/'wis'/
+    /// 'cha', ticket Nexus #384) — choisie avec le legs à l'écran « Lignée »
+    /// en 2024 (lignée à sorts innés), fixée au Charisme pour le Tieffelin
+    /// 2014 par `presentation/race_step_screen.dart`. Écrite dans
+    /// `characters.racial_spellcasting_ability` par `createCharacter`.
+    /// `null` pour toute autre race. Effacée avec la lignée.
+    String? racialSpellcastingAbility,
+
     /// Classe choisie à l'étape 2, `null` si pas encore choisie. Pas de
     /// "classe personnalisée" à cette étape (décision du chef de projet, voir
     /// `domain/class_catalog.dart`).

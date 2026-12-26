@@ -6502,6 +6502,77 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only a replicated magic item can require attunement.';
 
   @override
+  String innateSpellCastAtLevelNote(int level) {
+    return 'Cast as a level $level spell';
+  }
+
+  @override
+  String innateSpellSlotRouteNote(int level) {
+    return 'Can also be cast with a spell slot of level $level or higher';
+  }
+
+  @override
+  String innateSpellSaveValueRacial(String ability, int dc) {
+    return '$ability · DC $dc (innate spell)';
+  }
+
+  @override
+  String get innateSpellAbilityPendingValue => 'Ability to choose';
+
+  @override
+  String get racialSpellcastingAbilityBannerMessage =>
+      'Choose the spellcasting ability of your racial innate spells.';
+
+  @override
+  String get racialSpellcastingAbilityChooseButton => 'Choose';
+
+  @override
+  String get racialSpellcastingAbilitySheetTitle => 'Spellcasting ability';
+
+  @override
+  String get racialSpellcastingAbilitySheetSubtitle =>
+      'Used for the save DC and attack of your racial innate spells.';
+
+  @override
+  String get racialSpellcastingAbilityConfirmButton => 'Confirm';
+
+  @override
+  String get racialSpellcastingAbilityCancelButton => 'Cancel';
+
+  @override
+  String get racialSpellcastingAbilityInt => 'Intelligence';
+
+  @override
+  String get racialSpellcastingAbilityWis => 'Wisdom';
+
+  @override
+  String get racialSpellcastingAbilityCha => 'Charisma';
+
+  @override
+  String get racialSpellcastingAbilitySavedMessage =>
+      'Spellcasting ability saved.';
+
+  @override
+  String get racialSpellcastingAbilityErrorMessage =>
+      'Couldn\'t save the spellcasting ability. Try again.';
+
+  @override
+  String get racialSpellcastingAbilityUnavailableMessage =>
+      'This choice isn\'t available on the server yet. Try again later.';
+
+  @override
+  String get lineageStepSpellcastingAbilityTitle =>
+      'Spellcasting ability for innate spells';
+
+  @override
+  String levelUpScreenRacialInnateSpellCastAtLevelSubtitle(
+    String spell,
+    int level,
+  ) {
+    return '$spell (cast as a level $level spell)';
+  }
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat in progress · round $round';
   }

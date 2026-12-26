@@ -238,4 +238,113 @@ void main() {
       expect(lineagesRequest.url.queryParameters['lineage_id'], isNull);
     });
   });
+
+  group('colonnes de 20261225090000 (ticket Nexus #384)', () {
+    test('select demande cast_at_spell_level et castable_with_slot, lus '
+        'dans le grant', () async {
+      final requests = <http.Request>[];
+      final result = await SupabaseRacialInnateSpellRepository(
+        _client((request) {
+          requests.add(request);
+          switch (request.url.pathSegments.last) {
+            case 'racial_innate_spells':
+              return [
+                {
+                  'spell_id': 102,
+                  'subrace_id': null,
+                  'lineage_id': 40,
+                  'character_level': 3,
+                  'ability_used_for_dc': 'cha',
+                  'cast_at_spell_level': 2,
+                  'castable_with_slot': false,
+                },
+              ];
+            case 'translations':
+              return [
+                {'entity_id': '102', 'value': 'Représailles infernales'},
+              ];
+          }
+          return const [];
+        }),
+        cache,
+      ).fetchApplicableGrants(raceId: 9, lineageId: 40, maxCharacterLevel: 3);
+
+      final select = requests
+          .firstWhere((r) => r.url.pathSegments.last == 'racial_innate_spells')
+          .url
+          .queryParameters['select']!;
+      expect(select, contains('cast_at_spell_level'));
+      expect(select, contains('castable_with_slot'));
+      expect(result.single.castAtSpellLevel, 2);
+    });
+
+    test('colonne absente (42703) : relance sans les colonnes, grant par '
+        'défaut, aucune erreur', () async {
+      final requests = <http.Request>[];
+      final client = SupabaseClient(
+        'https://fake.supabase.test',
+        'fake-anon-key',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          final table = request.url.pathSegments.last;
+          final select = request.url.queryParameters['select'] ?? '';
+          if (table == 'racial_innate_spells' &&
+              select.contains('castable_with_slot')) {
+            return http.Response(
+              jsonEncode({'message': 'column does not exist', 'code': '42703'}),
+              400,
+              request: request,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          final body = table == 'racial_innate_spells'
+              ? [
+                  {'spell_id': 24, 'subrace_id': null, 'character_level': 1},
+                ]
+              : [
+                  {'entity_id': '24', 'value': 'Thaumaturgie'},
+                ];
+          return http.Response(
+            jsonEncode(body),
+            200,
+            request: request,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+        postgrestOptions: const PostgrestClientOptions(retryEnabled: false),
+        authOptions: const AuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      );
+
+      final result = await SupabaseRacialInnateSpellRepository(
+        client,
+        cache,
+      ).fetchApplicableGrants(raceId: 9, maxCharacterLevel: 1);
+
+      expect(result.single.spellName, 'Thaumaturgie');
+      expect(result.single.castableWithSlot, isFalse);
+      expect(
+        requests.where(
+          (r) => r.url.pathSegments.last == 'racial_innate_spells',
+        ),
+        hasLength(2),
+      );
+    });
+
+    test('autre erreur Postgrest : pas de relance sans les colonnes', () async {
+      var calls = 0;
+      await expectLater(
+        SupabaseRacialInnateSpellRepository(
+          _client((request) {
+            calls++;
+            return {'message': 'boom', 'code': 'PGRST000'};
+          }, status: 500),
+          cache,
+        ).fetchApplicableGrants(raceId: 9, maxCharacterLevel: 1),
+        throwsA(isA<CharacterFailure>()),
+      );
+      expect(calls, 1);
+    });
+  });
 }

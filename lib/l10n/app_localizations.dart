@@ -10341,6 +10341,117 @@ abstract class AppLocalizations {
   /// **'Seule une réplique d\'objet magique peut requérir l\'harmonisation.'**
   String get characterInfusionAttunementNotConfigurableErrorMessage;
 
+  /// Mention d'un sort inné racial lancé à un niveau supérieur à son niveau de base (racial_innate_spells.cast_at_spell_level, ex. Représailles infernales du Tieffelin 2014), panneau « Infos » du sort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancé comme un sort de niveau {level}'**
+  String innateSpellCastAtLevelNote(int level);
+
+  /// Mention d'un sort inné racial lançable aussi avec un emplacement (Legs fiélon 2024), panneau « Infos » du sort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Peut aussi se lancer avec un emplacement de niveau {level} ou plus'**
+  String innateSpellSlotRouteNote(int level);
+
+  /// Ligne « Sauvegarde » raciale d'un sort à la fois inné et de classe (plusieurs lignes) : ability est un libellé français de caractéristique, dc le DD.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ability} · DD {dc} (sort inné)'**
+  String innateSpellSaveValueRacial(String ability, int dc);
+
+  /// Valeur de la ligne « Sauvegarde » d'un sort inné racial quand la caractéristique d'incantation raciale n'est pas encore choisie (Tieffelin 2024).
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique à choisir'**
+  String get innateSpellAbilityPendingValue;
+
+  /// Bandeau de l'onglet « Sorts » d'un personnage 2024 qui n'a pas encore choisi la caractéristique d'incantation de ses sorts innés raciaux.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez la caractéristique d\'incantation de vos sorts innés raciaux.'**
+  String get racialSpellcastingAbilityBannerMessage;
+
+  /// Bouton du bandeau de choix de la caractéristique d'incantation raciale (onglet « Sorts »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir'**
+  String get racialSpellcastingAbilityChooseButton;
+
+  /// Titre de la sheet de choix de la caractéristique d'incantation des sorts innés raciaux.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique d\'incantation'**
+  String get racialSpellcastingAbilitySheetTitle;
+
+  /// Sous-titre de la sheet de choix de la caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisée pour le DD et l\'attaque de vos sorts innés raciaux.'**
+  String get racialSpellcastingAbilitySheetSubtitle;
+
+  /// Bouton de validation de la sheet de choix de la caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valider'**
+  String get racialSpellcastingAbilityConfirmButton;
+
+  /// Bouton d'annulation de la sheet de choix de la caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get racialSpellcastingAbilityCancelButton;
+
+  /// Option Intelligence du choix de caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intelligence'**
+  String get racialSpellcastingAbilityInt;
+
+  /// Option Sagesse du choix de caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sagesse'**
+  String get racialSpellcastingAbilityWis;
+
+  /// Option Charisme du choix de caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Charisme'**
+  String get racialSpellcastingAbilityCha;
+
+  /// SnackBar après l'enregistrement de la caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique d\'incantation enregistrée.'**
+  String get racialSpellcastingAbilitySavedMessage;
+
+  /// SnackBar d'échec de l'enregistrement de la caractéristique d'incantation raciale.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'enregistrer la caractéristique d\'incantation. Réessayez.'**
+  String get racialSpellcastingAbilityErrorMessage;
+
+  /// SnackBar quand la colonne characters.racial_spellcasting_ability n'existe pas encore côté serveur.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce choix n\'est pas encore disponible sur le serveur. Réessayez plus tard.'**
+  String get racialSpellcastingAbilityUnavailableMessage;
+
+  /// Titre du choix de caractéristique d'incantation (Int/Sag/Cha) sous les lignées à sorts innés, écran « Lignée » de la création (Tieffelin 2024).
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique d\'incantation des sorts innés'**
+  String get lineageStepSpellcastingAbilityTitle;
+
+  /// Sous-titre de la ligne « Sort inné racial » du récapitulatif de montée de niveau pour un sort lancé à un niveau supérieur (Représailles infernales du Tieffelin 2014).
+  ///
+  /// In fr, this message translates to:
+  /// **'{spell} (lancé comme un sort de niveau {level})'**
+  String levelUpScreenRacialInnateSpellCastAtLevelSubtitle(
+    String spell,
+    int level,
+  );
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:
