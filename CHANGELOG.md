@@ -134,8 +134,8 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   d'outre-monde et Legs fiélon 2024). Nécessite la migration DeepCore PR #96.
 - Carte "SORTS PRÊTS" : les sorts du Legs fiélon du Tieffelin 2024, toujours préparés, ont
   leur propre groupe avec le DD et le bonus d'attaque de la caractéristique raciale ; un sort
-  aussi préparé par la classe figure dans les deux groupes, chacun avec son DD. La carte
-  s'affiche aussi pour un Tieffelin 2024 sans classe lanceuse (ticket #403, D382).
+  aussi préparé par la classe reste dans le seul groupe de la classe. La carte s'affiche aussi
+  pour un Tieffelin 2024 sans classe lanceuse (tickets #403 et #405, D382).
 
 ### Corrigé
 

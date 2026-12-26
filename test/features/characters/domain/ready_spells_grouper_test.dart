@@ -412,7 +412,7 @@ void main() {
     });
 
     test('sort mineur du legs aussi connu par la classe (Occultiste 5 '
-        'chtonien) : dans les deux groupes, DD 13 chacun', () {
+        'chtonien) : groupe de classe seul', () {
       final groups = ReadySpellsGrouper.group(
         _tiefling(
           classes: [_row('Occultiste', 5, classId: 10)],
@@ -438,13 +438,9 @@ void main() {
         ),
       );
 
-      expect(groups, hasLength(2));
-      expect(groups.first.stats!.className, 'Occultiste');
-      expect(groups.first.stats!.saveDc, 13);
-      expect(_names(groups.first), ['Contact glacial']);
-      expect(groups.last.isFiendishLegacy, isTrue);
-      expect(groups.last.legacySpellcasting!.saveDc, 13);
-      expect(_names(groups.last), ['Contact glacial']);
+      expect(groups.single.stats!.className, 'Occultiste');
+      expect(groups.single.stats!.saveDc, 13);
+      expect(_names(groups.single), ['Contact glacial']);
     });
 
     test('usages gratuits dépensés et emplacements épuisés : affichage '
@@ -472,21 +468,132 @@ void main() {
       expect(_names(spent.last), hasLength(3));
     });
 
-    test('sort aussi préparé par le Magicien : dans les deux groupes, DD 15 '
-        'puis DD 13', () {
+    test('seul sort du legs aussi préparé par le Magicien : groupe de classe '
+        'seul (DD 15), legs absent, carte toujours affichée', () {
+      final detail = _tiefling(
+        spells: [
+          _ray(status: SpellStatus.prepared, sourceClassIds: {11}),
+        ],
+      );
+
+      final group = ReadySpellsGrouper.group(detail).single;
+      expect(group.isFiendishLegacy, isFalse);
+      expect(group.stats!.saveDc, 15);
+      expect(_names(group), ['Rayon empoisonné']);
+      expect(ReadySpellsGrouper.hasContent(detail), isTrue);
+    });
+
+    test('un des sorts du legs préparé par le Magicien : les autres restent '
+        'dans le legs', () {
+      final groups = ReadySpellsGrouper.group(
+        _tiefling(
+          spells: [
+            _poisonSpray(),
+            _ray(status: SpellStatus.prepared, sourceClassIds: {11}),
+            _holdPerson(),
+          ],
+        ),
+      );
+
+      expect(_summary(groups), [
+        (false, 15, null, 'Rayon empoisonné'),
+        (true, null, 13, 'Aspersion empoisonnée|Immobilisation de personne'),
+      ]);
+    });
+
+    test('caractéristique portée par le seul sort passé dans la classe : DD '
+        'du legs toujours résolu', () {
       final groups = ReadySpellsGrouper.group(
         _tiefling(
           spells: [
             _ray(status: SpellStatus.prepared, sourceClassIds: {11}),
+            _spell(
+              id: 12,
+              name: 'Immobilisation de personne',
+              level: 2,
+              status: SpellStatus.innate,
+              racialInnate: _legacyTraits(spellcasting: null),
+            ),
+          ],
+        ),
+      );
+
+      expect(_names(groups.last), ['Immobilisation de personne']);
+      expect(groups.last.legacySpellcasting!.saveDc, 13);
+    });
+
+    test('multiclassé, sort du legs préparé par le Clerc : groupe du Clerc '
+        'seul', () {
+      final groups = ReadySpellsGrouper.group(
+        _tiefling(
+          classes: [
+            _row('Magicien', 3, classId: 11),
+            _row('Clerc', 2, classId: 3),
+          ],
+          spells: [
+            _ray(status: SpellStatus.prepared, sourceClassIds: {3}),
           ],
         ),
       );
 
       expect(groups, hasLength(2));
-      expect(_names(groups.first), ['Rayon empoisonné']);
-      expect(groups.first.stats!.saveDc, 15);
+      expect(groups.first.isEmpty, isTrue);
+      expect(groups.last.stats!.className, 'Clerc');
       expect(_names(groups.last), ['Rayon empoisonné']);
-      expect(groups.last.legacySpellcasting!.saveDc, 13);
+    });
+
+    test('multiclassé, sort du legs partagé par les deux classes : dans '
+        'chacune, legs absent', () {
+      final groups = ReadySpellsGrouper.group(
+        _tiefling(
+          classes: [
+            _row('Magicien', 3, classId: 11),
+            _row('Clerc', 2, classId: 3),
+          ],
+          spells: [
+            _ray(status: SpellStatus.prepared, sourceClassIds: {3, 11}),
+          ],
+        ),
+      );
+
+      expect(groups, hasLength(2));
+      for (final group in groups) {
+        expect(group.stats, isNotNull);
+        expect(_names(group), ['Rayon empoisonné']);
+      }
+    });
+
+    test('multiclassé, sort du legs préparé d\'origine inconnue : legs seul, '
+        'groupe de secours absent', () {
+      final groups = ReadySpellsGrouper.group(
+        _tiefling(
+          classes: [
+            _row('Magicien', 3, classId: 11),
+            _row('Clerc', 2, classId: 3),
+          ],
+          spells: [_ray(status: SpellStatus.prepared)],
+        ),
+      );
+
+      expect(groups, hasLength(3));
+      expect(groups[0].isEmpty, isTrue);
+      expect(groups[1].isEmpty, isTrue);
+      expect(groups[2].isFiendishLegacy, isTrue);
+      expect(groups[2].legacySpellcasting!.saveDc, 13);
+      expect(_names(groups[2]), ['Rayon empoisonné']);
+    });
+
+    test('Guerrier, sort du legs enregistré comme préparé : legs conservé, '
+        'carte affichée', () {
+      final detail = _tiefling(
+        classes: [_row('Guerrier', 5)],
+        spells: [_ray(status: SpellStatus.prepared)],
+      );
+
+      final group = ReadySpellsGrouper.group(detail).single;
+      expect(group.isFiendishLegacy, isTrue);
+      expect(_names(group), ['Rayon empoisonné']);
+      expect(ReadySpellsGrouper.hasContent(detail), isTrue);
     });
 
     test('sort connu mais non préparé par le Magicien : legs seul', () {
@@ -503,7 +610,7 @@ void main() {
       expect(_names(groups.last), ['Rayon empoisonné']);
     });
 
-    test('sort aussi accordé par la sous-classe : dans les deux groupes', () {
+    test('sort aussi accordé par la sous-classe : groupe de classe seul', () {
       final groups = ReadySpellsGrouper.group(
         _tiefling(
           classes: [_row('Clerc', 5, classId: 3)],
@@ -516,11 +623,8 @@ void main() {
         ),
       );
 
-      expect(groups, hasLength(2));
-      expect(groups.first.stats!.className, 'Clerc');
-      expect(_names(groups.first), ['Rayon empoisonné']);
-      expect(groups.last.isFiendishLegacy, isTrue);
-      expect(_names(groups.last), ['Rayon empoisonné']);
+      expect(groups.single.stats!.className, 'Clerc');
+      expect(_names(groups.single), ['Rayon empoisonné']);
     });
 
     test('multiclassé, sort purement inné dont l\'origine cite le Clerc : '
@@ -542,8 +646,8 @@ void main() {
       expect(nonEmpty.single.isFiendishLegacy, isTrue);
     });
 
-    test('multiclassé avec un sort d\'origine inconnue : le legs vient après '
-        'le groupe de secours', () {
+    test('multiclassé, sort du legs et sort ordinaire d\'origine inconnue : '
+        'le legs vient après le groupe de secours, sans doublon', () {
       final groups = ReadySpellsGrouper.group(
         _tiefling(
           classes: [
@@ -551,7 +655,7 @@ void main() {
             _row('Clerc', 2, classId: 3),
           ],
           spells: [
-            _ray(),
+            _ray(status: SpellStatus.prepared),
             _spell(id: 30, name: 'Origine inconnue'),
           ],
         ),
@@ -563,6 +667,33 @@ void main() {
       expect(_names(groups[2]), ['Origine inconnue']);
       expect(groups[3].isFiendishLegacy, isTrue);
       expect(_names(groups[3]), ['Rayon empoisonné']);
+    });
+
+    test('multiclassé, sort inné et préparé d\'origine inconnue, hors Legs '
+        'fiélon 2024 : reste dans le groupe de secours, jamais perdu', () {
+      for (final (raceId, edition, spell) in [
+        (9, '2014', _ray(status: SpellStatus.prepared)),
+        (2, '2024', _ray(status: SpellStatus.prepared)),
+        // Ancien cache, sans annotation raciale.
+        (9, '2024', _spell(name: 'Rayon empoisonné', hasInnateRoute: true)),
+      ]) {
+        final groups = ReadySpellsGrouper.group(
+          _tiefling(
+            raceId: raceId,
+            edition: edition,
+            classes: [
+              _row('Magicien', 3, classId: 11),
+              _row('Clerc', 2, classId: 3),
+            ],
+            spells: [spell],
+          ),
+        );
+
+        final group = groups.singleWhere((group) => !group.isEmpty);
+        expect(group.stats, isNull);
+        expect(group.isFiendishLegacy, isFalse);
+        expect(_names(group), ['Rayon empoisonné']);
+      }
     });
 
     test('caractéristique raciale à choisir : sorts présents, sans DD', () {

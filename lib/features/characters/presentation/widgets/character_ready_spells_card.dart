@@ -40,10 +40,11 @@ import 'racial_spellcasting_ability_sheet.dart';
 /// (RAW 5e, PHB "Multiclassing").
 ///
 /// Tieffelin 2024 (ticket Nexus #403) : un dernier groupe « LEGS FIÉLON ·
-/// CHARISME » porte les sorts du legs, avec le DD/l'attaque de la
-/// caractéristique d'incantation raciale (ou la mention « Caractéristique à
-/// choisir »). Son titre est toujours affiché, même seul, et sa présence
-/// fait apparaître le sous-titre de la classe.
+/// CHARISME » porte les sorts du legs absents des groupes de classe (pas de
+/// doublon, ticket Nexus #405), avec le DD/l'attaque de la caractéristique
+/// d'incantation raciale (ou la mention « Caractéristique à choisir »). Son
+/// titre est toujours affiché, même seul, et sa présence fait apparaître le
+/// sous-titre de la classe.
 ///
 /// Simplification volontaire par rapport à la maquette source (effort/
 /// risque de ce ticket, signalée au chef de projet) : ni dégâts de sort

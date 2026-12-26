@@ -252,8 +252,8 @@ void main() {
       );
     });
 
-    testWidgets('sort du legs aussi préparé par la classe : affiché deux '
-        'fois', (tester) async {
+    testWidgets('sort du legs aussi préparé par la classe : affiché une fois, '
+        'au DD de la classe, sans aucun sous-titre', (tester) async {
       await pumpCard(
         tester,
         detail: _tiefling(
@@ -262,9 +262,11 @@ void main() {
         ),
       );
 
-      expect(find.text('Rayon empoisonné'), findsNWidgets(2));
+      expect(find.text('Rayon empoisonné'), findsOneWidget);
       expect(find.text('DD 15'), findsOneWidget);
-      expect(find.text('DD 13'), findsOneWidget);
+      expect(find.text('DD 13'), findsNothing);
+      expect(find.text('MAGICIEN'), findsNothing);
+      expect(find.textContaining('LEGS FIÉLON'), findsNothing);
     });
 
     testWidgets('Magicien sans sort prêt : legs seul, ni sous-titre de '
