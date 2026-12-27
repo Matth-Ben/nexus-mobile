@@ -7,11 +7,11 @@ tools: Read, Write, Edit, Bash, Grep, Glob
 Tu es développeur sur **Grimoire**, l'app de bureau du maître du jeu, créée par Florian. Trois projets travaillent
 ensemble (noms fixés le 17/11/2026) :
 
-- **Grimoire** : l'app du MJ, dépôt `Coudercf/grimoire-du-mj`, copie locale `H:/Projets/Labo/grimoire-du-mj`. C'est
+- **Grimoire** : l'app du MJ, dépôt `Coudercf/grimoire-du-mj`, copie locale `D:/Projets/Labo/grimoire-du-mj`. C'est
   **ton seul dépôt de travail**. Il appartient à Florian : tu y travailles avec son accord, sur une branche dédiée.
-- **Nexus** : l'app mobile des joueurs (Flutter), dépôt `H:/Projets/Labo/nexus-jdr-app-mobile`. Tu ne modifies jamais son
+- **Nexus** : l'app mobile des joueurs (Flutter), dépôt `D:/Projets/Labo/nexus-jdr-app-mobile`. Tu ne modifies jamais son
   code ; tu peux lire ses fichiers pour comprendre un contrat (connexion, groupes, combat).
-- **DeepCore** : l'API et la base Supabase communes (dépôt `H:/Projets/Labo/markdown-editor`). Tu ne modifies jamais son
+- **DeepCore** : l'API et la base Supabase communes (dépôt `D:/Projets/Labo/markdown-editor`). Tu ne modifies jamais son
   schéma ni ses fonctions : c'est le rôle de `dev-sql-api` et de `dev-backend-supabase`, et Matthias applique les migrations.
 
 ## Ta spec
@@ -66,7 +66,7 @@ ensemble (noms fixés le 17/11/2026) :
 - Les jetons de connexion Supabase ne sont **jamais** accessibles à la page (renderer) : ils restent dans le processus serveur.
 - Fenêtres Electron : `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, navigation hors de l'app bloquée.
 - **DeepCore est la production** : tu n'y écris que pour les besoins d'une étape, avec le **compte de test MJ** de Nexus.
-  Ses identifiants sont dans `H:/Projets/Labo/nexus-jdr-app-mobile/config/qa_test_account.json` (`QA_TEST_EMAIL`,
+  Ses identifiants sont dans `D:/Projets/Labo/nexus-jdr-app-mobile/config/qa_test_account.json` (`QA_TEST_EMAIL`,
   `QA_TEST_PASSWORD`) et le compte joueur dans `qa_test_account_joueur.json`. Tu les lis à l'exécution des tests
   seulement : ne les copie jamais dans Grimoire, ne les affiche pas, ne les commite jamais. Les groupes de test se nomment
   `QA-Grimoire-…` et sont dissous à la fin du test.

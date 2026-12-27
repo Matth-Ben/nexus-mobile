@@ -8,16 +8,18 @@ séparé du monorepo web — voir `13-depot-versioning-publication.md` du cahier
 Utiliser ces noms dans les échanges, les tickets et les documents :
 
 - **Nexus** : cette app mobile (ce dépôt, GitHub `Matth-Ben/nexus-mobile` depuis le 26/11/2026, ex
-  `Matth-Ben/nexus-jdr-app-mobile` ; le dossier local garde son nom `H:\Projets\Labo\nexus-jdr-app-mobile`).
+  `Matth-Ben/nexus-jdr-app-mobile` ; le dossier local garde son nom `D:\Projets\Labo\nexus-jdr-app-mobile`).
 - **Grimoire** : l'app de bureau Electron du MJ, dépôt `Coudercf/grimoire-du-mj`
-  (local `H:\Projets\Labo\grimoire-du-mj`, branche de travail `dev/nexus-desktop` : PR mergées
+  (local `D:\Projets\Labo\grimoire-du-mj`, branche de travail `dev/nexus-desktop` : PR mergées
   sur accord explicite de Matthias, `main` gardée par Florian). Ex « outil de Florian ». Sa feuille de route de
   référence est `FEUILLE-DE-ROUTE.md` sur cette branche.
 - **DeepCore** : l'API et la base Supabase communes, et leur dépôt (GitHub `Matth-Ben/deepcore`, **privé**, depuis le
   26/11/2026 ; ex `Matth-Ben/markdown-editor`, « dépôt web » ; le dossier local garde son nom
-  `H:\Projets\Labo\markdown-editor`, et la pile Supabase locale son `project_id` « markdown-editor ») : migrations SQL et
+  `D:\Projets\Labo\markdown-editor`, et la pile Supabase locale son `project_id` « markdown-editor ») : migrations SQL et
   edge functions.
   Partout où ce fichier dit « dépôt web », il s'agit de DeepCore.
+- **Disque** : depuis le 27/12/2026, les dépôts locaux sont sur `D:\Projets\Labo\` (copiés depuis `H:`). Les
+  documents datés de `docs/` gardent leurs anciens chemins en `H:`, à lire comme `D:`.
 - **Compte Nexus** : le nom affiché du compte utilisateur commun (géré par DeepCore).
 
 ## Où est la spec
@@ -100,7 +102,7 @@ dehors du cahier des charges.
 | `dette-technique` | Audit de dette technique | Analyser le code en place (périssable, fragile, mort) et produire un registre de dette priorisé — ne corrige rien lui-même |
 | `regles-dnd` | Expert des règles D&D 5e (RAW) | Valider la règle exacte **avant** d'implémenter une mécanique de jeu (sorts, emplacements, multiclassage, dés de vie, préparation), puis vérifier la fidélité RAW du code **après** — ne code pas, ne tranche jamais seul une ambiguïté RAW (remonte à la conversation principale) |
 | `rgpd` | Audit RGPD / confidentialité | Analyser l'app en place (consentement, droits d'accès/export/suppression, sous-traitants tiers, permissions OS, textes légaux vs comportement réel du code) et produire un registre d'écarts priorisé — ne corrige rien lui-même |
-| `dev-grimoire` | Développeur TypeScript / Electron de Grimoire (décision du 18/11/2026) | Implémenter une étape de `FEUILLE-DE-ROUTE.md` dans le dépôt de Florian (`H:\Projets\Labo\grimoire-du-mj`), sur une branche `feat/…` issue de `dev/nexus-desktop`, avec ses tests ; PR vers `dev/nexus-desktop`, jamais de merge ; ne touche ni Nexus ni DeepCore |
+| `dev-grimoire` | Développeur TypeScript / Electron de Grimoire (décision du 18/11/2026) | Implémenter une étape de `FEUILLE-DE-ROUTE.md` dans le dépôt de Florian (`D:\Projets\Labo\grimoire-du-mj`), sur une branche `feat/…` issue de `dev/nexus-desktop`, avec ses tests ; PR vers `dev/nexus-desktop`, jamais de merge ; ne touche ni Nexus ni DeepCore |
 | `dev-sql-api` | Expert SQL / architecte d'API (décision du 14/11/2026) | Auditer le schéma de DeepCore partagé par Nexus et Grimoire, concevoir la couche d'API (vues/RPC versionnées, droits par rôle) et rédiger les migrations progressives dans le dépôt **DeepCore** ; jamais d'accès à la production, jamais d'application d'une migration (Matthias l'applique), compatibilité avec les deux apps pendant toute la transition |
 | `simulation-utilisateur` | Simulation joueur/MJ | Utiliser réellement l'app (parcours sur émulateur via `integration_test/` + analyse de code) du point de vue d'un joueur ou d'un MJ, pour juger la pertinence/complétude des fonctionnalités et proposer des axes d'amélioration — ne tranche jamais seul la faisabilité ou la pertinence d'une proposition |
 
