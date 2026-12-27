@@ -41,6 +41,34 @@ void main() {
     });
   });
 
+  group('suffixes de flavor (versionNameSuffix dev/staging, ticket #409)', () {
+    test('"1.0.12-dev" > "1.0.10" (jamais lue comme 1.0.0)', () {
+      expect(
+        AppVersionComparator.compare('1.0.12-dev', '1.0.10'),
+        greaterThan(0),
+      );
+      expect(AppVersionComparator.isLowerThan('1.0.12-dev', '1.0.10'), isFalse);
+    });
+
+    test('"1.0.12-staging" == "1.0.12"', () {
+      expect(AppVersionComparator.compare('1.0.12-staging', '1.0.12'), 0);
+    });
+
+    test('"1.0.9-dev" < "1.0.10"', () {
+      expect(AppVersionComparator.isLowerThan('1.0.9-dev', '1.0.10'), isTrue);
+    });
+
+    test('métadonnées de build : "1.0.12+5" == "1.0.12"', () {
+      expect(AppVersionComparator.compare('1.0.12+5', '1.0.12'), 0);
+    });
+
+    test('segment sans chiffre en tête ("-dev", vide) traité comme 0', () {
+      expect(AppVersionComparator.compare('1.0.-dev', '1.0.0'), 0);
+      expect(AppVersionComparator.compare('1..2', '1.0.2'), 0);
+      expect(AppVersionComparator.compare('', '0.0.0'), 0);
+    });
+  });
+
   group('AppVersionComparator.isLowerThan', () {
     test('true si a < b', () {
       expect(AppVersionComparator.isLowerThan('0.1.0', '0.3.0'), isTrue);

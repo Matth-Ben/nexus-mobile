@@ -128,6 +128,77 @@ void main() {
     },
   );
 
+  group('version installée avec suffixe de flavor (ticket #409)', () {
+    setUp(() {
+      PackageInfo.setMockInitialValues(
+        appName: 'Nexus JDR — Personnages',
+        packageName: 'com.nexusjdr.personnages.dev',
+        version: '1.0.12-dev',
+        buildNumber: '1',
+        buildSignature: '',
+      );
+    });
+
+    tearDown(() {
+      PackageInfo.setMockInitialValues(
+        appName: 'Nexus JDR — Personnages',
+        packageName: 'com.nexusjdr.personnages',
+        version: '0.1.0',
+        buildNumber: '1',
+        buildSignature: '',
+      );
+    });
+
+    test('"1.0.12-dev" avec minimum 1.0.10 -> jamais updateRequired', () async {
+      final container = buildContainer(
+        _FakeAppVersionRepository.returning(
+          const AppVersionRow(
+            minimumSupportedVersion: '1.0.10',
+            latestVersion: '1.0.12',
+          ),
+        ),
+      );
+
+      final result = await container.read(appVersionCheckProvider.future);
+
+      expect(result.installedVersion, '1.0.12-dev');
+      expect(result.status, isNot(AppVersionStatus.updateRequired));
+      expect(result.status, AppVersionStatus.upToDate);
+    });
+
+    test('"1.0.12-dev" avec latest 1.0.13 -> updateSuggested (la bannière '
+        'facultative reste proposée)', () async {
+      final container = buildContainer(
+        _FakeAppVersionRepository.returning(
+          const AppVersionRow(
+            minimumSupportedVersion: '1.0.10',
+            latestVersion: '1.0.13',
+          ),
+        ),
+      );
+
+      final result = await container.read(appVersionCheckProvider.future);
+
+      expect(result.status, AppVersionStatus.updateSuggested);
+    });
+
+    test('"1.0.12-dev" avec minimum 1.0.13 -> updateRequired (le suffixe '
+        "n'exempte pas un build réellement trop ancien)", () async {
+      final container = buildContainer(
+        _FakeAppVersionRepository.returning(
+          const AppVersionRow(
+            minimumSupportedVersion: '1.0.13',
+            latestVersion: '1.0.13',
+          ),
+        ),
+      );
+
+      final result = await container.read(appVersionCheckProvider.future);
+
+      expect(result.status, AppVersionStatus.updateRequired);
+    });
+  });
+
   group('échec de la vérification réseau (spec : ne bloque jamais '
       'l\'utilisateur)', () {
     test(
