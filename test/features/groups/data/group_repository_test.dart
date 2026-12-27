@@ -834,6 +834,26 @@ void main() {
       expect(select, contains('character_class_options'));
       expect(select, contains('subclass_id'));
       expect(select, contains('armor_properties'));
+      // Ticket #411 : indice de FK directe obligatoire sur
+      // `character_inventory` (PGRST201 via
+      // `character_magical_tinkering_properties`), par précaution sur
+      // `character_class_options` ; aucun embed ne doit en manquer.
+      final compact = select.replaceAll(RegExp(r'\s+'), '');
+      expect(
+        compact,
+        contains('character_inventory!character_inventory_character_id_fkey('),
+      );
+      expect(
+        compact,
+        contains(
+          'character_class_options!character_class_options_character_id_fkey(',
+        ),
+      );
+      expect(
+        RegExp(r'(?<![\w!])(character_inventory|character_class_options)\(')
+            .hasMatch(compact),
+        isFalse,
+      );
 
       final member = detail.members.single;
       // 10 (base, sans armure) + 2 (dex) + 1 (bonus manuel).

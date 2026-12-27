@@ -51,6 +51,8 @@ class SupabaseCharacterEditRepository implements CharacterEditRepository {
   Future<CharacterEditSnapshot> fetchSnapshot(String characterId) async {
     final ownerId = _requireOwnerId();
     try {
+      // Indices de FK `!..._character_id_fkey` : voir
+      // `SupabaseCharacterRepository._loadCharacterDetail` (#411).
       final row = await _client
           .from('characters')
           .select('''
@@ -65,7 +67,7 @@ class SupabaseCharacterEditRepository implements CharacterEditRepository {
             character_tool_proficiencies(tool_id, custom_text),
             character_languages(language_id),
             character_spells(spell_id, status),
-            character_class_options(class_feature_id, level, chosen_value)
+            character_class_options!character_class_options_character_id_fkey(class_feature_id, level, chosen_value)
           ''')
           .eq('id', characterId)
           .eq('owner_id', ownerId)
