@@ -139,6 +139,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Corrigé
 
+- Builds de test (dev et staging) : l'écran « mise à jour obligatoire » s'affichait à tort, le
+  suffixe de version (`-dev`, `-staging`) faisant lire `1.0.0` ; la version publiée n'était pas
+  concernée (ticket #409).
 - Tieffelin en règles 2014 : il recevait à tort Trait de feu en sort inné (legs Infernal de
   2024) ; il a désormais son propre Legs infernal (Thaumaturgie, Représailles infernales au
   niveau 3, Ténèbres au niveau 5) et le texte du trait ne mentionne plus « Repli sinistre »
