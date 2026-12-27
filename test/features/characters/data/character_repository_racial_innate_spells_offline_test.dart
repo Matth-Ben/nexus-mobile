@@ -321,6 +321,26 @@ void main() {
       expect(groups.last.legacySpellcasting!.saveDc, 13);
     });
 
+    test('préparé hors ligne : passe du groupe du legs à celui du Magicien, '
+        'puis y revient (ticket Nexus #405)', () async {
+      await openThenGoOffline();
+
+      for (final prepared in [true, false]) {
+        await repo.setSpellPrepared(
+          characterId: characterId,
+          spellId: 30,
+          prepared: prepared,
+        );
+        final offline = await repo.fetchCharacterDetail(characterId);
+        final groups = ReadySpellsGrouper.group(offline);
+        final group = groups.singleWhere((group) => !group.isEmpty);
+
+        expect(group.isFiendishLegacy, !prepared);
+        expect(group.levels.single.spells.single.id, 30);
+      }
+      expect(requests, isEmpty);
+    });
+
     test('hors ligne, personnage 2014 portant ce legs 2024 : pas de route '
         'emplacement raciale, sort en attente de préparation, usage gratuit '
         'conservé puis dépensé', () async {
