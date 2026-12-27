@@ -1841,6 +1841,7 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }
 
     try {
+      // Indices de FK : voir `_loadCharacterDetail` ci-dessous (#411).
       final characterRows = await _client
           .from('characters')
           .select('''
@@ -1855,9 +1856,9 @@ class SupabaseCharacterRepository implements CharacterRepository {
             armor_class_bonus,
             character_classes(class_id, subclass_id, level, is_primary),
             character_ability_scores(ability_id, score),
-            character_class_options(id, class_feature_id, class_option_id, chosen_value),
+            character_class_options!character_class_options_character_id_fkey(id, class_feature_id, class_option_id, chosen_value),
             character_infused_items(character_class_option_id, inventory_id),
-            character_inventory(
+            character_inventory!character_inventory_character_id_fkey(
               id, item_id, quantity, equipped, is_attuned,
               custom_kind, custom_magic_bonus, custom_ac_base, custom_armor_category,
               custom_weight, custom_requires_attunement, custom_weapon_category,
@@ -2038,6 +2039,16 @@ class SupabaseCharacterRepository implements CharacterRepository {
     }
 
     try {
+      // Indices de FK `!..._character_id_fkey` (ticket Nexus #411).
+      // PostgREST ne voit une table comme jonction plusieurs-à-plusieurs que
+      // si ses deux FK font partie de sa clé primaire : c'est le cas de
+      // `character_magical_tinkering_properties` (PK `(character_id,
+      // inventory_item_id)`), qui rend `characters` -> `character_inventory`
+      // ambigu (PGRST201) sans indice. `character_infused_items` a une PK
+      // `id` et ne rend PAS `character_class_options` ambigu : son indice est
+      // posé par précaution. Rappel d'une ligne dans les autres selects
+      // concernés (`fetchCharacters`, `GroupRepository`,
+      // `CharacterEditRepository`).
       final row = await _client
           .from('characters')
           .select('''
@@ -2093,14 +2104,14 @@ class SupabaseCharacterRepository implements CharacterRepository {
             character_pact_slots(slot_level, slots_total, slots_used),
             character_feature_uses(class_feature_id, uses_remaining),
             character_magical_tinkering_properties(inventory_item_id, created_at),
-            character_class_options(id, class_feature_id, class_option_id, level, chosen_value),
+            character_class_options!character_class_options_character_id_fkey(id, class_feature_id, class_option_id, level, chosen_value),
             character_infused_items(character_class_option_id, inventory_id),
             character_race_choices(kind, skill_id, tool_id),
             character_invocations(invocation_id),
             character_feats(feat_id, level_taken),
             character_feat_uses(feat_id, uses_remaining),
             character_race_trait_uses(race_trait_limited_use_id, uses_remaining),
-            character_inventory(
+            character_inventory!character_inventory_character_id_fkey(
               id, item_id, custom_name, quantity, equipped, weapon_slot, is_attuned, notes,
               custom_description, custom_damage_dice, custom_damage_type, custom_properties,
               custom_kind, custom_magic_bonus, custom_ac_base, custom_armor_category,

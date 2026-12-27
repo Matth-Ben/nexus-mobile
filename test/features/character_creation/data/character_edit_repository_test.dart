@@ -640,4 +640,33 @@ void main() {
       expect(onSpells, isEmpty);
     });
   });
+
+  // Ticket #411 : indice de FK directe sur `character_class_options`, posé
+  // par précaution (`character_infused_items` a une PK `id`, pas
+  // d'ambiguïté PGRST201 aujourd'hui).
+  test('fetchSnapshot embarque character_class_options par la FK directe '
+      'character_id (#411)', () async {
+    final requests = <http.Request>[];
+    final client = await signedInClient(
+      requests: requests,
+      characterRow: {'id': characterId, 'name': 'Zariel'},
+    );
+
+    await SupabaseCharacterEditRepository(client).fetchSnapshot(characterId);
+
+    final select = requestsOn(
+      requests,
+      'characters',
+    ).first.url.queryParameters['select']!.replaceAll(RegExp(r'\s+'), '');
+    expect(
+      select,
+      contains(
+        'character_class_options!character_class_options_character_id_fkey(',
+      ),
+    );
+    expect(
+      RegExp(r'(?<![\w!])character_class_options\(').hasMatch(select),
+      isFalse,
+    );
+  });
 }

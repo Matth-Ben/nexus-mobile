@@ -224,8 +224,11 @@ void main() {
   });
 }
 
+// Indice de FK directe depuis #411 (PGRST201, voir
+// character_repository_embed_hints_test.dart).
 const _classOptionsEmbed =
-    'character_class_options(id,class_feature_id,class_option_id,chosen_value)';
+    'character_class_options!character_class_options_character_id_fkey('
+    'id,class_feature_id,class_option_id,chosen_value)';
 const _infusedItemsEmbed =
     'character_infused_items(character_class_option_id,inventory_id)';
 

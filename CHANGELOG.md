@@ -139,6 +139,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Corrigé
 
+- Groupes et fiches personnage : l'ouverture d'un groupe ou d'une fiche échouait (« Could not embed because more than
+  one relationship was found for 'characters' and 'character_inventory' ») depuis l'ajout du Bricolage magique côté
+  base ; masqué tant que l'app affichait ses données en cache (ticket #411).
 - Builds de test (dev et staging) : l'écran « mise à jour obligatoire » s'affichait à tort, le
   suffixe de version (`-dev`, `-staging`) faisant lire `1.0.0` ; la version publiée n'était pas
   concernée (ticket #409).

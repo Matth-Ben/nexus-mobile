@@ -9,7 +9,10 @@ import 'character_inventory_row_mapper.dart';
 /// `character_class_options(id, class_feature_id, class_option_id,
 /// chosen_value)`, `character_infused_items(character_class_option_id,
 /// inventory_id)`, `character_inventory(... items(... armor_properties(...)))`
-/// et `armor_class_bonus` — partagé par
+/// et `armor_class_bonus` (côté requête, `character_inventory` et
+/// `character_class_options` portent l'indice de FK
+/// `!<table>_character_id_fkey`, ticket #411 ; les clés de la ligne restent
+/// les noms de table) — partagé par
 /// `GroupMemberRowMapper` (onglet « Membres ») et `CharacterRowMapper` (liste
 /// des personnages, P18) pour ne jamais copier cette logique (la fiche passe
 /// par `ArmorClassResolver` directement, avec des données déjà typées).
