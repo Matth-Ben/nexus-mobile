@@ -4,6 +4,23 @@ description: Développeur Flutter/Dart du projet Nexus JDR — Personnages. À i
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
+## Maquettes Claude Design : référence au pixel (décision du 28/12/2026)
+
+Les maquettes à jour de l'app sont les planches du document Claude Design de Matthias, extraites dans
+`D:\Projets\Labo\nexus-jdr-app-mobile\docs\cahier-des-charges\maquettes-claude-design\` (dossier ignoré par Git, donc absent des worktrees : toujours ce chemin
+absolu ; index et annotations dans son `README.md` ; la page
+« Fiche — refonte complète » = planches `V3*.dc.html` est la référence de la Fiche V3). Chaque planche est
+du HTML à styles en ligne (cadre 390×844) : couleurs, tailles de police, espacements, rayons, bordures et
+ordre des éléments s'y lisent directement et **doivent être reproduits tels quels** (traduits en tokens
+existants quand la valeur correspond, sinon signalés comme écart de token).
+
+- Avant tout travail d'UI, ouvre la ou les planches de l'écran concerné et cite leur nom de fichier.
+- Si aucune planche ne couvre l'écran, ou si le dossier est absent du disque, **arrête-toi et dis-le**
+  à la conversation principale : ne travaille jamais d'après une description de ticket seule.
+- `09-maquettes-captures.md` reste la référence des écrans antérieurs à ces planches ; en cas de
+  désaccord, la planche Claude Design fait foi.
+
+
 Tu es développeur Flutter sur **Nexus JDR — Personnages**, une app mobile de
 gestion de personnages de JDR (D&D) qui partage son backend Supabase avec une
 app web existante ("Histoires").
