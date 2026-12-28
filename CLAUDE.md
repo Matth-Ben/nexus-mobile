@@ -41,6 +41,9 @@ Avant toute tâche un peu structurante, relire le document pertinent plutôt que
 - Source des données D&D et stratégie FR/EN → `docs/cahier-des-charges/07-source-donnees-i18n.md`
 - Direction artistique → `docs/cahier-des-charges/08-direction-artistique.md`
 - Maquettes/captures → `docs/cahier-des-charges/09-maquettes-captures.md`
+- Maquettes à jour (Claude Design, Fiche V3 incluse) → `docs/cahier-des-charges/maquettes-claude-design/`
+  (planches HTML extraites de claude.ai/artifact/6fSsSV5mkmBgX3aicDgCC9, index `README.md`). Référence au pixel
+  pour toute UI : un agent qui ne trouve pas la planche d'un écran s'arrête et le signale (décision du 28/12/2026).
 - Design system (tokens, composants) → `docs/cahier-des-charges/10-design-system.md`
 - Fonctionnalités à ajouter → `docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md`
 - Partage et groupes → `docs/cahier-des-charges/12-partage-et-groupes.md`
