@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
+import 'primary_button.dart';
 
 /// Surface sur laquelle repose un [SecondaryButton], qui détermine son
 /// habillage (voir `docs/cahier-des-charges/10-design-system.md` section 4,
@@ -110,7 +111,7 @@ class SecondaryButton extends StatelessWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           style: AppTypography.display(
-                            fontSize: 11,
+                            fontSize: PrimaryButton.labelFontSize,
                             color: textColor,
                           ),
                         ),

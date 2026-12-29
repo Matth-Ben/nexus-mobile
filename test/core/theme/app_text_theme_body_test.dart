@@ -10,6 +10,12 @@ import 'package:personnages/core/theme/app_typography.dart';
 
 import '../widgets/display_scale_helpers.dart';
 
+/// Plancher des styles du thème Material (hérités par des widgets Material,
+/// non plafonnés) : 11 px. Il ne suit pas `AppTypography.minDisplayFontSize`,
+/// abaissé à 6,5 pour les seuls styles des planches Fiche V3 (décision Q1 du
+/// 28/12/2026, ticket Project #7 #415).
+const double _materialMinFontSize = 11;
+
 void main() {
   group('textTheme', () {
     final theme = AppTheme.light.textTheme;
@@ -23,7 +29,7 @@ void main() {
         expect(style!.fontFamily, 'WorkSans', reason: name);
         expect(
           style.fontSize,
-          greaterThanOrEqualTo(AppTypography.minDisplayFontSize),
+          greaterThanOrEqualTo(_materialMinFontSize),
           reason: name,
         );
         expect(style.fontWeight, FontWeight.w700, reason: name);
@@ -34,7 +40,7 @@ void main() {
       expect(theme.titleLarge!.fontFamily, 'PressStart2P');
       expect(
         theme.titleLarge!.fontSize,
-        greaterThanOrEqualTo(AppTypography.minDisplayFontSize),
+        greaterThanOrEqualTo(_materialMinFontSize),
       );
     });
 

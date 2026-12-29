@@ -2227,13 +2227,16 @@ class _NetworkErrorState extends StatelessWidget {
   }
 }
 
-/// Largeur du mot [word] en police pixel à la taille de base
-/// ([AppTypography.minDisplayFontSize], x1,0).
+/// Largeur du mot [word] en police pixel à la taille de base des libellés de
+/// [PrimaryButton]/[SecondaryButton] ([PrimaryButton.labelFontSize], x1,0).
+/// Elle ne suit plus [AppTypography.minDisplayFontSize], abaissé à 6,5 par
+/// la décision Q1 du 28/12/2026 (ticket Project #7 #415) : la mesure doit
+/// rester celle des boutons réellement affichés.
 double _displayWordWidth(String word) {
   final painter = TextPainter(
     text: TextSpan(
       text: word,
-      style: AppTypography.display(fontSize: AppTypography.minDisplayFontSize),
+      style: AppTypography.display(fontSize: PrimaryButton.labelFontSize),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
