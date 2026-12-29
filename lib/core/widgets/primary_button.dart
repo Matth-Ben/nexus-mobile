@@ -18,6 +18,11 @@ class PrimaryButton extends StatelessWidget {
     super.key,
   });
 
+  /// Taille (px, x1,0) du libellé en police pixel, partagée par
+  /// [PrimaryButton] et `SecondaryButton`, et lue par les écrans qui mesurent
+  /// un libellé de bouton (dialogue d'import XML).
+  static const double labelFontSize = 11;
+
   /// Libellé affiché (converti en majuscules à l'affichage).
   final String label;
 
@@ -81,7 +86,7 @@ class PrimaryButton extends StatelessWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           style: AppTypography.display(
-                            fontSize: 11,
+                            fontSize: labelFontSize,
                             color: AppColors.woodDark,
                           ),
                         ),

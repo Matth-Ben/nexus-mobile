@@ -5,7 +5,9 @@ import '../theme/app_typography.dart';
 /// Palier de plafonnement de [DisplayText] (décision du 10/11/2026) : pas de
 /// facteur numérique libre à l'appel.
 enum DisplayTier {
-  /// Titres, marque, badges de statut : plafond
+  /// Titres d'en-tête et de fenêtre, marque, chiffres et titres du dé
+  /// (jamais un titre de carte ni un badge, T10 de
+  /// `docs/audit-maquettes-fiche-v3.md`) : plafond
   /// [AppTypography.maxDisplayScaleFactor] (x1,3).
   title(AppTypography.maxDisplayScaleFactor),
 
@@ -94,9 +96,9 @@ class DisplayText extends StatelessWidget {
       // Repli "mot entier" : dans un bouton étroit (demi-largeur), un mot
       // long à x1,5 serait coupé en plein mot ; on réduit alors l'échelle
       // jusqu'à ce que le mot le plus long tienne, sans jamais passer sous la
-      // taille de base (x1,0, donc jamais sous 11 px en display). Sans effet
-      // si les mots tiennent déjà (rendu identique), ou si la largeur est
-      // non bornée. Pas de support des dimensions intrinsèques
+      // taille de base (x1,0, donc jamais sous la taille de la planche). Sans
+      // effet si les mots tiennent déjà (rendu identique), ou si la largeur
+      // est non bornée. Pas de support des dimensions intrinsèques
       // (`LayoutBuilder`) : ne pas placer sous `IntrinsicHeight`/`Width`.
       return LayoutBuilder(
         builder: (context, constraints) =>

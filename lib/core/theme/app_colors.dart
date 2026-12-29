@@ -147,6 +147,61 @@ abstract final class AppColors {
   /// `features/groups/presentation/widgets/group_members_tab_body.dart`.
   static const Color deadCardBackground = Color(0xFFE8E3D8);
 
+  // Fiche V3 (ticket Project #7 #415, T14 de
+  // `docs/audit-maquettes-fiche-v3.md`) : valeurs lues dans les planches
+  // Claude Design. Les autres teintes des planches (#E0D2AB, #D9C39A,
+  // #C9B28A, #FDF0CF, #4A3120) existent déjà ci-dessus.
+
+  /// Séparateur de 1 px entre deux lignes d'une liste (T3 de l'audit,
+  /// `border-bottom:1px solid #e6d9b6`), plus clair que [dividerMuted].
+  static const Color rowDivider = Color(0xFFE6D9B6);
+
+  /// Texte d'invite d'un champ vide (« Rechercher une compétence ») et
+  /// contour d'une puce de maîtrise vide (`V3Apt.dc.html`) : alias de
+  /// [gaugeTrackBorder] (`#A08862`), même teinte dans les planches.
+  static const Color placeholder = gaugeTrackBorder;
+
+  /// Bordure d'une pastille pleine en [accentBlue] (compteur de compagnon,
+  /// `V3Compagnon.dc.html`, `border:1.5px solid #33526e`).
+  static const Color accentBlueDark = Color(0xFF33526E);
+
+  /// Fond des tuiles de bonus et des faces sombres du dé plein écran (T12 de
+  /// l'audit, `V3DeAvant.dc.html`, `#24150A`).
+  static const Color diceTileBg = Color(0xFF24150A);
+
+  /// Teinte la plus sombre du dé plein écran : fin du dégradé du fond, filet
+  /// intérieur des tuiles de bonus et liseré du jeton central (`#170C05`).
+  static const Color diceFrameDeep = Color(0xFF170C05);
+
+  /// Début (centre) du dégradé du fond du dé plein écran (`#3A2212`).
+  static const Color diceFrameCenter = Color(0xFF3A2212);
+
+  /// Surtitre du lancer de dé (« JET DE SAUVEGARDE »), `#C9A25A`.
+  static const Color diceOverline = Color(0xFFC9A25A);
+
+  /// Chiffre en police pixel dessiné sur les faces du dé, `#F6D77A`.
+  static const Color diceFaceText = Color(0xFFF6D77A);
+
+  /// Étincelles carrées d'un coup critique (`V3DeCritique.dc.html`),
+  /// `#FFF1B8`.
+  static const Color diceCritSpark = Color(0xFFFFF1B8);
+
+  /// Icône d'une tuile de bonus et faces dorées du dé critique, `#B98725`.
+  static const Color diceBonusIcon = Color(0xFFB98725);
+
+  /// Texte atténué du lancer de dé : libellé « ÉCARTÉ » du dé non retenu
+  /// (avantage) et signes « + » du détail du calcul, `#8A6A45`.
+  static const Color diceMuted = Color(0xFF8A6A45);
+
+  /// Ligne de mode sous le résultat (« Mode normal », « Avantage : le
+  /// meilleur des deux dés », « 2 dés à 6 faces »), `#B08C5E`.
+  static const Color diceDetail = Color(0xFFB08C5E);
+
+  /// Échec critique du lancer de dé (valeur, contour du dé, libellé et dé
+  /// naturel dans le détail), `#E0705A` : rouge éclairci lisible sur fond
+  /// sombre, distinct d'[accentBrick] (fond parchemin).
+  static const Color diceFailure = Color(0xFFE0705A);
+
   // Bouton primaire : ombre portée basse ("effet pressable").
   static const Color primaryButtonShadow = Color(0xFF7A4D1F);
 

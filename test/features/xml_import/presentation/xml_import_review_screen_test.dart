@@ -1094,6 +1094,45 @@ void main() {
     expect(fakeXmlImportRepository.saveCallCount, 0);
   });
 
+  // Non-régression du ticket Project #7 #415 : la mesure des mots des boutons
+  // du dialogue reste à 11 px (taille réelle des libellés de PrimaryButton/
+  // SecondaryButton) et ne suit pas AppTypography.minDisplayFontSize (6,5).
+  // À 360 dp, une mesure à 6,5 px placerait les boutons côte à côte et
+  // couperait « RETOURNER » en plein mot.
+  Future<(Rect, Rect)> dialogButtons(WidgetTester tester, double width) async {
+    tester.view.physicalSize = Size(width, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('VALIDER LE PERSONNAGE'));
+    await tester.pumpAndSettle();
+    expect(find.text('CHAMPS NON RÉSOLUS'), findsOneWidget);
+    return (
+      tester.getRect(find.text('RETOURNER CORRIGER')),
+      tester.getRect(find.text('CONTINUER')),
+    );
+  }
+
+  testWidgets(
+    'dialogue "CHAMPS NON RÉSOLUS" à 360 dp : boutons empilés, mesure des mots '
+    'à 11 px et non au plancher pixel de 6,5 px (#415)',
+    (WidgetTester tester) async {
+      final (back, next) = await dialogButtons(tester, 360);
+      expect(next.top, greaterThan(back.bottom));
+    },
+  );
+
+  testWidgets(
+    'dialogue "CHAMPS NON RÉSOLUS" à 800 dp : boutons côte à côte (#415)',
+    (WidgetTester tester) async {
+      final (back, next) = await dialogButtons(tester, 800);
+      expect(next.left, greaterThan(back.right));
+      expect(next.center.dy, moreOrLessEquals(back.center.dy, epsilon: 1));
+    },
+  );
+
   testWidgets(
     'race et classe non reconnues : tap "VALIDER LE PERSONNAGE" bloque '
     'directement (message, pas de dialogue), aucune sauvegarde tentée',
