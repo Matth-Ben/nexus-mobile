@@ -3,12 +3,14 @@
 // pour son intégration.
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_attack_profile.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
@@ -436,9 +438,11 @@ void main() {
       // SECONDAIRE", pas "SET PRINCIPAL" : vérifié via l'ordre des
       // `Row` parents plutôt qu'un simple `findsOneWidget` (déjà
       // vérifié ci-dessus), en comparant les positions verticales.
-      final secondaryTitleY = tester.getTopLeft(find.text('SET SECONDAIRE')).dy;
-      final badgeY = tester.getTopLeft(find.text('EN MAIN')).dy;
-      final linkY = tester.getTopLeft(find.text('Prendre en main')).dy;
+      // Milieux comparés : pastille et titre, centrés sur la même rangée,
+      // n'ont pas la même hauteur.
+      final secondaryTitleY = tester.getCenter(find.text('SET SECONDAIRE')).dy;
+      final badgeY = tester.getCenter(find.text('EN MAIN')).dy;
+      final linkY = tester.getCenter(find.text('Prendre en main')).dy;
       expect(badgeY, closeTo(secondaryTitleY, 1));
       expect(linkY, isNot(closeTo(secondaryTitleY, 1)));
     });
@@ -455,6 +459,55 @@ void main() {
         await tester.tap(find.text('Prendre en main'));
 
         expect(tapped, WeaponSlot.secondary);
+      },
+    );
+
+    testWidgets(
+      'tap en haut de "Prendre en main", juste sous le lien "Voir le sac ›" '
+      'de l\'en-tête (zone de tap de 44) : prend en main, n\'ouvre pas le sac '
+      '(ticket #416)',
+      (tester) async {
+        WeaponSlot? tapped;
+        var bagTaps = 0;
+        // Largeur d'une carte sur un écran de 320 dp (marges de 22 de
+        // l'onglet) : le lien « Prendre en main » passe sous le lien
+        // d'en-tête. Set secondaire actif : il est sur la 1re rangée de la
+        // carte.
+        _setViewSize(tester, const Size(320 - 44, 800));
+        await _pumpCard(
+          tester,
+          const [_longbow],
+          activeSlot: WeaponSlot.secondary,
+          onSetActiveSlot: (slot) => tapped = slot,
+          onTapViewBag: () => bagTaps++,
+        );
+
+        final bagLink = tester.getRect(find.byType(SheetCardLink));
+        final takeInHand = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Prendre en main'),
+                matching: find.byType(InkWell),
+              )
+              .first,
+        );
+        // Partie commune aux deux zones, 1 dp sous le haut de « Prendre en
+        // main » : vide, le test ne prouverait rien.
+        final shared = Rect.fromCenter(
+          center: bagLink.center,
+          width: math.max(44, bagLink.width),
+          height: math.max(44, bagLink.height),
+        ).intersect(takeInHand);
+        expect(shared.width, greaterThan(2));
+        expect(shared.height, greaterThan(2));
+        final point = Offset(shared.center.dx, shared.top + 1);
+        await tester.tapAt(point);
+        expect(tapped, WeaponSlot.principal);
+        expect(bagTaps, 0);
+
+        // Au-dessus du lien d'en-tête : rien d'autre n'est dessiné, le sac.
+        await tester.tapAt(bagLink.topCenter - const Offset(0, 6));
+        expect(bagTaps, 1);
       },
     );
 

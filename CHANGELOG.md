@@ -162,6 +162,11 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Modifié
 
+- Fiche personnage, mise en conformité avec les maquettes (chantier "Fiche V3", ticket #416) :
+  cartes, tuiles de statistiques (CA, vitesse, monnaies…), pastilles et puces ont partout les
+  mêmes dimensions, et les titres de carte sont dans une police plus lisible. Les petites puces
+  et les liens d'en-tête sont dessinés plus petits, mais réagissent au doigt sur une zone plus
+  large que leur dessin.
 - Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est
   remplacé par un bouton dédié sur l'onglet "Personnage", et un nouvel onglet "Équipement"
   (contenu à venir) prend sa place dans la barre (Perso/Apt./Sorts/Équip./Sac) — première

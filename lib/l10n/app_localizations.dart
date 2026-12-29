@@ -4216,7 +4216,7 @@ abstract class AppLocalizations {
     int cap,
   );
 
-  /// Libellé "Utiliser" affiché à droite du compteur "X/Y" de "Bricolage magique" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt).
+  /// Libellé "Utiliser" affiché à droite du compteur "X/Y" de "Bricolage magique" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt).
   ///
   /// In fr, this message translates to:
   /// **'Utiliser'**

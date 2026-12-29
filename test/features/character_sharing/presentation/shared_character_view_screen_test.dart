@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
 import 'package:personnages/features/character_sharing/presentation/shared_character_view_screen.dart';
@@ -322,6 +323,47 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(suffixFinder, findsOneWidget);
+  });
+
+  testWidgets('tuiles de stat des trois onglets : seule INITIATIVE (jet de dé) '
+      'est cliquable, ni CA, ni INSPIRATION, ni monnaies (ticket #416)', (
+    tester,
+  ) async {
+    fakeRepository.detailToReturn = _baseDetail.copyWith(
+      speed: 30,
+      inspiration: true,
+      currencyGp: 31,
+      currencySp: 12,
+    );
+    await pumpSharedView(tester);
+    await tester.pumpAndSettle();
+
+    for (final (tab, labels, clickable) in [
+      ('PERSO', ['VITESSE', 'CA', 'INITIATIVE', 'INSPIRATION'], ['INITIATIVE']),
+      ('ÉQUIP.', ['CA', 'DISCRÉTION', 'CHARGE', 'HARMONISÉS'], <String>[]),
+      ('SAC', ['PO', 'PA'], <String>[]),
+    ]) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      final tiles = tester.widgetList<StatTile>(find.byType(StatTile));
+      expect(tiles.map((tile) => tile.label), containsAll(labels), reason: tab);
+      expect(
+        [
+          for (final tile in tiles)
+            if (tile.onTap != null) tile.label,
+        ],
+        clickable,
+        reason: tab,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(StatTile),
+          matching: find.byType(InkWell),
+        ),
+        findsNWidgets(clickable.length),
+        reason: tab,
+      );
+    }
   });
 
   // Ticket Project #7 #361 : `ConditionsZone`/`ConditionChip` (ancien
@@ -1094,17 +1136,13 @@ void main() {
   // sans débordement, mot coupé ni display sous 11 px (voir
   // `display_scale_helpers.dart`).
   //
-  // Fixture avec Pacte de la lame (même détail que le groupe "ARME DE
-  // PACTE" ci-dessus) plutôt que `_baseDetail` nu (ticket Project #7 #361) :
-  // depuis l'unification avec la composition radiale de l'onglet
-  // "Personnage" (`CharacterPersonnageTabBody`), le nom/sous-titre du
-  // personnage vivent dans `WoodBackHeader.titleContent` (police `body`, PAS
-  // `display`) et aucune des autres cartes de cet onglet (statistiques, PV,
-  // caractéristiques, jets de sauvegarde, armes équipées) n'utilise la
-  // police pixel — seule `CharacterPactWeaponCard` ("ARME DE PACTE") le fait
-  // encore sur cet onglet, d'où ce détail dédié pour que ce test continue de
-  // prouver quelque chose (`expectDisplayTextSane` > 0, voir sa doc) plutôt
-  // que de devenir vacueux.
+  // Fixture avec Pacte de la lame (même détail que le groupe "ARME DE PACTE"
+  // ci-dessus) plutôt que `_baseDetail` nu (ticket Project #7 #361) : elle
+  // ajoute une carte de plus en fin de page. Depuis le ticket #416 (T10),
+  // aucune carte de cet écran n'a plus de titre en police pixel :
+  // `expectDisplayTextSane` n'y trouve plus rien à mesurer et vérifie surtout
+  // l'absence de débordement, sur la page entière (défilement jusqu'à la
+  // dernière carte).
   group('grande police : fiche partagée', () {
     final detailWithDisplayText = _baseDetail.copyWith(
       classes: const [
@@ -1138,22 +1176,19 @@ void main() {
           fakeRepository.detailToReturn = detailWithDisplayText;
           await tester.pumpWidget(buildTestWidget());
           await tester.pumpAndSettle();
-          // `CharacterPactWeaponCard` ("ARME DE PACTE", seule source de
-          // texte en police pixel de l'onglet "Personnage" depuis ce
-          // ticket, voir le commentaire de ce groupe) est en fin de liste :
-          // aux échelles/largeurs les plus extrêmes (ex. x3,0/320dp), la
-          // hauteur totale du contenu dépasse le `cacheExtent` par défaut du
-          // `ListView` et cette carte n'est alors pas construite tant
-          // qu'elle n'a jamais été rendue visible — `scrollUntilVisible` la
-          // fait apparaître avant la vérification, sans quoi ce test
-          // deviendrait vacueux (0 texte display trouvé) à ces
-          // combinaisons précises plutôt que de prouver quoi que ce soit.
+          // Débordements du haut de la page (jets de sauvegarde…), avant que
+          // le défilement ne démonte ces cartes.
+          expectDisplayTextSane(tester);
+          // Dernière carte de la page : aux échelles extrêmes elle est
+          // au-delà du `cacheExtent` du `ListView`, donc pas construite tant
+          // qu'on n'a pas défilé jusqu'à elle.
           await tester.scrollUntilVisible(
             find.byType(CharacterPactWeaponCard),
             500,
           );
           await tester.pumpAndSettle();
-          expect(expectDisplayTextSane(tester), greaterThan(0));
+          expect(find.text('ARME DE PACTE'), findsOneWidget);
+          expectDisplayTextSane(tester);
         });
       }
     }

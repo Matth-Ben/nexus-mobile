@@ -12,6 +12,7 @@ import 'package:personnages/core/widgets/accent_icon_badge.dart';
 import 'package:personnages/core/widgets/dashed_add_tile.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/dashed_button.dart';
+import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
@@ -160,6 +161,34 @@ void main() {
     );
     final icon = tester.widget<Icon>(find.byIcon(Icons.science));
     expect(icon.color, AppColors.accentGreen);
+  });
+
+  // Rendu antérieur à la Fiche V3, conservé tel quel (ticket Project #7 #416).
+  // Seuls l'ordre montant puis unité et le rayon de 5 viennent de la planche
+  // (GroupeButin.dc.html:43-54) ; les écarts restants sont notés D415.
+  testWidgets('tuiles de monnaie : montant au-dessus de l\'unité, rayon 5, '
+      'montant de la tuile PO en couleur de texte', (tester) async {
+    await tester.pumpWidget(
+      buildWidget(
+        treasure: const GroupTreasure(groupId: 'group-1', currencyGp: 128),
+      ),
+    );
+
+    final amount = find.text('128');
+    final unit = find.text('PO');
+    expect(
+      tester.getRect(amount).bottom,
+      lessThanOrEqualTo(tester.getRect(unit).top),
+    );
+    final box = tester.widget<Container>(
+      find.ancestor(of: unit, matching: find.byType(Container)).first,
+    );
+    final decoration = box.decoration! as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(5));
+    expect(tester.widget<Text>(amount).style?.fontSize, 22);
+    expect(tester.widget<Text>(amount).style?.color, AppColors.textPrimary);
+    expect(tester.widget<Text>(unit).style?.fontSize, 11);
+    expect(find.byType(StatTile), findsNothing);
   });
 
   testWidgets('toucher une tuile de monnaie ouvre l\'ajustement de '

@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_stat_box.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_stat_boxes_row.dart';
@@ -51,6 +52,7 @@ Future<void> _pump(
   WidgetTester tester,
   List<InventoryStatBox> boxes, {
   double width = 400,
+  InventoryStatBoxStyle style = InventoryStatBoxStyle.sheetTile,
 }) async {
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
@@ -59,7 +61,9 @@ Future<void> _pump(
 
   await tester.pumpWidget(
     MaterialApp(
-      home: Scaffold(body: CharacterInventoryStatBoxesRow(boxes: boxes)),
+      home: Scaffold(
+        body: CharacterInventoryStatBoxesRow(boxes: boxes, style: style),
+      ),
     ),
   );
 }
@@ -87,13 +91,26 @@ Size _boxSize(WidgetTester tester, String unit) =>
 double _boxLeft(WidgetTester tester, String unit) =>
     tester.getTopLeft(_boxContainer(unit)).dx;
 
+/// Rangées de boxes : les `Row` qui contiennent des boxes, donc jamais la
+/// `Row` interne d'une [StatTile] (valeur et suffixe, ticket Project #7 #416).
+Finder _boxRows() => find.descendant(
+  of: find.byType(CharacterInventoryStatBoxesRow),
+  matching: find.ancestor(
+    of: find.byWidgetPredicate(
+      (widget) =>
+          widget is Container &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration! as BoxDecoration).color ==
+              AppColors.parchmentCard,
+    ),
+    matching: find.byType(Row),
+  ),
+);
+
 /// `true` si [unit] est un descendant du `Row` représenté par [rowElement]
 /// — sert à vérifier la répartition des boxes entre les 2 lignes de la
-/// grille sans comparer leur position verticale (`dy`) : une box "HARM."
-/// dont la valeur (ex. "0/3") passe sur 2 lignes dans la largeur fixe de 76
-/// px est plus haute que ses voisines, et `Row` les centre par défaut
-/// (`crossAxisAlignment.center`) — leurs `dy` respectifs diffèrent donc même
-/// en étant bien sur la même ligne logique.
+/// grille par leur place dans l'arbre, sans dépendre de leur position
+/// verticale (`dy`) ni de leur hauteur.
 bool _unitInRow(String unit, Element rowElement) => find
     .descendant(
       of: find.byElementPredicate((element) => identical(element, rowElement)),
@@ -157,17 +174,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Sac : planche V3Sac.dc.html:30-41. Butin de groupe : rendu antérieur à la
+  // Fiche V3, conservé tel quel (ticket Project #7 #416) ; l'ordre montant puis
+  // unité vient de sa planche (GroupeButin.dc.html:43-54), pas l'écart de 10
+  // (dette D415).
+  for (final (style, gap, unitFirst) in [
+    (InventoryStatBoxStyle.sheetTile, 8.0, true),
+    (InventoryStatBoxStyle.groupTreasure, 10.0, false),
+  ]) {
+    testWidgets('${style.name} : écart de $gap, unité '
+        '${unitFirst ? 'au-dessus' : 'au-dessous'} du montant', (tester) async {
+      await _pump(tester, _threeBoxes, width: 400, style: style);
+      expect(
+        _boxLeft(tester, 'PA') - tester.getRect(_boxContainer('PO')).right,
+        closeTo(gap, 0.01),
+      );
+      expect(
+        tester.getCenter(find.text('PO')).dy <
+            tester.getCenter(find.text('42')).dy,
+        unitFirst,
+      );
+      expect(
+        find.byType(StatTile),
+        unitFirst ? findsNWidgets(3) : findsNothing,
+      );
+    });
+  }
+
   group('palier "grille 2 lignes"', () {
     testWidgets(
       'N=5 (Butin de groupe) : 2 lignes équilibrées 3+2, aucun débordement, '
       'ni étirée ni défilante',
       (tester) async {
-        await _pump(tester, _fiveBoxes, width: 300);
-
-        final rowFinder = find.descendant(
-          of: find.byType(CharacterInventoryStatBoxesRow),
-          matching: find.byType(Row),
+        await _pump(
+          tester,
+          _fiveBoxes,
+          width: 300,
+          style: InventoryStatBoxStyle.groupTreasure,
         );
+
+        final rowFinder = _boxRows();
         final columnFinder = find.descendant(
           of: find.byType(CharacterInventoryStatBoxesRow),
           matching: find.byType(Column),
@@ -196,9 +242,7 @@ void main() {
         for (final unit in ['PA', 'PC']) {
           expect(_unitInRow(unit, row2), isTrue, reason: unit);
         }
-        // Ligne 1 bien au-dessus de la ligne 2 (position du `Row` lui-même,
-        // jamais celle d'un texte qui pourrait être recentré verticalement
-        // si une box voisine est plus haute — voir la doc de [_unitInRow]).
+        // Ligne 1 bien au-dessus de la ligne 2 (position du `Row` lui-même).
         expect(
           tester
               .getTopLeft(find.byElementPredicate((e) => identical(e, row1)))
@@ -231,10 +275,7 @@ void main() {
       (tester) async {
         await _pump(tester, _sixBoxes, width: 300);
 
-        final rowFinder = find.descendant(
-          of: find.byType(CharacterInventoryStatBoxesRow),
-          matching: find.byType(Row),
-        );
+        final rowFinder = _boxRows();
 
         expect(tester.takeException(), isNull);
         expect(find.byType(SingleChildScrollView), findsNothing);
@@ -283,7 +324,7 @@ void main() {
 
         expect(find.byType(SingleChildScrollView), findsNothing);
         expect(find.byType(Expanded), findsNWidgets(_fiveBoxes.length));
-        expect(find.byType(Row), findsNWidgets(1));
+        expect(_boxRows(), findsNWidgets(1));
       },
     );
   });

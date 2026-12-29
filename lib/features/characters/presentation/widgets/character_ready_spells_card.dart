@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_spell_entry.dart';
@@ -93,32 +95,19 @@ class CharacterReadySpellsCard extends StatelessWidget {
         if (!group.isEmpty) group,
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+    return SheetCard(
+      title: l10n.characterReadySpellsCardTitle,
+      // 9 en bas sous une ligne sans marge propre, comme sur la planche.
+      // Revenir à `list` quand les lignes passeront à `SheetListRow`
+      // (`V3Perso.dc.html:190`, ticket #420).
+      padding: SheetCardPadding.grid,
+      trailing: SheetCardLink(
+        label: l10n.characterReadySpellsCardManageLink,
+        onTap: onTapManage,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.characterReadySpellsCardTitle,
-                  style: AppTypography.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              _ManageLink(onTap: onTapManage, l10n: l10n),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
           if (groups.isEmpty)
             Text(
               l10n.characterReadySpellsCardEmptyMessage,
@@ -136,40 +125,6 @@ class CharacterReadySpellsCard extends StatelessWidget {
               if (i < groups.length - 1) const SizedBox(height: AppSpacing.md),
             ],
         ],
-      ),
-    );
-  }
-}
-
-/// Lien "Gérer ›" — même habillage que `_ViewBagLink` de
-/// `character_equipped_weapons_card.dart` ([AppColors.textMuted]).
-class _ManageLink extends StatelessWidget {
-  const _ManageLink({required this.onTap, required this.l10n});
-
-  final VoidCallback onTap;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.xs,
-          ),
-          child: Text(
-            l10n.characterReadySpellsCardManageLink,
-            style: AppTypography.body(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -216,13 +171,15 @@ class _ReadySpellsGroupSection extends StatelessWidget {
             spacing: AppSpacing.xs,
             runSpacing: AppSpacing.xs,
             children: [
-              _StatBadge(
-                label: l10n.characterReadySpellsCardAttackBadge(
+              SheetBadge(
+                l10n.characterReadySpellsCardAttackBadge(
                   SignedModifierFormatter.format(attackBonus),
                 ),
+                variant: SheetBadgeVariant.strong,
               ),
-              _StatBadge(
-                label: l10n.characterReadySpellsCardSaveDcBadge(saveDc),
+              SheetBadge(
+                l10n.characterReadySpellsCardSaveDcBadge(saveDc),
+                variant: SheetBadgeVariant.strong,
               ),
             ],
           ),
@@ -269,37 +226,6 @@ class _GroupTitle extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w800,
           color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-/// Pastille "Attaque +X"/"DD Y" — voir la maquette source (badge parchemin,
-/// bordure bois).
-class _StatBadge extends StatelessWidget {
-  const _StatBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.woodLight, width: 1.5),
-      ),
-      child: Text(
-        label,
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textPrimary,
         ),
       ),
     );
@@ -429,21 +355,8 @@ class _ConcentrationTag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: l10n.characterReadySpellsCardConcentrationTooltip,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
-        decoration: BoxDecoration(
-          color: AppColors.conditionAccentBackground,
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: AppColors.accentViolet, width: 1),
-        ),
-        child: Text(
-          l10n.characterReadySpellsCardConcentrationBadge,
-          style: AppTypography.body(
-            fontSize: 8,
-            fontWeight: FontWeight.w800,
-            color: AppColors.accentVioletDark,
-          ),
-        ),
+      child: SheetBadge.concentration(
+        l10n.characterReadySpellsCardConcentrationBadge,
       ),
     );
   }

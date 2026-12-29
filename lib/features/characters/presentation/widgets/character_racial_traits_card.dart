@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_racial_trait.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -100,24 +101,12 @@ class CharacterRacialTraitsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+    return SheetCard(
+      title: l10n.characterRacialTraitsCardTitle,
+      padding: SheetCardPadding.tight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            l10n.characterRacialTraitsCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           for (final trait in traits)
             _RacialTraitRow(
               trait: trait,
@@ -184,14 +173,15 @@ class _RacialTraitRow extends StatelessWidget {
                 if (spellNames != null && spellNames.isNotEmpty) ...[
                   const SizedBox(width: AppSpacing.xs),
                   Flexible(
-                    child: _RacialTraitSpellBadge(
-                      label: spellNames.length > 1
+                    child: SheetBadge(
+                      spellNames.length > 1
                           ? l10n.characterRacialTraitsCardSpellBadgePlural(
                               spellNames.join(', '),
                             )
                           : l10n.characterRacialTraitsCardSpellBadgeSingular(
                               spellNames.single,
                             ),
+                      variant: SheetBadgeVariant.violet,
                     ),
                   ),
                 ],
@@ -247,49 +237,6 @@ class _RacialTraitRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: row,
-        ),
-      ),
-    );
-  }
-}
-
-/// Badge violet "Sort : {nom}"/"Sorts : {nom1}, {nom2}…" posé sur un trait
-/// racial rattaché à un ou plusieurs sorts innés (ticket Project #7 #371,
-/// état 3 de la matrice, ex. Tieffelin) — EXACTEMENT les mêmes tokens que
-/// `_ConcentrationTag` de `character_ready_spells_card.dart` (fond
-/// [AppColors.conditionAccentBackground], bordure [AppColors.accentViolet]
-/// 1px, texte [AppColors.accentVioletDark]), dupliqué ici plutôt que
-/// partagé (même précédent de duplication que le reste de ce dépôt) — seule
-/// différence volontaire : `fontSize: 11` (pas 8-10px comme les badges à
-/// une lettre déjà en place), plancher d'accessibilité de
-/// `docs/cahier-des-charges/10-design-system.md` §7.
-///
-/// `maxLines: 1`/`overflow: ellipsis` : garde une hauteur de ligne
-/// constante (spec de la tâche, jamais de wrap multi-lignes) — le libellé
-/// pluriel [label] contient déjà TOUS les noms joints par l'appelant,
-/// l'ellipse visuelle fait le reste si la ligne ne tient pas.
-class _RacialTraitSpellBadge extends StatelessWidget {
-  const _RacialTraitSpellBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.conditionAccentBackground,
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: AppColors.accentViolet, width: 1),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: AppColors.accentVioletDark,
         ),
       ),
     );

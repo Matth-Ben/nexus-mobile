@@ -2,22 +2,21 @@
 // `docs/audit-maquettes-fiche-v3.md`) : valeurs lues dans les planches Claude
 // Design, qui font foi au pixel (décision du 28/12/2026).
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_typography.dart';
 
 /// (nom, style, taille, graisse, interlettrage, interligne, couleur).
-typedef _Spec = (
-  String,
-  TextStyle,
-  double,
-  FontWeight,
-  double?,
-  double?,
-  Color,
-);
+///
+/// Interlettrage et interligne jamais omis (`null`) : un style sans
+/// `letterSpacing` ou sans `height` hériterait du 0,25 et du 1,43 du thème
+/// Material (ticket #416).
+typedef _Spec = (String, TextStyle, double, FontWeight, double, double, Color);
 
 void main() {
   group('rayons (T14)', () {
@@ -44,6 +43,11 @@ void main() {
       expect(AppSpacing.blockGap, AppSpacing.sm);
       expect(AppSpacing.blockGap, 10);
       expect(AppSpacing.pagePadding, const EdgeInsets.fromLTRB(16, 12, 16, 0));
+    });
+
+    test('écarts entre tuiles de stat et entre puces', () {
+      expect(AppSpacing.statTileGap, 8); // V3Perso:32
+      expect(AppSpacing.chipGap, 5); // V3AptSuite:181
     });
   });
 
@@ -86,18 +90,18 @@ void main() {
   });
 
   group('styles pixel (T10)', () {
-    final pixel = <(String, TextStyle, double, double?)>[
-      ('pixelHeaderTitle', AppTypography.pixelHeaderTitle, 11, null),
+    final pixel = <(String, TextStyle, double, double)>[
+      ('pixelHeaderTitle', AppTypography.pixelHeaderTitle, 11, 1),
       ('pixelSheetTitle', AppTypography.pixelSheetTitle, 10, 1.5),
-      ('pixelButton', AppTypography.pixelButton, 8.5, null),
-      ('pixelSegment', AppTypography.pixelSegment, 7.5, null),
-      ('pixelSegmentCompact', AppTypography.pixelSegmentCompact, 6.5, null),
-      ('pixelTab', AppTypography.pixelTab, 6.5, null),
-      ('pixelDiceTitle', AppTypography.pixelDiceTitle, 13, null),
+      ('pixelButton', AppTypography.pixelButton, 8.5, 1),
+      ('pixelSegment', AppTypography.pixelSegment, 7.5, 1),
+      ('pixelSegmentCompact', AppTypography.pixelSegmentCompact, 6.5, 1),
+      ('pixelTab', AppTypography.pixelTab, 6.5, 1),
+      ('pixelDiceTitle', AppTypography.pixelDiceTitle, 13, 1),
       ('pixelDiceValue', AppTypography.pixelDiceValue, 34, 1),
       ('pixelDiceHint', AppTypography.pixelDiceHint, 8, 1.9),
-      ('pixelDiceOutcome', AppTypography.pixelDiceOutcome, 10, null),
-      ('pixelDiceTag', AppTypography.pixelDiceTag, 6.5, null),
+      ('pixelDiceOutcome', AppTypography.pixelDiceOutcome, 10, 1),
+      ('pixelDiceTag', AppTypography.pixelDiceTag, 6.5, 1),
     ];
 
     test(
@@ -136,50 +140,87 @@ void main() {
     const c2b1a10 = Color(0xFF2B1A10);
     const c8a5a34 = Color(0xFF8A5A34);
     const c6b4226 = Color(0xFF6B4226);
+    // `line-height:normal` des planches : métriques `hhea` de Work Sans.
+    const normal = 1.173;
     final specs = <_Spec>[
-      ('cardTitle', AppTypography.cardTitle, 10, w8, 0.3, null, c6b4226),
-      ('cardMeta', AppTypography.cardMeta, 10, w7, null, null, c8a5a34),
+      ('cardTitle', AppTypography.cardTitle, 10, w8, 0.3, normal, c6b4226),
+      ('cardMeta', AppTypography.cardMeta, 10, w7, 0, normal, c8a5a34),
       (
         'groupLabel',
         AppTypography.groupLabel,
         9,
         w8,
         0.4,
-        null,
+        normal,
         const Color(0xFF8A5A34),
       ),
-      ('badge', AppTypography.badge, 10, w8, null, null, c2b1a10),
-      ('badgeMini', AppTypography.badgeMini, 8, w8, null, null, c2b1a10),
-      ('rowTitle', AppTypography.rowTitle, 12.5, w7, null, 1.2, c2b1a10),
-      ('rowSubtitle', AppTypography.rowSubtitle, 10, w4, null, 1.3, c8a5a34),
-      ('statLabel', AppTypography.statLabel, 8, w7, 0.3, null, c6b4226),
-      ('statValue', AppTypography.statValue, 15, w8, null, 1.1, c2b1a10),
+      ('badge', AppTypography.badge, 10, w8, 0, normal, c2b1a10),
+      ('badgeMini', AppTypography.badgeMini, 8, w8, 0, 1.2, c2b1a10),
+      // V3Sorts:85
+      ('badgeOrigin', AppTypography.badgeOrigin, 8.5, w7, 0, 1.2, c2b1a10),
+      // V3AptSuite:181
+      ('nameTag', AppTypography.nameTag, 10.5, w7, 0, normal, c2b1a10),
+      // V3AptAptitudes:57
+      (
+        'rowTitleCompact',
+        AppTypography.rowTitleCompact,
+        12.5,
+        FontWeight.w500,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      ('rowTitle', AppTypography.rowTitle, 12.5, w7, 0, 1.2, c2b1a10),
+      ('rowSubtitle', AppTypography.rowSubtitle, 10, w4, 0, 1.3, c8a5a34),
+      ('statLabel', AppTypography.statLabel, 8, w7, 0.3, normal, c6b4226),
+      ('statValue', AppTypography.statValue, 15, w8, 0, 1.1, c2b1a10),
       (
         'statValueText',
         AppTypography.statValueText,
         13,
         w8,
-        null,
-        null,
+        0,
+        1.1, // V3Equip:36
         c2b1a10,
       ),
-      ('saveValue', AppTypography.saveValue, 13, w8, null, 1.2, c2b1a10),
       (
-        'abilityLabel',
-        AppTypography.abilityLabel,
-        8.5,
+        'statSuffix', // sans équivalent sur les planches
+        AppTypography.statSuffix,
+        11,
         w7,
-        null,
-        null,
-        c6b4226,
+        0,
+        normal,
+        const Color(0xFF3F7364),
       ),
-      ('abilityValue', AppTypography.abilityValue, 21, w8, null, 1, c2b1a10),
+      // V3Perso:201
+      (
+        'markerMinorSpell',
+        AppTypography.markerMinorSpell,
+        9,
+        w8,
+        0,
+        normal,
+        const Color(0xFF4A3120),
+      ),
+      // V3Perso:225
+      (
+        'markerLevel',
+        AppTypography.markerLevel,
+        10,
+        w8,
+        0,
+        normal,
+        const Color(0xFFF3E6C8),
+      ),
+      ('saveValue', AppTypography.saveValue, 13, w8, 0, 1.2, c2b1a10),
+      ('abilityLabel', AppTypography.abilityLabel, 8.5, w7, 0, normal, c6b4226),
+      ('abilityValue', AppTypography.abilityValue, 21, w8, 0, 1, c2b1a10),
       (
         'modifierPill',
         AppTypography.modifierPill,
         10,
         w8,
-        null,
+        0,
         1.5,
         const Color(0xFF4A3120),
       ),
@@ -192,17 +233,17 @@ void main() {
         1,
         const Color(0xFF3E2415),
       ),
-      ('levelValue', AppTypography.levelValue, 17, w8, null, 1, c2b1a10),
-      ('hpPill', AppTypography.hpPill, 13.5, w8, null, null, c2b1a10),
-      ('tempHpBadge', AppTypography.tempHpBadge, 9.5, w7, null, null, c2b1a10),
-      ('actionChip', AppTypography.actionChip, 11, w7, null, null, c6b4226),
-      ('filterChip', AppTypography.filterChip, 10.5, w7, null, null, c6b4226),
+      ('levelValue', AppTypography.levelValue, 17, w8, 0, 1, c2b1a10),
+      ('hpPill', AppTypography.hpPill, 13.5, w8, 0, normal, c2b1a10),
+      ('tempHpBadge', AppTypography.tempHpBadge, 9.5, w7, 0, normal, c2b1a10),
+      ('actionChip', AppTypography.actionChip, 11, w7, 0, normal, c6b4226),
+      ('filterChip', AppTypography.filterChip, 10.5, w7, 0, normal, c6b4226),
       (
         'headerName',
         AppTypography.headerName,
         16,
         w8,
-        null,
+        0,
         1.15,
         const Color(0xFFF3E6C8),
       ),
@@ -211,8 +252,8 @@ void main() {
         AppTypography.headerSub,
         11,
         w4,
-        null,
-        null,
+        0,
+        normal,
         const Color(0xFFD9C39A),
       ),
       (
@@ -220,30 +261,22 @@ void main() {
         AppTypography.sheetSubtitle,
         11.5,
         w4,
-        null,
-        null,
+        0,
+        normal,
         c8a5a34,
       ),
-      ('quickAmount', AppTypography.quickAmount, 11.5, w8, null, null, c2b1a10),
-      ('previewLine', AppTypography.previewLine, 12.5, w4, null, null, c2b1a10),
-      ('menuItem', AppTypography.menuItem, 13, w7, null, null, c2b1a10),
-      ('identityName', AppTypography.identityName, 15, w8, null, null, c2b1a10),
-      (
-        'classLevelValue',
-        AppTypography.classLevelValue,
-        19,
-        w8,
-        null,
-        1,
-        c2b1a10,
-      ),
+      ('quickAmount', AppTypography.quickAmount, 11.5, w8, 0, normal, c2b1a10),
+      ('previewLine', AppTypography.previewLine, 12.5, w4, 0, normal, c2b1a10),
+      ('menuItem', AppTypography.menuItem, 13, w7, 0, normal, c2b1a10),
+      ('identityName', AppTypography.identityName, 15, w8, 0, normal, c2b1a10),
+      ('classLevelValue', AppTypography.classLevelValue, 19, w8, 0, 1, c2b1a10),
       (
         'diceOverline',
         AppTypography.diceOverline,
         10,
         w7,
         2.2,
-        null,
+        normal,
         const Color(0xFFC9A25A),
       ),
       (
@@ -252,30 +285,64 @@ void main() {
         9.5,
         w7,
         2,
-        null,
+        normal,
         c2b1a10,
       ),
-      ('diceTileValue', AppTypography.diceTileValue, 17, w8, null, 1, c2b1a10),
+      ('diceTileValue', AppTypography.diceTileValue, 17, w8, 0, 1, c2b1a10),
       (
         'diceTileLabel',
         AppTypography.diceTileLabel,
         10,
         w6,
-        null,
-        null,
+        0,
+        normal,
         c2b1a10,
       ),
-      ('diceSum', AppTypography.diceSum, 14, w7, null, null, c2b1a10),
+      ('diceSum', AppTypography.diceSum, 14, w7, 0, normal, c2b1a10),
       (
         'diceDetail',
         AppTypography.diceDetail,
         10.5,
         w4,
-        null,
-        null,
+        0,
+        normal,
         const Color(0xFFB08C5E),
       ),
     ];
+
+    test('interlignes naturels : métriques des polices embarquées', () {
+      expect(AppTypography.workSansNormalLineHeight, normal);
+      expect(AppTypography.pixelNormalLineHeight, 1);
+      for (final (file, expected) in [
+        ('WorkSans-VariableFont_wght.ttf', normal),
+        ('PressStart2P-Regular.ttf', 1.0),
+      ]) {
+        final font = ByteData.sublistView(
+          File('assets/fonts/$file').readAsBytesSync(),
+        );
+        int table(String tag) {
+          for (var i = 0; i < font.getUint16(4); i++) {
+            final record = 12 + 16 * i;
+            final name = String.fromCharCodes([
+              for (var j = 0; j < 4; j++) font.getUint8(record + j),
+            ]);
+            if (name == tag) return font.getUint32(record + 8);
+          }
+          throw StateError('Table $tag absente de $file');
+        }
+
+        final unitsPerEm = font.getUint16(table('head') + 18);
+        final hhea = table('hhea');
+        final ascender = font.getInt16(hhea + 4);
+        final descender = font.getInt16(hhea + 6);
+        final lineGap = font.getInt16(hhea + 8);
+        expect(
+          (ascender - descender + lineGap) / unitsPerEm,
+          closeTo(expected, 1e-9),
+          reason: file,
+        );
+      }
+    });
 
     test('police corps et valeurs des planches', () {
       for (final (name, style, size, weight, spacing, height, color) in specs) {

@@ -154,6 +154,22 @@ A = structure ou parcours différent ; B = composant ou style visiblement diffé
 ### Barre d'onglets
 - Libellés pixel 6,5 (Q1) ; pastille active 36×22 rayon 11 ; hauteur 51 ; icône Équip. en bouclier plein.
 
+## Compléments relevés par le #416 (29/12/2026)
+
+Écarts absents de l'audit d'origine, vus par `direction-artistique` en comparant l'émulateur aux planches rendues en
+image. À traiter par le ticket indiqué.
+
+- **#419** : trait foncé de 3 absent sous l'en-tête bois et au-dessus de la barre d'onglets (`V3Perso.dc.html:20, 268`).
+- **#420** : écart de 4 au lieu de 10 entre « Attaque » et « DD » (`:195`) ; bordure grisâtre au lieu de `#8a5a34` sur
+  les pastilles de modificateur et les boutons Repos / Histoire (`:79, 120`) ; bordure de la pastille PV et couleur de
+  « / 26 PV » (`:69-71`).
+- **#422** : pastilles « Niv. N » et chevrons arrêtés au milieu de la carte au lieu d'être calés à droite
+  (`V3AptAptitudes.dc.html:56-59`) ; `SheetListRow.compact` le corrige.
+- **#424** : pastilles HARMONISÉ et INVALIDE d'« Équipement porté » encore codées à la main ; pas de variante brique de
+  `SheetBadge`, à faire valider.
+- **#425** : « PO / PA / PC » au lieu de « PIÈCES D'OR / D'ARGENT / DE CUIVRE » (`V3Sac.dc.html:31, 35, 39`) ; l'accent
+  doré du code dépend du libellé « PO », à adapter en même temps.
+
 ## Limites
 
 - Largeur 390 (planche) contre 411 dp (Pixel 7 Pro) : reprendre les valeurs fixes telles quelles en dp et laisser

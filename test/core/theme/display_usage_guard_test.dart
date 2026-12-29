@@ -34,27 +34,44 @@ const _typographyPath = 'lib/core/theme/app_typography.dart';
 
 /// Composants partagés réservés à la police corps (T10 : « jamais pour les
 /// titres de carte ni les badges ») : les fichiers de `lib/core/widgets/`
-/// dont le nom contient `badge`, `chip`, `pill` ou `card`. Aucun ne doit
+/// dont le nom contient `badge`, `chip`, `pill`, `card`, `tile` ou
+/// `list_row` (ticket Project #7 #416). Aucun ne doit
 /// contenir `display(`, `AppTypography.pixel…` ni `DisplayText`. Une entrée
 /// sans fichier fait échouer le test, et un nouveau fichier de ce motif doit
 /// être ajouté ici.
 const List<String> _bodyOnlyComponents = [
   'lib/core/widgets/accent_icon_badge.dart',
   'lib/core/widgets/app_brand_badge.dart',
+  'lib/core/widgets/checkable_option_tile.dart',
   'lib/core/widgets/currency_picker_chips.dart',
+  'lib/core/widgets/dashed_add_tile.dart',
+  'lib/core/widgets/destructive_menu_tile.dart',
   'lib/core/widgets/dice_type_badge.dart',
   'lib/core/widgets/feat_tag_badge.dart',
   'lib/core/widgets/magic_bonus_badge.dart',
+  'lib/core/widgets/menu_tile.dart',
   'lib/core/widgets/modified_badge.dart',
   'lib/core/widgets/not_proficient_badge.dart',
   'lib/core/widgets/pill_filter_chips.dart',
+  'lib/core/widgets/selectable_option_tile.dart',
   'lib/core/widgets/settings_list_card.dart',
+  // Composants de contenu de la Fiche V3 (ticket Project #7 #416).
+  'lib/core/widgets/sheet_badge.dart',
+  'lib/core/widgets/sheet_card.dart',
+  'lib/core/widgets/sheet_list_row.dart',
+  'lib/core/widgets/sheet_sub_card.dart',
+  'lib/core/widgets/stat_tile.dart',
 ];
 
 /// Motif des noms de fichiers de [_bodyOnlyComponents].
-/// Découpé sur `_` : `dice_type_badge.dart` ou `pill_filter_chips.dart`
-/// correspondent, `discard_dialog.dart` ou `backcard.dart` non.
-final _bodyOnlyFileName = RegExp(r'(^|/|_)(badge|chip|pill|card)s?(_|\.dart$)');
+/// Découpé sur `_` : `dice_type_badge.dart`, `pill_filter_chips.dart`,
+/// `stat_tile.dart` ou `sheet_list_row.dart` correspondent,
+/// `discard_dialog.dart`, `backcard.dart` ou `sheet_action_row.dart` non.
+/// Tuiles et lignes de liste depuis le ticket Project #7 #416 (T10 : la
+/// police pixel n'y a pas sa place non plus).
+final _bodyOnlyFileName = RegExp(
+  r'(^|/|_)((badge|chip|pill|card|tile)s?|list_row)(_|\.dart$)',
+);
 
 /// Exceptions au détecteur T10 [findPixelInCardOrBadge] : fichiers qui placent
 /// encore un `DisplayText` dans un titre de carte ou un badge (relevé du
@@ -73,57 +90,15 @@ const Map<String, (int, String)> _pixelInCardOrBadgeExceptions = {
     1,
     'permanente : Connexion.dc.html, titre de carte en pixel 11 (planche)',
   ),
-  // Onglet Perso.
-  'lib/features/characters/presentation/widgets/character_pact_weapon_card.dart':
-      (1, '#420 (onglet Perso)'),
   // Onglet Apt., volet Compétences.
-  'lib/features/characters/presentation/widgets/character_armor_proficiencies_card.dart':
-      (1, '#421 (Apt., Compétences)'),
-  'lib/features/characters/presentation/widgets/character_languages_card.dart':
-      (1, '#421 (Apt., Compétences)'),
   'lib/features/characters/presentation/widgets/character_skills_card.dart': (
     2,
     '#421 (Apt., Compétences : titre et pastille D20)',
   ),
-  'lib/features/characters/presentation/widgets/character_tool_proficiencies_card.dart':
-      (1, '#421 (Apt., Compétences)'),
-  'lib/features/characters/presentation/widgets/character_weapon_proficiencies_card.dart':
-      (1, '#421 (Apt., Compétences)'),
-  // Onglet Apt., volet Aptitudes.
-  'lib/features/characters/presentation/widgets/character_class_choices_card.dart':
-      (1, '#422 (Apt., Aptitudes)'),
-  'lib/features/characters/presentation/widgets/character_class_features_card.dart':
-      (2, '#422 (Apt., Aptitudes : titre et badge de niveau)'),
-  'lib/features/characters/presentation/widgets/character_feats_card.dart': (
-    1,
-    '#422 (Apt., Aptitudes)',
-  ),
-  'lib/features/characters/presentation/widgets/character_invocations_card.dart':
-      (1, '#422 (Apt., Aptitudes)'),
-  'lib/features/characters/presentation/widgets/character_race_choices_card.dart':
-      (1, '#422 (Apt., Aptitudes)'),
-  'lib/features/characters/presentation/widgets/character_racial_traits_card.dart':
-      (1, '#422 (Apt., Aptitudes)'),
   // Onglet Sorts.
-  'lib/features/characters/presentation/widgets/character_spells_section.dart':
-      (1, '#423 (Sorts : badge de ligne)'),
   'lib/features/characters/presentation/widgets/character_spells_tab_body.dart':
       (1, '#423 (Sorts : carte des emplacements)'),
-  'lib/features/characters/presentation/widgets/spell_preparation_card.dart': (
-    1,
-    '#423 (Sorts)',
-  ),
   // Onglet Histoire.
-  'lib/features/characters/presentation/widgets/character_appearance_card.dart':
-      (1, '#426 (Histoire)'),
-  'lib/features/characters/presentation/widgets/character_gallery_card.dart': (
-    1,
-    '#426 (Histoire)',
-  ),
-  'lib/features/characters/presentation/widgets/character_journal_card.dart': (
-    1,
-    '#426 (Histoire)',
-  ),
   'lib/features/characters/presentation/widgets/character_story_tab_body.dart':
       (1, '#426 (Histoire : cartes de champ)'),
   // Hors Fiche V3 : les planches `Main.dc.html`, `Groupes.dc.html` et

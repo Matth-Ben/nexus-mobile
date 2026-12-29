@@ -6,6 +6,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/dice_notation_parser.dart';
@@ -137,37 +139,25 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
-        // porte pas de `box-shadow` sur cette carte — l'ancienne
-        // `shadow.element-pop` (ticket #346, point 11) lui avait été
-        // appliquée à tort, depuis une capture d'écran de la maquette.
-      ),
+    // La carte finit par un message, sans marge propre : aucune arme, ou set
+    // secondaire (toujours le dernier) vide.
+    final endsWithMessage = !weapons.any(
+      (weapon) => weapon.weaponSlot == WeaponSlot.secondary,
+    );
+    return SheetCard(
+      title: l10n.characterEquippedWeaponsCardTitle,
+      // 9 en bas sous un message ; une ligne d'arme porte déjà 4 (`list`,
+      // `V3Perso.dc.html:158`).
+      padding: endsWithMessage ? SheetCardPadding.grid : SheetCardPadding.list,
+      trailing: onTapViewBag == null
+          ? null
+          : SheetCardLink(
+              label: l10n.characterEquippedWeaponsCardViewBagLink,
+              onTap: onTapViewBag,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.characterEquippedWeaponsCardTitle,
-                  style: AppTypography.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              if (onTapViewBag != null)
-                _ViewBagLink(onTap: onTapViewBag!, l10n: l10n),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
           if (weapons.isEmpty)
             const _EmptyWeapons()
           else ...[
@@ -208,47 +198,6 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-/// Lien "Voir le sac ›" — voir [CharacterEquippedWeaponsCard.onTapViewBag].
-/// Couleur [AppColors.textMuted] (ticket Project #7 #348, point 7) : `#8A5A34`
-/// pixel-exact (`FicheV2.dc.html.html:172`), contre `accentTeal` (teal
-/// accentué, ticket #346 — approximation depuis une capture d'écran). Même
-/// valeur hexadécimale qu'[AppColors.woodLight], mais [textMuted] est le
-/// token déjà réutilisé pour du texte secondaire/atténué dans ce même
-/// fichier (voir `_Weapon`/`_EmptyWeapons`), jamais [woodLight] (réservé aux
-/// bordures) — reprend donc le token sémantiquement le plus proche plutôt
-/// que d'en introduire un nouveau.
-class _ViewBagLink extends StatelessWidget {
-  const _ViewBagLink({required this.onTap, required this.l10n});
-
-  final VoidCallback onTap;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.xs,
-          ),
-          child: Text(
-            l10n.characterEquippedWeaponsCardViewBagLink,
-            style: AppTypography.body(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -316,7 +265,10 @@ class _WeaponSlotSection extends StatelessWidget {
               ),
             ),
             if (isActive)
-              _ActiveWeaponSlotBadge(l10n: l10n)
+              SheetBadge(
+                l10n.characterEquippedWeaponsCardActiveSlotBadge,
+                variant: SheetBadgeVariant.teal,
+              )
             else if (onSetActiveSlot != null)
               _TakeInHandLink(onTap: () => onSetActiveSlot!(slot), l10n: l10n),
           ],
@@ -346,40 +298,6 @@ class _WeaponSlotSection extends StatelessWidget {
             ],
           ],
       ],
-    );
-  }
-}
-
-/// Badge "EN MAIN" du set d'armes actif (ticket Project #7 #369) — voir
-/// [AppColors.activeSlotBadgeBackground]/[AppColors.activeSlotBadgeText]
-/// pour la source de ces 2 tokens. Pure information, jamais une action (pas
-/// d'`InkWell`) — affichée dans les deux contextes (fiche authentifiée ET
-/// vue partagée/MJ en lecture seule).
-class _ActiveWeaponSlotBadge extends StatelessWidget {
-  const _ActiveWeaponSlotBadge({required this.l10n});
-
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs,
-        vertical: 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.activeSlotBadgeBackground,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.accentTeal, width: 1),
-      ),
-      child: Text(
-        l10n.characterEquippedWeaponsCardActiveSlotBadge,
-        style: AppTypography.body(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: AppColors.activeSlotBadgeText,
-        ),
-      ),
     );
   }
 }

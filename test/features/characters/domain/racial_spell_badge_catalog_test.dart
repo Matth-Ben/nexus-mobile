@@ -151,7 +151,7 @@ void main() {
         '(`spellNames.join`, voir `character_racial_traits_card.dart`), la '
         'troncature visuelle "…" après la largeur disponible reste un '
         "concern du widget (maxLines: 1 / overflow: ellipsis sur "
-        '`_RacialTraitSpellBadge`), pas du resolver : on vérifie ici que les '
+        '`SheetBadge`), pas du resolver : on vérifie ici que les '
         '3 noms complets sont bien tous renvoyés, non tronqués, dans l\'ordre '
         'de niveau, UNE FOIS le niveau 5 atteint', () {
       expect(

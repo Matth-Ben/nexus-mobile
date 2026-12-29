@@ -5,7 +5,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/prepared_spells_limit.dart';
 import '../../domain/spell_preparation_filter.dart';
@@ -46,86 +48,88 @@ class SpellPreparationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.xs,
-        AppSpacing.xs,
-        AppSpacing.md,
+    return SheetCard(
+      title: l10n.spellPreparationCardTitle,
+      padding: SheetCardPadding.loose,
+      trailing: _InfoButton(
+        tooltip: l10n.spellPreparationCardInfoTooltip,
+        onTap: () =>
+            showSpellPreparationInfoSheet(context, classLimits: classLimits),
       ),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+      // Plus de `Padding(right: md - xs)` interne : il compensait l'ancien
+      // padding asymétrique de la carte (droite 4, pour l'`IconButton`) ;
+      // la `SheetCard` a désormais 12 de chaque côté (ticket Project #7 #416).
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: DisplayText(
-                  l10n.spellPreparationCardTitle,
-                  style: AppTypography.display(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
+          // Une seule classe qui prépare : rendu historique
+          // inchangé (un seul compteur, libellé générique). Plusieurs
+          // classes : un compteur par classe, avec son nom en libellé
+          // — remplace l'ancien masquage total, voir la doc de
+          // [classLimits].
+          if (classLimits.length == 1) ...[
+            PreparedSpellsCounter(
+              count: classLimits.single.preparedCount,
+              limit: classLimits.single.limit,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ] else if (classLimits.length > 1)
+            for (final classLimit in classLimits) ...[
+              PreparedSpellsCounter(
+                count: classLimit.preparedCount,
+                limit: classLimit.limit,
+                label: l10n.spellPreparationCardClassLabel(
+                  classLimit.className.toUpperCase(),
                 ),
               ),
-              IconButton(
-                tooltip: l10n.spellPreparationCardInfoTooltip,
-                icon: const Icon(
-                  Icons.info_outline_rounded,
-                  color: AppColors.accentTeal,
-                ),
-                onPressed: () => showSpellPreparationInfoSheet(
-                  context,
-                  classLimits: classLimits,
-                ),
-              ),
+              const SizedBox(height: AppSpacing.md),
             ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(
-              right: AppSpacing.md - AppSpacing.xs,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Une seule classe qui prépare : rendu historique
-                // inchangé (un seul compteur, libellé générique). Plusieurs
-                // classes : un compteur par classe, avec son nom en libellé
-                // — remplace l'ancien masquage total, voir la doc de
-                // [classLimits].
-                if (classLimits.length == 1) ...[
-                  PreparedSpellsCounter(
-                    count: classLimits.single.preparedCount,
-                    limit: classLimits.single.limit,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ] else if (classLimits.length > 1)
-                  for (final classLimit in classLimits) ...[
-                    PreparedSpellsCounter(
-                      count: classLimit.preparedCount,
-                      limit: classLimit.limit,
-                      label: l10n.spellPreparationCardClassLabel(
-                        classLimit.className.toUpperCase(),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                SegmentedToggle<SpellPreparationFilter>(
-                  options: [
-                    for (final option in SpellPreparationFilter.values)
-                      SegmentedToggleOption(value: option, label: option.label),
-                  ],
-                  value: filter,
-                  onChanged: onFilterChanged,
-                ),
-              ],
-            ),
+          SegmentedToggle<SpellPreparationFilter>(
+            options: [
+              for (final option in SpellPreparationFilter.values)
+                SegmentedToggleOption(value: option, label: option.label),
+            ],
+            value: filter,
+            onChanged: onFilterChanged,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Icône ⓘ de l'en-tête de [SpellPreparationCard] : 16 dp, zone de tap de
+/// 44×44 par [TapTargetExtender] (patron de `SheetCardLink`). Un `IconButton`
+/// imposerait 48 dp de haut à l'en-tête, donc un grand vide sous le titre
+/// (ticket Project #7 #416).
+class _InfoButton extends StatelessWidget {
+  const _InfoButton({required this.tooltip, required this.onTap});
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TapTargetExtender(
+      // Nœud à part, à l'extérieur du `Tooltip` pour en garder le libellé.
+      child: Semantics(
+        container: true,
+        button: true,
+        child: Tooltip(
+          message: tooltip,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const CircleBorder(),
+              child: const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: AppColors.accentTeal,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

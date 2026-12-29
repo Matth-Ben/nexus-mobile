@@ -343,21 +343,25 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('sous-titres et pastilles à 11 px', (tester) async {
+    testWidgets('sous-titres à 11 px, pastilles à 10 px (planche)', (
+      tester,
+    ) async {
       await pumpCard(
         tester,
         detail: _tiefling('Magicien', spells: [_ray(), _shield]),
       );
-      for (final label in [
-        'MAGICIEN',
-        'LEGS FIÉLON · CHARISME',
-        'Attaque +7',
-        'DD 15',
-        'Attaque +5',
-        'DD 13',
-      ]) {
+      const sizes = {
+        'MAGICIEN': 11,
+        'LEGS FIÉLON · CHARISME': 11,
+        // `SheetBadge` (`V3Perso.dc.html:196`, ticket #416).
+        'Attaque +7': 10,
+        'DD 15': 10,
+        'Attaque +5': 10,
+        'DD 13': 10,
+      };
+      for (final MapEntry(key: label, value: size) in sizes.entries) {
         final text = tester.widget<Text>(find.text(label));
-        expect(text.style?.fontSize, 11, reason: label);
+        expect(text.style?.fontSize, size, reason: label);
       }
     });
 

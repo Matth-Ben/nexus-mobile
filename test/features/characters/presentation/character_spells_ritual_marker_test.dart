@@ -159,7 +159,9 @@ void main() {
       final grant = tester.getRect(find.text('DOMAINE'));
       // C + R + octroi + préparation : trois pastilles, donc seconde ligne.
       expect(c.top, greaterThanOrEqualTo(name.bottom - 1));
-      expect(r.top, c.top);
+      // Même ligne : le « C », plus petit (mini-badge, ticket #416), est
+      // centré sur le « R ».
+      expect(r.center.dy, closeTo(c.center.dy, 0.01));
       expect(c.right, lessThanOrEqualTo(r.left));
       expect(r.left, greaterThanOrEqualTo(c.right));
       expect(r.right, lessThanOrEqualTo(grant.left));
@@ -245,7 +247,17 @@ void main() {
           of: find.byKey(_rMarker).first,
           matching: find.text('R'),
         );
-        expect(tester.getSize(rText).height, lessThan(40));
+        final rParagraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: rText, matching: find.byType(RichText)),
+        );
+        expect(rParagraph.didExceedMaxLines, isFalse);
+        // Hauteur d'une seule ligne : la pastille n'est plus en police pixel
+        // plafonnée (`SheetBadge`, Work Sans 10, ticket #416), sa hauteur suit
+        // donc l'échelle système. Deux lignes feraient au moins 23 x échelle.
+        expect(
+          rParagraph.size.height,
+          lessThan(1.5 * rParagraph.textScaler.scale(10)),
+        );
         // Aucun texte ellipsé : le nom n'excède pas ses lignes.
         final paragraph = tester.renderObject<RenderParagraph>(
           find.text('Détection de la magie'),

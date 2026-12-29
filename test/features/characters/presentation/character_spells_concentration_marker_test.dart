@@ -5,10 +5,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/sheet_badge.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
@@ -150,6 +152,27 @@ void main() {
         find.descendant(of: find.byKey(_marker), matching: find.text('C')),
         findsOneWidget,
       );
+      // Mini-badge violet sans icône (V3Sorts.dc.html:115, ticket #416).
+      expect(
+        tester.widget<SheetBadge>(find.byKey(_marker)).variant,
+        SheetBadgeVariant.violet,
+      );
+      expect(
+        tester
+            .widget<Text>(
+              find.descendant(
+                of: find.byKey(_marker),
+                matching: find.text('C'),
+              ),
+            )
+            .style
+            ?.fontSize,
+        8,
+      );
+      expect(
+        find.descendant(of: find.byKey(_marker), matching: find.byType(Icon)),
+        findsNothing,
+      );
     });
 
     testWidgets('libellé accessible « Concentration », pas de zone de tap '
@@ -211,9 +234,20 @@ void main() {
           expect(style!.fontSize, greaterThanOrEqualTo(11));
         }
       }
-      // Pastille d'octroi non coupée en plein mot (une seule ligne).
-      final short = tester.getSize(find.text('C').first).height;
-      expect(tester.getSize(find.text('DOMAINE')).height, short);
+      // Pastille d'octroi non coupée en plein mot (une seule ligne). Comparée
+      // à sa propre largeur naturelle : le « C » n'a plus la même taille
+      // (mini-badge, ticket #416).
+      final grant = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('DOMAINE'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(grant.didExceedMaxLines, isFalse);
+      expect(
+        grant.size.width,
+        closeTo(grant.getMaxIntrinsicWidth(double.infinity), 0.01),
+      );
     });
   });
 

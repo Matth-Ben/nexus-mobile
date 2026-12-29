@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/stat_tile.dart';
 import '../../domain/currency_kind.dart';
 import '../../domain/inventory_stat_box.dart';
 
@@ -11,10 +12,27 @@ import '../../domain/inventory_stat_box.dart';
 /// `character_inventory_tab_body.dart`/`currency_adjustment_sheet.dart`.
 typedef AdjustCurrencyTapCallback = void Function(CurrencyKind currency);
 
+/// Rendu des boxes d'une [CharacterInventoryStatBoxesRow], propre à chacun des
+/// deux écrans qui la partagent.
+enum InventoryStatBoxStyle {
+  /// Onglet « Sac » de la fiche (`V3Sac.dc.html:30-41`) : [StatTile] (unité
+  /// au-dessus du montant), écart [AppSpacing.statTileGap].
+  sheetTile,
+
+  /// Butin de groupe : rendu antérieur à la Fiche V3, conservé tel quel. Seuls
+  /// l'ordre montant puis unité et le rayon de 5 ([AppRadius.md]) viennent de
+  /// sa planche (`GroupeButin.dc.html:43-54`) ; ses écarts à la planche, dont
+  /// l'écart entre boxes ([AppSpacing.sm]), sont notés D415.
+  groupTreasure,
+}
+
 /// Rangée de "stat boxes" en tête de l'onglet "Inventaire" — voir
 /// `domain/inventory_stat_boxes_resolver.dart` pour leur construction.
-/// Composant partagé avec le Butin de groupe (`group_treasure_tab_body.dart`)
-/// — tout correctif ici profite aux deux, jamais de variante propre à l'un.
+///
+/// Composant partagé avec le Butin de groupe (`group_treasure_tab_body.dart`) :
+/// la répartition des boxes ci-dessous est commune, leur rendu et leur écart
+/// dépendent de [style] : planche V3 pour le Sac, rendu antérieur à la Fiche
+/// V3 conservé tel quel pour le butin (ticket Project #7 #416, dette D415).
 ///
 /// [boxes] peut compter jusqu'à 6 entrées (platine, électrum et "HARM."
 /// affichées en plus des 3 boxes toujours présentes de la maquette quand
@@ -51,31 +69,47 @@ typedef AdjustCurrencyTapCallback = void Function(CurrencyKind currency);
 class CharacterInventoryStatBoxesRow extends StatelessWidget {
   const CharacterInventoryStatBoxesRow({
     required this.boxes,
+    this.style = InventoryStatBoxStyle.sheetTile,
     this.onTapCurrency,
     super.key,
   });
 
   final List<InventoryStatBox> boxes;
+  final InventoryStatBoxStyle style;
   final AdjustCurrencyTapCallback? onTapCurrency;
 
   static const double _boxWidth = 76;
 
+  /// Écart entre deux boxes et entre les deux lignes de la grille.
+  double get _gap => switch (style) {
+    InventoryStatBoxStyle.sheetTile => AppSpacing.statTileGap,
+    InventoryStatBoxStyle.groupTreasure => AppSpacing.sm,
+  };
+
   /// Largeur fixe d'une ligne de [count] boxes ([_boxWidth] chacune,
-  /// séparées de [AppSpacing.sm]).
-  static double _rowWidth(int count) =>
-      count * _boxWidth + (count - 1) * AppSpacing.sm;
+  /// séparées de [_gap]).
+  double _rowWidth(int count) => count * _boxWidth + (count - 1) * _gap;
+
+  Widget _box(InventoryStatBox box, {double? width}) => switch (style) {
+    InventoryStatBoxStyle.sheetTile => _SheetTileBox(
+      box: box,
+      onTapCurrency: onTapCurrency,
+      width: width,
+    ),
+    InventoryStatBoxStyle.groupTreasure => _GroupTreasureBox(
+      box: box,
+      onTapCurrency: onTapCurrency,
+      width: width,
+    ),
+  };
 
   Widget _fixedRow(List<InventoryStatBox> rowBoxes) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.start,
       children: [
         for (var i = 0; i < rowBoxes.length; i++) ...[
-          if (i > 0) const SizedBox(width: AppSpacing.sm),
-          _StatBox(
-            box: rowBoxes[i],
-            onTapCurrency: onTapCurrency,
-            width: _boxWidth,
-          ),
+          if (i > 0) SizedBox(width: _gap),
+          _box(rowBoxes[i], width: _boxWidth),
         ],
       ],
     );
@@ -91,10 +125,8 @@ class CharacterInventoryStatBoxesRow extends StatelessWidget {
           return Row(
             children: [
               for (var i = 0; i < boxes.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _StatBox(box: boxes[i], onTapCurrency: onTapCurrency),
-                ),
+                if (i > 0) SizedBox(width: _gap),
+                Expanded(child: _box(boxes[i])),
               ],
             ],
           );
@@ -109,7 +141,7 @@ class CharacterInventoryStatBoxesRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _fixedRow(boxes.sublist(0, firstRowCount)),
-                const SizedBox(height: AppSpacing.sm),
+                SizedBox(height: _gap),
                 _fixedRow(boxes.sublist(firstRowCount)),
               ],
             );
@@ -126,8 +158,65 @@ class CharacterInventoryStatBoxesRow extends StatelessWidget {
   }
 }
 
-class _StatBox extends StatelessWidget {
-  const _StatBox({required this.box, required this.onTapCurrency, this.width});
+/// Box de [InventoryStatBoxStyle.sheetTile].
+class _SheetTileBox extends StatelessWidget {
+  const _SheetTileBox({
+    required this.box,
+    required this.onTapCurrency,
+    this.width,
+  });
+
+  final InventoryStatBox box;
+  final AdjustCurrencyTapCallback? onTapCurrency;
+
+  /// Largeur fixe imposée uniquement pour la variante défilante (voir
+  /// [CharacterInventoryStatBoxesRow.build]) — `null` dans la variante
+  /// étirée : la contrainte de largeur tendue imposée par l'[Expanded]
+  /// parent fait déjà foi.
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    // Seule la box "PO" (pièces d'or) reprend l'emphase dorée de la
+    // maquette : l'or est la monnaie de référence en 5e (les autres
+    // monnaies s'y convertissent), donc la seule à toujours apparaître à la
+    // même position — les autres boxes peuvent se décaler selon que
+    // platine/électrum sont affichées (voir le resolver), une emphase basée
+    // sur la position (ex. "toujours la 1re box") n'aurait donc pas de sens
+    // stable.
+    //
+    // Montant en or (`V3Sac.dc.html:32`) : dérogation AA assumée (~2,4:1),
+    // décision A de Matthias du 29/12/2026 (dette D405), voir
+    // [StatTileVariant.emphasized]. Libellé (unité) au-dessus du montant,
+    // comme la planche (ticket Project #7 #416).
+    final emphasized = box.unit == 'PO';
+    final currency = box.currency;
+    final handler = onTapCurrency;
+
+    // Box "HARM." : jamais cliquable, voir la documentation de classe.
+    // Toute la tuile (44 de haut, 76 de large au minimum) est la zone de
+    // tap d'une box de monnaie.
+    return StatTile(
+      label: box.unit,
+      value: box.value,
+      width: width,
+      variant: emphasized
+          ? StatTileVariant.emphasized
+          : StatTileVariant.standard,
+      onTap: currency != null && handler != null
+          ? () => handler(currency)
+          : null,
+    );
+  }
+}
+
+/// Box de [InventoryStatBoxStyle.groupTreasure].
+class _GroupTreasureBox extends StatelessWidget {
+  const _GroupTreasureBox({
+    required this.box,
+    required this.onTapCurrency,
+    this.width,
+  });
 
   final InventoryStatBox box;
   final AdjustCurrencyTapCallback? onTapCurrency;

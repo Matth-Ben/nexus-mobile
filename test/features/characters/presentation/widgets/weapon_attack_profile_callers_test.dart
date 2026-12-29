@@ -13,6 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -181,6 +182,35 @@ void main() {
       expect(find.textContaining('1d6+3'), findsNothing);
       expect(find.textContaining('1d6 contondant'), findsOneWidget);
     });
+  });
+
+  testWidgets('équipement porté : tap en haut de la 1re ligne, sous « Voir le '
+      'sac › » : ouvre l’objet, pas le sac (ticket #416)', (tester) async {
+    var bagTaps = 0;
+    await _pump(
+      tester,
+      CharacterWornEquipmentCard(
+        detail: _monk(),
+        onTapViewBag: () => bagTaps++,
+      ),
+    );
+
+    final bagLink = tester.getRect(find.byType(SheetCardLink));
+    final row = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Bâton de combat'),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    final point = Offset(bagLink.center.dx, row.top + 1);
+    expect(row.contains(point), isTrue);
+    expect(point.dy - bagLink.center.dy, lessThan(22));
+    await tester.tapAt(point);
+    await tester.pumpAndSettle();
+    expect(bagTaps, 0);
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   group('onglet « Personnage » : profil et situation transmis à la carte', () {

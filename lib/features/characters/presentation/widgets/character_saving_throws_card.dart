@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/saving_throw_calculator.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -52,73 +52,55 @@ class CharacterSavingThrowsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
-        // porte pas de `box-shadow` sur cette carte — l'ancienne
-        // `shadow.element-pop` (ticket #346, point 11) lui avait été
-        // appliquée à tort, depuis une capture d'écran de la maquette.
-      ),
+    return SheetCard(
+      title: l10n.characterSavingThrowsCardTitle,
+      padding: SheetCardPadding.grid,
+      trailing:
+          // Légende "• maîtrisé" (ticket Project #7 #346, point 9) —
+          // comparaison directe à la maquette "FicheV2Multi", absente
+          // avant ce correctif. Point rond doré SÉPARÉ + texte brun
+          // feutré (ticket Project #7 #352, point 4 : le "•" était un
+          // simple caractère texte `textSecondary`, jugé « déjà
+          // correct » à tort au ticket #350 — valeur exacte de
+          // `FicheV2.dc.html.html:138`, même patron que le point devant
+          // chaque libellé de caractéristique maîtrisée dans la grille).
+          //
+          // `FittedBox` (ticket Project #7 #416) : à x3,0 sur 320 dp, la
+          // légende entière débordait de l'en-tête. Elle est réduite pour
+          // tenir plutôt que coupée (« maît… » n'expliquerait plus le
+          // point) ; rendu inchangé tant qu'elle tient, donc à x1,0.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 5,
+                  height: 5,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.goldEnd,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Text(
+                  l10n.characterSavingThrowProficient,
+                  // Méta d'en-tête de carte, 10/700 `#8A5A34`
+                  // (`V3Perso.dc.html:129`, ticket Project #7 #416). La
+                  // taille 10 a d'abord été une demande de Matthias
+                  // (16/12/2026, ticket #356, point 2 : lisibilité) contre
+                  // les 9 px de l'ancienne maquette FicheV2 ; la planche V3
+                  // la reprend. Ne pas la ramener à 9.
+                  style: AppTypography.cardMeta,
+                ),
+              ],
+            ),
+          ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.characterSavingThrowsCardTitle,
-                  style: AppTypography.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              // Légende "• maîtrisé" (ticket Project #7 #346, point 9) —
-              // comparaison directe à la maquette "FicheV2Multi", absente
-              // avant ce correctif. Point rond doré SÉPARÉ + texte brun
-              // feutré (ticket Project #7 #352, point 4 : le "•" était un
-              // simple caractère texte `textSecondary`, jugé « déjà
-              // correct » à tort au ticket #350 — valeur exacte de
-              // `FicheV2.dc.html.html:138`, même patron que le point devant
-              // chaque libellé de caractéristique maîtrisée dans la grille).
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 5,
-                    height: 5,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.goldEnd,
-                    ),
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    l10n.characterSavingThrowProficient,
-                    style: AppTypography.body(
-                      // 10 (ticket Project #7 #356, point 2) — DÉROGATION
-                      // VOULUE à la valeur source de la maquette (9px),
-                      // demandée explicitement par Matthias le 16/12/2026
-                      // pour la lisibilité (pas un écart à corriger vers
-                      // la maquette). Alignée sur le titre voisin "JETS DE
-                      // SAUVEGARDE", déjà à 10px dans la même ligne. Un
-                      // futur ticket de fidélité maquette ne doit PAS la
-                      // ramener à 9px sans relire cette décision.
-                      fontSize: 10,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
           // Grille à 6 colonnes ÉGALES (`Row` de `Expanded`, `gap:6px`) —
           // ticket Project #7 #350, point 6 : valeur exacte du fichier
           // source de la maquette (`FicheV2.dc.html.html:140-165` :
@@ -211,7 +193,7 @@ class _SavingThrowItem extends StatelessWidget {
                 // `displayScaleWidths` ET à monter cette carte — débordement
                 // horizontal réel au-delà d'environ x2,0 sur 320dp, la case
                 // étant 1/6 de la largeur de la carte) : même traitement que
-                // `_StatPill`/`_AbilityCircle` (filet de sécurité, ne réduit
+                // `StatTile`/`_AbilityCircle` (filet de sécurité, ne réduit
                 // que si le contenu déborde, rendu inchangé sinon).
                 FittedBox(
                   fit: BoxFit.scaleDown,

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -88,24 +89,12 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+    return SheetCard(
+      title: title ?? l10n.characterClassFeaturesCardTitle,
+      padding: SheetCardPadding.tight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            title ?? l10n.characterClassFeaturesCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           for (final feature in features)
             _FeatureRow(
               feature: feature,
@@ -303,13 +292,12 @@ class _FeatureTrailing extends StatelessWidget {
     }
     if (feature.innateSpellName case final spellName?
         when spellName.isNotEmpty) {
-      return _SpellBadge(
-        label: l10n.characterClassFeaturesCardSpellBadgeSingular(spellName),
+      return SheetBadge(
+        l10n.characterClassFeaturesCardSpellBadgeSingular(spellName),
+        variant: SheetBadgeVariant.violet,
       );
     }
-    return _LevelBadge(
-      label: l10n.characterClassFeaturesCardLevelBadge(feature.level),
-    );
+    return SheetBadge(l10n.characterClassFeaturesCardLevelBadge(feature.level));
   }
 }
 
@@ -326,9 +314,9 @@ class _FeatureTrailing extends StatelessWidget {
 /// dans le flux pour cette aptitude (contrairement à la matrice #371/#372/
 /// #373, où le panneau "Infos" ouvert au tap porte ce bouton — "Bricolage
 /// magique" supprime cette étape intermédiaire SANS réintroduire le
-/// libellé ailleurs). Calqué EXACTEMENT sur `_ManageLink` de
-/// `character_ready_spells_card.dart` (même style de texte) : un `Text`
-/// simple, PAS un `InkWell`/`Material` séparé — aucun nouveau point de tap,
+/// libellé ailleurs). Contrairement au lien d'en-tête `SheetCardLink`
+/// (« Gérer › » de la carte « SORTS PRÊTS »), c'est un `Text` simple, PAS un
+/// `InkWell`/`Material` séparé — aucun nouveau point de tap,
 /// ce libellé reste à l'intérieur de l'unique `InkWell` qui couvre déjà
 /// toute la ligne (`_FeatureRow.build`), remplaçant le chevron générique
 /// trompeur (il n'ouvre pas un panneau d'infos ici, mais directement le
@@ -406,74 +394,6 @@ class _UsagePipsTrailing extends StatelessWidget {
       usesRemaining: feature.usesRemaining ?? max,
       exhaustedLabel: l10n.characterClassFeaturesCardExhaustedBadge,
       semanticLabel: ClassFeatureUsageFormatter.format(feature) ?? '',
-    );
-  }
-}
-
-/// État 2 de la matrice : badge "Niv. {N}" — même habillage que
-/// `_RowBadge` de `character_spells_section.dart` (fond
-/// `parchment.card-alt`, liseré `wood.light` 1px, `radius.sm`, texte
-/// `font.display`), dupliqué ici plutôt que partagé.
-class _LevelBadge extends StatelessWidget {
-  const _LevelBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCardAlt,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.woodLight, width: 1),
-      ),
-      child: DisplayText(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.display(
-          fontSize: 11,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-/// État 3 de la matrice : badge violet "Sort : {nom}" — EXACTEMENT les
-/// mêmes tokens que `_ConcentrationTag` de
-/// `character_ready_spells_card.dart` (fond
-/// [AppColors.conditionAccentBackground], bordure [AppColors.accentViolet]
-/// 1px, texte [AppColors.accentVioletDark]), seule différence volontaire :
-/// `fontSize: 11` (pas 8-10px comme les badges à une lettre déjà en place)
-/// — ce badge porte un nom de sort à lire, plancher d'accessibilité 11px de
-/// `docs/cahier-des-charges/10-design-system.md` §7 (voir aussi le badge
-/// pluriel équivalent de `character_racial_traits_card.dart`).
-class _SpellBadge extends StatelessWidget {
-  const _SpellBadge({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.conditionAccentBackground,
-        borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: AppColors.accentViolet, width: 1),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: AppColors.accentVioletDark,
-        ),
-      ),
     );
   }
 }

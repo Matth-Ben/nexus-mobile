@@ -3441,7 +3441,7 @@
   },
   "characterClassFeaturesCardMagicalTinkeringUseLabel": "Utiliser",
   "@characterClassFeaturesCardMagicalTinkeringUseLabel": {
-    "description": "Libellé \"Utiliser\" affiché à droite du compteur \"X/Y\" de \"Bricolage magique\" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt)."
+    "description": "Libellé \"Utiliser\" affiché à droite du compteur \"X/Y\" de \"Bricolage magique\" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt)."
   },
   "characterClassFeaturesCardInfusionManagementManageLabel": "Gérer",
   "@characterClassFeaturesCardInfusionManagementManageLabel": {

@@ -119,6 +119,7 @@ class GroupTreasureTabBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         CharacterInventoryStatBoxesRow(
           boxes: boxes,
+          style: InventoryStatBoxStyle.groupTreasure,
           onTapCurrency: _writesEnabled
               ? (currency) => _openCurrencyAdjustment(context, currency)
               : null,

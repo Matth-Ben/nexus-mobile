@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -9,6 +8,7 @@ import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_journal_entry.dart';
@@ -59,25 +59,17 @@ class CharacterJournalCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final entries = detail.journalEntries;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+    return SheetCard(
+      title: l10n.characterJournalCardTitle,
+      // Le bouton d'ajout n'a pas de marge propre (9 en bas) ; une note en
+      // porte déjà 4 (`list`). Revenir à `list` dans tous les cas quand
+      // l'ajout passera dans l'en-tête et les notes à `SheetListRow`
+      // (`V3Histoire.dc.html:67-83`, ticket #426).
+      padding: actionsDisabled ? SheetCardPadding.list : SheetCardPadding.grid,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            l10n.characterJournalCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
           if (entries.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
             for (var i = 0; i < entries.length; i++) ...[
               if (i > 0)
                 const Divider(
@@ -94,7 +86,8 @@ class CharacterJournalCard extends ConsumerWidget {
             ],
           ],
           if (!actionsDisabled) ...[
-            const SizedBox(height: AppSpacing.sm),
+            // Journal vide : les 6 dp sous l'en-tête suffisent.
+            if (entries.isNotEmpty) const SizedBox(height: AppSpacing.sm),
             DashedAddTile(
               label: l10n.characterJournalCardAddButtonLabel,
               onTap: () =>

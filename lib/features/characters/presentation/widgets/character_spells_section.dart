@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
+import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 import '../../domain/character_spell_slot.dart';
@@ -392,11 +393,6 @@ class _SpellSlotDot extends StatelessWidget {
   }
 }
 
-/// Taille du texte des pastilles de ligne de sort ([_GrantBadge],
-/// [_InnateUsage], [_ConcentrationMarker], [_RitualMarker]) — une seule
-/// constante pour qu'elles restent alignées.
-const double _rowBadgeFontSize = 11;
-
 /// Taille du texte du marqueur « Épuisé » d'un sort inné ([_InnateUsage]).
 const double _innateSpentFontSize = 11;
 
@@ -660,8 +656,7 @@ class _PreparationStatus extends StatelessWidget {
 
 /// Pastille "DOMAINE"/"SERMENT" d'un sort accordé par une sous-classe (voir
 /// `CharacterSpellEntry.grantSource`) — mêmes tokens que les autres chips du
-/// design système (fond `parchment.card-alt`, liseré `wood.light`,
-/// `radius.sm`, `font.display`), cadenas pour signifier "non retirable".
+/// design système ([_RowBadge]), cadenas pour signifier "non retirable".
 class _GrantBadge extends StatelessWidget {
   const _GrantBadge({required this.source});
 
@@ -681,12 +676,12 @@ class _GrantBadge extends StatelessWidget {
   }
 }
 
-/// Marqueur « C » d'un sort à concentration (P3a) : pastille [_RowBadge]
-/// (palier title, 11 px) + icône `psychology` (la forme, pas la couleur,
-/// porte le sens : une tête et sa pensée suggèrent l'effort mental maintenu).
-/// Purement informatif : aucun tap propre, la ligne ouvre toujours le panneau
-/// « Infos ». `Semantics` « Concentration » (le « C » seul n'est pas lisible
-/// par un lecteur d'écran).
+/// Marqueur « C » d'un sort à concentration (P3a) : mini-badge violet sans
+/// icône [SheetBadge.concentration] (`V3Sorts.dc.html:115`,
+/// `V3Perso.dc.html:251`, ticket Project #7 #416 ; son placement juste après
+/// le nom du sort revient au ticket #423). Purement informatif : aucun tap
+/// propre, la ligne ouvre toujours le panneau « Infos ». `Semantics`
+/// « Concentration » (le « C » seul n'est pas lisible par un lecteur d'écran).
 class _ConcentrationMarker extends StatelessWidget {
   const _ConcentrationMarker();
 
@@ -696,11 +691,9 @@ class _ConcentrationMarker extends StatelessWidget {
     return Semantics(
       label: l10n.characterSpellsSectionConcentrationSemanticLabel,
       excludeSemantics: true,
-      child: _RowBadge(
+      child: SheetBadge.concentration(
+        l10n.characterSpellsSectionConcentrationBadgeLabel,
         key: const ValueKey('spellConcentrationMarker'),
-        label: l10n.characterSpellsSectionConcentrationBadgeLabel,
-        icon: Icons.psychology,
-        iconSize: 12,
       ),
     );
   }
@@ -729,11 +722,11 @@ class _RitualMarker extends StatelessWidget {
   }
 }
 
-/// Pastille de ligne de sort partagée par [_GrantBadge], [_InnateUsage],
-/// [_ConcentrationMarker] (« C ») et [_RitualMarker] (« R ») :
-/// fond `parchment.card-alt`, liseré `wood.light` 1 px, `radius.sm`, texte
-/// `font.display` [_rowBadgeFontSize]. [icon] facultative, devant le
-/// libellé. Purement visuelle : la sémantique est portée par l'appelant.
+/// Pastille de ligne de sort partagée par [_GrantBadge], [_InnateUsage] et
+/// [_RitualMarker] (« R ») :
+/// [SheetBadge] plein ([SheetBadgeVariant.filled], Work Sans 10/800, ticket
+/// Project #7 #416). [icon] facultative, devant le libellé. Purement
+/// visuelle : la sémantique est portée par l'appelant.
 class _RowBadge extends StatelessWidget {
   const _RowBadge({
     super.key,
@@ -748,31 +741,13 @@ class _RowBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = DisplayText(
+    // Pastille partagée de la Fiche V3 (T4, ticket Project #7 #416) : Work
+    // Sans 10/800, jamais la police pixel (T10).
+    return SheetBadge(
       label,
-      style: AppTypography.display(
-        fontSize: _rowBadgeFontSize,
-        color: AppColors.textSecondary,
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCardAlt,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.woodLight, width: 1),
-      ),
-      child: icon == null
-          ? text
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: iconSize, color: AppColors.woodMedium),
-                const SizedBox(width: 3),
-                text,
-              ],
-            ),
+      variant: SheetBadgeVariant.filled,
+      icon: icon,
+      iconSize: iconSize,
     );
   }
 }

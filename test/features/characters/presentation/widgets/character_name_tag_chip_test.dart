@@ -5,8 +5,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_armor_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_name_tag_chip.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../core/widgets/display_scale_helpers.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -22,6 +26,8 @@ Future<void> _pump(
       // explicitement par le groupe "locale anglaise" plus bas.
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // Thème réel : son interligne par défaut change la hauteur des textes.
+      theme: AppTheme.light,
       locale: locale,
       home: Scaffold(body: chip),
     ),
@@ -53,12 +59,49 @@ void main() {
     expect(tapped, 1);
   });
 
-  testWidgets('avec onTap : zone de tap élargie à >= 44x44', (tester) async {
-    await _pump(tester, CharacterNameTagChip(name: 'x', onTap: () {}));
+  group('T13 (ticket #416) : zone de tap de 44 sans agrandir la puce', () {
+    setUpAll(loadAppFonts);
 
-    final size = tester.getSize(find.byType(InkWell));
-    expect(size.width, greaterThanOrEqualTo(44));
-    expect(size.height, greaterThanOrEqualTo(44));
+    testWidgets('dessin d\'environ 20 de haut, avec ou sans onTap', (
+      tester,
+    ) async {
+      for (final onTap in [null, () {}]) {
+        await _pump(
+          tester,
+          Align(
+            alignment: Alignment.topLeft,
+            child: CharacterNameTagChip(name: 'légère', onTap: onTap),
+          ),
+        );
+        final size = tester.getSize(find.byType(CharacterNameTagChip));
+        expect(size.height, closeTo(20, 1));
+        // Texte + 8 de padding et 1 de bordure de chaque côté.
+        final text = tester.getSize(find.text('légère'));
+        expect(size.width, closeTo(text.width + 18, 0.01));
+      }
+    });
+
+    testWidgets('dans la carte des armures, un tap à 10 dp au-dessus et '
+        'au-dessous d\'une puce ouvre son détail', (tester) async {
+      final opened = <String>[];
+      await _pump(
+        tester,
+        CharacterArmorProficienciesCard(
+          names: const ['légère', 'intermédiaire', 'boucliers'],
+          onTapToken: opened.add,
+        ),
+      );
+
+      for (final name in ['légère', 'intermédiaire', 'boucliers']) {
+        final chip = tester.getRect(
+          find.widgetWithText(CharacterNameTagChip, name),
+        );
+        await tester.tapAt(chip.topCenter - const Offset(0, 10));
+        await tester.tapAt(chip.bottomCenter + const Offset(0, 10));
+        expect(opened, [name, name]);
+        opened.clear();
+      }
+    });
   });
 
   testWidgets('avec onTap : sémantique bouton avec le libellé attendu', (

@@ -96,28 +96,36 @@ int expectDisplayTextSane(
       lessThanOrEqualTo(maxFactor + 0.001),
       reason: '« $text » : agrandissement x${effective / base} non plafonné',
     );
-    // Une ellipse explicite (`maxLines` + `overflow`) n'est pas une coupure en
-    // plein mot subie : le code l'a demandée.
-    if (paragraph.didExceedMaxLines) continue;
-    final words = text.split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
-    if (words.isEmpty) continue;
-    final longest = words.reduce((a, b) => a.length >= b.length ? a : b);
-    final painter = TextPainter(
-      text: TextSpan(text: longest, style: span.style),
-      textDirection: TextDirection.ltr,
-      textScaler: paragraph.textScaler,
-    )..layout();
-    final wordWidth = painter.width;
-    painter.dispose();
-    expect(
-      paragraph.size.width,
-      greaterThanOrEqualTo(wordWidth - 0.5),
-      reason:
-          '« $text » : mot « $longest » coupé en plein mot '
-          '(${paragraph.size.width} < $wordWidth)',
-    );
+    expectNoSplitWord(paragraph);
   }
   return paragraphs.length;
+}
+
+/// Vérifie que le mot le plus long de [paragraph] tient sur une ligne, quelle
+/// que soit la police (aucun mot coupé en plein mot).
+void expectNoSplitWord(RenderParagraph paragraph) {
+  // Une ellipse explicite (`maxLines` + `overflow`) n'est pas une coupure en
+  // plein mot subie : le code l'a demandée.
+  if (paragraph.didExceedMaxLines) return;
+  final span = paragraph.text;
+  final text = span.toPlainText();
+  final words = text.split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
+  if (words.isEmpty) return;
+  final longest = words.reduce((a, b) => a.length >= b.length ? a : b);
+  final painter = TextPainter(
+    text: TextSpan(text: longest, style: span.style),
+    textDirection: TextDirection.ltr,
+    textScaler: paragraph.textScaler,
+  )..layout();
+  final wordWidth = painter.width;
+  painter.dispose();
+  expect(
+    paragraph.size.width,
+    greaterThanOrEqualTo(wordWidth - 0.5),
+    reason:
+        '« $text » : mot « $longest » coupé en plein mot '
+        '(${paragraph.size.width} < $wordWidth)',
+  );
 }
 
 /// Largeurs (dp) et échelles de police testées par [displayScaleMatrix].
