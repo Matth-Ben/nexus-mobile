@@ -162,11 +162,14 @@ image. À traiter par le ticket indiqué.
 - **#419** : trait foncé de 3 absent sous l'en-tête bois et au-dessus de la barre d'onglets (`V3Perso.dc.html:20, 268`).
 - **#420** : écart de 4 au lieu de 10 entre « Attaque » et « DD » (`:195`) ; bordure grisâtre au lieu de `#8a5a34` sur
   les pastilles de modificateur et les boutons Repos / Histoire (`:79, 120`) ; bordure de la pastille PV et couleur de
-  « / 26 PV » (`:69-71`).
+  « / 26 PV » (`:69-71`) ; 9 au lieu de 8 sous la dernière ligne de « Sorts prêts » (`:190, 256`), réglé par `SheetListRow`.
 - **#422** : pastilles « Niv. N » et chevrons arrêtés au milieu de la carte au lieu d'être calés à droite
   (`V3AptAptitudes.dc.html:56-59`) ; `SheetListRow.compact` le corrige.
 - **#424** : pastilles HARMONISÉ et INVALIDE d'« Équipement porté » encore codées à la main ; pas de variante brique de
-  `SheetBadge`, à faire valider.
+  `SheetBadge`, à faire valider ; pas de trait de séparation entre les lignes
+  (`V3Equip.dc.html:129, 137, 145, 153`), réglé par `SheetListRow` ; interlettrage de 0,25 hérité de Material sur ces
+  lignes et sur les pastilles sous les cercles (`:91, 111` ; `character_equipment_circle.dart:216`, à passer à
+  `AppTypography.modifierPill`).
 - **#425** : « PO / PA / PC » au lieu de « PIÈCES D'OR / D'ARGENT / DE CUIVRE » (`V3Sac.dc.html:31, 35, 39`) ; l'accent
   doré du code dépend du libellé « PO », à adapter en même temps.
 
