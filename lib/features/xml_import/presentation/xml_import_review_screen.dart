@@ -11,6 +11,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/sheet_button.dart';
+import '../../../core/widgets/sheet_dialog.dart';
 import '../../../core/widgets/sheet_footer.dart';
 import '../../../core/widgets/sheet_header_bar.dart';
 import '../../character_creation/domain/ability_score_definitions.dart';
@@ -330,49 +331,34 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
   Future<bool?> _showUnresolvedFieldsDialog(BuildContext context) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      builder: (context) => SheetDialog(
+        content: [
+          DisplayText(
+            'CHAMPS NON RÉSOLUS',
+            style: AppTypography.display(fontSize: 12),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DisplayText(
-                'CHAMPS NON RÉSOLUS',
-                style: AppTypography.display(fontSize: 12),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Certains éléments importés n\'ont pas pu être reconnus '
-                'automatiquement. Ils seront enregistrés comme non '
-                'catalogués et resteront corrigibles plus tard depuis la '
-                'fiche du personnage.',
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              SheetFooter(
-                left: SheetButton(
-                  label: 'Retourner corriger',
-                  role: SheetButtonRole.secondary,
-                  onPressed: () => Navigator.of(context).pop(false),
-                ),
-                right: SheetButton(
-                  label: 'Continuer',
-                  role: SheetButtonRole.primary,
-                  onPressed: () => Navigator.of(context).pop(true),
-                ),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Certains éléments importés n\'ont pas pu être reconnus '
+            'automatiquement. Ils seront enregistrés comme non '
+            'catalogués et resteront corrigibles plus tard depuis la '
+            'fiche du personnage.',
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: 'Retourner corriger',
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: 'Continuer',
+            role: SheetButtonRole.primary,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       ),

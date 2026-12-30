@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/footer_scroll_view.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
@@ -157,59 +158,63 @@ class _EditDisplayNameSheetContentState
                   title: l10n.profileEditDisplayNameTitle,
                   closeEnabled: !_isSaving,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (_errorMessage != null) ...[
-                        AlertBanner(message: _errorMessage!),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      Text(
-                        l10n.profileEditDisplayNameFieldLabel,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondary,
-                        ),
+                Flexible(
+                  child: FooterScrollView(
+                    content: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        0,
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      TextFormField(
-                        controller: _controller,
-                        minLines: 1,
-                        maxLines: 1,
-                        decoration: InputDecoration(
-                          hintText: l10n.profileEditDisplayNameHint,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_errorMessage != null) ...[
+                            AlertBanner(message: _errorMessage!),
+                            const SizedBox(height: AppSpacing.md),
+                          ],
+                          Text(
+                            l10n.profileEditDisplayNameFieldLabel,
+                            style: AppTypography.body(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          TextFormField(
+                            controller: _controller,
+                            minLines: 1,
+                            maxLines: 1,
+                            decoration: InputDecoration(
+                              hintText: l10n.profileEditDisplayNameHint,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    left: SheetButton(
-                      label: l10n.profileEditDisplayNameCancel,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
                     ),
-                    right: SheetButton(
-                      label: l10n.profileEditDisplayNameSave,
-                      role: SheetButtonRole.primary,
-                      isLoading: _isSaving,
-                      onPressed: _submit,
+                    footer: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        0,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      child: SheetFooter(
+                        left: SheetButton(
+                          label: l10n.profileEditDisplayNameCancel,
+                          role: SheetButtonRole.secondary,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                        right: SheetButton(
+                          label: l10n.profileEditDisplayNameSave,
+                          role: SheetButtonRole.primary,
+                          isLoading: _isSaving,
+                          onPressed: _submit,
+                        ),
+                      ),
                     ),
                   ),
                 ),

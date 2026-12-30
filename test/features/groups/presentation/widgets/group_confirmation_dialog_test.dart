@@ -66,7 +66,9 @@ Future<List<bool?>> _openDialog(
 }
 
 ScrollableState _messageScrollable(WidgetTester tester) => tester.state(
-  find.ancestor(of: find.text(_longMessage), matching: find.byType(Scrollable)),
+  find
+      .ancestor(of: find.text(_longMessage), matching: find.byType(Scrollable))
+      .first,
 );
 
 void main() {
@@ -135,22 +137,14 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    final scrollable = tester.state<ScrollableState>(
-      find.ancestor(
-        of: find.text(_shortMessage),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    expect(scrollable.position.maxScrollExtent, 0);
-    final content = find
-        .descendant(
-          of: find.byType(SingleChildScrollView),
-          matching: find.byType(Column),
-        )
+    Finder around(Type type) => find
+        .ancestor(of: find.text(_shortMessage), matching: find.byType(type))
         .first;
+    final scrollable = tester.state<ScrollableState>(around(Scrollable));
+    expect(scrollable.position.maxScrollExtent, 0);
     expect(
-      tester.getSize(find.byType(SingleChildScrollView)).height,
-      tester.getSize(content).height,
+      tester.getSize(around(SingleChildScrollView)).height,
+      tester.getSize(around(Column)).height,
     );
     await tester.tap(primarySheetButton());
     await tester.pumpAndSettle();

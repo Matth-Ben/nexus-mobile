@@ -8,6 +8,7 @@ import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
@@ -208,9 +209,9 @@ Future<void> showItemActionSheet(
 
 /// Orchestre l'action "Retirer" (bouton de [showItemActionSheet] ou pied du
 /// panneau "Infos" n'en a pas — seulement la sheet d'actions, voir la spec) :
-/// ouvre le dialogue de confirmation ([showRemoveInventoryItemConfirmationDialog],
-/// calque exact de `showRemovePortraitConfirmationDialog`), puis appelle
-/// [onRemoveItem] seulement si confirmé.
+/// ouvre le dialogue de confirmation
+/// ([showRemoveInventoryItemConfirmationDialog]), puis appelle [onRemoveItem]
+/// seulement si confirmé.
 Future<void> removeItemFlow(
   BuildContext context, {
   required CharacterInventoryItem item,
@@ -501,11 +502,8 @@ class AttunementBlockExplanation extends StatelessWidget {
   }
 }
 
-/// Dialogue de confirmation "Retirer {nom} ?" — calque exact de
-/// `portrait_upload_sheet.dart::showRemovePortraitConfirmationDialog`, avec
-/// [itemName] en plus dans le titre et un texte fixe ("Cette action est
-/// définitive.") plutôt qu'aucun texte du tout (spec de la tâche). Retourne
-/// `true` si le joueur confirme, `false`/`null` sinon.
+/// Dialogue de confirmation "Retirer {nom} ?". Retourne `true` si le joueur
+/// confirme, `false`/`null` sinon.
 ///
 /// [title]/[body] remplacent le titre et le texte de l'inventaire (retrait
 /// d'un objet du butin de groupe, décision 91) ; boutons inchangés.
@@ -519,49 +517,34 @@ Future<bool?> showRemoveInventoryItemConfirmationDialog(
     context: context,
     builder: (context) {
       final l10n = AppLocalizations.of(context)!;
-      return Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      return SheetDialog(
+        content: [
+          Text(
+            title ?? l10n.itemActionSheetRemoveConfirmationTitle(itemName),
+            style: AppTypography.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title ?? l10n.itemActionSheetRemoveConfirmationTitle(itemName),
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                body ?? l10n.itemActionSheetRemoveConfirmationBody,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              SheetFooter(
-                left: SheetButton(
-                  label: l10n.itemActionSheetRemoveConfirmationCancelButton,
-                  role: SheetButtonRole.secondary,
-                  onPressed: () => Navigator.of(context).pop(false),
-                ),
-                right: SheetButton(
-                  label: l10n.itemActionSheetRemoveConfirmationConfirmButton,
-                  role: SheetButtonRole.destructive,
-                  onPressed: () => Navigator.of(context).pop(true),
-                ),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            body ?? l10n.itemActionSheetRemoveConfirmationBody,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: l10n.itemActionSheetRemoveConfirmationCancelButton,
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: l10n.itemActionSheetRemoveConfirmationConfirmButton,
+            role: SheetButtonRole.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       );

@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/portrait_url_fetcher.dart';
@@ -281,54 +282,36 @@ class _PortraitUrlDialogState extends State<_PortraitUrlDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    return SheetDialog(
+      content: [
+        Text(
+          l10n.portraitUploadSheetUrlDialogTitle,
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.portraitUploadSheetUrlDialogTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _controller,
-              enabled: !_isLoading,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                hintText: l10n.portraitUploadSheetUrlDialogHint,
-                errorText: _errorText,
-              ),
-            ),
-            SheetFooter(
-              left: SheetButton(
-                label: l10n.portraitUploadSheetUrlDialogCancelButton,
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              right: SheetButton(
-                label: l10n.portraitUploadSheetUrlDialogNextButton,
-                role: SheetButtonRole.primary,
-                isLoading: _isLoading,
-                onPressed: _submit,
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _controller,
+          enabled: !_isLoading,
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            hintText: l10n.portraitUploadSheetUrlDialogHint,
+            errorText: _errorText,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.portraitUploadSheetUrlDialogCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.portraitUploadSheetUrlDialogNextButton,
+          role: SheetButtonRole.primary,
+          isLoading: _isLoading,
+          onPressed: _submit,
         ),
       ),
     );
@@ -341,41 +324,23 @@ Future<bool?> showRemovePortraitConfirmationDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          l10n.portraitUploadSheetRemoveConfirmationTitle,
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.portraitUploadSheetRemoveConfirmationTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            SheetFooter(
-              left: SheetButton(
-                label: l10n.portraitUploadSheetRemoveConfirmationCancelButton,
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              right: SheetButton(
-                label: l10n.portraitUploadSheetRemoveConfirmationConfirmButton,
-                role: SheetButtonRole.destructive,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ),
-          ],
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.portraitUploadSheetRemoveConfirmationCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: l10n.portraitUploadSheetRemoveConfirmationConfirmButton,
+          role: SheetButtonRole.destructive,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

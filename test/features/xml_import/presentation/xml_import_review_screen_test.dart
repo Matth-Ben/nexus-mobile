@@ -67,6 +67,7 @@ import 'package:personnages/features/xml_import/presentation/providers/xml_impor
 import 'package:personnages/features/xml_import/presentation/xml_import_review_screen.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/phone_window_checks.dart';
 import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
@@ -1099,17 +1100,40 @@ void main() {
   // Ticket Project #7 #417 : le dialogue passe par `SheetFooter`. CONTINUER est à
   // droite, ou au-dessus quand la grande police coupait « RETOURNER » en plein
   // mot (régression du #415).
-  Future<(Rect, Rect)> dialogButtons(
+  Future<void> openUnresolvedDialog(
     WidgetTester tester, {
-    required double width,
+    required Size size,
     required double scale,
   }) async {
-    await useScaledView(tester, scale: scale, width: width, height: 3000);
+    // Repart d'un écran neuf, dialogue précédent fermé.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await useScaledView(
+      tester,
+      scale: scale,
+      width: size.width,
+      height: size.height,
+    );
+    usePhoneMargins(tester);
     await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('VALIDER LE PERSONNAGE'));
+    final submit = find.text('VALIDER LE PERSONNAGE');
+    await tester.dragUntilVisible(
+      submit,
+      find.byType(Scrollable).first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('CHAMPS NON RÉSOLUS'), findsOneWidget);
+  }
+
+  Future<(Rect, Rect)> dialogButtons(
+    WidgetTester tester, {
+    required Size size,
+    required double scale,
+  }) async {
+    await openUnresolvedDialog(tester, size: size, scale: scale);
     for (final label in ['RETOURNER CORRIGER', 'CONTINUER']) {
       expectNoSplitWord(
         tester.renderObject<RenderParagraph>(
@@ -1130,7 +1154,11 @@ void main() {
     'dialogue "CHAMPS NON RÉSOLUS" à 360 dp : en rangée, même hauteur, '
     'CONTINUER à droite',
     (WidgetTester tester) async {
-      final (back, next) = await dialogButtons(tester, width: 360, scale: 1);
+      final (back, next) = await dialogButtons(
+        tester,
+        size: const Size(360, 640),
+        scale: 1,
+      );
       expect(next.left - back.right, moreOrLessEquals(10));
       expect(next.top, back.top);
       expect(next.size, back.size);
@@ -1141,11 +1169,43 @@ void main() {
     'dialogue "CHAMPS NON RÉSOLUS" à 320 dp et ×2,0 : empilé, CONTINUER '
     'au-dessus',
     (WidgetTester tester) async {
-      final (back, next) = await dialogButtons(tester, width: 320, scale: 2);
+      final (back, next) = await dialogButtons(
+        tester,
+        size: const Size(320, 568),
+        scale: 2,
+      );
       expect(back.top - next.bottom, moreOrLessEquals(10));
       expect(next.width, back.width);
     },
   );
+
+  for (final size in phoneSizes) {
+    testWidgets('dialogue "CHAMPS NON RÉSOLUS" sur '
+        '${size.width.toInt()}x${size.height.toInt()}, de ×1 à ×3 : pied fixe, '
+        'les deux boutons répondent', (WidgetTester tester) async {
+      for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+        // Là, le bas de la page déborde (hors #417) et VALIDER LE PERSONNAGE
+        // sort de l'écran : police agrandie une fois le dialogue ouvert.
+        final pageOverflows = size.height == 568 && scale == 3;
+        await openUnresolvedDialog(
+          tester,
+          size: size,
+          scale: pageOverflows ? 1 : scale,
+        );
+        if (pageOverflows) {
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          await tester.pumpAndSettle();
+          expect('${tester.takeException()}', contains('overflowed'));
+        }
+        expect(tester.takeException(), isNull, reason: '×$scale');
+        final pinned = await expectFooterReachable(tester, [
+          primarySheetButton('CONTINUER'),
+          secondarySheetButton('RETOURNER CORRIGER'),
+        ], reason: '×$scale');
+        expect(pinned, isTrue, reason: '×$scale');
+      }
+    });
+  }
 
   testWidgets(
     'race et classe non reconnues : tap "VALIDER LE PERSONNAGE" bloque '
@@ -1524,19 +1584,13 @@ void main() {
       for (final scale in displayScaleFactors) {
         for (final width in displayScaleWidths) {
           testWidgets('x$scale sur ${width.toInt()} dp', (tester) async {
-            await useScaledView(
+            await openUnresolvedDialog(
               tester,
+              // Toute la page construite, pour vérifier aussi ses textes ; le
+              // dialogue à hauteur réelle est vérifié plus haut.
+              size: Size(width, 3000),
               scale: scale,
-              width: width,
-              height: 3000,
             );
-            await tester.pumpWidget(
-              buildTestWidget(xmlSource: _multipleAlertsXml),
-            );
-            await tester.pumpAndSettle();
-            await tester.tap(find.text('VALIDER LE PERSONNAGE'));
-            await tester.pumpAndSettle();
-            expect(find.text('CHAMPS NON RÉSOLUS'), findsOneWidget);
             // 8,5 : libellés des boutons V3 du dialogue (décision Q1).
             expect(expectDisplayTextSane(tester, minSize: 8.5), greaterThan(0));
           });

@@ -7,7 +7,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
@@ -242,13 +242,12 @@ void main() {
     });
   });
 
-  // Garde-fou : ce fichier ne doit jamais devenir mort de code si
-  // `PrimaryButton` disparaît de la sheet (elle n'en a pas, contrairement
-  // aux sheets autoportantes de `profile/` — gabarit C "liste d'actions").
-  testWidgets('aucun PrimaryButton : chaque tap sur une ligne ferme '
+  // Gabarit C « liste d'actions » : aucun pied, contrairement aux sheets
+  // autoportantes de `profile/`.
+  testWidgets('aucun SheetButton : chaque tap sur une ligne ferme '
       'directement la sheet', (tester) async {
     await _open(tester);
-    expect(find.byType(PrimaryButton), findsNothing);
+    expect(find.byType(SheetButton), findsNothing);
   });
 
   group('locale anglaise', () {

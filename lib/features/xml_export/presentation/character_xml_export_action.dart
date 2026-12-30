@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/sheet_button.dart';
+import '../../../core/widgets/sheet_dialog.dart';
 import '../../../core/widgets/sheet_footer.dart';
 import '../../characters/domain/character_detail.dart';
 import '../data/xml_character_exporter.dart';
@@ -71,11 +72,9 @@ String _fileNameFor(String characterName) {
   return '${sanitized.isEmpty ? 'personnage' : sanitized}.xml';
 }
 
-/// Dialogue d'avertissement "Personnage multiclassé" — calque visuel de
-/// `characters/presentation/widgets/portrait_upload_sheet.dart::
-/// showRemovePortraitConfirmationDialog` (`Dialog` + `parchmentCard`, mêmes
-/// tokens). Retourne `true` si le joueur confirme malgré tout l'export
-/// (classe primaire uniquement), `false`/`null` sinon.
+/// Dialogue d'avertissement "Personnage multiclassé". Retourne `true` si le
+/// joueur confirme malgré tout l'export (classe primaire uniquement),
+/// `false`/`null` sinon.
 Future<bool?> _showMulticlassWarningDialog(
   BuildContext context,
   CharacterDetail detail,
@@ -83,52 +82,34 @@ Future<bool?> _showMulticlassWarningDialog(
   final primaryClassName = detail.primaryClass?.className ?? 'principale';
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          'Personnage multiclassé',
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Personnage multiclassé',
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Le format XML compatible aidedd.org ne prend en charge '
-              "qu'une seule classe par personnage. Seule la classe "
-              '$primaryClassName sera exportée, les autres classes de ce '
-              'personnage seront absentes du fichier généré.',
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            SheetFooter(
-              left: SheetButton(
-                label: 'Annuler',
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              right: SheetButton(
-                label: 'Exporter quand même',
-                role: SheetButtonRole.primary,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Le format XML compatible aidedd.org ne prend en charge '
+          "qu'une seule classe par personnage. Seule la classe "
+          '$primaryClassName sera exportée, les autres classes de ce '
+          'personnage seront absentes du fichier généré.',
+          style: AppTypography.body(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: 'Annuler',
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: 'Exporter quand même',
+          role: SheetButtonRole.primary,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

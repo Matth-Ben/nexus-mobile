@@ -93,6 +93,7 @@ import '../core/widgets/display_scale_helpers.dart';
 import '../support/fake_connectivity_checker.dart';
 import '../support/fake_current_user.dart';
 import '../support/fake_slot_repository.dart';
+import '../support/phone_window_checks.dart';
 
 /// Un pied attendu : libellés affichés à gauche (`null` : bouton seul) et à
 /// droite.
@@ -105,7 +106,6 @@ class _Window {
     this.footers, {
     this.reach,
     this.isDialog = false,
-    this.tooTallFrom = double.infinity,
   });
 
   final String name;
@@ -118,10 +118,6 @@ class _Window {
   final Future<void> Function(WidgetTester tester)? reach;
 
   final bool isDialog;
-
-  /// Police à partir de laquelle le texte du dialogue dépasse l'écran, faute de
-  /// défilement : défaut antérieur au #417, à lever avec ce paramètre.
-  final double tooTallFrom;
 
   _Window withoutReach() => _Window(name, open, footers);
 }
@@ -532,14 +528,12 @@ final _dialogs = <_Window>[
         showForgotPasswordDialog(context, ref: ref, initialEmail: 'a@b.fr'),
     const [(left: 'ANNULER', right: 'ENVOYER LE LIEN')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Abandonner la création',
     (context, _) => showAbandonCreationConfirmationDialog(context),
     const [(left: 'CONTINUER', right: 'ABANDONNER')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Lancer un sort inné',
@@ -556,7 +550,6 @@ final _dialogs = <_Window>[
     ),
     const [(left: 'ANNULER', right: 'QUITTER')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Marquer comme mort',
@@ -567,7 +560,6 @@ final _dialogs = <_Window>[
     ),
     const [(left: 'ANNULER', right: 'MARQUER COMME MORT')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Supprimer un personnage',
@@ -575,14 +567,12 @@ final _dialogs = <_Window>[
         showDeleteCharacterConfirmationDialog(context, characterName: 'Brun'),
     const [(left: 'ANNULER', right: 'SUPPRIMER')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Supprimer plusieurs personnages',
     (context, _) => showDeleteCharactersConfirmationDialog(context, count: 3),
     const [(left: 'ANNULER', right: 'SUPPRIMER (3)')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Supprimer une note du journal',
@@ -626,7 +616,6 @@ final _dialogs = <_Window>[
     (context, _) => showSyncExitDialog(context, pendingCount: 2),
     const [(left: 'QUITTER QUAND MÊME', right: 'RESTER')],
     isDialog: true,
-    tooTallFrom: 3,
   ),
   _Window(
     'Exclure un membre du groupe',
@@ -656,7 +645,6 @@ final _dialogs = <_Window>[
     (context, _) => exportCharacterAsXml(context, _multiclassed),
     const [(left: 'ANNULER', right: 'EXPORTER QUAND MÊME')],
     isDialog: true,
-    tooTallFrom: 2,
   ),
 ];
 
@@ -681,13 +669,16 @@ Future<void> _open(
   WidgetTester tester,
   _Window window, {
   double width = 390,
+  double height = 844,
   double scale = 1,
   _Repository? repository,
   bool connected = true,
+  bool phoneMargins = false,
 }) async {
   // Repart d'une app neuve, fenêtre précédente fermée.
   await tester.pumpWidget(const SizedBox.shrink());
-  await useScaledView(tester, scale: scale, width: width, height: 844);
+  await useScaledView(tester, scale: scale, width: width, height: height);
+  if (phoneMargins) usePhoneMargins(tester);
   final overrides = <Override>[
     characterRepositoryProvider.overrideWithValue(repository ?? _Repository()),
     connectivityCheckerProvider.overrideWithValue(
@@ -852,12 +843,7 @@ void main() {
           (tester) async {
             for (final scale in [1.0, 1.3, 2.0, 3.0]) {
               await _open(tester, window, width: width, scale: scale);
-              final exception = tester.takeException();
-              if (exception == null || scale < window.tooTallFrom) {
-                expect(exception, isNull, reason: '×$scale');
-              } else {
-                expect('$exception', contains('pixels on the bottom'));
-              }
+              expect(tester.takeException(), isNull, reason: '×$scale');
               _expectFooters(
                 tester,
                 window,
@@ -922,6 +908,57 @@ void main() {
           await tester.pumpWidget(const SizedBox.shrink());
         },
       );
+    }
+  });
+
+  // Fenêtres dont le contenu ne défilait pas : un bouton sortait de l'écran en
+  // grande police ou clavier ouvert.
+  group('téléphones réels, de ×1 à ×3 : tout est lisible et chaque bouton du '
+      'pied répond', () {
+    for (final window in [
+      ..._dialogs,
+      _sheet('Nom affiché'),
+      _sheet('Choix de l’emplacement'),
+      _sheet('Objet du butin'),
+    ]) {
+      testWidgets(window.name, (tester) async {
+        for (final size in phoneSizes) {
+          for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+            final reason = '${size.width}x${size.height}, ×$scale';
+            await _open(
+              tester,
+              window,
+              width: size.width,
+              height: size.height,
+              scale: scale,
+              phoneMargins: true,
+            );
+            expect(tester.takeException(), isNull, reason: reason);
+            final buttons = [
+              for (final (index, footer) in window.footers.indexed)
+                for (final label in [?footer.left, footer.right])
+                  _button(label, find.byType(SheetFooter).at(index)),
+            ];
+            final pinned = await expectFooterReachable(
+              tester,
+              buttons,
+              reason: reason,
+            );
+            if (window.isDialog) {
+              expect(pinned, isTrue, reason: 'pied fixe sans clavier, $reason');
+            }
+
+            if (find.byType(TextField).evaluate().isEmpty) continue;
+            await openKeyboardAndExpectField(tester, reason: reason);
+            await expectFooterReachable(
+              tester,
+              buttons,
+              reason: '$reason, clavier ouvert',
+            );
+          }
+        }
+        await tester.pumpWidget(const SizedBox.shrink());
+      });
     }
   });
 

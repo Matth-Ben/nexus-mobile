@@ -9,6 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/portrait_url_fetcher.dart';
@@ -179,54 +180,36 @@ class _GalleryPhotoUrlDialogState extends State<_GalleryPhotoUrlDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    return SheetDialog(
+      content: [
+        Text(
+          l10n.galleryPhotoUploadSheetUrlDialogTitle,
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.galleryPhotoUploadSheetUrlDialogTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            TextField(
-              controller: _controller,
-              enabled: !_isLoading,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                hintText: l10n.galleryPhotoUploadSheetUrlDialogHint,
-                errorText: _errorText,
-              ),
-            ),
-            SheetFooter(
-              left: SheetButton(
-                label: l10n.galleryPhotoUploadSheetUrlDialogCancelButton,
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              right: SheetButton(
-                label: l10n.galleryPhotoUploadSheetUrlDialogNextButton,
-                role: SheetButtonRole.primary,
-                isLoading: _isLoading,
-                onPressed: _submit,
-              ),
-            ),
-          ],
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          controller: _controller,
+          enabled: !_isLoading,
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            hintText: l10n.galleryPhotoUploadSheetUrlDialogHint,
+            errorText: _errorText,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.galleryPhotoUploadSheetUrlDialogCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.galleryPhotoUploadSheetUrlDialogNextButton,
+          role: SheetButtonRole.primary,
+          isLoading: _isLoading,
+          onPressed: _submit,
         ),
       ),
     );

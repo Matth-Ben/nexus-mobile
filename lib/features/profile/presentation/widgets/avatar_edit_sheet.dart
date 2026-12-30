@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
@@ -139,48 +139,28 @@ class _AvatarEditSheetContent extends StatelessWidget {
 }
 
 /// Dialogue de confirmation "Retirer la photo ?" — retourne `true` si le
-/// joueur confirme, `false`/`null` sinon. Copie de
-/// `portrait_upload_sheet.dart::showRemovePortraitConfirmationDialog` (même
-/// `Dialog`, mêmes tokens, même pied), texte adapté à l'avatar.
+/// joueur confirme, `false`/`null` sinon.
 Future<bool?> showRemoveAvatarConfirmationDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          l10n.profileAvatarEditRemoveConfirmTitle,
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.profileAvatarEditRemoveConfirmTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            SheetFooter(
-              left: SheetButton(
-                label: l10n.profileAvatarEditRemoveConfirmCancel,
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-              right: SheetButton(
-                label: l10n.profileAvatarEditRemoveConfirmAction,
-                role: SheetButtonRole.destructive,
-                onPressed: () => Navigator.of(context).pop(true),
-              ),
-            ),
-          ],
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.profileAvatarEditRemoveConfirmCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: l10n.profileAvatarEditRemoveConfirmAction,
+          role: SheetButtonRole.destructive,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

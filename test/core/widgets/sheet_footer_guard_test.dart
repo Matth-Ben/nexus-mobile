@@ -1,7 +1,7 @@
 // Garde-fou du ticket Project #7 #417 (critère 28 de la spec) : les fenêtres de
 // la Fiche V3 ne reviennent ni aux anciens boutons, ni à l'ancien sélecteur, ni
 // à une rangée de boutons recomposée à la main (tout pied passe par
-// `SheetFooter`).
+// `SheetFooter`), ni à un dialogue centré recomposé à la main.
 
 import 'dart:io';
 
@@ -111,7 +111,23 @@ String _codeOf(String path) =>
         .where((line) => !line.trimLeft().startsWith('//'))
         .join('\n');
 
+/// `Dialog(` écrit à la main, sans confondre avec `SheetDialog(`.
+final _rawDialog = RegExp(r'\bDialog\(');
+
 void main() {
+  test('un dialogue à pied V3 passe par `SheetDialog`', () {
+    final offenders = [
+      for (final file in Directory('lib').listSync(recursive: true))
+        if (file is File && file.path.endsWith('.dart'))
+          if (file.path.replaceAll(r'\', '/') case final path
+              when path != 'lib/core/widgets/sheet_dialog.dart')
+            if (_codeOf(path) case final code
+                when code.contains('SheetFooter(') && _rawDialog.hasMatch(code))
+              path,
+    ];
+    expect(offenders, isEmpty);
+  });
+
   for (final path in _files) {
     test(path.split('/').last, () {
       final code = _codeOf(path);
