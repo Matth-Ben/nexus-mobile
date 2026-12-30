@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_slot_rules.dart';
 import '../../domain/character_detail.dart';
@@ -27,7 +28,7 @@ import 'item_info_panel.dart';
 /// .dart` : objets équipés en tête, ordre relatif conservé).
 ///
 /// [onTapViewBag] navigue vers l'onglet "Inventaire" (lien "Voir le sac ›",
-/// même convention que `CharacterEquippedWeaponsCard.onTapViewBag`) — une
+/// même convention que `CharacterEquippedWeaponsCard.onTapEquipment`) — une
 /// pure navigation de consultation, jamais `null` (contrairement aux
 /// callbacks d'écriture d'autres cartes de cet onglet) : toujours
 /// disponible, y compris en vue partagée/MJ en lecture seule.
@@ -52,66 +53,22 @@ class CharacterWornEquipmentCard extends StatelessWidget {
     // `CharacterEquipmentRadialHub`), pas une fois par ligne.
     final attackProfile = WeaponAttackProfile.fromDetail(detail);
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+    return SheetCard(
+      title: l10n.characterWornEquipmentCardTitle,
+      // 9 en bas sous une ligne sans marge propre, comme sur la planche (4 +
+      // 5 de la ligne, `V3Equip.dc.html:124, 156`). Revenir à `list` quand
+      // les lignes passeront à `SheetListRow` (ticket #424).
+      padding: SheetCardPadding.grid,
+      // Lien « Voir le sac › » : zone de tap 44×44 par
+      // `TapTargetExtender` sans agrandir son dessin (T13, ticket Project
+      // #7 #416), à la place de l'ancien `ConstrainedBox` 44×44.
+      trailing: SheetCardLink(
+        label: l10n.characterEquippedWeaponsCardViewBagLink,
+        onTap: onTapViewBag,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.characterWornEquipmentCardTitle,
-                  style: AppTypography.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTapViewBag,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  // Zone de tap élargie à 44×44 minimum (ticket #366 point
-                  // 7) — même recette que `CharacterNameTagChip`/
-                  // `_SwapAction` : le visuel du lien reste compact (gabarit
-                  // existant de `CharacterEquippedWeaponsCard._ViewBagLink`,
-                  // volontairement inchangé ici), seule la zone tapable est
-                  // élargie.
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.xs,
-                          vertical: AppSpacing.xs,
-                        ),
-                        child: Text(
-                          l10n.characterEquippedWeaponsCardViewBagLink,
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
           if (equipped.isEmpty)
             Text(
               l10n.characterWornEquipmentCardEmptyMessage,
@@ -227,7 +184,7 @@ class _WornEquipmentRow extends StatelessWidget {
 
   /// Sous-titre (2e ligne) — dépend de la nature de [item] :
   /// - arme : "{set} · {dé+mod} {type} · {attaque signée}" (reprend la
-  ///   même donnée que `CharacterEquippedWeaponsCard._Weapon`, format
+  ///   même donnée que `CharacterEquippedWeaponsCard._WeaponRow`, format
   ///   compact sur une ligne).
   /// - armure : libellé générique de catégorie (`InventoryCategoryRules
   ///   .labelFor`, "Armure" — pas de distinction légère/intermédiaire/

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/portrait_frame.dart';
 import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_adventure.dart';
 import '../../domain/character_detail.dart';
@@ -67,29 +68,11 @@ class CharacterAdventuresCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-        // Aucune ombre (ticket Project #7 #348, point 6) : la maquette ne
-        // porte pas de `box-shadow` sur cette carte — l'ancienne
-        // `shadow.element-pop` (ticket #346, point 11) lui avait été
-        // appliquée à tort, depuis une capture d'écran de la maquette.
-      ),
+    return SheetCard(
+      title: l10n.characterAdventuresCardTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.characterAdventuresCardTitle,
-            style: AppTypography.body(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           for (var i = 0; i < adventures.length; i++) ...[
             if (i > 0)
               // `AppColors.gaugeTrack` (même valeur `0xFFE0D2AB` déjà

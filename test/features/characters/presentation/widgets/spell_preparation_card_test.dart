@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
@@ -136,6 +137,35 @@ void main() {
         );
 
         expect(find.text('Encore 3 sorts à préparer'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'icône ⓘ de 16 : n\'agrandit pas l\'en-tête, garde sa bulle d\'aide et '
+      'son rôle de bouton, tap jusqu\'à 10 dp autour (ticket #416)',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpCard(
+          tester,
+          classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 3)],
+        );
+
+        final icon = find.byIcon(Icons.info_outline_rounded);
+        expect(tester.getSize(icon), const Size(16, 16));
+        final header = tester.getSize(find.byType(SheetCardHeader));
+        expect(header.height, 16 + SheetCardHeader.bottomGap);
+
+        const tooltip = 'Comment fonctionne la préparation des sorts ?';
+        expect(find.byTooltip(tooltip), findsOneWidget);
+        expect(
+          tester.getSemantics(icon),
+          isSemantics(tooltip: tooltip, isButton: true, hasTapAction: true),
+        );
+
+        await tester.tapAt(tester.getRect(icon).topCenter - const Offset(0, 6));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        handle.dispose();
       },
     );
 

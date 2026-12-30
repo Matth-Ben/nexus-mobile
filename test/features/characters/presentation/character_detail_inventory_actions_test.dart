@@ -45,6 +45,7 @@ import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 
 class FakeRepository implements CharacterRepository {
@@ -864,6 +865,15 @@ Future<void> openInventoryTab(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// « + » de l'en-tête bois de l'onglet Sac (ticket #416).
+final _addButton = find.byKey(CharacterInventoryHeaderActions.addKey);
+
+Future<void> openReward(WidgetTester tester) async {
+  await tester.tap(_addButton);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Récompense'));
+}
+
 void main() {
   testWidgets(
     '"Équiper" une arme non équipée : choisir "Set principal" appelle '
@@ -1158,7 +1168,7 @@ void main() {
       final repository = await pumpDetail(tester);
       await openInventoryTab(tester);
 
-      await tester.tap(find.text('PO'));
+      await tester.tap(find.text("PIÈCES D'OR"));
       await tester.pumpAndSettle();
 
       final incrementButton = find.bySemanticsLabel('Augmenter');
@@ -1181,7 +1191,7 @@ void main() {
       final repository = await pumpDetail(tester);
       await openInventoryTab(tester);
 
-      await tester.tap(find.text('Objet'));
+      await tester.tap(_addButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
@@ -1219,7 +1229,7 @@ void main() {
       final repository = await pumpDetail(tester);
       await openInventoryTab(tester);
 
-      await tester.tap(find.text('Objet'));
+      await tester.tap(_addButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
@@ -1285,13 +1295,13 @@ void main() {
   );
 
   testWidgets(
-    'bouton "Récompense" du pied de liste : addReward reçoit le total '
+    '« Récompense » du « + » de l\'en-tête : addReward reçoit le total '
     'absolu de monnaie (10 + 5 = 15) et les objets ajoutés',
     (tester) async {
       final repository = await pumpDetail(tester);
       await openInventoryTab(tester);
 
-      await tester.tap(find.text('RÉCOMPENSE'));
+      await openReward(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('AJOUTER UNE RÉCOMPENSE'), findsOneWidget);
@@ -1316,7 +1326,7 @@ void main() {
     /// PO (10) -> PA : ouvre la feuille d'ajustement, "Changer", saisit
     /// [amount] PO puis valide la conversion.
     Future<void> convertGold(WidgetTester tester, String amount) async {
-      await tester.tap(find.text('PO'));
+      await tester.tap(find.text("PIÈCES D'OR"));
       await tester.pumpAndSettle();
       await tester.tap(find.text('CHANGER'));
       await tester.pumpAndSettle();
@@ -1495,7 +1505,7 @@ void main() {
 
       // Premier essai : +5 PO, échoue après que la monnaie a déjà été
       // persistée côté serveur (10 -> 15, simulé par `failNextAddReward`).
-      await tester.tap(find.text('RÉCOMPENSE'));
+      await openReward(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, '5');
       await tester.pump();
@@ -1516,7 +1526,7 @@ void main() {
       // delta (+5) recalculerait 10 + 5 = 15, un total identique à celui
       // déjà persisté par l'essai précédent — perdant silencieusement ce
       // second +5 au lieu de l'ajouter par-dessus le total déjà en base.
-      await tester.tap(find.text('RÉCOMPENSE'));
+      await openReward(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, '5');
       await tester.pump();
@@ -1537,20 +1547,21 @@ void main() {
   );
 
   testWidgets(
-    'le bouton "Récompense" du pied de liste n\'apparaît que sur l\'onglet '
-    '"Inventaire" (recettage direction-artistique du 13/09 : relogé depuis '
-    'l\'icône du bandeau bois, retirée)',
+    'le « + » de l\'en-tête n\'apparaît que sur l\'onglet « Sac » (ticket '
+    '#416 : remplace les boutons « Objet » et « Récompense » du pied de liste)',
     (tester) async {
       await pumpDetail(tester);
 
-      expect(find.text('RÉCOMPENSE'), findsNothing);
+      expect(_addButton, findsNothing);
 
       await openInventoryTab(tester);
-      expect(find.text('RÉCOMPENSE'), findsOneWidget);
+      expect(_addButton, findsOneWidget);
+      expect(find.text('Objet'), findsNothing);
+      expect(find.text('RÉCOMPENSE'), findsNothing);
 
       await tester.tap(find.text('PERSO'));
       await tester.pumpAndSettle();
-      expect(find.text('RÉCOMPENSE'), findsNothing);
+      expect(_addButton, findsNothing);
     },
   );
 

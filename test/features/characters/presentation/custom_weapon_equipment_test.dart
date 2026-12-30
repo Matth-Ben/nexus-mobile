@@ -324,7 +324,8 @@ void main() {
       await _pumpCard(tester, [_weapon(equipped: true)]);
 
       expect(find.text('+8'), findsOneWidget);
-      expect(find.text('1d8+5 radiant'), findsOneWidget);
+      expect(find.text('1d8+5'), findsOneWidget);
+      expect(find.text('Corps à corps · radiant'), findsOneWidget);
       expect(find.text('Maîtrise non évaluée'), findsNothing);
     });
 
@@ -334,7 +335,7 @@ void main() {
       ]);
 
       expect(find.text('+6'), findsOneWidget);
-      expect(find.text('1d8+3 radiant'), findsOneWidget);
+      expect(find.text('1d8+3'), findsOneWidget);
     });
 
     testWidgets('catégorie absente : mention « Maîtrise non évaluée »', (

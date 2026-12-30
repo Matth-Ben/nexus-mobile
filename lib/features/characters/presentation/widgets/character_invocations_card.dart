@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'character_name_tag_chip.dart';
 
@@ -23,27 +21,15 @@ class CharacterInvocationsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+    return SheetCard(
+      title: l10n.characterInvocationsCardTitle,
+      padding: SheetCardPadding.grid,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            l10n.characterInvocationsCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
+            spacing: AppSpacing.chipGap,
+            runSpacing: AppSpacing.chipGap,
             children: [
               for (final name in names) CharacterNameTagChip(name: name),
             ],

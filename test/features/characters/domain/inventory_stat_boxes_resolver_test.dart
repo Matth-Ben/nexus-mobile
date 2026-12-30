@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
+import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/domain/inventory_stat_boxes_resolver.dart';
 
 CharacterDetail _detail({
@@ -86,27 +87,8 @@ void main() {
       },
     );
 
-    test('box "HARM." absente sans objet harmonisable dans l\'inventaire', () {
-      final boxes = InventoryStatBoxesResolver.resolve(
-        _detail(
-          inventory: const [
-            CharacterInventoryItem(
-              id: '1',
-              itemId: 1,
-              name: 'Dague',
-              category: 'arme',
-              quantity: 1,
-              equipped: false,
-            ),
-          ],
-        ),
-      );
-
-      expect(boxes.where((b) => b.unit == 'HARM.'), isEmpty);
-    });
-
-    test('box "HARM." affichée dès qu\'un objet harmonisable existe, compte '
-        'sur 3 (plafond RAW 5e)', () {
+    test('monnaies seulement : plus de box "HARM.", même avec des objets '
+        'harmonisés (ticket #416, le compte est dans l\'onglet Équip.)', () {
       final boxes = InventoryStatBoxesResolver.resolve(
         _detail(
           inventory: const [
@@ -133,10 +115,11 @@ void main() {
         ),
       );
 
-      final harmBox = boxes.singleWhere((b) => b.unit == 'HARM.');
-      expect(harmBox.value, '1/3');
-      // Toujours en dernier (il n'y a plus de box "KG" après elle).
-      expect(boxes.last.unit, 'HARM.');
+      expect([for (final box in boxes) box.unit], ['PO', 'PA', 'PC']);
+      expect(
+        [for (final box in boxes) box.currency],
+        [CurrencyKind.gold, CurrencyKind.silver, CurrencyKind.copper],
+      );
     });
   });
 }

@@ -8,6 +8,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -18,6 +20,7 @@ Future<void> _pump(
   VoidCallback? onTapArmorClass,
   Locale locale = const Locale('fr'),
   int speed = 30,
+  bool inspiration = false,
 }) {
   return tester.pumpWidget(
     MaterialApp(
@@ -39,13 +42,22 @@ Future<void> _pump(
           // pour la tuile "CA" (`SignedModifierFormatter.format` appose
           // toujours un signe, y compris sur l'initiative).
           initiative: 0,
-          inspiration: false,
+          inspiration: inspiration,
           onTapArmorClass: onTapArmorClass,
         ),
       ),
     ),
   );
 }
+
+/// Décoration du `Container` d'une [StatTile].
+BoxDecoration _tileDecoration(WidgetTester tester, Finder tile) =>
+    tester
+            .widget<Container>(
+              find.descendant(of: tile, matching: find.byType(Container)).first,
+            )
+            .decoration!
+        as BoxDecoration;
 
 void main() {
   testWidgets(
@@ -134,27 +146,37 @@ void main() {
     expect(find.text('7.5 m'), findsOneWidget);
   });
 
-  // Ticket Project #7 #348, point 2 : tuiles pixel-exactes depuis le fichier
-  // source de la maquette, qui annule l'agrandissement erroné du ticket
-  // #346 (point 6, déduit d'une capture d'écran).
-  group('taille des tuiles (ticket #348, point 2)', () {
-    testWidgets('hauteur minimale >= 46dp (contre 72dp avant ce correctif)', (
-      tester,
-    ) async {
-      await _pump(tester, armorClass: 15, armorClassBonus: 0);
+  // Tuiles aux cotes de la planche (`V3Perso.dc.html:33-48`, ticket Project #7
+  // #416) : hauteur FIXE de 44, là où le ticket #348 posait un minimum de 46.
+  group('dessin des tuiles (tickets #348 et #416)', () {
+    for (final inspiration in [false, true]) {
+      testWidgets('hauteur fixe 44, rayon 8, bordure 2 sur les 4 tuiles '
+          '(Inspiration ${inspiration ? 'active' : 'inactive'})', (
+        tester,
+      ) async {
+        await _pump(
+          tester,
+          armorClass: 15,
+          armorClassBonus: 0,
+          inspiration: inspiration,
+        );
 
-      final tileHeight = tester.getSize(find.text('CA')).height;
-      // La tuile elle-même (pas seulement son libellé) mesure au moins 46 :
-      // on vérifie via la hauteur du `Container` contraint, pas du texte.
-      final container = tester
-          .widgetList<Container>(find.byType(Container))
-          .firstWhere(
-            (c) => c.constraints?.minHeight == 46,
-            orElse: () => throw StateError('Aucune tuile à minHeight 46'),
+        final tiles = find.byType(StatTile);
+        expect(tiles, findsNWidgets(4));
+        for (var i = 0; i < 4; i++) {
+          expect(tester.getSize(tiles.at(i)).height, 44);
+          final decoration = _tileDecoration(tester, tiles.at(i));
+          expect(decoration.borderRadius, BorderRadius.circular(8));
+          final border = decoration.border! as Border;
+          expect(border.top.width, 2);
+          // Inspiration (dernière tuile) active : seule la couleur change.
+          expect(
+            border.top.color,
+            inspiration && i == 3 ? AppColors.goldEnd : AppColors.woodLight,
           );
-      expect(container.constraints!.minHeight, 46);
-      expect(tileHeight, greaterThan(0));
-    });
+        }
+      });
+    }
 
     testWidgets('valeur affichée en fontSize 15 (contre 24 avant ce '
         'correctif)', (tester) async {
@@ -180,13 +202,10 @@ void main() {
     ) async {
       await _pump(tester, armorClass: 15, armorClassBonus: 0);
 
-      final decoration =
-          tester
-                  .widgetList<Container>(find.byType(Container))
-                  .firstWhere((c) => c.constraints?.minHeight == 46)
-                  .decoration!
-              as BoxDecoration;
-      expect(decoration.boxShadow, isNull);
+      final tiles = find.byType(StatTile);
+      for (var i = 0; i < 4; i++) {
+        expect(_tileDecoration(tester, tiles.at(i)).boxShadow, isNull);
+      }
     });
   });
 

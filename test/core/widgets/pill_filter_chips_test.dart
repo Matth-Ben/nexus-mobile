@@ -4,8 +4,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/theme/app_spacing.dart';
+import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 
 enum _Option { one, two, three, four, five, six, seven, eight }
 
@@ -64,9 +65,16 @@ Future<void> _pump(
         child: Scaffold(
           body: Align(
             alignment: Alignment.topLeft,
-            child: SizedBox(
-              width: width,
-              child: _Host(options: options, onChanged: onChanged),
+            // Les écarts voisins, où la zone de tap s'étend : fournis par
+            // l'écran, comme dans l'onglet Sac.
+            child: TapTargetHost(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: SizedBox(
+                  width: width,
+                  child: _Host(options: options, onChanged: onChanged),
+                ),
+              ),
             ),
           ),
         ),
@@ -118,62 +126,69 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  testWidgets('zone de tap ≥ 44×44, visuel de 32 px', (tester) async {
-    await _pump(tester);
+  testWidgets('zone de tap de 44 de haut sans agrandir la rangée (T7)', (
+    tester,
+  ) async {
+    final calls = <_Option>[];
+    await _pump(tester, onChanged: calls.add);
 
-    for (final option in [_Option.one, _Option.two]) {
-      final tapSize = tester.getSize(_chip(option));
-      expect(tapSize.width, greaterThanOrEqualTo(44));
-      expect(tapSize.height, greaterThanOrEqualTo(44));
-      final visual = tester.getSize(
-        find.descendant(of: _chip(option), matching: find.byType(Container)),
-      );
-      expect(visual.height, 32);
-    }
+    final row = tester.getRect(find.byType(PillFilterChips<_Option>));
+    final two = tester.getRect(_chip(_Option.two));
+    expect(row.height, two.height);
+    expect(two.height, lessThan(30));
+    expect(two.width, greaterThanOrEqualTo(44));
+    expect(two.left - tester.getRect(_chip(_Option.one)).right, 6);
+
+    await tester.tapAt(two.center - const Offset(0, 21.5));
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(_chip(_Option.one)) + const Offset(0, 21.5),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, [_Option.two, _Option.one]);
   });
 
   testWidgets('texte agrandi x2 : la puce grandit en hauteur sans couper', (
     tester,
   ) async {
+    await _pump(tester);
+    final before = tester.getSize(_chip(_Option.one)).height;
     await _pump(tester, textScale: 2);
 
     expect(tester.takeException(), isNull);
-    final visual = tester.getSize(
-      find.descendant(of: _chip(_Option.one), matching: find.byType(Container)),
-    );
-    expect(visual.height, greaterThan(32));
+    expect(tester.getSize(_chip(_Option.one)).height, greaterThan(before + 10));
   });
 
-  testWidgets('couleurs et bordures des deux états (tokens du design '
-      'système)', (tester) async {
+  testWidgets('couleurs et bordures des deux états (T7, V3Sac.dc.html:55-65)', (
+    tester,
+  ) async {
     await _pump(tester);
 
     final selected = _decorationOf(tester, _Option.one);
-    expect(selected.color, AppColors.goldEnd);
-    expect(
-      selected.border,
-      Border.all(color: AppColors.woodDark, width: AppBorders.card),
-    );
-    expect(selected.borderRadius, BorderRadius.circular(AppRadius.pill));
+    expect(selected.gradient, AppColors.primaryButtonGradient);
+    expect(selected.border, Border.all(color: AppColors.woodLight, width: 1.5));
+    expect(selected.borderRadius, BorderRadius.circular(12));
 
     final unselected = _decorationOf(tester, _Option.two);
-    expect(unselected.color, AppColors.parchmentCard);
+    expect(unselected.color, isNull);
+    expect(unselected.gradient, isNull);
     expect(
       unselected.border,
-      Border.all(color: AppColors.woodLight, width: AppBorders.card),
+      Border.all(color: AppColors.dividerMuted, width: 1.5),
     );
 
     final selectedText = tester.widget<Text>(
       find.descendant(of: _chip(_Option.one), matching: find.byType(Text)),
     );
-    expect(selectedText.style!.color, AppColors.woodDark);
-    expect(selectedText.style!.fontWeight, FontWeight.w800);
+    expect(
+      selectedText.style,
+      AppTypography.filterChip.copyWith(color: AppColors.woodDark),
+    );
     expect(selectedText.maxLines, 1);
     final unselectedText = tester.widget<Text>(
       find.descendant(of: _chip(_Option.two), matching: find.byType(Text)),
     );
-    expect(unselectedText.style!.color, AppColors.textSecondary);
-    expect(unselectedText.style!.fontWeight, FontWeight.w700);
+    expect(unselectedText.style, AppTypography.filterChip);
   });
 
   testWidgets('aucun fondu de bord quand toutes les puces tiennent', (

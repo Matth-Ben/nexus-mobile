@@ -1621,7 +1621,7 @@
   "@characterDetailTabInventoryLabel": {
     "description": "Libellé (pied de fiche) de l'onglet \"Inventaire\" — déjà en majuscules."
   },
-  "characterDetailTabInventoryTitle": "INVENTAIRE",
+  "characterDetailTabInventoryTitle": "SAC",
   "@characterDetailTabInventoryTitle": {
     "description": "Titre affiché dans `WoodBackHeader` quand l'onglet \"Inventaire\" est actif — déjà en majuscules."
   },
@@ -1820,11 +1820,7 @@
   },
   "characterDetailSearchTooltip": "Rechercher",
   "@characterDetailSearchTooltip": {
-    "description": "`tooltip` de l'icône loupe du bandeau bois, partagée par les onglets \"Aptitudes\" et \"Sorts\" (focus le champ de recherche de l'onglet actif)."
-  },
-  "characterDetailFilterTooltip": "Filtrer",
-  "@characterDetailFilterTooltip": {
-    "description": "`tooltip` de l'icône entonnoir du bandeau bois, onglet \"Inventaire\" uniquement (fait défiler jusqu'à la bascule de filtre par catégorie)."
+    "description": "`tooltip` de l'icône loupe du bandeau bois, partagée par les onglets \"Aptitudes\" et \"Sorts\" (focus le champ de recherche de l'onglet actif) et par l'onglet Sac (ouvre le sien)."
   },
   "characterDetailMenuExportXml": "Exporter en XML",
   "@characterDetailMenuExportXml": {
@@ -3441,7 +3437,7 @@
   },
   "characterClassFeaturesCardMagicalTinkeringUseLabel": "Utiliser",
   "@characterClassFeaturesCardMagicalTinkeringUseLabel": {
-    "description": "Libellé \"Utiliser\" affiché à droite du compteur \"X/Y\" de \"Bricolage magique\" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt)."
+    "description": "Libellé \"Utiliser\" affiché à droite du compteur \"X/Y\" de \"Bricolage magique\" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt)."
   },
   "characterClassFeaturesCardInfusionManagementManageLabel": "Gérer",
   "@characterClassFeaturesCardInfusionManagementManageLabel": {
@@ -3827,57 +3823,126 @@
   },
   "characterInventoryTabBodyAddItemButtonLabel": "Objet",
   "@characterInventoryTabBodyAddItemButtonLabel": {
-    "description": "Libellé de la tuile pointillée \"+ Objet\" en pied de l'onglet \"Inventaire\" (`DashedAddTile`)."
+    "description": "Libellé de la tuile pointillée \"+ Objet\" en pied de l'onglet Butin d'un groupe (`DashedAddTile`)."
   },
   "characterInventoryTabBodyRewardButtonLabel": "RÉCOMPENSE",
   "@characterInventoryTabBodyRewardButtonLabel": {
-    "description": "Libellé du bouton \"Récompense\" en pied de l'onglet \"Inventaire\" (`_RewardButton`)."
+    "description": "Libellé du bouton \"Récompense\" de `InventoryAddRowButtons` (`_RewardButton`), sans usage à l'écran depuis le ticket #416."
   },
   "characterInventoryTabBodyNoFilterMatchMessage": "Aucun objet dans cette catégorie.",
   "@characterInventoryTabBodyNoFilterMatchMessage": {
-    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_NoFilterMatchState`)."
+    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`)."
   },
   "characterInventoryTabBodyShowAllButton": "Tout afficher",
   "@characterInventoryTabBodyShowAllButton": {
-    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_NoFilterMatchState`, ticket #377) : remet le filtre de catégorie sur « Tout »."
+    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout »."
   },
   "characterInventoryTabBodyEquippedSectionTitle": "ÉQUIPÉ",
   "@characterInventoryTabBodyEquippedSectionTitle": {
-    "description": "En-tête (majuscules) de la section des objets équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre."
-  },
-  "characterInventoryTabBodyEquippedSectionSemantics": "{count, plural, =1{Équipé, 1 objet} other{Équipé, {count} objets}}",
-  "@characterInventoryTabBodyEquippedSectionSemantics": {
-    "description": "Libellé lu par les lecteurs d'écran pour l'en-tête de la section « ÉQUIPÉ » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+    "description": "Titre (majuscules) de la carte des objets équipés de l'onglet Sac, et pastille d'état de ses lignes (`V3Sac.dc.html:57, :66`)."
   },
   "characterInventoryTabBodyBagSectionTitle": "DANS LE SAC",
   "@characterInventoryTabBodyBagSectionTitle": {
-    "description": "En-tête (majuscules) de la section des objets non équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre."
+    "description": "Titre (majuscules) de la carte des objets non équipés de l'onglet Sac (`V3Sac.dc.html:111`)."
   },
-  "characterInventoryTabBodyBagSectionSemantics": "{count, plural, =1{Dans le sac, 1 objet} other{Dans le sac, {count} objets}}",
-  "@characterInventoryTabBodyBagSectionSemantics": {
-    "description": "Libellé lu par les lecteurs d'écran pour l'en-tête de la section « DANS LE SAC » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).",
+  "characterInventoryTabBodyEmptyTitle": "Inventaire vide",
+  "@characterInventoryTabBodyEmptyTitle": {
+    "description": "Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire."
+  },
+  "characterInventoryTabBodyEmptyMessage": "Aucun objet dans cet inventaire pour l'instant.",
+  "@characterInventoryTabBodyEmptyMessage": {
+    "description": "Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`)."
+  },
+  "characterInventoryTabBodySectionCount": "{count, plural, =1{1 objet} other{{count} objets}}",
+  "@characterInventoryTabBodySectionCount": {
+    "description": "Nombre d'objets visibles d'une carte de l'onglet Sac, à droite de son titre (`SheetCardMeta`, `V3Sac.dc.html:58`) : suit le filtre et la recherche, jamais 0 (carte masquée).",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "characterInventoryTabBodyEmptyTitle": "INVENTAIRE VIDE",
-  "@characterInventoryTabBodyEmptyTitle": {
-    "description": "Titre de l'état vide de l'onglet \"Inventaire\" (`_EmptyInventoryState`), aucun objet du tout dans l'inventaire."
+  "characterInventoryCurrencyTileLabel": "{currency, select, pp{PIÈCES DE PLATINE} gp{PIÈCES D'OR} ep{PIÈCES D'ÉLECTRUM} sp{PIÈCES D'ARGENT} other{PIÈCES DE CUIVRE}}",
+  "@characterInventoryCurrencyTileLabel": {
+    "description": "Libellé (majuscules) d'une tuile de monnaie de l'onglet Sac (`V3Sac.dc.html:31`) — `currency` = `CurrencyKind.code`. Le butin de groupe garde ses abréviations.",
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
   },
-  "characterInventoryTabBodyEmptyMessage": "Aucun objet dans cet inventaire pour l'instant.",
-  "@characterInventoryTabBodyEmptyMessage": {
-    "description": "Sous-titre de l'état vide de l'onglet \"Inventaire\" (`_EmptyInventoryState`)."
+  "characterInventoryHeaderAddTooltip": "Ajouter un objet ou une récompense",
+  "@characterInventoryHeaderAddTooltip": {
+    "description": "`tooltip` du « + » de l'en-tête bois de l'onglet Sac : ouvre la feuille « Depuis le catalogue » / « Objet personnalisé » / « Récompense »."
+  },
+  "characterInventorySearchHint": "Rechercher un objet",
+  "@characterInventorySearchHint": {
+    "description": "Invite du champ de recherche de l'onglet Sac, ouvert par la loupe de l'en-tête."
+  },
+  "characterInventorySearchClear": "Effacer la recherche",
+  "@characterInventorySearchClear": {
+    "description": "Lien sous « Aucun objet pour… » et `tooltip` de la croix du champ de recherche de l'onglet Sac quand il contient du texte."
+  },
+  "characterInventorySearchClose": "Fermer la recherche",
+  "@characterInventorySearchClose": {
+    "description": "`tooltip` de la croix du champ de recherche de l'onglet Sac quand il est vide."
+  },
+  "characterInventorySearchNoMatch": "Aucun objet pour « {query} ».",
+  "@characterInventorySearchNoMatch": {
+    "description": "Message de l'onglet Sac quand la recherche ne trouve rien (catégorie filtrée comprise).",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "characterInventoryRowCategory": "{category, select, arme{Arme} armure{Armure} armure_legere{Armure légère} armure_intermediaire{Armure intermédiaire} armure_lourde{Armure lourde} consommable{Consommable} tresor{Trésor} outil{Outil} equipement_general{Divers} objet_magique{Objet magique} monture_vehicule{Monture/Véhicule} personnalise{Objet personnalisé} other{Équipement}}",
+  "@characterInventoryRowCategory": {
+    "description": "Premier segment du sous-titre d'une ligne de l'onglet Sac (« Arme · 1 kg ») — `category` = `InventoryRowKind.labelKey`, ou `armure_{catégorie}` pour une armure personnalisée.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "characterInventoryRowQuantity": "×{quantity}",
+  "@characterInventoryRowQuantity": {
+    "description": "Quantité dans le sous-titre d'une ligne de l'onglet Sac (« Consommable · ×2 »).",
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInventoryRowArmorClass": "CA {armorClass}",
+  "@characterInventoryRowArmorClass": {
+    "description": "CA d'une armure personnalisée dans le sous-titre d'une ligne de l'onglet Sac.",
+    "placeholders": {
+      "armorClass": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInventoryRowShieldBonus": "+{bonus} CA",
+  "@characterInventoryRowShieldBonus": {
+    "description": "Bonus de CA d'un bouclier personnalisé dans le sous-titre d'une ligne de l'onglet Sac.",
+    "placeholders": {
+      "bonus": {
+        "type": "int"
+      }
+    }
+  },
+  "characterInventoryRowToAttune": "à harmoniser",
+  "@characterInventoryRowToAttune": {
+    "description": "Dernier segment du sous-titre d'une ligne de l'onglet Sac : l'objet demande une harmonisation qui n'est pas faite."
+  },
+  "characterInventoryRowSecondSetBadge": "SET 2",
+  "@characterInventoryRowSecondSetBadge": {
+    "description": "Pastille (majuscules) d'une arme du set secondaire dans la carte « ÉQUIPÉ » de l'onglet Sac (`V3Sac.dc.html:90`)."
   },
   "characterInventoryItemCardSubtitle": "{category} · x{quantity}",
   "@characterInventoryItemCardSubtitle": {
-    "description": "Sous-titre d'une carte d'objet de l'onglet \"Inventaire\" (`CharacterInventoryItemCard`) — `category` reste `InventoryCategoryRules.labelFor`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).",
+    "description": "Sous-titre d'une carte d'objet du butin de groupe (`CharacterInventoryItemCard`) — `category` reste `InventoryCategoryRules.labelFor`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).",
     "placeholders": {
       "category": {
         "type": "String"
@@ -3946,7 +4011,11 @@
   },
   "characterEquippedWeaponsCardViewBagLink": "Voir le sac ›",
   "@characterEquippedWeaponsCardViewBagLink": {
-    "description": "Lien additif (ticket #340) à côté du titre de `CharacterEquippedWeaponsCard` sur l'onglet \"Personnage\" — navigue vers l'onglet \"Inventaire\"."
+    "description": "Lien à côté du titre de `CharacterWornEquipmentCard` (onglet \"Équip.\") : ouvre l'onglet \"Sac\"."
+  },
+  "characterEquippedWeaponsCardEquipmentLink": "Équipement ›",
+  "@characterEquippedWeaponsCardEquipmentLink": {
+    "description": "Lien à côté du titre de `CharacterEquippedWeaponsCard` (onglet \"Personnage\", ticket Project #7 #416) : ouvre l'onglet \"Équip.\"."
   },
   "characterEquippedWeaponsCardPrimarySetTitle": "SET PRINCIPAL",
   "@characterEquippedWeaponsCardPrimarySetTitle": {
@@ -3958,23 +4027,19 @@
   },
   "characterEquippedWeaponsCardEmptySetMessage": "Aucune arme dans ce set.",
   "@characterEquippedWeaponsCardEmptySetMessage": {
-    "description": "Message affiché par une sous-section de set sans arme équipée (`_WeaponSlotSection`)."
-  },
-  "characterEquippedWeaponsCardAttackLabel": "Attaque",
-  "@characterEquippedWeaponsCardAttackLabel": {
-    "description": "Libellé de la ligne \"Attaque\" d'une arme équipée (`_Weapon`)."
+    "description": "Message d'un set sans arme équipée dans `CharacterEquippedWeaponsCard`."
   },
   "characterEquippedWeaponsCardEmptyTitle": "Aucune arme équipée",
   "@characterEquippedWeaponsCardEmptyTitle": {
     "description": "Titre de l'état vide de `CharacterEquippedWeaponsCard` (`_EmptyWeapons`), aucune arme équipée."
   },
-  "characterEquippedWeaponsCardEmptyDescription": "Équipez une arme depuis l'onglet Inventaire pour qu'elle apparaisse ici.",
+  "characterEquippedWeaponsCardEmptyDescription": "Équipez une arme depuis l'onglet Sac pour qu'elle apparaisse ici.",
   "@characterEquippedWeaponsCardEmptyDescription": {
     "description": "Sous-titre de l'état vide de `CharacterEquippedWeaponsCard` (`_EmptyWeapons`)."
   },
   "characterEquippedWeaponsCardSemanticsLabel": "Arme équipée : {name}",
   "@characterEquippedWeaponsCardSemanticsLabel": {
-    "description": "Début du libellé d'accessibilité d'une arme équipée (`_Weapon`) — `name` reste `item.name`, donnée de contenu D&D.",
+    "description": "Libellé d'accessibilité d'une arme équipée sans données de combat (`_WeaponRow` de `CharacterEquippedWeaponsCard`) — `name` reste `item.name`, donnée de contenu D&D.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -4010,6 +4075,53 @@
         "type": "String"
       }
     }
+  },
+  "characterEquippedWeaponsCardMeleeSubtitle": "Corps à corps",
+  "@characterEquippedWeaponsCardMeleeSubtitle": {
+    "description": "Début du sous-titre d'une arme de corps à corps équipée, suivi de « · {type de dégâts} » (ticket Project #7 #416)."
+  },
+  "characterEquippedWeaponsCardRangedSubtitle": "Distance",
+  "@characterEquippedWeaponsCardRangedSubtitle": {
+    "description": "Début du sous-titre d'une arme à distance équipée dont la portée n'est pas chiffrée, suivi de « · {type de dégâts} » (ticket Project #7 #416)."
+  },
+  "characterEquippedWeaponsCardRangedSubtitleValue": "Distance {rangeNormal} m",
+  "@characterEquippedWeaponsCardRangedSubtitleValue": {
+    "description": "Même sous-titre, portée sans maximum distinct. Unité métrique gardée en anglais aussi.",
+    "placeholders": {
+      "rangeNormal": {
+        "type": "String"
+      }
+    }
+  },
+  "characterEquippedWeaponsCardRangedSubtitleValueWithMax": "Distance {rangeNormal} / {rangeMax} m",
+  "@characterEquippedWeaponsCardRangedSubtitleValueWithMax": {
+    "description": "Même sous-titre, portée normale et maximale (« Distance 24 / 96 m »).",
+    "placeholders": {
+      "rangeNormal": {
+        "type": "String"
+      },
+      "rangeMax": {
+        "type": "String"
+      }
+    }
+  },
+  "characterEquippedWeaponsCardUnknownWeaponSubtitle": "Arme",
+  "@characterEquippedWeaponsCardUnknownWeaponSubtitle": {
+    "description": "Sous-titre d'une arme équipée sans données de combat (ticket Project #7 #416)."
+  },
+  "characterEquippedWeaponsCardShieldArmorClassBadge": "{bonus} CA",
+  "@characterEquippedWeaponsCardShieldArmorClassBadge": {
+    "description": "Pastille du bouclier équipé : ce qu'il apporte à la CA, déjà signé (« +2 CA », ticket Project #7 #416).",
+    "placeholders": {
+      "bonus": {
+        "type": "String",
+        "example": "+2"
+      }
+    }
+  },
+  "characterItemInfusionBadge": "Infusion",
+  "@characterItemInfusionBadge": {
+    "description": "Mini-badge violet collé au nom d'un objet qui porte une infusion d'Artificier. Le nom de l'infusion est dans le détail et le libellé d'accessibilité (ticket Project #7 #416)."
   },
   "characterEquippedWeaponsCardActiveSlotBadge": "EN MAIN",
   "@characterEquippedWeaponsCardActiveSlotBadge": {
@@ -4081,6 +4193,10 @@
   "addItemFlowCustomEntryLabel": "Objet personnalisé",
   "@addItemFlowCustomEntryLabel": {
     "description": "Seconde option de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."
+  },
+  "addItemFlowRewardEntryLabel": "Récompense",
+  "@addItemFlowRewardEntryLabel": {
+    "description": "Troisième option, propre au « + » de l'onglet Sac, de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."
   },
   "addItemFlowCatalogTitleSingle": "AJOUTER UN OBJET",
   "@addItemFlowCatalogTitleSingle": {
@@ -4389,6 +4505,10 @@
   "customItemPriceCurrencySectionLabel": "Devise",
   "@customItemPriceCurrencySectionLabel": {
     "description": "Libellé \"Devise\" du sélecteur de devise du champ de prix du formulaire d'objet personnalisé (`CurrencyPickerChips`, spec du prix d'un objet modifiable, §2a)."
+  },
+  "itemInfoPanelInfusionLabel": "Infusion",
+  "@itemInfoPanelInfusionLabel": {
+    "description": "Libellé de la ligne facultative du panneau \"Infos\" qui donne le nom de l'infusion d'Artificier posée sur l'objet (ticket Project #7 #416)."
   },
   "itemInfoPanelSetLabel": "Set",
   "@itemInfoPanelSetLabel": {
@@ -7881,7 +8001,7 @@
   "characterEquippedWeaponsCardAttackRollSemantics": "Jet d'attaque : {name}, {attackBonus}",
   "@characterEquippedWeaponsCardAttackRollSemantics": {"description": "Libellé sémantique (bouton) d'une ligne de la carte « Armes équipées » qui ouvre la feuille de jet d'attaque (ticket #378). Suivi des dégâts, propriétés et portée.", "placeholders": {"name": {"type": "String"}, "attackBonus": {"type": "String", "example": "+6"}}},
   "characterEquippedWeaponsCardDetailsTooltip": "Détails : {name}",
-  "@characterEquippedWeaponsCardDetailsTooltip": {"description": "Infobulle/libellé du bouton ⓘ d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.", "placeholders": {"name": {"type": "String", "example": "Épée longue"}}},
+  "@characterEquippedWeaponsCardDetailsTooltip": {"description": "Infobulle et libellé d'accessibilité de la tuile d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.", "placeholders": {"name": {"type": "String", "example": "Épée longue"}}},
   "weaponAttackSheetAttackBonusLabel": "Bonus d'attaque",
   "@weaponAttackSheetAttackBonusLabel": {"description": "Feuille de jet d'attaque d'arme (`weapon_attack_sheet.dart`) : libellé de la ligne du bonus total."},
   "weaponAttackSheetDetailStrength": "Force {modifier}",

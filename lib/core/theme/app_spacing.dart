@@ -21,6 +21,14 @@ abstract final class AppSpacing {
   /// (`V3Perso.dc.html:31`, `gap:10px`) : alias de [sm].
   static const double blockGap = sm;
 
+  /// Écart entre deux tuiles de stat d'une rangée (T5, ticket Project #7
+  /// #416) : `V3Perso.dc.html:32` (`display:flex; gap:8px`).
+  static const double statTileGap = 8;
+
+  /// Écart entre deux puces de nom d'un `Wrap` (maîtrises, langues ; ticket
+  /// Project #7 #416) : `V3AptSuite.dc.html:181` (`gap:5px`).
+  static const double chipGap = 5;
+
   /// Marges du contenu d'une page de la Fiche V3 ([pageTop] en haut,
   /// [pageSide] sur les côtés, rien en bas), `V3Perso.dc.html:31`.
   static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(

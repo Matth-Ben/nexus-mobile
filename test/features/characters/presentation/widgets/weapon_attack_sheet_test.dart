@@ -316,7 +316,7 @@ void main() {
       expect(find.text('Force +3 · maîtrise +3'), findsOneWidget);
     });
 
-    testWidgets('le bouton ⓘ ouvre toujours le panneau d\'infos, jamais la '
+    testWidgets('la tuile (ex-bouton ⓘ) ouvre le panneau d\'infos, jamais la '
         'feuille d\'attaque', (tester) async {
       await pumpCard(tester, onSetActiveSlot: (_) {});
       await tester.tap(find.byTooltip('Détails : Épée longue'));
@@ -337,8 +337,8 @@ void main() {
       expect(find.byKey(const Key('weaponAttackRerollButton')), findsOneWidget);
     });
 
-    testWidgets('sémantique : ligne-bouton « Jet d\'attaque » et ⓘ en nœud '
-        'distinct', (tester) async {
+    testWidgets('sémantique : ligne-bouton « Jet d\'attaque » et tuile en '
+        'nœud distinct', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpCard(tester, onSetActiveSlot: (_) {});
 
@@ -353,8 +353,8 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('arme sans données : la ligne ouvre le panneau d\'infos, sans '
-        'bouton ⓘ', (tester) async {
+    testWidgets('arme sans données : la ligne ouvre le panneau d\'infos, tuile '
+        'sans action propre', (tester) async {
       _setViewSize(tester, const Size(420, 1600));
       await tester.pumpWidget(
         _app(
@@ -381,11 +381,12 @@ void main() {
       expect(find.byTooltip(RegExp('^Détails')), findsNothing);
       await tester.tap(find.text('Objet bizarre'));
       await tester.pumpAndSettle();
+      expect(find.text('OBJET BIZARRE'), findsOneWidget);
       expect(find.text("Bonus d'attaque"), findsNothing);
     });
   });
 
-  testWidgets('infobulle ⓘ nommée en anglais : « Details: {arme} »', (
+  testWidgets('infobulle de la tuile nommée en anglais : « Details: {arme} »', (
     tester,
   ) async {
     _setViewSize(tester, const Size(420, 1600));

@@ -13,6 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -153,7 +154,8 @@ void main() {
           detail: _monk(activeWeaponSlot: WeaponSlot.secondary),
         ),
       );
-      expect(find.text('Bâton de combat · 1d6+3'), findsOneWidget);
+      expect(find.text('Bâton de combat'), findsOneWidget);
+      expect(find.text('· 1d6+3'), findsOneWidget);
     });
   });
 
@@ -183,6 +185,35 @@ void main() {
     });
   });
 
+  testWidgets('équipement porté : tap en haut de la 1re ligne, sous « Voir le '
+      'sac › » : ouvre l’objet, pas le sac (ticket #416)', (tester) async {
+    var bagTaps = 0;
+    await _pump(
+      tester,
+      CharacterWornEquipmentCard(
+        detail: _monk(),
+        onTapViewBag: () => bagTaps++,
+      ),
+    );
+
+    final bagLink = tester.getRect(find.byType(SheetCardLink));
+    final row = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Bâton de combat'),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    final point = Offset(bagLink.center.dx, row.top + 1);
+    expect(row.contains(point), isTrue);
+    expect(point.dy - bagLink.center.dy, lessThan(22));
+    await tester.tapAt(point);
+    await tester.pumpAndSettle();
+    expect(bagTaps, 0);
+    expect(find.byType(BottomSheet), findsOneWidget);
+  });
+
   group('onglet « Personnage » : profil et situation transmis à la carte', () {
     Future<CharacterEquippedWeaponsCard> pumpTab(
       WidgetTester tester,
@@ -203,7 +234,7 @@ void main() {
               onTapPortrait: () {},
               onTapAdjustHp: () {},
               hpActionsDisabled: false,
-              onTapViewBag: () {},
+              onTapEquipment: () {},
               onTapHistory: () {},
               onTapManageSpells: () {},
               readOnly: readOnly,
@@ -237,6 +268,34 @@ void main() {
       );
       expect(card.attackSituation.shieldEquipped, isTrue);
       expect(card.attackProfile.hasMartialArts, isFalse);
+    });
+
+    testWidgets('bouclier transmis avec sa part de la CA et sa maîtrise '
+        '(ticket #416), évaluée sur la fiche du propriétaire seulement', (
+      tester,
+    ) async {
+      final detail = _monk(inventory: const [_quarterstaff, _shield]);
+      final owner = await pumpTab(tester, detail);
+      expect(owner.shields, [
+        (item: _shield, armorClassBonus: 2, notProficient: true),
+      ]);
+      expect(find.text('+2 CA'), findsOneWidget);
+      expect(find.text('Non maîtrisé'), findsOneWidget);
+
+      final shared = await pumpTab(tester, detail, readOnly: true);
+      expect(shared.shields, [
+        (item: _shield, armorClassBonus: 2, notProficient: false),
+      ]);
+    });
+
+    testWidgets('bouclier non équipé ou armure : aucune ligne de bouclier', (
+      tester,
+    ) async {
+      final card = await pumpTab(
+        tester,
+        _monk(inventory: const [_quarterstaff, _leather]),
+      );
+      expect(card.shields, isEmpty);
     });
 
     testWidgets('armure non maîtrisée (Moine en cuir) : évaluée sur la '

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/compact_action_button.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/inventory_category_rules.dart';
 import '../../domain/pact_weapon_option.dart';
@@ -53,24 +53,12 @@ class CharacterPactWeaponCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final current = weapon;
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
+    return SheetCard(
+      title: l10n.characterPactWeaponCardTitle,
+      padding: SheetCardPadding.grid,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DisplayText(
-            l10n.characterPactWeaponCardTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           if (current == null) const _EmptyWeapon() else _Weapon(current),
           if (hasCursedBlade) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -177,8 +165,8 @@ class _Weapon extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
+          spacing: AppSpacing.chipGap,
+          runSpacing: AppSpacing.chipGap,
           children: [
             CharacterNameTagChip(
               name: l10n.characterPactWeaponCardMagicWeaponChip,

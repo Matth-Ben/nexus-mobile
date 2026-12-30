@@ -22,6 +22,7 @@ class WoodBackHeader extends StatelessWidget {
     required this.onBack,
     this.trailing,
     this.titleContent,
+    this.flushTrailing = false,
     super.key,
   });
 
@@ -56,6 +57,11 @@ class WoodBackHeader extends StatelessWidget {
   /// remplacent pas l'annonce "FICHE" pour un lecteur d'écran.
   final Widget? titleContent;
 
+  /// `true` : [trailing] va jusqu'au bord droit de l'écran et porte ses propres
+  /// marges, pour des zones de tap de 44 collées au bord (onglet Sac,
+  /// `V3Sac.dc.html:25`, ticket Project #7 #416).
+  final bool flushTrailing;
+
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
@@ -63,9 +69,11 @@ class WoodBackHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.xs,
+            flushTrailing ? 0 : AppSpacing.sm,
+            AppSpacing.xs,
           ),
           child: Row(
             children: [

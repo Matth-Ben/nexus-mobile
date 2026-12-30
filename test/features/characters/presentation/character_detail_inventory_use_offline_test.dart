@@ -235,14 +235,14 @@ void main() {
       'synchronisé » (pas « utilisé »), bandeau « 1 modification en attente », '
       'puis retour réseau -> synchro', (tester) async {
     await pump(tester);
-    expect(find.textContaining('x2'), findsOneWidget);
+    expect(find.textContaining('×2'), findsOneWidget);
     connectivity.goOffline();
     await tester.pump();
 
     await useItem(tester);
 
-    expect(find.textContaining('x1'), findsOneWidget);
-    expect(find.textContaining('x2'), findsNothing);
+    expect(find.textContaining('×1'), findsOneWidget);
+    expect(find.textContaining('×2'), findsNothing);
     expect(
       find.text('Hors ligne : sera synchronisé dès que la connexion revient.'),
       findsOneWidget,

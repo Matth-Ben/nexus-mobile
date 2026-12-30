@@ -21,14 +21,11 @@ import 'inventory_stat_box.dart';
 ///   avant l'or et entre l'or et l'argent — ordre de valeur décroissante
 ///   standard D&D (pp > gp > ep > sp > cp), pas explicitement montré par la
 ///   maquette (qui n'affiche jamais les deux) mais le plus prévisible pour
-///   un joueur habitué au jeu ;
-/// - une box "HARM." (nombre d'objets harmonisés /
-///   [CharacterDetail.attunementCap], plafond réel) est affichée en dernier, mais
-///   seulement si au moins un objet harmonisable existe dans l'inventaire —
-///   même logique d'affichage conditionnel que platine/électrum, mais sur la
-///   présence d'un objet harmonisable plutôt que sur une valeur non nulle
-///   (voir `docs/cahier-des-charges/` 11-fonctionnalites-a-ajouter.md,
-///   section "Onglet Inventaire").
+///   un joueur habitué au jeu.
+///
+/// Pas de box « HARM. » (objets harmonisés) depuis le ticket Project #7 #416 :
+/// la planche `V3Sac.dc.html` a deux objets harmonisés sans elle, le compte se
+/// lit sur la tuile « HARMONISÉS » de l'onglet Équip.
 ///
 /// Pas de box "poids total" : elle ferait doublon avec la jauge "CHARGE"
 /// affichée juste en dessous de cette rangée
@@ -36,9 +33,9 @@ import 'inventory_stat_box.dart';
 /// poids total (poids actuel / capacité de transport) — décision du
 /// 29/10/2026.
 ///
-/// La rangée peut dépasser 4 boxes (jusqu'à 6 : pp, gp, ep, sp, cp, harm.) —
-/// c'est au widget de rendu (`character_inventory_stat_boxes_row.dart`) de
-/// la rendre défilable horizontalement dans ce cas, pas à ce resolver.
+/// La rangée peut compter jusqu'à 5 boxes : c'est au widget de rendu
+/// (`character_inventory_stat_boxes_row.dart`) de les répartir sur deux
+/// lignes, pas à ce resolver.
 abstract final class InventoryStatBoxesResolver {
   static List<InventoryStatBox> resolve(CharacterDetail detail) {
     final boxes = <InventoryStatBox>[];
@@ -82,22 +79,6 @@ abstract final class InventoryStatBoxesResolver {
         currency: CurrencyKind.copper,
       ),
     );
-
-    // "HARM." (objets harmonisés) : seulement si au moins un objet de
-    // l'inventaire peut être harmonisé — même principe que platine/électrum
-    // ci-dessus ("ne pas surcharger l'écran d'un compteur toujours à 0/0
-    // pour un personnage qui ne croise jamais d'objet magique").
-    final attunableCount = detail.inventory
-        .where((item) => item.effectiveRequiresAttunement)
-        .length;
-    if (attunableCount > 0) {
-      boxes.add(
-        InventoryStatBox(
-          value: '${detail.attunedItemCount}/${detail.attunementCap}',
-          unit: 'HARM.',
-        ),
-      );
-    }
 
     return boxes;
   }

@@ -22,7 +22,8 @@ import 'package:personnages/features/characters/domain/inventory_catalog_item.da
 import 'package:personnages/features/characters/domain/inventory_category_filter.dart';
 import 'package:personnages/features/characters/domain/known_infusion.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -79,9 +80,13 @@ Future<_Recorder> _pump(
   CharacterDetail detail, {
   bool actionsDisabled = false,
   Locale locale = const Locale('fr'),
-  GlobalKey? filterAnchorKey,
+  VoidCallback? onAddReward,
+  String? openItemActionsRequest,
+  VoidCallback? onItemActionsRequestHandled,
 }) async {
   final recorder = _Recorder();
+  // Même contrôleur d'un pompage à l'autre : l'état de l'onglet est conservé.
+  final controller = _controller;
   await tester.pumpWidget(
     MaterialApp(
       // `weapon_slot_picker_sheet.dart` (sheet "Choisir un set", ouverte par
@@ -94,10 +99,26 @@ Future<_Recorder> _pump(
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
       home: Scaffold(
+        // Loupe et « + » de l'en-tête bois (ticket #416), au-dessus de
+        // l'onglet comme dans `character_detail_screen.dart`.
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(44),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: CharacterInventoryHeaderActions(
+              controller: controller,
+              showSearch: detail.inventory.isNotEmpty,
+              addEnabled: !actionsDisabled,
+            ),
+          ),
+        ),
         body: CharacterInventoryTabBody(
           detail: detail,
           actionsDisabled: actionsDisabled,
-          filterAnchorKey: filterAnchorKey,
+          controller: controller,
+          onAddReward: onAddReward,
+          openItemActionsRequest: openItemActionsRequest,
+          onItemActionsRequestHandled: onItemActionsRequestHandled,
           onUseItem: recorder.useCalls.add,
           onToggleItemEquipped: recorder.toggleCalls.add,
           onAttuneItemDuringRest: recorder.attuneDuringRestCalls.add,
@@ -124,6 +145,14 @@ Future<_Recorder> _pump(
   );
   return recorder;
 }
+
+final _controller = CharacterInventoryTabController();
+
+/// « + » de l'en-tête bois.
+final _addButton = find.byKey(CharacterInventoryHeaderActions.addKey);
+
+/// Loupe de l'en-tête bois.
+final _searchButton = find.byKey(CharacterInventoryHeaderActions.searchKey);
 
 const _dagger = CharacterInventoryItem(
   id: 'inv-1',
@@ -186,11 +215,11 @@ void main() {
     await _pump(tester, _detail(currencyGp: 42, currencySp: 6, currencyCp: 14));
 
     expect(find.text('42'), findsOneWidget);
-    expect(find.text('PO'), findsOneWidget);
+    expect(find.text("PIÈCES D'OR"), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
-    expect(find.text('PA'), findsOneWidget);
+    expect(find.text("PIÈCES D'ARGENT"), findsOneWidget);
     expect(find.text('14'), findsOneWidget);
-    expect(find.text('PC'), findsOneWidget);
+    expect(find.text('PIÈCES DE CUIVRE'), findsOneWidget);
     // Pas de box "KG" (poids total) : elle ferait doublon avec la jauge
     // "CHARGE" affichée juste en dessous de la rangée.
     expect(find.text('KG'), findsNothing);
@@ -200,10 +229,10 @@ void main() {
     tester,
   ) async {
     await _pump(tester, _detail(currencyGp: 10));
-    expect(find.text('PP'), findsNothing);
+    expect(find.text('PIÈCES DE PLATINE'), findsNothing);
 
     await _pump(tester, _detail(currencyGp: 10, currencyPp: 3));
-    expect(find.text('PP'), findsOneWidget);
+    expect(find.text('PIÈCES DE PLATINE'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
   });
 
@@ -212,14 +241,12 @@ void main() {
     await _pump(tester, _detail(inventory: const [_dagger]));
 
     expect(find.text('Dague'), findsOneWidget);
-    expect(find.text('Arme · x2'), findsOneWidget);
+    expect(find.text('Arme · ×2'), findsOneWidget);
     expect(find.text('1 kg'), findsOneWidget);
   });
 
-  testWidgets('un objet équipé affiche son poids, sans badge ÉQUIPÉ sur la '
-      'carte (ticket #377 : l\'en-tête de section le remplace)', (
-    tester,
-  ) async {
+  testWidgets('un objet équipé porte la pastille ÉQUIPÉ, son poids passe en '
+      'sous-titre (ticket #416)', (tester) async {
     await _pump(
       tester,
       _detail(
@@ -237,15 +264,16 @@ void main() {
       ),
     );
 
-    expect(find.text('3 kg'), findsOneWidget);
-    // Seul l'en-tête de section porte « ÉQUIPÉ », jamais la carte.
-    expect(find.text('ÉQUIPÉ'), findsOneWidget);
+    expect(find.text('Objet magique · 3 kg'), findsOneWidget);
+    expect(find.text('3 kg'), findsNothing);
+    // Le titre de la carte et la pastille de la ligne.
+    expect(find.text('ÉQUIPÉ'), findsNWidgets(2));
     expect(
       find.descendant(
-        of: find.byType(CharacterInventoryItemCard),
+        of: find.byType(CharacterInventoryItemRow),
         matching: find.text('ÉQUIPÉ'),
       ),
-      findsNothing,
+      findsOneWidget,
     );
   });
 
@@ -256,24 +284,27 @@ void main() {
       await _pump(tester, _detail(inventory: const [_customItem]));
 
       expect(find.text('Petit sac de sable'), findsOneWidget);
-      expect(find.text('Objet personnalisé · x1'), findsOneWidget);
+      expect(find.text('Objet personnalisé · ×1'), findsOneWidget);
     },
   );
 
   testWidgets('un objet personnalisé rend bien un badge en pointillés '
       '(CustomPaint/DashedBorderPainter), pas seulement le libellé "Objet '
       'personnalisé"', (tester) async {
-    // Repère : sans objet personnalisé, seule la tuile "Ajouter un objet"
-    // (en bas de liste) est peinte en pointillés.
-    await _pump(tester, _detail());
+    // Repère : un objet du catalogue n'a aucune tuile en pointillés.
+    await _pump(tester, _detail(inventory: const [_dagger]));
+    expect(_dashedBorderFinder(), findsNothing);
+
+    await _pump(tester, _detail(inventory: const [_dagger, _customItem]));
+
     expect(_dashedBorderFinder(), findsOneWidget);
-
-    await _pump(tester, _detail(inventory: const [_customItem]));
-
-    // Un deuxième `CustomPaint`/`DashedBorderPainter` apparaît : le badge
-    // de catégorie de l'objet personnalisé, en plus de la tuile
-    // "Ajouter un objet".
-    expect(_dashedBorderFinder(), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('inventoryItemRow-inv-3')),
+        matching: _dashedBorderFinder(),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(
@@ -298,12 +329,12 @@ void main() {
       );
 
       expect(find.text('Objet sans poids connu'), findsOneWidget);
-      // Recherche restreinte à la carte de l'objet : la jauge "CHARGE"
+      // Recherche restreinte à la ligne de l'objet : la jauge "CHARGE"
       // affiche elle aussi un texte "... kg" (capacité de transport),
       // indépendant du poids (inconnu) de cet objet précis.
       expect(
         find.descendant(
-          of: find.byType(CharacterInventoryItemCard),
+          of: find.byType(CharacterInventoryItemRow),
           matching: find.textContaining('kg'),
         ),
         findsNothing,
@@ -312,13 +343,14 @@ void main() {
     },
   );
 
-  testWidgets('inventaire vide : état "INVENTAIRE VIDE", bouton "Objet" '
-      'et stat boxes restent visibles', (tester) async {
+  testWidgets('inventaire vide : état « Inventaire vide », « + » et tuiles de '
+      'monnaie restent visibles, pas la loupe', (tester) async {
     await _pump(tester, _detail(currencyGp: 5));
 
-    expect(find.text('INVENTAIRE VIDE'), findsOneWidget);
-    expect(find.text('Objet'), findsOneWidget);
-    expect(find.text('PO'), findsOneWidget);
+    expect(find.text('Inventaire vide'), findsOneWidget);
+    expect(_addButton, findsOneWidget);
+    expect(_searchButton, findsNothing);
+    expect(find.text("PIÈCES D'OR"), findsOneWidget);
   });
 
   group('carte objet cliquable -> sheet d\'actions', () {
@@ -536,12 +568,12 @@ void main() {
     );
   });
 
-  group('stat box de monnaie cliquable -> sheet d\'ajustement', () {
+  group('tuile de monnaie cliquable -> sheet d\'ajustement', () {
     testWidgets('tap sur la box PO ouvre la sheet, "Appliquer" appelle '
         'onAdjustCurrency avec le nouveau montant absolu', (tester) async {
       final recorder = await _pump(tester, _detail(currencyGp: 10));
 
-      await tester.tap(find.text('PO'));
+      await tester.tap(find.text("PIÈCES D'OR"));
       await tester.pumpAndSettle();
 
       expect(find.text("Ajuster les pièces d'or"), findsOneWidget);
@@ -561,23 +593,24 @@ void main() {
     ) async {
       await _pump(tester, _detail(currencyGp: 10), actionsDisabled: true);
 
-      await tester.tap(find.text('PO'), warnIfMissed: false);
+      await tester.tap(find.text("PIÈCES D'OR"), warnIfMissed: false);
       await tester.pumpAndSettle();
 
       expect(find.text("Ajuster les pièces d'or"), findsNothing);
     });
   });
 
-  group('"Objet" -> flux "Objet personnalisé"', () {
-    testWidgets('ouvre la sheet à 2 choix, "Objet personnalisé" -> saisie -> '
-        'onAddCustomInventoryItem', (tester) async {
-      final recorder = await _pump(tester, _detail());
+  group('« + » de l\'en-tête (ticket #416) : une seule feuille', () {
+    testWidgets('« Objet personnalisé » -> saisie -> onAddCustomInventoryItem, '
+        'en deux touchers comme avant', (tester) async {
+      final recorder = await _pump(tester, _detail(), onAddReward: () {});
 
-      await tester.tap(find.text('Objet'));
+      await tester.tap(_addButton);
       await tester.pumpAndSettle();
 
       expect(find.text('Depuis le catalogue'), findsOneWidget);
       expect(find.text('Objet personnalisé'), findsOneWidget);
+      expect(find.text('Récompense'), findsOneWidget);
 
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
@@ -598,76 +631,245 @@ void main() {
       expect(recorder.addCustomItemCalls, [('Amulette de famille', 1)]);
     });
 
-    testWidgets('actionsDisabled: le tap sur la tuile n\'ouvre rien', (
-      tester,
-    ) async {
-      await _pump(tester, _detail(), actionsDisabled: true);
+    testWidgets('« Récompense » ferme la feuille et appelle onAddReward, sans '
+        'ajouter d\'objet', (tester) async {
+      var rewardCalls = 0;
+      final recorder = await _pump(
+        tester,
+        _detail(),
+        onAddReward: () => rewardCalls++,
+      );
 
-      await tester.tap(find.text('Objet'), warnIfMissed: false);
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Récompense'));
+      await tester.pumpAndSettle();
+
+      expect(rewardCalls, 1);
+      expect(find.text('Depuis le catalogue'), findsNothing);
+      expect(recorder.addItemCalls, isEmpty);
+      expect(recorder.addCustomItemCalls, isEmpty);
+    });
+
+    testWidgets('onAddReward null : deux entrées seulement', (tester) async {
+      await _pump(tester, _detail());
+
+      await tester.tap(_addButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Depuis le catalogue'), findsOneWidget);
+      expect(find.text('Objet personnalisé'), findsOneWidget);
+      expect(find.text('Récompense'), findsNothing);
+    });
+
+    testWidgets('actionsDisabled: le « + » n\'ouvre rien', (tester) async {
+      await _pump(tester, _detail(), actionsDisabled: true, onAddReward: () {});
+
+      await tester.tap(_addButton, warnIfMissed: false);
+      _controller.openAddSheet();
       await tester.pumpAndSettle();
 
       expect(find.text('Depuis le catalogue'), findsNothing);
     });
-  });
 
-  group('bouton "Récompense" du pied de liste (recettage '
-      'direction-artistique du 13/09)', () {
-    testWidgets('appelle onAddReward, absent quand onAddReward est null', (
-      tester,
-    ) async {
-      var rewardTapCount = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('fr'),
-          home: Scaffold(
-            body: CharacterInventoryTabBody(
-              detail: _detail(),
-              onUseItem: (_) {},
-              onToggleItemEquipped: (_) {},
-              onRemoveItem: (_) {},
-              onAdjustCurrency: (_, _) {},
-              onAddInventoryItem: (_, _) {},
-              onAddCustomInventoryItem: (
-                _,
-                _, {
-                description,
-                damageDice,
-                damageType,
-                properties = const [],
-                enrichment,
-              }) {},
-              onEquipWeaponToSlot: (_, _) {},
-              onAddReward: () => rewardTapCount++,
-            ),
-          ),
-        ),
+    testWidgets('les deux boutons du bas de liste ont disparu', (tester) async {
+      await _pump(
+        tester,
+        _detail(inventory: const [_dagger]),
+        onAddReward: () {},
       );
 
-      expect(find.text('RÉCOMPENSE'), findsOneWidget);
-      await tester.tap(find.text('RÉCOMPENSE'));
+      expect(find.byType(InventoryAddRowButtons), findsNothing);
+      expect(find.text('Objet'), findsNothing);
+      expect(find.text('RÉCOMPENSE'), findsNothing);
+    });
+  });
+
+  group('recherche par nom (ticket #416)', () {
+    const elven = CharacterInventoryItem(
+      id: 'inv-30',
+      itemId: 30,
+      name: 'Épée elfique',
+      category: 'arme',
+      quantity: 1,
+      equipped: true,
+    );
+    const inventory = [_dagger, _potion, _rope, _customItem, elven];
+
+    Future<void> search(WidgetTester tester, String query) async {
+      await tester.tap(_searchButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pumpAndSettle();
+    }
+
+    List<String> names(WidgetTester tester) => [
+      for (final row in tester.widgetList<CharacterInventoryItemRow>(
+        find.byType(CharacterInventoryItemRow),
+      ))
+        row.item.name,
+    ];
+
+    testWidgets('champ fermé par défaut, ouvert par la loupe', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
+      expect(find.byType(TextField), findsNothing);
+
+      await tester.tap(_searchButton);
       await tester.pumpAndSettle();
 
-      expect(rewardTapCount, 1);
+      expect(find.byType(TextField), findsOneWidget);
+      expect(find.text('Rechercher un objet'), findsOneWidget);
+      expect(names(tester), hasLength(5));
     });
 
-    testWidgets(
-      'onAddReward null (ex. vue de partage) : le bouton reste affiché mais '
-      'désactivé',
-      (tester) async {
-        await _pump(tester, _detail());
+    testWidgets('sans casse ni accents, sur toutes les cartes', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
 
-        // `onAddReward` non fourni par [_pump] (`null` par défaut) : le
-        // bouton "Récompense" reste rendu (parité visuelle avec "Objet"),
-        // simplement inerte.
-        expect(find.text('RÉCOMPENSE'), findsOneWidget);
-        await tester.tap(find.text('RÉCOMPENSE'), warnIfMissed: false);
+      await search(tester, 'EPEE');
+      expect(names(tester), ['Épée elfique']);
+      expect(
+        find.byKey(const ValueKey('inventorySectionHeader-bag')),
+        findsNothing,
+      );
+      expect(find.text('1 objet'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'dé');
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Potion de soins', 'Corde', 'Petit sac de sable']);
+    });
+
+    testWidgets('se cumule avec le filtre de catégorie', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
+      await tester.tap(
+        find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+      );
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Épée elfique', 'Dague']);
+
+      await search(tester, 'da');
+      expect(names(tester), ['Dague']);
+
+      // Présent dans l'inventaire, mais hors catégorie.
+      await tester.enterText(find.byType(TextField), 'corde');
+      await tester.pumpAndSettle();
+      expect(names(tester), isEmpty);
+      expect(find.text('Aucun objet pour « corde ».'), findsOneWidget);
+
+      // Recherche effacée : le filtre, lui, reste.
+      await tester.tap(find.byKey(const Key('inventorySearchClear')));
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Épée elfique', 'Dague']);
+    });
+
+    testWidgets('recherche effacée sous un filtre lui-même sans résultat : '
+        'message de la catégorie', (tester) async {
+      await _pump(tester, _detail(inventory: const [_potion, _rope]));
+      await tester.tap(
+        find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+      );
+      await search(tester, 'corde');
+      expect(find.text('Aucun objet pour « corde ».'), findsOneWidget);
+      expect(find.text('Aucun objet dans cette catégorie.'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('inventorySearchClear')));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucun objet pour « corde ».'), findsNothing);
+      expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
+    });
+
+    testWidgets('le champ ne reprend pas le focus à la fermeture d\'une '
+        'feuille : objet, monnaie, ajout', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
+      await search(tester, 'd');
+      bool hasFocus() =>
+          tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus;
+      for (final (name, target) in [
+        ('objet', find.text('Dague')),
+        ('monnaie', find.text("PIÈCES D'OR")),
+        ('ajout', _addButton),
+      ]) {
+        await tester.tap(find.byType(TextField));
         await tester.pumpAndSettle();
+        expect(hasFocus(), isTrue, reason: name);
 
-        expect(find.text('AJOUTER UNE RÉCOMPENSE'), findsNothing);
-      },
-    );
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget, reason: name);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing, reason: name);
+        expect(hasFocus(), isFalse, reason: name);
+        expect(tester.testTextInput.isVisible, isFalse, reason: name);
+      }
+      // La recherche, elle, reste.
+      expect(names(tester), contains('Dague'));
+    });
+
+    testWidgets('la croix efface, puis ferme et rend la liste', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
+      await search(tester, 'dague');
+      expect(names(tester), ['Dague']);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(names(tester), hasLength(5));
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('sans résultat : « Effacer la recherche » rend la liste', (
+      tester,
+    ) async {
+      await _pump(tester, _detail(inventory: inventory));
+      await search(tester, 'licorne');
+      expect(find.text('Aucun objet pour « licorne ».'), findsOneWidget);
+      expect(find.text('Aucun objet dans cette catégorie.'), findsNothing);
+      expect(find.text('Inventaire vide'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('inventorySearchClear')));
+      await tester.pumpAndSettle();
+      expect(names(tester), hasLength(5));
+    });
+
+    testWidgets('en lecture seule aussi, sans rien écrire ; toucher un '
+        'résultat ouvre son détail', (tester) async {
+      final recorder = await _pump(
+        tester,
+        _detail(inventory: inventory),
+        actionsDisabled: true,
+      );
+      await search(tester, 'corde');
+      expect(names(tester), ['Corde']);
+      await tester.tap(find.text('Corde'));
+      await tester.pumpAndSettle();
+      expect(find.text('CORDE'), findsOneWidget);
+      expect(find.text('Retirer'), findsNothing);
+      expect(recorder.toggleCalls, isEmpty);
+      expect(recorder.removeCalls, isEmpty);
+    });
+
+    testWidgets('la recherche survit à un nouveau détail ; inventaire vidé : '
+        'elle se ferme et ne revient pas', (tester) async {
+      await _pump(tester, _detail(inventory: inventory));
+      await search(tester, 'dague');
+      await _pump(tester, _detail(inventory: const [_dagger, _rope]));
+      await tester.pumpAndSettle();
+      expect(names(tester), ['Dague']);
+
+      await _pump(tester, _detail());
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(_searchButton, findsNothing);
+
+      await _pump(tester, _detail(inventory: const [_rope]));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(names(tester), ['Corde']);
+    });
   });
 
   group('filtre "Tout"/"Armes"/"Armures"/"Consommables"/"Trésor"/"Divers" '
@@ -709,7 +911,7 @@ void main() {
       );
       expect(find.text('ÉQUIPÉ'), findsNothing);
       expect(find.text('DANS LE SAC'), findsNothing);
-      expect(find.text('INVENTAIRE VIDE'), findsOneWidget);
+      expect(find.text('Inventaire vide'), findsOneWidget);
     });
 
     testWidgets(
@@ -753,15 +955,25 @@ void main() {
       },
     );
 
-    testWidgets('chaque puce a une zone de tap d\'au moins 44×44', (
-      tester,
-    ) async {
+    testWidgets('puce basse (T7) mais zone de tap étendue aux écarts '
+        'voisins, 42 de haut au moins', (tester) async {
       await _pump(tester, _detail(inventory: const [_dagger]));
 
-      for (final filter in InventoryCategoryFilter.values) {
-        final size = tester.getSize(chip(filter));
-        expect(size.width, greaterThanOrEqualTo(44), reason: filter.name);
-        expect(size.height, greaterThanOrEqualTo(44), reason: filter.name);
+      final rect = tester.getRect(chip(InventoryCategoryFilter.weapons));
+      expect(rect.height, lessThan(30));
+      for (final (filter, dy) in [
+        (InventoryCategoryFilter.weapons, -10.0),
+        (InventoryCategoryFilter.armor, 9.5),
+      ]) {
+        final target = tester.getRect(chip(filter));
+        await tester.tapAt(
+          Offset(
+            target.center.dx,
+            dy < 0 ? target.top + dy : target.bottom + dy,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expectSelected(tester, filter);
       }
     });
 
@@ -860,7 +1072,7 @@ void main() {
     );
 
     testWidgets('aucun objet de la catégorie filtrée : puces affichées, aucun '
-        'en-tête, message dédié (pas l\'état "INVENTAIRE VIDE") et lien '
+        'en-tête, message dédié (pas l\'état « Inventaire vide ») et lien '
         '« Tout afficher » qui remet le filtre sur « Tout »', (tester) async {
       await _pump(
         tester,
@@ -894,15 +1106,15 @@ void main() {
         findsNothing,
       );
       expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
-      expect(find.text('INVENTAIRE VIDE'), findsNothing);
+      expect(find.text('Inventaire vide'), findsNothing);
 
       final showAll = find.byKey(const Key('inventoryFilterShowAll'));
       expect(find.text('Tout afficher'), findsOneWidget);
-      final showAllSize = tester.getSize(showAll);
-      expect(showAllSize.width, greaterThanOrEqualTo(44));
-      expect(showAllSize.height, greaterThanOrEqualTo(44));
+      // Texte seul, zone de 44 de haut autour de lui.
+      final showAllRect = tester.getRect(showAll);
+      expect(showAllRect.width, greaterThanOrEqualTo(44));
 
-      await tester.tap(showAll);
+      await tester.tapAt(showAllRect.center + const Offset(0, 21));
       await tester.pumpAndSettle();
 
       expectSelected(tester, InventoryCategoryFilter.all);
@@ -956,7 +1168,7 @@ void main() {
       expect(find.text('Petit sac de sable'), findsOneWidget);
     });
 
-    testWidgets('le bouton "Objet" reste visible et fonctionnel '
+    testWidgets('le « + » reste fonctionnel '
         'même quand le filtre actif ne montre aucun objet', (tester) async {
       final recorder = await _pump(
         tester,
@@ -964,9 +1176,7 @@ void main() {
       );
 
       await selectFilter(tester, InventoryCategoryFilter.weapons);
-      expect(find.text('Objet'), findsOneWidget);
-
-      await tester.tap(find.text('Objet'));
+      await tester.tap(_addButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
@@ -994,6 +1204,8 @@ void main() {
         .widgetList<Text>(
           find.descendant(of: header(id), matching: find.byType(Text)),
         )
+        // Titre et compteur, avant les lignes de la carte.
+        .take(2)
         .map((text) => text.data)
         .join(' ');
 
@@ -1025,11 +1237,23 @@ void main() {
           ),
         );
 
-        expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 2');
-        expect(headerText(tester, 'bag'), 'DANS LE SAC 2');
+        expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 2 objets');
+        expect(headerText(tester, 'bag'), 'DANS LE SAC 2 objets');
 
         final equippedY = tester.getTopLeft(header('equipped')).dy;
         final bagY = tester.getTopLeft(header('bag')).dy;
+        for (final (id, names) in [
+          ('equipped', ['Épée longue', 'Bouclier']),
+          ('bag', ['Dague', 'Potion de soins']),
+        ]) {
+          for (final name in names) {
+            expect(
+              find.descendant(of: header(id), matching: find.text(name)),
+              findsOneWidget,
+              reason: name,
+            );
+          }
+        }
         expect(equippedY, lessThan(bagY));
         for (final name in ['Épée longue', 'Bouclier']) {
           final y = tester.getTopLeft(find.text(name)).dy;
@@ -1054,14 +1278,24 @@ void main() {
           _detail(inventory: const [equippedSword, equippedShield, _dagger]),
         );
 
-        expect(
-          tester.getSemantics(header('equipped')),
-          matchesSemantics(isHeader: true, label: 'Équipé, 2 objets'),
-        );
-        expect(
-          tester.getSemantics(header('bag')),
-          matchesSemantics(isHeader: true, label: 'Dans le sac, 1 objet'),
-        );
+        for (final (id, title, count) in [
+          ('equipped', 'ÉQUIPÉ', '2 objets'),
+          ('bag', 'DANS LE SAC', '1 objet'),
+        ]) {
+          expect(
+            tester.getSemantics(
+              find.descendant(of: header(id), matching: find.text(title)).first,
+            ),
+            isSemantics(isHeader: true, label: title),
+          );
+          expect(
+            find.descendant(
+              of: header(id),
+              matching: find.bySemanticsLabel(count),
+            ),
+            findsOneWidget,
+          );
+        }
       },
     );
 
@@ -1078,8 +1312,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 1');
-      expect(headerText(tester, 'bag'), 'DANS LE SAC 1');
+      expect(headerText(tester, 'equipped'), 'ÉQUIPÉ 1 objet');
+      expect(headerText(tester, 'bag'), 'DANS LE SAC 1 objet');
     });
 
     testWidgets(
@@ -1094,7 +1328,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(header('equipped'), findsNothing);
-        expect(headerText(tester, 'bag'), 'DANS LE SAC 1');
+        expect(headerText(tester, 'bag'), 'DANS LE SAC 1 objet');
       },
     );
 
@@ -1108,135 +1342,120 @@ void main() {
     });
   });
 
-  group('qa-testeur #377 : ancrage du bandeau, état du filtre conservé', () {
-    Finder chip(InventoryCategoryFilter filter) =>
-        find.byKey(ValueKey('inventoryFilterChip-${filter.name}'));
+  group(
+    'qa-testeur #377 : loupe depuis le bas de liste, état du filtre conservé',
+    () {
+      Finder chip(InventoryCategoryFilter filter) =>
+          find.byKey(ValueKey('inventoryFilterChip-${filter.name}'));
 
-    testWidgets('filterAnchorKey enveloppe la rangée de puces : '
-        'Scrollable.ensureVisible (icône filtre du bandeau bois) ramène les '
-        'puces à l\'écran après défilement de la liste', (tester) async {
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final anchorKey = GlobalKey();
+      testWidgets('la loupe ramène en haut d\'une longue liste, même quand le '
+          'haut n\'est plus construit (D342)', (tester) async {
+        tester.view.physicalSize = const Size(360, 640);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
 
-      await _pump(
-        tester,
-        _detail(
-          inventory: [
-            for (var i = 0; i < 20; i++)
-              CharacterInventoryItem(
-                id: 'inv-qa-$i',
-                itemId: 500 + i,
-                name: 'Objet QA $i',
-                category: 'equipement_general',
-                quantity: 1,
-                equipped: false,
-              ),
-          ],
-        ),
-        filterAnchorKey: anchorKey,
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.descendant(
-          of: find.byKey(anchorKey),
-          matching: find.byType(PillFilterChips<InventoryCategoryFilter>),
-        ),
-        findsOneWidget,
-      );
-
-      // Défile la liste juste assez pour sortir les puces de l'écran
-      // (elles restent dans le cacheExtent du ListView : au-delà, leur
-      // élément est démonté et l'ancre n'a plus de contexte, limite
-      // préexistante remontée dans le rapport QA #377).
-      await tester.drag(find.byType(ListView), const Offset(0, -350));
-      await tester.pumpAndSettle();
-      expect(chip(InventoryCategoryFilter.all).hitTestable(), findsNothing);
-
-      final scroll = Scrollable.ensureVisible(
-        anchorKey.currentContext!,
-        duration: const Duration(milliseconds: 250),
-      );
-      await tester.pumpAndSettle();
-      await scroll;
-
-      expect(chip(InventoryCategoryFilter.all).hitTestable(), findsOneWidget);
-      await tester.tap(chip(InventoryCategoryFilter.weapons));
-      await tester.pumpAndSettle();
-      expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
-    });
-
-    testWidgets(
-      'le filtre actif survit à un nouveau détail (synchro / équipement) et '
-      'l\'objet change de section',
-      (tester) async {
-        await _pump(tester, _detail(inventory: const [_dagger, _potion]));
-        await tester.tap(chip(InventoryCategoryFilter.weapons));
-        await tester.pumpAndSettle();
-        expect(
-          find.byKey(const ValueKey('inventorySectionHeader-bag')),
-          findsOneWidget,
-        );
-
-        // Même arbre, nouveau `CharacterDetail` (ex. dague équipée puis
-        // détail rafraîchi par la synchro) : l'état local du filtre reste.
         await _pump(
           tester,
           _detail(
-            inventory: const [
-              CharacterInventoryItem(
-                id: 'inv-1',
-                itemId: 1,
-                name: 'Dague',
-                category: 'arme',
-                quantity: 2,
-                equipped: true,
-                totalWeight: 1,
-              ),
-              _potion,
+            inventory: [
+              for (var i = 0; i < 60; i++)
+                CharacterInventoryItem(
+                  id: 'inv-qa-$i',
+                  itemId: 500 + i,
+                  name: 'Objet QA $i',
+                  category: 'equipement_general',
+                  quantity: 1,
+                  equipped: false,
+                ),
             ],
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(
-          tester.getSemantics(chip(InventoryCategoryFilter.weapons)),
-          isSemantics(isButton: true, isSelected: true),
-        );
-        expect(find.text('Potion de soins'), findsNothing);
-        expect(
-          find.byKey(const ValueKey('inventorySectionHeader-equipped')),
-          findsOneWidget,
-        );
-        expect(
-          find.byKey(const ValueKey('inventorySectionHeader-bag')),
-          findsNothing,
-        );
-      },
-    );
+        await tester.drag(find.byType(ListView), const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        expect(chip(InventoryCategoryFilter.all), findsNothing);
 
-    testWidgets(
-      'inventaire vidé alors qu\'un filtre est actif : état vide, ni puces '
-      'ni message de filtre',
-      (tester) async {
-        await _pump(tester, _detail(inventory: const [_dagger]));
+        await tester.tap(_searchButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextField).hitTestable(), findsOneWidget);
+        expect(chip(InventoryCategoryFilter.all).hitTestable(), findsOneWidget);
         await tester.tap(chip(InventoryCategoryFilter.weapons));
         await tester.pumpAndSettle();
+        expect(find.text('Aucun objet dans cette catégorie.'), findsOneWidget);
+      });
 
-        await _pump(tester, _detail());
-        await tester.pumpAndSettle();
+      testWidgets(
+        'le filtre actif survit à un nouveau détail (synchro / équipement) et '
+        'l\'objet change de section',
+        (tester) async {
+          await _pump(tester, _detail(inventory: const [_dagger, _potion]));
+          await tester.tap(chip(InventoryCategoryFilter.weapons));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const ValueKey('inventorySectionHeader-bag')),
+            findsOneWidget,
+          );
 
-        expect(find.text('INVENTAIRE VIDE'), findsOneWidget);
-        expect(
-          find.byType(PillFilterChips<InventoryCategoryFilter>),
-          findsNothing,
-        );
-        expect(find.text('Aucun objet dans cette catégorie.'), findsNothing);
-      },
-    );
-  });
+          // Même arbre, nouveau `CharacterDetail` (ex. dague équipée puis
+          // détail rafraîchi par la synchro) : l'état local du filtre reste.
+          await _pump(
+            tester,
+            _detail(
+              inventory: const [
+                CharacterInventoryItem(
+                  id: 'inv-1',
+                  itemId: 1,
+                  name: 'Dague',
+                  category: 'arme',
+                  quantity: 2,
+                  equipped: true,
+                  totalWeight: 1,
+                ),
+                _potion,
+              ],
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            tester.getSemantics(chip(InventoryCategoryFilter.weapons)),
+            isSemantics(isButton: true, isSelected: true),
+          );
+          expect(find.text('Potion de soins'), findsNothing);
+          expect(
+            find.byKey(const ValueKey('inventorySectionHeader-equipped')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('inventorySectionHeader-bag')),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets(
+        'inventaire vidé alors qu\'un filtre est actif : état vide, ni puces '
+        'ni message de filtre',
+        (tester) async {
+          await _pump(tester, _detail(inventory: const [_dagger]));
+          await tester.tap(chip(InventoryCategoryFilter.weapons));
+          await tester.pumpAndSettle();
+
+          await _pump(tester, _detail());
+          await tester.pumpAndSettle();
+
+          expect(find.text('Inventaire vide'), findsOneWidget);
+          expect(
+            find.byType(PillFilterChips<InventoryCategoryFilter>),
+            findsNothing,
+          );
+          expect(find.text('Aucun objet dans cette catégorie.'), findsNothing);
+        },
+      );
+    },
+  );
 
   group('harmonisation (docs/cahier-des-charges/'
       '11-fonctionnalites-a-ajouter.md section 3)', () {
@@ -1385,11 +1604,119 @@ void main() {
         find.text('Harmonisation invalide · bonus suspendus'),
         findsOneWidget,
       );
+      expect(find.text('INVALIDE'), findsOneWidget);
 
       await tester.tap(find.text("Voir l'objet"));
       await tester.pumpAndSettle();
 
       expect(find.text("Rompre l'harmonisation"), findsOneWidget);
+
+      // Lecture seule : bandeau conservé, sans accès à la feuille d'actions.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await _pump(
+        tester,
+        _detail(inventory: const [invalidRing]),
+        actionsDisabled: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("Voir l'objet"), findsNothing);
+      await tester.tap(find.byKey(const Key('invalidAttunementBanner')));
+      await tester.pumpAndSettle();
+      expect(find.text("Rompre l'harmonisation"), findsNothing);
+      expect(find.text('Retirer'), findsNothing);
+    });
+
+    testWidgets('demande d\'ouverture venue de l\'onglet Équip. : la feuille '
+        'de l\'objet s\'ouvre une seule fois', (tester) async {
+      var handled = 0;
+      await _pump(
+        tester,
+        _detail(inventory: const [_rope, _ring]),
+        openItemActionsRequest: _ring.id,
+        onItemActionsRequestHandled: () => handled++,
+      );
+      await tester.pumpAndSettle();
+
+      expect(handled, 1);
+      // La ligne et l'en-tête de la feuille.
+      expect(find.text('Anneau de protection'), findsNWidgets(2));
+      expect(find.text('Retirer'), findsOneWidget);
+    });
+
+    testWidgets('demande d\'ouverture pendant une écriture ou en lecture seule '
+        '(actionsDisabled) : panneau « Infos », aucune action', (tester) async {
+      var handled = 0;
+      final recorder = await _pump(
+        tester,
+        _detail(inventory: const [_rope, _ring]),
+        actionsDisabled: true,
+        openItemActionsRequest: _ring.id,
+        onItemActionsRequestHandled: () => handled++,
+      );
+      await tester.pumpAndSettle();
+
+      expect(handled, 1);
+      expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
+      for (final action in [
+        'Équiper',
+        'Retirer',
+        "S'harmoniser pendant un repos",
+      ]) {
+        expect(find.text(action), findsNothing, reason: action);
+      }
+      expect(recorder.toggleCalls, isEmpty);
+    });
+
+    testWidgets('demande d\'ouverture d\'un objet masqué par le filtre et la '
+        'recherche : sa feuille s\'ouvre, filtre et recherche restent', (
+      tester,
+    ) async {
+      final detail = _detail(inventory: const [_dagger, _rope, _ring]);
+      await _pump(tester, detail);
+      await tester.tap(
+        find.byKey(const ValueKey('inventoryFilterChip-weapons')),
+      );
+      await tester.tap(_searchButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'dague');
+      await tester.pumpAndSettle();
+      expect(find.text('Anneau de protection'), findsNothing);
+
+      var handled = 0;
+      await _pump(
+        tester,
+        detail,
+        openItemActionsRequest: _ring.id,
+        onItemActionsRequestHandled: () => handled++,
+      );
+      await tester.pumpAndSettle();
+
+      expect(handled, 1);
+      // L'en-tête de la feuille seul : la ligne reste masquée.
+      expect(find.text('Anneau de protection'), findsOneWidget);
+      expect(find.text('Retirer'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Anneau de protection'), findsNothing);
+      expect(find.byType(CharacterInventoryItemRow), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+    });
+
+    testWidgets('demande d\'ouverture d\'un objet absent : prise en compte, '
+        'rien ne s\'ouvre', (tester) async {
+      var handled = 0;
+      await _pump(
+        tester,
+        _detail(inventory: const [_rope]),
+        openItemActionsRequest: 'disparu',
+        onItemActionsRequestHandled: () => handled++,
+      );
+      await tester.pumpAndSettle();
+
+      expect(handled, 1);
+      expect(find.text('Retirer'), findsNothing);
     });
   });
 
@@ -1444,10 +1771,10 @@ void main() {
           );
 
           final renderedNames = tester
-              .widgetList<CharacterInventoryItemCard>(
-                find.byType(CharacterInventoryItemCard),
+              .widgetList<CharacterInventoryItemRow>(
+                find.byType(CharacterInventoryItemRow),
               )
-              .map((card) => card.item.name)
+              .map((row) => row.item.name)
               .toList();
 
           expect(renderedNames, [
@@ -1530,32 +1857,30 @@ void main() {
     // libellés `InventoryCategoryFilter.label`/`CurrencyKind.fullLabel`
     // (classes domain sans `BuildContext`) restent en français, hors
     // périmètre de ce lot — voir le registre de dette technique.
-    testWidgets(
-      'état vide, bouton filtre, jauge "CHARGE" et sheet de monnaie en '
-      'anglais',
-      (tester) async {
-        await _pump(tester, _detail(currencyGp: 5), locale: const Locale('en'));
+    testWidgets('état vide, « + », jauge "CHARGE" et sheet de monnaie en '
+        'anglais', (tester) async {
+      await _pump(tester, _detail(currencyGp: 5), locale: const Locale('en'));
 
-        expect(find.text('EMPTY INVENTORY'), findsOneWidget);
-        expect(find.text('No item in this inventory yet.'), findsOneWidget);
-        expect(find.text('Item'), findsOneWidget);
-        expect(find.text('LOAD'), findsOneWidget);
-        expect(find.text('0 / 75 kg'), findsOneWidget);
+      expect(find.text('Empty inventory'), findsOneWidget);
+      expect(find.text('No item in this inventory yet.'), findsOneWidget);
+      expect(find.byTooltip('Add an item or a reward'), findsOneWidget);
+      expect(find.text('LOAD'), findsOneWidget);
+      expect(find.text('0 / 75 kg'), findsOneWidget);
 
-        await tester.tap(find.text('PO'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('GOLD PIECES'));
+      await tester.pumpAndSettle();
 
-        // `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit.
-        expect(find.text("Adjust pièces d'or"), findsOneWidget);
-        // `SegmentedToggle` met ses libellés en majuscules (voir
-        // `core/widgets/segmented_toggle.dart`).
-        expect(find.text('ADD'), findsOneWidget);
-        expect(find.text('REMOVE'), findsOneWidget);
-      },
-    );
+      // `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit.
+      expect(find.text("Adjust pièces d'or"), findsOneWidget);
+      // `SegmentedToggle` met ses libellés en majuscules (voir
+      // `core/widgets/segmented_toggle.dart`).
+      expect(find.text('ADD'), findsOneWidget);
+      expect(find.text('REMOVE'), findsOneWidget);
+    });
 
     testWidgets(
-      'filtre de catégorie, en-tête ÉQUIPÉ et bouton RÉCOMPENSE en anglais',
+      'filtre de catégorie, en-tête ÉQUIPÉ, recherche et entrée Récompense '
+      'en anglais',
       (tester) async {
         await _pump(
           tester,
@@ -1573,14 +1898,10 @@ void main() {
             ],
           ),
           locale: const Locale('en'),
+          onAddReward: () {},
         );
 
-        expect(
-          tester.getSemantics(
-            find.byKey(const ValueKey('inventorySectionHeader-equipped')),
-          ),
-          matchesSemantics(isHeader: true, label: 'Equipped, 1 item'),
-        );
+        expect(find.text('1 item'), findsOneWidget);
         // Les libellés des puces restent `InventoryCategoryFilter.label`
         // (domain, non traduit, D340).
         expect(
@@ -1588,14 +1909,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Tout'), findsOneWidget);
-        // En-tête de section seulement : la carte affiche le poids.
-        expect(find.text('EQUIPPED'), findsOneWidget);
-        expect(find.text('3 kg'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('inventorySectionHeader-equipped')),
-          findsOneWidget,
-        );
-        expect(find.text('REWARD'), findsOneWidget);
+        // Titre de la carte et pastille de la ligne.
+        expect(find.text('EQUIPPED'), findsNWidgets(2));
+        expect(find.text('Magic item · 3 kg'), findsOneWidget);
+
+        await tester.tap(_searchButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Search for an item'), findsOneWidget);
+
+        await tester.tap(_addButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Reward'), findsOneWidget);
       },
     );
 
@@ -1645,8 +1969,8 @@ void main() {
   });
 
   group('infusion active (Artificier, ticket Project #7 #375, lève D93)', () {
-    testWidgets('objet assigné à une infusion connue : ligne "Infusion : '
-        '{nom}" sous le sous-titre', (tester) async {
+    testWidgets('objet assigné à une infusion connue : mini-badge « Infusion » '
+        'à côté du nom, l\'infusion nommée dans « Infos »', (tester) async {
       await _pump(
         tester,
         _detail(
@@ -1661,7 +1985,14 @@ void main() {
         ),
       );
 
-      expect(find.text('Infusion : Armure renforcée'), findsOneWidget);
+      expect(find.text('Infusion'), findsOneWidget);
+      expect(find.text('Infusion : Armure renforcée'), findsNothing);
+
+      await tester.tap(find.text('Dague'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Infos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Armure renforcée'), findsOneWidget);
     });
 
     testWidgets('objet sans infusion assignée : aucune ligne "Infusion"', (
@@ -1681,7 +2012,7 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('Infusion :'), findsNothing);
+      expect(find.textContaining('Infusion'), findsNothing);
     });
   });
 }

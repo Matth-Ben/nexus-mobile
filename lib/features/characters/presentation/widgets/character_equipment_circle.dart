@@ -202,7 +202,13 @@ class CharacterEquipmentCircle extends StatelessWidget {
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: pillBorderColor, width: 1.5),
               ),
+              // `widthFactor: 1` (ticket Project #7 #416, `V3Equip.dc.html
+              // :76-111`) : la pastille prend la largeur de son texte. Sans
+              // lui, `Center` s'étirait à toute la largeur permise (84) sous
+              // les contraintes lâches du `Positioned`. [maxWidth] 84 reste
+              // le garde-fou d'un nom long (ellipse).
               child: Center(
+                widthFactor: 1,
                 child: Text(
                   pillText,
                   maxLines: 1,

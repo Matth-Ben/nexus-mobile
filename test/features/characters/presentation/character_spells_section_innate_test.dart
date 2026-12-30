@@ -175,8 +175,9 @@ void main() {
       await _pump(tester, _detail(const [_innate]));
 
       final badgeText = tester.widget<Text>(find.text('INNÉ'));
-      expect(badgeText.style!.fontSize, 11);
-      expect(badgeText.style!.color, AppColors.textSecondary);
+      // Tokens de `SheetBadge` plein (`V3Sorts.dc.html:72`, ticket #416).
+      expect(badgeText.style!.fontSize, 10);
+      expect(badgeText.style!.color, AppColors.textPrimary);
       final badge = tester.widget<Container>(
         find
             .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
@@ -184,14 +185,14 @@ void main() {
       );
       final decoration = badge.decoration! as BoxDecoration;
       expect(decoration.color, AppColors.parchmentCardAlt);
-      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.sm));
+      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.badge));
       expect(
         decoration.border,
-        Border.all(color: AppColors.woodLight, width: 1),
+        Border.all(color: AppColors.dividerMuted, width: 1),
       );
       expect(
         badge.padding,
-        const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       );
       // Sans icône (contrairement à la pastille d'octroi et son cadenas).
       expect(find.byIcon(Icons.lock_outline), findsNothing);

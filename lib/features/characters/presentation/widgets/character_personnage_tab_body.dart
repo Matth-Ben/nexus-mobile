@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../domain/armor_proficiency_rules.dart';
+import '../../domain/armor_slot_rules.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/saving_throw_calculator.dart';
@@ -59,7 +61,7 @@ class CharacterPersonnageTabBody extends StatelessWidget {
     required this.onTapPortrait,
     required this.onTapAdjustHp,
     required this.hpActionsDisabled,
-    required this.onTapViewBag,
+    required this.onTapEquipment,
     required this.onTapHistory,
     required this.onTapManageSpells,
     this.onTapLevelUp,
@@ -140,11 +142,10 @@ class CharacterPersonnageTabBody extends StatelessWidget {
   /// effet en vue partagée/MJ ([readOnly]).
   final bool pactWeaponActionsDisabled;
 
-  /// Lien "Voir le sac ›" de `CharacterEquippedWeaponsCard` (ticket #340) —
-  /// bascule l'onglet actif sur "Inventaire" (voir `CharacterDetailTab`),
-  /// dans les deux contextes : une pure navigation de consultation, jamais
-  /// une écriture.
-  final VoidCallback onTapViewBag;
+  /// Lien « Équipement › » de `CharacterEquippedWeaponsCard` (ticket #416) :
+  /// ouvre l'onglet « Équip. » (voir `CharacterDetailTab`), dans les deux
+  /// contextes : une pure navigation de consultation, jamais une écriture.
+  final VoidCallback onTapEquipment;
 
   /// Bouton "Histoire" (`HistoryButton`, ticket Project #7 #368, chantier
   /// "Fiche V3") de `CharacterRestAndConditionsRow`, à côté du bouton
@@ -158,7 +159,7 @@ class CharacterPersonnageTabBody extends StatelessWidget {
 
   /// Lien "Gérer ›" de [CharacterReadySpellsCard] (ticket Project #7 #369) —
   /// bascule l'onglet actif sur "Sorts" (voir [CharacterDetailTab]), dans
-  /// les deux contextes : même convention que [onTapViewBag]/[onTapHistory],
+  /// les deux contextes : même convention que [onTapEquipment]/[onTapHistory],
   /// une pure navigation de consultation, jamais une écriture.
   final VoidCallback onTapManageSpells;
 
@@ -174,6 +175,31 @@ class CharacterPersonnageTabBody extends StatelessWidget {
       detail: vitalsDetail,
       onTapLevelUp: onTapLevelUp,
     );
+  }
+
+  /// Bouclier équipé, sa part de la CA affichée et sa maîtrise (évaluée sur la
+  /// fiche du propriétaire seulement, comme l'onglet « Sac »).
+  List<EquippedShield> _equippedShields() {
+    final items = [
+      for (final item in vitalsDetail.inventory)
+        if (item.equipped && ArmorSlotRules.slotOf(item) == ArmorSlot.shield)
+          item,
+    ];
+    if (items.isEmpty) return const [];
+    final armorClass = vitalsDetail.armorClassBreakdown;
+    final proficiencies = readOnly
+        ? null
+        : ArmorProficiencyProfile.fromDetail(vitalsDetail);
+    return [
+      for (final item in items)
+        (
+          item: item,
+          armorClassBonus: armorClass.shieldBonusOf(item.id),
+          notProficient:
+              proficiencies != null &&
+              ArmorProficiencyRules.isNotProficient(item, proficiencies),
+        ),
+    ];
   }
 
   @override
@@ -233,12 +259,13 @@ class CharacterPersonnageTabBody extends StatelessWidget {
           weapons: vitalsDetail.inventory
               .where((i) => i.isWeapon && i.equipped)
               .toList(),
+          shields: _equippedShields(),
           abilityScores: vitalsDetail.abilityScores,
           proficiencyBonus: proficiencyBonus,
           weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
           activeSlot: vitalsDetail.activeWeaponSlot,
           onSetActiveSlot: onSetActiveWeaponSlot,
-          onTapViewBag: onTapViewBag,
+          onTapEquipment: onTapEquipment,
           // Ticket Project #7 #375 (lève D93) : critère d'acceptation
           // "affichée sur Perso/Apt./Sac" — voir aussi
           // `character_inventory_item_card.dart` (onglet "Sac").

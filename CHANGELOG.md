@@ -162,6 +162,21 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Modifié
 
+- Fiche personnage, mise en conformité avec les maquettes (chantier "Fiche V3", ticket #416) :
+  cartes, tuiles de statistiques (CA, vitesse, monnaies…), pastilles et puces ont partout les
+  mêmes dimensions, et les titres de carte sont dans une police plus lisible. Les petites puces
+  et les liens d'en-tête sont dessinés plus petits, mais réagissent au doigt sur une zone plus
+  large que leur dessin.
+- Onglet "Personnage", carte "ARMES ÉQUIPÉES" refaite d'après la maquette : une ligne par arme
+  avec son bonus d'attaque et ses dégâts, et une ligne pour le bouclier avec la CA qu'il
+  apporte. Toucher la ligne lance l'attaque, toucher l'icône ouvre le détail de l'arme
+  (ticket #416).
+- Onglet "Équip." : barre de l'arme secondaire refaite d'après la maquette (ticket #416).
+- Onglet "Sac" refait d'après la maquette : une carte "ÉQUIPÉ" et une carte "DANS LE SAC" avec
+  une ligne par objet, monnaies en toutes lettres, charge sur une seule ligne. La loupe de
+  l'en-tête ouvre une recherche par nom, et le "+" remplace les deux boutons du bas de liste
+  (objet du catalogue, objet personnalisé ou récompense). Le nombre d'objets harmonisés ne
+  s'affiche plus que sur l'onglet "Équip." (ticket #416).
 - Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est
   remplacé par un bouton dédié sur l'onglet "Personnage", et un nouvel onglet "Équipement"
   (contenu à venir) prend sa place dans la barre (Perso/Apt./Sorts/Équip./Sac) — première

@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/magic_bonus_badge.dart';
-import 'package:personnages/core/widgets/not_proficient_badge.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -301,7 +300,7 @@ void main() {
     testWidgets('Magicien : armure lourde personnalisée non maîtrisée, '
         'pastille et bannière armure avant d\'équiper', (tester) async {
       await _pumpTab(tester, _detail([_armor()]));
-      expect(find.byType(NotProficientBadge), findsOneWidget);
+      expect(find.text('Non maîtrisé'), findsOneWidget);
 
       await tester.tap(find.text('Cotte maison'));
       await tester.pumpAndSettle();
@@ -313,7 +312,7 @@ void main() {
       tester,
     ) async {
       await _pumpTab(tester, _detail([_shield()]));
-      expect(find.byType(NotProficientBadge), findsOneWidget);
+      expect(find.text('Non maîtrisé'), findsOneWidget);
       await tester.tap(find.text('Pavois maison'));
       await tester.pumpAndSettle();
       expect(find.text(_frShieldBanner), findsOneWidget);
@@ -328,20 +327,20 @@ void main() {
           armorTokens: const ['légère', 'intermédiaire', 'lourde', 'boucliers'],
         ),
       );
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(find.text('Non maîtrisé'), findsNothing);
     });
 
     testWidgets('armure sans catégorie : aucune pastille (verdict '
         'indécidable)', (tester) async {
       await _pumpTab(tester, _detail([_armor(category: null)]));
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(find.text('Non maîtrisé'), findsNothing);
     });
 
     testWidgets('objet « autre » et ancien objet : jamais de pastille', (
       tester,
     ) async {
       await _pumpTab(tester, _detail([_ring, _legacy]));
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(find.text('Non maîtrisé'), findsNothing);
     });
   });
 

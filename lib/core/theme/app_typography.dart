@@ -94,7 +94,21 @@ abstract final class AppTypography {
 
   /// `true` quand la taille de police système atteint [largeTextScale].
   static bool isLargeText(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(10) / 10 >= largeTextScale;
+      textScaleOf(context) >= largeTextScale;
+
+  /// Taille de police système à partir de laquelle les lignes de la Fiche V3
+  /// passent en mode empilé (pastilles et bouton sous le texte, sans ellipse ;
+  /// ticket Project #7 #416).
+  static const double stackedRowScale = 1.5;
+
+  /// `true` quand la taille de police système atteint [stackedRowScale].
+  static bool isStackedText(BuildContext context) =>
+      textScaleOf(context) >= stackedRowScale;
+
+  /// Taille de police système, mesurée sur un texte de 10 (l'agrandissement
+  /// d'Android n'est pas linéaire).
+  static double textScaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) / 10;
 
   static TextStyle display({
     required double fontSize,
@@ -130,34 +144,53 @@ abstract final class AppTypography {
     );
   }
 
+  /// Interligne naturel de Work Sans, soit le `line-height:normal` des
+  /// planches : (ascendante 930 + descendante 243) / 1000 unités par em
+  /// (table `hhea` de `assets/fonts/WorkSans-VariableFont_wght.ttf`).
+  ///
+  /// À écrire explicitement dans tout style de la Fiche V3 dont la planche
+  /// n'impose pas d'interligne : un style sans `height` hérite du 1,43 que le
+  /// thème Material donne à `bodyMedium`, et chaque texte gagne 2 à 3 dp de
+  /// haut (titre de carte de 14 dp au lieu de 12, ticket Project #7 #416).
+  static const double workSansNormalLineHeight = 1.173;
+
+  /// Interligne naturel de Press Start 2P : (1000 + 0) / 1000 (table `hhea`
+  /// de `assets/fonts/PressStart2P-Regular.ttf`). Même usage que
+  /// [workSansNormalLineHeight].
+  static const double pixelNormalLineHeight = 1;
+
   // Styles pixel de la Fiche V3 (ticket Project #7 #415, T10) : interlettrage
   // nul, comme dans les planches (le défaut 0,5 de [display] reste celui des
   // écrans antérieurs). Toujours en `style:` direct d'un `DisplayText`.
+  // Interligne de la planche, [pixelNormalLineHeight] si elle n'en impose pas.
 
   /// Titre de l'en-tête bois d'une page (« APTITUDES »), 11 px.
   static TextStyle get pixelHeaderTitle =>
-      display(fontSize: 11, letterSpacing: 0);
+      display(fontSize: 11, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Titre d'une fenêtre (feuille modale), 10 px, interligne 1,5.
   static TextStyle get pixelSheetTitle =>
       display(fontSize: 10, letterSpacing: 0, height: 1.5);
 
   /// Libellé de bouton (boutons de pied de fenêtre, T8), 8,5 px.
-  static TextStyle get pixelButton => display(fontSize: 8.5, letterSpacing: 0);
+  static TextStyle get pixelButton =>
+      display(fontSize: 8.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Libellé de segment de sélecteur segmenté (T6), 7,5 px.
-  static TextStyle get pixelSegment => display(fontSize: 7.5, letterSpacing: 0);
+  static TextStyle get pixelSegment =>
+      display(fontSize: 7.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Libellé de segment long (T6, « 6,5 si long »), 6,5 px.
   static TextStyle get pixelSegmentCompact =>
-      display(fontSize: 6.5, letterSpacing: 0);
+      display(fontSize: 6.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Libellé d'onglet de la barre du bas, 6,5 px.
-  static TextStyle get pixelTab => display(fontSize: 6.5, letterSpacing: 0);
+  static TextStyle get pixelTab =>
+      display(fontSize: 6.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Titre du lancer de dé plein écran (« DEXTÉRITÉ », « 2D6 + 3 »), 13 px.
   static TextStyle get pixelDiceTitle =>
-      display(fontSize: 13, letterSpacing: 0);
+      display(fontSize: 13, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Résultat chiffré du lancer de dé (« 17 », « +7 »), 34 px, interligne 1.
   static TextStyle get pixelDiceValue =>
@@ -169,14 +202,19 @@ abstract final class AppTypography {
 
   /// Issue du jet (« RÉUSSITE CRITIQUE », « ÉCHEC CRITIQUE »), 10 px.
   static TextStyle get pixelDiceOutcome =>
-      display(fontSize: 10, letterSpacing: 0);
+      display(fontSize: 10, letterSpacing: 0, height: pixelNormalLineHeight);
 
   /// Étiquette sous un dé ou mode de jet (« GARDÉ », « ÉCARTÉ »,
   /// « AVANTAGE »), 6,5 px.
-  static TextStyle get pixelDiceTag => display(fontSize: 6.5, letterSpacing: 0);
+  static TextStyle get pixelDiceTag =>
+      display(fontSize: 6.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
   // Styles Work Sans de la Fiche V3 (ticket Project #7 #415), valeurs des
-  // planches : couleur par défaut [AppColors.textPrimary] sauf mention.
+  // planches : couleur par défaut [AppColors.textPrimary] sauf mention ;
+  // interligne [workSansNormalLineHeight] et interlettrage nul sauf mention,
+  // jamais omis : un style sans `letterSpacing` hérite du 0,25 que le thème
+  // Material donne à `bodyMedium` (« Voir le sac › » de 60 dp au lieu de 57,
+  // ticket Project #7 #416).
 
   /// Titre de carte (« JETS DE SAUVEGARDE ») : 10/800, interlettrage 0,3,
   /// [AppColors.textSecondary] (`#6B4226`). Jamais en police pixel (T10).
@@ -185,13 +223,16 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w800,
     letterSpacing: 0.3,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
   );
 
   /// Méta à droite d'un titre de carte : 10/700, [AppColors.textMuted].
   static TextStyle get cardMeta => body(
     fontSize: 10,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
   );
 
   /// Libellé de groupe dans une carte : 9/800, interlettrage 0,4,
@@ -201,23 +242,129 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w800,
     letterSpacing: 0.4,
     color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
   );
 
   /// Texte de pastille/badge (T4) : 10/800. Jamais en police pixel (T10).
-  static TextStyle get badge => body(fontSize: 10, fontWeight: FontWeight.w800);
+  static TextStyle get badge => body(
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
-  /// Texte de petit badge : 8/800.
-  static TextStyle get badgeMini =>
-      body(fontSize: 8, fontWeight: FontWeight.w800);
+  /// Texte de petit badge : 8/800, interligne 1,2 hérité du titre de ligne
+  /// qui le porte (`V3Perso.dc.html:251`).
+  static TextStyle get badgeMini => body(
+    fontSize: 8,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1.2,
+  );
+
+  /// Texte du mini-badge d'origine d'un sort (« Aasimar ») : 8,5/700,
+  /// interligne 1,2 hérité du titre de ligne qui le porte
+  /// (`V3Sorts.dc.html:85`, ticket Project #7 #416).
+  static TextStyle get badgeOrigin => body(
+    fontSize: 8.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.2,
+  );
+
+  /// Puce de nom (maîtrise, langue, `CharacterNameTagChip`) : 10,5/700
+  /// (`V3AptSuite.dc.html:181`, ticket Project #7 #416).
+  ///
+  /// Avec un padding vertical de 3 et une bordure de 1, la puce fait 20 dp de
+  /// haut.
+  static TextStyle get nameTag => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Titre d'une ligne de liste (T3) : 12,5/700, interligne 1,2.
-  static TextStyle get rowTitle =>
-      body(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2);
+  static TextStyle get rowTitle => body(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.2,
+  );
+
+  /// Titre d'une ligne de liste compacte (T3, `V3AptAptitudes.dc.html:57`) :
+  /// 12,5/500 (ticket Project #7 #416).
+  static TextStyle get rowTitleCompact => body(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Sous-titre d'une ligne de liste (T3) : 10/400, interligne 1,3,
   /// [AppColors.textMuted].
-  static TextStyle get rowSubtitle =>
-      body(fontSize: 10, height: 1.3, color: AppColors.textMuted);
+  static TextStyle get rowSubtitle => body(
+    fontSize: 10,
+    letterSpacing: 0,
+    height: 1.3,
+    color: AppColors.textMuted,
+  );
+
+  /// Note sous le sous-titre d'une ligne de liste (anomalie, « Non
+  /// maîtrisé ») : 10/700, interligne 1,3 (ticket Project #7 #416). Couleur
+  /// donnée au point d'usage.
+  static TextStyle get rowNote => body(
+    fontSize: 10,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.3,
+  );
+
+  /// Valeur discrète à droite d'une ligne de liste (poids d'un objet,
+  /// « 0,5 kg ») : 10,5/400, [AppColors.textMuted] (`V3Sac.dc.html:120`,
+  /// ticket Project #7 #416).
+  static TextStyle get rowTrailingText => body(
+    fontSize: 10.5,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Champ de recherche d'une page : 12/400 (`V3Apt.dc.html:36`, ticket
+  /// Project #7 #416). L'invite passe en [AppColors.placeholder].
+  static TextStyle get searchInput =>
+      body(fontSize: 12, letterSpacing: 0, height: workSansNormalLineHeight);
+
+  /// Libellé de la barre d'arme (« ARME SECONDAIRE ») : 7,5/800,
+  /// interlettrage 0,3, [AppColors.textSecondary] (`V3Equip.dc.html:119`,
+  /// ticket Project #7 #416).
+  static TextStyle get weaponBarLabel => body(
+    fontSize: 7.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.3,
+    color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Nom de l'arme dans la barre d'arme : 12/700, interligne 1,2
+  /// (`V3Equip.dc.html:120`, ticket Project #7 #416).
+  static TextStyle get weaponBarName => body(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.2,
+  );
+
+  /// Dégâts dans la barre d'arme (« · 1d8+2 ») : 10,5/600,
+  /// [AppColors.textMuted], interligne 1,2 hérité du nom
+  /// (`V3Equip.dc.html:120`, ticket Project #7 #416).
+  static TextStyle get weaponBarDamage => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: 1.2,
+  );
 
   /// Libellé d'une tuile de stat (T5) : 8/700, interlettrage 0,3,
   /// [AppColors.textSecondary] (`#6B4226`).
@@ -226,32 +373,84 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
     letterSpacing: 0.3,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
   );
 
   /// Valeur chiffrée d'une tuile de stat (T5) : 15/800, interligne 1,1.
-  static TextStyle get statValue =>
-      body(fontSize: 15, fontWeight: FontWeight.w800, height: 1.1);
+  static TextStyle get statValue => body(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1.1,
+  );
 
   /// Valeur textuelle d'une tuile de stat (T5, « 13 pour du texte ») :
-  /// 13/800.
-  static TextStyle get statValueText =>
-      body(fontSize: 13, fontWeight: FontWeight.w800);
+  /// 13/800, interligne 1,1 (`V3Equip.dc.html:36`, ticket Project #7 #416).
+  static TextStyle get statValueText => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1.1,
+  );
+
+  /// Suffixe signé d'une tuile de stat (bonus manuel de CA, sans équivalent
+  /// sur les planches) : 11/700, [AppColors.accentTeal] (ticket Project #7
+  /// #416).
+  static TextStyle get statSuffix => body(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.accentTeal,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Texte du rond d'un sort mineur (« M ») : 9/800,
+  /// [AppColors.abilityModifierPillText] (`#4A3120`, `V3Perso.dc.html:201`,
+  /// ticket Project #7 #416).
+  static TextStyle get markerMinorSpell => body(
+    fontSize: 9,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: AppColors.abilityModifierPillText,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Texte du rond d'un niveau de sort (« 1 ») : 10/800,
+  /// [AppColors.textOnWood] (`#F3E6C8`, `V3Perso.dc.html:225`, ticket Project
+  /// #7 #416).
+  static TextStyle get markerLevel => body(
+    fontSize: 10,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: AppColors.textOnWood,
+    height: workSansNormalLineHeight,
+  );
 
   /// Valeur d'un jet de sauvegarde : 13/800, interligne 1,2.
-  static TextStyle get saveValue =>
-      body(fontSize: 13, fontWeight: FontWeight.w800, height: 1.2);
+  static TextStyle get saveValue => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1.2,
+  );
 
   /// Abréviation d'une caractéristique (« FOR ») : 8,5/700,
   /// [AppColors.textSecondary] (`#6B4226`).
   static TextStyle get abilityLabel => body(
     fontSize: 8.5,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
   );
 
   /// Valeur d'une caractéristique : 21/800, interligne 1.
-  static TextStyle get abilityValue =>
-      body(fontSize: 21, fontWeight: FontWeight.w800, height: 1);
+  static TextStyle get abilityValue => body(
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1,
+  );
 
   /// Pastille de modificateur de caractéristique : 10/800, interligne 1,5
   /// (`line-height:15px`), [AppColors.abilityModifierPillText] (`#4A3120`,
@@ -260,6 +459,7 @@ abstract final class AppTypography {
   static TextStyle get modifierPill => body(
     fontSize: 10,
     fontWeight: FontWeight.w800,
+    letterSpacing: 0,
     height: 1.5,
     color: AppColors.abilityModifierPillText,
   );
@@ -275,23 +475,37 @@ abstract final class AppTypography {
   );
 
   /// Valeur du niveau dans l'anneau de portrait : 17/800, interligne 1.
-  static TextStyle get levelValue =>
-      body(fontSize: 17, fontWeight: FontWeight.w800, height: 1);
+  static TextStyle get levelValue => body(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1,
+  );
 
   /// Pastille de PV sous le portrait : 13,5/800.
-  static TextStyle get hpPill =>
-      body(fontSize: 13.5, fontWeight: FontWeight.w800);
+  static TextStyle get hpPill => body(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Badge de PV temporaires : 9,5/700.
-  static TextStyle get tempHpBadge =>
-      body(fontSize: 9.5, fontWeight: FontWeight.w700);
+  static TextStyle get tempHpBadge => body(
+    fontSize: 9.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Puce d'action (« Repos », « Histoire ») : 11/700,
   /// [AppColors.textSecondary] (`#6B4226`, `V3Perso.dc.html:120`).
   static TextStyle get actionChip => body(
     fontSize: 11,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
   );
 
   /// Pastille de filtre (T7) : 10,5/700, [AppColors.textSecondary]
@@ -300,7 +514,9 @@ abstract final class AppTypography {
   static TextStyle get filterChip => body(
     fontSize: 10.5,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
   );
 
   /// Nom du personnage dans l'en-tête bois : 16/800, interligne 1,15,
@@ -308,37 +524,65 @@ abstract final class AppTypography {
   static TextStyle get headerName => body(
     fontSize: 16,
     fontWeight: FontWeight.w800,
+    letterSpacing: 0,
     height: 1.15,
     color: AppColors.textOnWood,
   );
 
   /// Sous-titre de l'en-tête bois (race · classe · niveau) : 11/400,
   /// [AppColors.textOnWoodMuted] (`#D9C39A`).
-  static TextStyle get headerSub =>
-      body(fontSize: 11, color: AppColors.textOnWoodMuted);
+  static TextStyle get headerSub => body(
+    fontSize: 11,
+    letterSpacing: 0,
+    color: AppColors.textOnWoodMuted,
+    height: workSansNormalLineHeight,
+  );
 
   /// Sous-titre d'une fenêtre : 11,5/400, [AppColors.textMuted].
-  static TextStyle get sheetSubtitle =>
-      body(fontSize: 11.5, color: AppColors.textMuted);
+  static TextStyle get sheetSubtitle => body(
+    fontSize: 11.5,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
 
   /// Montant d'un bouton de saisie rapide (« −5 », « +1 ») : 11,5/800.
-  static TextStyle get quickAmount =>
-      body(fontSize: 11.5, fontWeight: FontWeight.w800);
+  static TextStyle get quickAmount => body(
+    fontSize: 11.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
-  /// Ligne d'aperçu (description tronquée) : 12,5/400.
-  static TextStyle get previewLine => body(fontSize: 12.5);
+  /// Ligne d'aperçu d'un changement de PV (« 31 PV → 23 PV », centrée,
+  /// `V3SheetPV.dc.html:314`) : 12,5/400. Pas pour une description, dont
+  /// l'interligne est de 1,55 (`V3SheetObjet.dc.html:203`).
+  static TextStyle get previewLine =>
+      body(fontSize: 12.5, letterSpacing: 0, height: workSansNormalLineHeight);
 
   /// Entrée de menu : 13/700.
-  static TextStyle get menuItem =>
-      body(fontSize: 13, fontWeight: FontWeight.w700);
+  static TextStyle get menuItem => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Nom dans un bloc d'identité : 15/800.
-  static TextStyle get identityName =>
-      body(fontSize: 15, fontWeight: FontWeight.w800);
+  static TextStyle get identityName => body(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Niveau d'une classe : 19/800, interligne 1.
-  static TextStyle get classLevelValue =>
-      body(fontSize: 19, fontWeight: FontWeight.w800, height: 1);
+  static TextStyle get classLevelValue => body(
+    fontSize: 19,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1,
+  );
 
   /// Surtitre du lancer de dé (« JET DE SAUVEGARDE ») : 10/700,
   /// interlettrage 2,2, [AppColors.diceOverline] (`#C9A25A`).
@@ -347,28 +591,49 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
     letterSpacing: 2.2,
     color: AppColors.diceOverline,
+    height: workSansNormalLineHeight,
   );
 
   /// Libellé de la rangée de bonus du dé : 9,5/700, interlettrage 2.
-  static TextStyle get diceBonusLabel =>
-      body(fontSize: 9.5, fontWeight: FontWeight.w700, letterSpacing: 2);
+  static TextStyle get diceBonusLabel => body(
+    fontSize: 9.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 2,
+    height: workSansNormalLineHeight,
+  );
 
   /// Valeur d'une tuile de bonus du dé : 17/800, interligne 1.
-  static TextStyle get diceTileValue =>
-      body(fontSize: 17, fontWeight: FontWeight.w800, height: 1);
+  static TextStyle get diceTileValue => body(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1,
+  );
 
   /// Libellé d'une tuile de bonus du dé : 10/600.
-  static TextStyle get diceTileLabel =>
-      body(fontSize: 10, fontWeight: FontWeight.w600);
+  static TextStyle get diceTileLabel => body(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Somme détaillée du jet (« 14 + 2 + 3 ») : 14/700.
-  static TextStyle get diceSum =>
-      body(fontSize: 14, fontWeight: FontWeight.w700);
+  static TextStyle get diceSum => body(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
 
   /// Ligne de mode sous le résultat (« Mode normal ») : 10,5/400,
   /// [AppColors.diceDetail] (`#B08C5E`).
-  static TextStyle get diceDetail =>
-      body(fontSize: 10.5, color: AppColors.diceDetail);
+  static TextStyle get diceDetail => body(
+    fontSize: 10.5,
+    letterSpacing: 0,
+    color: AppColors.diceDetail,
+    height: workSansNormalLineHeight,
+  );
 
   /// [TextTheme] Material construit à partir des deux tokens ci-dessus.
   ///

@@ -54,15 +54,13 @@ void main() {
       expect(labelFinder, findsOneWidget);
 
       final labelStyle = tester.widget<Text>(labelFinder).style;
-      // 10 (ticket Project #7 #356, point 2) — dérogation voulue à la
-      // valeur source de la maquette (9px), demandée par Matthias le
-      // 16/12/2026 pour la lisibilité, alignée sur le titre voisin "JETS
-      // DE SAUVEGARDE" (déjà à 10px).
+      // Méta d'en-tête de carte de la planche V3 (`V3Perso.dc.html:129`,
+      // ticket Project #7 #416) : 10/700. La taille 10 était d'abord une
+      // demande de Matthias (16/12/2026, ticket #356, point 2) contre les
+      // 9 px de l'ancienne maquette.
       expect(labelStyle?.fontSize, 10);
       expect(labelStyle?.color, AppColors.textMuted);
-      // Aucun poids déclaré dans la maquette -> défaut `w400` de
-      // `AppTypography.body()`.
-      expect(labelStyle?.fontWeight, FontWeight.w400);
+      expect(labelStyle?.fontWeight, FontWeight.w700);
 
       // La `Row` immédiate contenant "maîtrisé" porte aussi son point doré
       // séparé (ne pas confondre avec les points `savingThrowProficientDot`

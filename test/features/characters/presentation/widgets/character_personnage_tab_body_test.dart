@@ -120,7 +120,7 @@ Future<void> _pump(
         onTapPortrait: () {},
         onTapAdjustHp: () {},
         hpActionsDisabled: false,
-        onTapViewBag: () {},
+        onTapEquipment: () {},
         onTapHistory: () {},
         onTapManageSpells: onTapManageSpells ?? () {},
         onTapToggleInspiration: onTapToggleInspiration,

@@ -30,10 +30,14 @@ import '../providers/character_providers.dart';
 import '../character_failure_l10n.dart';
 import 'custom_item_form_sheet.dart';
 
-/// Choix de la sheet d'entrée "+ Ajouter un objet" (tuile en bas de l'onglet
-/// "Inventaire", ou tuile "+ Ajouter un objet" de la sheet "Ajouter une
-/// récompense") — voir [showAddItemEntrySheet]/[pickInventoryAddition].
-enum AddItemEntryChoice { catalog, custom }
+/// Choix de la sheet d'entrée d'ajout d'objet (« + » de l'en-tête du Sac,
+/// tuile « Objet » du butin de groupe, « Ajouter un objet » de la sheet
+/// "Ajouter une récompense") — voir
+/// [showAddItemEntrySheet]/[pickInventoryAddition].
+///
+/// [reward] (« Récompense ») n'est proposé que par le « + » du Sac, voir
+/// [showAddItemEntrySheet].
+enum AddItemEntryChoice { catalog, custom, reward }
 
 /// Résultat de [pickInventoryAddition] — soit un objet du catalogue
 /// ([item] non nul), soit un objet personnalisé ([customName] non nul),
@@ -107,11 +111,19 @@ class PickedInventoryAddition {
 /// Ouvre la sheet "+ Ajouter un objet" à 2 lignes ("Depuis le catalogue"/
 /// "Objet personnalisé") — calque `showPortraitUploadSheet` (2 lignes au
 /// lieu de 3/4, mêmes composants).
-Future<AddItemEntryChoice?> showAddItemEntrySheet(BuildContext context) {
+///
+/// [offerReward] : troisième ligne « Récompense », pour le « + » de l'en-tête
+/// du Sac (décision de Matthias du 30/12/2026, ticket Project #7 #416). Absente
+/// ailleurs (butin de groupe, objets d'une récompense).
+Future<AddItemEntryChoice?> showAddItemEntrySheet(
+  BuildContext context, {
+  bool offerReward = false,
+}) {
   return showModalBottomSheet<AddItemEntryChoice>(
     context: context,
     backgroundColor: AppColors.parchmentCard,
-    builder: (sheetContext) => const _AddItemEntrySheetContent(),
+    builder: (sheetContext) =>
+        _AddItemEntrySheetContent(offerReward: offerReward),
   );
 }
 
@@ -140,6 +152,8 @@ Future<AddItemEntryChoice?> showAddItemEntrySheet(BuildContext context) {
 /// pour les appelants qui n'ont pas encore de personnage précis sous la main
 /// (ex. butin de groupe, voir `groups/presentation/group_screen.dart`) —
 /// sans effet aujourd'hui (aucune arme/armure 2024 en base).
+/// [onReward] : propose en plus « Récompense », appelé à la place du choix d'un
+/// objet (résultat `null`), voir [showAddItemEntrySheet].
 Future<PickedInventoryAddition?> pickInventoryAddition(
   BuildContext context, {
   bool enriched = true,
@@ -147,11 +161,18 @@ Future<PickedInventoryAddition?> pickInventoryAddition(
   int attunementCap = AttunementRules.baseCap,
   List<CharacterInventoryItem> attunedItems = const [],
   String edition = '2014',
+  VoidCallback? onReward,
 }) async {
-  final choice = await showAddItemEntrySheet(context);
+  final choice = await showAddItemEntrySheet(
+    context,
+    offerReward: onReward != null,
+  );
   if (choice == null || !context.mounted) return null;
 
   switch (choice) {
+    case AddItemEntryChoice.reward:
+      onReward?.call();
+      return null;
     case AddItemEntryChoice.catalog:
       final picked = await _showCatalogSheet(
         context,
@@ -238,6 +259,9 @@ Future<List<PickedInventoryAddition>> pickInventoryAdditions(
   if (choice == null || !context.mounted) return const [];
 
   switch (choice) {
+    // Jamais proposé ici (`offerReward` absent).
+    case AddItemEntryChoice.reward:
+      return const [];
     case AddItemEntryChoice.catalog:
       final picked = await _showCatalogSheet(
         context,
@@ -270,7 +294,9 @@ Future<List<PickedInventoryAddition>> pickInventoryAdditions(
 }
 
 class _AddItemEntrySheetContent extends StatelessWidget {
-  const _AddItemEntrySheetContent();
+  const _AddItemEntrySheetContent({required this.offerReward});
+
+  final bool offerReward;
 
   @override
   Widget build(BuildContext context) {
@@ -290,6 +316,14 @@ class _AddItemEntrySheetContent extends StatelessWidget {
             label: l10n.addItemFlowCustomEntryLabel,
             onTap: () => Navigator.of(context).pop(AddItemEntryChoice.custom),
           ),
+          if (offerReward) ...[
+            const SheetActionDivider(),
+            SheetActionRow(
+              icon: Icons.card_giftcard,
+              label: l10n.addItemFlowRewardEntryLabel,
+              onTap: () => Navigator.of(context).pop(AddItemEntryChoice.reward),
+            ),
+          ],
         ],
       ),
     );

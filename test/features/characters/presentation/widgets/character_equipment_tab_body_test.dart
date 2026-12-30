@@ -12,6 +12,7 @@ import 'package:personnages/features/characters/domain/character_detail_class_ro
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipment_tab_body.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inactive_weapon_set_row.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 const _baseDetail = CharacterDetail(
@@ -177,10 +178,15 @@ void main() {
 
         expect(find.text('ARME SECONDAIRE'), findsOneWidget);
         // "1d8+1" (dex: 12 -> modificateur +1, arme à distance) — l'arbalète
-        // apparaît aussi, seule, dans la carte "ÉQUIPEMENT PORTÉ" plus bas
-        // (tout objet équipé y est listé), d'où la chaîne complète ici
-        // plutôt qu'un `textContaining` qui trouverait les deux.
-        expect(find.text('Arbalète légère · 1d8+1'), findsOneWidget);
+        // apparaît aussi dans la carte "ÉQUIPEMENT PORTÉ" plus bas (tout objet
+        // équipé y est listé), d'où la recherche dans la barre seule.
+        final bar = find.byType(CharacterInactiveWeaponSetRow);
+        for (final text in ['Arbalète légère', '· 1d8+1']) {
+          expect(
+            find.descendant(of: bar, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
 
         await tester.tap(find.text('Échanger'));
 

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_feat_summary.dart';
@@ -15,6 +16,7 @@ import 'package:personnages/features/characters/domain/character_inventory_item.
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
+import 'package:personnages/features/characters/domain/saving_throw_calculator.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_appearance_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_armor_proficiencies_card.dart';
@@ -27,6 +29,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_l
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_choices_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_race_choices_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_story_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_tool_proficiencies_card.dart';
@@ -115,28 +118,51 @@ Widget _spellsTab(CharacterDetail detail) => CharacterSpellsTabBody(
   onUseFeature: (_) {},
 );
 
+/// Aucun mot coupé dans la carte affichée, titre compris (toutes polices).
+Future<void> _expectNoSplitWordInCard(WidgetTester tester) async {
+  final texts = find.descendant(
+    of: find.byType(SheetCard),
+    matching: find.byType(RichText),
+  );
+  expect(texts, findsWidgets);
+  for (var i = 0; i < texts.evaluate().length; i++) {
+    expectNoSplitWord(tester.renderObject<RenderParagraph>(texts.at(i)));
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(loadAppFonts);
 
-  // Cartes simples (titre display + contenu).
+  // Cartes simples. Leur titre est en Work Sans depuis le ticket #416 (T10) :
+  // plus aucun texte en police pixel (`minDisplayTexts: 0`). La matrice y garde
+  // l'absence de débordement, et `_expectNoSplitWordInCard` celle de mot coupé,
+  // que `expectDisplayTextSane` ne cherche que dans la police pixel.
   displayScaleMatrix(
     'carte Outils',
     () => const CharacterToolProficienciesCard(names: ['Outils de voleur']),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'carte Langues',
     () => const CharacterLanguagesCard(names: ['Commun', 'Elfique']),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'carte Invocations',
     () => const CharacterInvocationsCard(names: ['Armure d’ombres']),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'carte Dons',
     () => const CharacterFeatsCard(
       feats: [CharacterFeatSummary(name: 'Sentinelle', description: 'Texte')],
     ),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'carte Armures',
@@ -144,6 +170,8 @@ void main() {
       names: const ['Armures légères'],
       onTapToken: (_) {},
     ),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'carte Armes',
@@ -151,6 +179,36 @@ void main() {
       names: const ['Armes courantes'],
       onTapToken: (_) {},
     ),
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
+  );
+  // Légende « • maîtrisé » de l'en-tête (débordait à x3,0, ticket #416).
+  displayScaleMatrix(
+    'carte Jets de sauvegarde',
+    () => CharacterSavingThrowsCard(
+      results: SavingThrowCalculator.computeAll(
+        abilityScores: const {'str': 16, 'con': 8},
+        proficientAbilities: const {'str', 'con'},
+        proficiencyBonus: 2,
+      ),
+    ),
+    minDisplayTexts: 0,
+    afterPump: (tester) async {
+      final legend = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('maîtrisé'),
+          matching: find.byType(RichText),
+        ),
+      );
+      // À x3,0, la légende passe sous « JETS DE SAUVEGARDE » (D414).
+      await _expectNoSplitWordInCard(tester);
+      // Taille à l'écran, réduite au besoin par le `FittedBox` : jamais sous
+      // les 10 px voulus à x1,0.
+      final effective =
+          legend.textScaler.scale(10) *
+          legend.getTransformTo(null).getMaxScaleOnAxis();
+      expect(effective, greaterThanOrEqualTo(10));
+    },
   );
   displayScaleMatrix(
     'carte Apparence',
@@ -183,6 +241,9 @@ void main() {
   displayScaleMatrix(
     'jauge de capacité d’inventaire',
     () => CharacterInventoryCapacityGauge(detail: _detail()),
+    // Plus de police pixel dans l'onglet Sac (ticket #416).
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'en-tête de montée de niveau',
@@ -271,6 +332,7 @@ void main() {
     'onglet Inventaire (V3-1)',
     () => _inventoryTab(_detail(inventory: const [_longItem])),
     scroll: false,
+    minDisplayTexts: 0,
     afterPump: (tester) async {
       expect(find.text(_longName), findsOneWidget);
     },
@@ -279,6 +341,10 @@ void main() {
     'onglet Inventaire vide',
     () => _inventoryTab(_detail()),
     scroll: false,
+    minDisplayTexts: 0,
+    afterPump: (tester) async {
+      expect(find.text('Inventaire vide'), findsOneWidget);
+    },
   );
   displayScaleMatrix(
     'onglet Histoire (état vide)',

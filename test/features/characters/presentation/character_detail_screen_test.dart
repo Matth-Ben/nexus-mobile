@@ -71,6 +71,8 @@ import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/core/widgets/portrait_frame.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
 import 'package:personnages/features/characters/presentation/providers/character_detail_provider.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 
@@ -1259,22 +1261,17 @@ void main() {
       expect(find.text('ARMES ÉQUIPÉES'), findsOneWidget);
       expect(find.text('Arc long'), findsOneWidget);
       // Dex 14 -> +2, aucune maîtrise déclarée -> bonus d'attaque +2 seul ;
-      // même modificateur intégré aux dégâts. Portée retirée de cette ligne
-      // compacte (visible uniquement dans le panneau "Infos" au tap, voir
-      // `character_equipped_weapons_card_test.dart`).
+      // même modificateur intégré aux dégâts. Les propriétés ne sont que dans
+      // le panneau "Infos" au tap sur la tuile, voir
+      // `character_equipped_weapons_card_test.dart`.
       final equippedWeaponsCard = find.byType(CharacterEquippedWeaponsCard);
-      expect(
-        find.descendant(
-          of: equippedWeaponsCard,
-          matching: find.text('Attaque'),
-        ),
-        findsOneWidget,
-      );
       expect(
         find.descendant(of: equippedWeaponsCard, matching: find.text('+2')),
         findsOneWidget,
       );
-      expect(find.text('1d8+2 perforant'), findsOneWidget);
+      expect(find.text('1d8+2'), findsOneWidget);
+      expect(find.text('Distance 150 / 600 m · perforant'), findsOneWidget);
+      expect(find.text('lourde, munitions'), findsNothing);
       expect(find.textContaining('Portée'), findsNothing);
       expect(find.text('Dague rangée'), findsNothing);
 
@@ -1300,8 +1297,8 @@ void main() {
   );
 
   testWidgets(
-    'le lien "Voir le sac ›" de la carte "ARMES ÉQUIPÉES" bascule bien sur '
-    'l\'onglet "Inventaire" (câblage bout-en-bout, pas seulement le callback '
+    'le lien "Équipement ›" de la carte "ARMES ÉQUIPÉES" bascule bien sur '
+    'l\'onglet "Équip." (câblage bout-en-bout, pas seulement le callback '
     'isolé de `character_equipped_weapons_card_test.dart`)',
     (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
@@ -1321,16 +1318,53 @@ void main() {
       await tester.pumpAndSettle();
 
       // Toujours sur l'onglet "Personnage" : la carte "ARMES ÉQUIPÉES" est
-      // visible, pas le bouton "RÉCOMPENSE" propre à l'onglet "Inventaire".
+      // visible, pas la carte "ÉQUIPEMENT PORTÉ" propre à l'onglet "Équip.".
       expect(find.text('ARMES ÉQUIPÉES'), findsOneWidget);
-      expect(find.text('RÉCOMPENSE'), findsNothing);
+      expect(find.text('ÉQUIPEMENT PORTÉ'), findsNothing);
 
-      await tester.tap(find.text('Voir le sac ›'));
+      await tester.tap(find.text('Équipement ›'));
       await tester.pumpAndSettle();
 
-      expect(find.text('RÉCOMPENSE'), findsOneWidget);
+      expect(find.text('ARMES ÉQUIPÉES'), findsNothing);
+      expect(find.text('ÉQUIPEMENT PORTÉ'), findsOneWidget);
+      // Le lien de cette carte mène, lui, toujours au sac.
+      final bag = find.byType(CharacterInventoryTabBody);
+      expect(bag, findsNothing);
+      await tester.ensureVisible(find.text('Voir le sac ›'));
+      await tester.tap(find.text('Voir le sac ›'));
+      await tester.pumpAndSettle();
+      expect(bag, findsOneWidget);
     },
   );
+
+  testWidgets('harmonisation invalide : « Voir l\'objet » de l\'onglet Équip. '
+      'mène au Sac et ouvre la feuille de l\'objet', (tester) async {
+    fakeRepository.detailToReturn = _baseDetail.copyWith(
+      inventory: const [
+        CharacterInventoryItem(
+          id: 'inv-1',
+          itemId: 10,
+          name: 'Anneau du mage',
+          category: 'objet_magique',
+          quantity: 1,
+          equipped: true,
+          requiresAttunement: true,
+          isAttuned: true,
+          attunementInvalid: true,
+        ),
+      ],
+    );
+    await pumpDetail(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ÉQUIP.'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("Voir l'objet"));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CharacterInventoryTabBody), findsOneWidget);
+    expect(find.text("Rompre l'harmonisation"), findsOneWidget);
+  });
 
   group('carte "ARME DE PACTE" (Occultiste, Pacte de la lame)', () {
     CharacterDetail warlockDetail() => _baseDetail.copyWith(
@@ -2393,9 +2427,17 @@ void main() {
     // (voir `character_inventory_tab_body_test.dart` pour le détail de ce
     // contenu) : "0" (PO) prouve que l'onglet a bien basculé sur
     // `CharacterInventoryTabBody`, pas sur un autre onglet.
-    expect(find.text('PO'), findsOneWidget);
-    expect(find.text('Objet'), findsOneWidget);
-    expect(find.text('INVENTAIRE'), findsOneWidget);
+    expect(find.text("PIÈCES D'OR"), findsOneWidget);
+    expect(find.byKey(CharacterInventoryHeaderActions.addKey), findsOneWidget);
+    // Libellé de l'onglet et titre du bandeau.
+    expect(find.text('SAC'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(WoodBackHeader),
+        matching: find.text('SAC'),
+      ),
+      findsOneWidget,
+    );
 
     // "Histoire" n'est plus un onglet (ticket Project #7 #368) : retour sur
     // "Personnage" pour atteindre le bouton dédié de
@@ -2531,8 +2573,8 @@ void main() {
     });
 
     testWidgets(
-      'icône filtre de l\'onglet "Inventaire" ne lève aucune exception '
-      '(fait défiler la vue vers les puces de filtre par catégorie)',
+      'loupe de l\'onglet « Sac » : ouvre la recherche par nom ; plus '
+      'd\'icône filtre (ticket #416)',
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           inventory: const [
@@ -2544,6 +2586,14 @@ void main() {
               quantity: 1,
               equipped: false,
             ),
+            CharacterInventoryItem(
+              id: 'inv-2',
+              itemId: 2,
+              name: 'Corde',
+              category: 'equipement_general',
+              quantity: 1,
+              equipped: false,
+            ),
           ],
         );
 
@@ -2551,13 +2601,57 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('SAC'));
         await tester.pumpAndSettle();
+        expect(find.byTooltip('Filtrer'), findsNothing);
+        expect(find.byIcon(Icons.filter_list), findsNothing);
 
-        await tester.tap(find.byTooltip('Filtrer'));
+        await tester.tap(find.byTooltip('Rechercher'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'cor');
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
+        expect(find.text('Corde'), findsOneWidget);
+        expect(find.text('Dague'), findsNothing);
       },
     );
+
+    testWidgets('onglet « Sac » : rechargement en échec, la loupe et le « + » '
+        'disparaissent avec le contenu, et reviennent avec lui', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        inventory: const [
+          CharacterInventoryItem(
+            id: 'inv-1',
+            itemId: 1,
+            name: 'Dague',
+            category: 'arme',
+            quantity: 1,
+            equipped: false,
+          ),
+        ],
+      );
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SAC'));
+      await tester.pumpAndSettle();
+      final actions = find.byType(CharacterInventoryHeaderActions);
+      expect(actions, findsOneWidget);
+
+      fakeRepository.detailErrorToThrow = const CharacterFailure(
+        'Une erreur est survenue. Réessayez.',
+      );
+      invalidateDetail(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Dague'), findsNothing);
+      expect(actions, findsNothing);
+
+      fakeRepository.detailErrorToThrow = null;
+      invalidateDetail(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('Dague'), findsOneWidget);
+      expect(actions, findsOneWidget);
+    });
 
     testWidgets(
       'onglet "Personnage" : icône "Modifier"/crayon absente (aucun écran '

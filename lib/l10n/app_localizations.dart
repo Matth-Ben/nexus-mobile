@@ -2381,7 +2381,7 @@ abstract class AppLocalizations {
   /// Titre affiché dans `WoodBackHeader` quand l'onglet "Inventaire" est actif — déjà en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'INVENTAIRE'**
+  /// **'SAC'**
   String get characterDetailTabInventoryTitle;
 
   /// Titre affiché dans `WoodBackHeader` de l'écran "Histoire" (`character_story_screen.dart`) — depuis le chantier "Fiche V3" (ticket Project #7 #368), ce n'est plus un onglet de `CharacterDetailTab` mais un écran dédié, accessible via le bouton "Histoire" de l'onglet "Personnage" (`HistoryButton`). Déjà en majuscules.
@@ -2591,17 +2591,11 @@ abstract class AppLocalizations {
   /// **'Plus d\'options'**
   String get characterDetailMoreOptionsTooltip;
 
-  /// `tooltip` de l'icône loupe du bandeau bois, partagée par les onglets "Aptitudes" et "Sorts" (focus le champ de recherche de l'onglet actif).
+  /// `tooltip` de l'icône loupe du bandeau bois, partagée par les onglets "Aptitudes" et "Sorts" (focus le champ de recherche de l'onglet actif) et par l'onglet Sac (ouvre le sien).
   ///
   /// In fr, this message translates to:
   /// **'Rechercher'**
   String get characterDetailSearchTooltip;
-
-  /// `tooltip` de l'icône entonnoir du bandeau bois, onglet "Inventaire" uniquement (fait défiler jusqu'à la bascule de filtre par catégorie).
-  ///
-  /// In fr, this message translates to:
-  /// **'Filtrer'**
-  String get characterDetailFilterTooltip;
 
   /// Item "Exporter en XML" du menu "⋮" du bandeau bois.
   ///
@@ -4216,7 +4210,7 @@ abstract class AppLocalizations {
     int cap,
   );
 
-  /// Libellé "Utiliser" affiché à droite du compteur "X/Y" de "Bricolage magique" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur, calqué sur `_ManageLink` de `character_ready_spells_card.dart`. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt).
+  /// Libellé "Utiliser" affiché à droite du compteur "X/Y" de "Bricolage magique" (retour direction-artistique du 22/12/2026, ticket Project #7 #374) — remplace le chevron générique trompeur. Clé dédiée à ce site d'appel, jamais réutilisée pour `classFeatureInfoPanelUseButton` (convention du dépôt).
   ///
   /// In fr, this message translates to:
   /// **'Utiliser'**
@@ -4717,67 +4711,133 @@ abstract class AppLocalizations {
   /// **'Impossible d\'investir cet objet. Réessayez.'**
   String get characterDetailMagicalTinkeringUseErrorMessage;
 
-  /// Libellé de la tuile pointillée "+ Objet" en pied de l'onglet "Inventaire" (`DashedAddTile`).
+  /// Libellé de la tuile pointillée "+ Objet" en pied de l'onglet Butin d'un groupe (`DashedAddTile`).
   ///
   /// In fr, this message translates to:
   /// **'Objet'**
   String get characterInventoryTabBodyAddItemButtonLabel;
 
-  /// Libellé du bouton "Récompense" en pied de l'onglet "Inventaire" (`_RewardButton`).
+  /// Libellé du bouton "Récompense" de `InventoryAddRowButtons` (`_RewardButton`), sans usage à l'écran depuis le ticket #416.
   ///
   /// In fr, this message translates to:
   /// **'RÉCOMPENSE'**
   String get characterInventoryTabBodyRewardButtonLabel;
 
-  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_NoFilterMatchState`).
+  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cette catégorie.'**
   String get characterInventoryTabBodyNoFilterMatchMessage;
 
-  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_NoFilterMatchState`, ticket #377) : remet le filtre de catégorie sur « Tout ».
+  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout ».
   ///
   /// In fr, this message translates to:
   /// **'Tout afficher'**
   String get characterInventoryTabBodyShowAllButton;
 
-  /// En-tête (majuscules) de la section des objets équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre.
+  /// Titre (majuscules) de la carte des objets équipés de l'onglet Sac, et pastille d'état de ses lignes (`V3Sac.dc.html:57, :66`).
   ///
   /// In fr, this message translates to:
   /// **'ÉQUIPÉ'**
   String get characterInventoryTabBodyEquippedSectionTitle;
 
-  /// Libellé lu par les lecteurs d'écran pour l'en-tête de la section « ÉQUIPÉ » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{Équipé, 1 objet} other{Équipé, {count} objets}}'**
-  String characterInventoryTabBodyEquippedSectionSemantics(int count);
-
-  /// En-tête (majuscules) de la section des objets non équipés de l'onglet Sac (`_InventorySectionHeader`, ticket #377), suivi du nombre d'objets visibles après filtre.
+  /// Titre (majuscules) de la carte des objets non équipés de l'onglet Sac (`V3Sac.dc.html:111`).
   ///
   /// In fr, this message translates to:
   /// **'DANS LE SAC'**
   String get characterInventoryTabBodyBagSectionTitle;
 
-  /// Libellé lu par les lecteurs d'écran pour l'en-tête de la section « DANS LE SAC » de l'onglet Sac (ticket #377) — `count` = nombre d'objets visibles après filtre (jamais 0 : section masquée).
+  /// Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, =1{Dans le sac, 1 objet} other{Dans le sac, {count} objets}}'**
-  String characterInventoryTabBodyBagSectionSemantics(int count);
-
-  /// Titre de l'état vide de l'onglet "Inventaire" (`_EmptyInventoryState`), aucun objet du tout dans l'inventaire.
-  ///
-  /// In fr, this message translates to:
-  /// **'INVENTAIRE VIDE'**
+  /// **'Inventaire vide'**
   String get characterInventoryTabBodyEmptyTitle;
 
-  /// Sous-titre de l'état vide de l'onglet "Inventaire" (`_EmptyInventoryState`).
+  /// Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cet inventaire pour l\'instant.'**
   String get characterInventoryTabBodyEmptyMessage;
 
-  /// Sous-titre d'une carte d'objet de l'onglet "Inventaire" (`CharacterInventoryItemCard`) — `category` reste `InventoryCategoryRules.labelFor`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
+  /// Nombre d'objets visibles d'une carte de l'onglet Sac, à droite de son titre (`SheetCardMeta`, `V3Sac.dc.html:58`) : suit le filtre et la recherche, jamais 0 (carte masquée).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 objet} other{{count} objets}}'**
+  String characterInventoryTabBodySectionCount(int count);
+
+  /// Libellé (majuscules) d'une tuile de monnaie de l'onglet Sac (`V3Sac.dc.html:31`) — `currency` = `CurrencyKind.code`. Le butin de groupe garde ses abréviations.
+  ///
+  /// In fr, this message translates to:
+  /// **'{currency, select, pp{PIÈCES DE PLATINE} gp{PIÈCES D\'OR} ep{PIÈCES D\'ÉLECTRUM} sp{PIÈCES D\'ARGENT} other{PIÈCES DE CUIVRE}}'**
+  String characterInventoryCurrencyTileLabel(String currency);
+
+  /// `tooltip` du « + » de l'en-tête bois de l'onglet Sac : ouvre la feuille « Depuis le catalogue » / « Objet personnalisé » / « Récompense ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un objet ou une récompense'**
+  String get characterInventoryHeaderAddTooltip;
+
+  /// Invite du champ de recherche de l'onglet Sac, ouvert par la loupe de l'en-tête.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher un objet'**
+  String get characterInventorySearchHint;
+
+  /// Lien sous « Aucun objet pour… » et `tooltip` de la croix du champ de recherche de l'onglet Sac quand il contient du texte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer la recherche'**
+  String get characterInventorySearchClear;
+
+  /// `tooltip` de la croix du champ de recherche de l'onglet Sac quand il est vide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer la recherche'**
+  String get characterInventorySearchClose;
+
+  /// Message de l'onglet Sac quand la recherche ne trouve rien (catégorie filtrée comprise).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun objet pour « {query} ».'**
+  String characterInventorySearchNoMatch(String query);
+
+  /// Premier segment du sous-titre d'une ligne de l'onglet Sac (« Arme · 1 kg ») — `category` = `InventoryRowKind.labelKey`, ou `armure_{catégorie}` pour une armure personnalisée.
+  ///
+  /// In fr, this message translates to:
+  /// **'{category, select, arme{Arme} armure{Armure} armure_legere{Armure légère} armure_intermediaire{Armure intermédiaire} armure_lourde{Armure lourde} consommable{Consommable} tresor{Trésor} outil{Outil} equipement_general{Divers} objet_magique{Objet magique} monture_vehicule{Monture/Véhicule} personnalise{Objet personnalisé} other{Équipement}}'**
+  String characterInventoryRowCategory(String category);
+
+  /// Quantité dans le sous-titre d'une ligne de l'onglet Sac (« Consommable · ×2 »).
+  ///
+  /// In fr, this message translates to:
+  /// **'×{quantity}'**
+  String characterInventoryRowQuantity(int quantity);
+
+  /// CA d'une armure personnalisée dans le sous-titre d'une ligne de l'onglet Sac.
+  ///
+  /// In fr, this message translates to:
+  /// **'CA {armorClass}'**
+  String characterInventoryRowArmorClass(int armorClass);
+
+  /// Bonus de CA d'un bouclier personnalisé dans le sous-titre d'une ligne de l'onglet Sac.
+  ///
+  /// In fr, this message translates to:
+  /// **'+{bonus} CA'**
+  String characterInventoryRowShieldBonus(int bonus);
+
+  /// Dernier segment du sous-titre d'une ligne de l'onglet Sac : l'objet demande une harmonisation qui n'est pas faite.
+  ///
+  /// In fr, this message translates to:
+  /// **'à harmoniser'**
+  String get characterInventoryRowToAttune;
+
+  /// Pastille (majuscules) d'une arme du set secondaire dans la carte « ÉQUIPÉ » de l'onglet Sac (`V3Sac.dc.html:90`).
+  ///
+  /// In fr, this message translates to:
+  /// **'SET 2'**
+  String get characterInventoryRowSecondSetBadge;
+
+  /// Sous-titre d'une carte d'objet du butin de groupe (`CharacterInventoryItemCard`) — `category` reste `InventoryCategoryRules.labelFor`, non traduit (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
   ///
   /// In fr, this message translates to:
   /// **'{category} · x{quantity}'**
@@ -4834,11 +4894,17 @@ abstract class AppLocalizations {
   /// **'ARMES ÉQUIPÉES'**
   String get characterEquippedWeaponsCardTitle;
 
-  /// Lien additif (ticket #340) à côté du titre de `CharacterEquippedWeaponsCard` sur l'onglet "Personnage" — navigue vers l'onglet "Inventaire".
+  /// Lien à côté du titre de `CharacterWornEquipmentCard` (onglet "Équip.") : ouvre l'onglet "Sac".
   ///
   /// In fr, this message translates to:
   /// **'Voir le sac ›'**
   String get characterEquippedWeaponsCardViewBagLink;
+
+  /// Lien à côté du titre de `CharacterEquippedWeaponsCard` (onglet "Personnage", ticket Project #7 #416) : ouvre l'onglet "Équip.".
+  ///
+  /// In fr, this message translates to:
+  /// **'Équipement ›'**
+  String get characterEquippedWeaponsCardEquipmentLink;
 
   /// Titre de la sous-section "Set principal" de `CharacterEquippedWeaponsCard`.
   ///
@@ -4852,17 +4918,11 @@ abstract class AppLocalizations {
   /// **'SET SECONDAIRE'**
   String get characterEquippedWeaponsCardSecondarySetTitle;
 
-  /// Message affiché par une sous-section de set sans arme équipée (`_WeaponSlotSection`).
+  /// Message d'un set sans arme équipée dans `CharacterEquippedWeaponsCard`.
   ///
   /// In fr, this message translates to:
   /// **'Aucune arme dans ce set.'**
   String get characterEquippedWeaponsCardEmptySetMessage;
-
-  /// Libellé de la ligne "Attaque" d'une arme équipée (`_Weapon`).
-  ///
-  /// In fr, this message translates to:
-  /// **'Attaque'**
-  String get characterEquippedWeaponsCardAttackLabel;
 
   /// Titre de l'état vide de `CharacterEquippedWeaponsCard` (`_EmptyWeapons`), aucune arme équipée.
   ///
@@ -4873,10 +4933,10 @@ abstract class AppLocalizations {
   /// Sous-titre de l'état vide de `CharacterEquippedWeaponsCard` (`_EmptyWeapons`).
   ///
   /// In fr, this message translates to:
-  /// **'Équipez une arme depuis l\'onglet Inventaire pour qu\'elle apparaisse ici.'**
+  /// **'Équipez une arme depuis l\'onglet Sac pour qu\'elle apparaisse ici.'**
   String get characterEquippedWeaponsCardEmptyDescription;
 
-  /// Début du libellé d'accessibilité d'une arme équipée (`_Weapon`) — `name` reste `item.name`, donnée de contenu D&D.
+  /// Libellé d'accessibilité d'une arme équipée sans données de combat (`_WeaponRow` de `CharacterEquippedWeaponsCard`) — `name` reste `item.name`, donnée de contenu D&D.
   ///
   /// In fr, this message translates to:
   /// **'Arme équipée : {name}'**
@@ -4902,6 +4962,51 @@ abstract class AppLocalizations {
     String rangeNormal,
     String rangeMax,
   );
+
+  /// Début du sous-titre d'une arme de corps à corps équipée, suivi de « · {type de dégâts} » (ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'Corps à corps'**
+  String get characterEquippedWeaponsCardMeleeSubtitle;
+
+  /// Début du sous-titre d'une arme à distance équipée dont la portée n'est pas chiffrée, suivi de « · {type de dégâts} » (ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'Distance'**
+  String get characterEquippedWeaponsCardRangedSubtitle;
+
+  /// Même sous-titre, portée sans maximum distinct. Unité métrique gardée en anglais aussi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Distance {rangeNormal} m'**
+  String characterEquippedWeaponsCardRangedSubtitleValue(String rangeNormal);
+
+  /// Même sous-titre, portée normale et maximale (« Distance 24 / 96 m »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Distance {rangeNormal} / {rangeMax} m'**
+  String characterEquippedWeaponsCardRangedSubtitleValueWithMax(
+    String rangeNormal,
+    String rangeMax,
+  );
+
+  /// Sous-titre d'une arme équipée sans données de combat (ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'Arme'**
+  String get characterEquippedWeaponsCardUnknownWeaponSubtitle;
+
+  /// Pastille du bouclier équipé : ce qu'il apporte à la CA, déjà signé (« +2 CA », ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'{bonus} CA'**
+  String characterEquippedWeaponsCardShieldArmorClassBadge(String bonus);
+
+  /// Mini-badge violet collé au nom d'un objet qui porte une infusion d'Artificier. Le nom de l'infusion est dans le détail et le libellé d'accessibilité (ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'Infusion'**
+  String get characterItemInfusionBadge;
 
   /// Badge du set d'armes actuellement "en main" (ticket Project #7 #369).
   ///
@@ -4986,6 +5091,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Objet personnalisé'**
   String get addItemFlowCustomEntryLabel;
+
+  /// Troisième option, propre au « + » de l'onglet Sac, de la sheet d'entrée "+ Ajouter un objet" (`_AddItemEntrySheetContent`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Récompense'**
+  String get addItemFlowRewardEntryLabel;
 
   /// Titre de la sheet "Depuis le catalogue" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`).
   ///
@@ -5352,6 +5463,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Devise'**
   String get customItemPriceCurrencySectionLabel;
+
+  /// Libellé de la ligne facultative du panneau "Infos" qui donne le nom de l'infusion d'Artificier posée sur l'objet (ticket Project #7 #416).
+  ///
+  /// In fr, this message translates to:
+  /// **'Infusion'**
+  String get itemInfoPanelInfusionLabel;
 
   /// Libellé de la ligne "Set" du panneau "Infos" d'une arme équipée dont le set est connu — la valeur affichée reste `WeaponSlot.label`, non traduite (classe domain sans `BuildContext`, hors périmètre de ce lot, voir le registre de dette technique).
   ///
@@ -9765,7 +9882,7 @@ abstract class AppLocalizations {
     String attackBonus,
   );
 
-  /// Infobulle/libellé du bouton ⓘ d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.
+  /// Infobulle et libellé d'accessibilité de la tuile d'une ligne d'arme : ouvre le panneau d'infos en lecture seule.
   ///
   /// In fr, this message translates to:
   /// **'Détails : {name}'**
