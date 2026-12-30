@@ -222,6 +222,11 @@ void main() {
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(primarySheetButton(), warnIfMissed: false);
+      await tester.tap(secondarySheetButton('ANNULER'), warnIfMissed: false);
+      await tester.pump(const Duration(seconds: 1));
+      expect(fakeRepository.resetPasswordCallCount, 1);
+      expect(find.text('Mot de passe oublié ?'), findsOneWidget);
 
       completer.complete();
       await tester.pumpAndSettle();
