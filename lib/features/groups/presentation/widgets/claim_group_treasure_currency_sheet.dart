@@ -5,8 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/currency_kind.dart';
@@ -131,7 +131,12 @@ class _ClaimGroupTreasureCurrencySheetContentState
               SheetHeaderBar(title: l10n.groupTreasureClaimCurrencySheetTitle),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -173,27 +178,21 @@ class _ClaimGroupTreasureCurrencySheetContentState
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  0,
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SecondaryButton(
-                        label: l10n.groupTreasureClaimCurrencyCancelButton,
-                        surface: SecondaryButtonSurface.parchment,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: PrimaryButton(
-                        label: l10n.groupTreasureClaimButton,
-                        onPressed: _canApply ? _submit : null,
-                      ),
-                    ),
-                  ],
+                child: SheetFooter(
+                  left: SheetButton(
+                    label: l10n.groupTreasureClaimCurrencyCancelButton,
+                    role: SheetButtonRole.secondary,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  right: SheetButton(
+                    label: l10n.groupTreasureClaimButton,
+                    role: SheetButtonRole.primary,
+                    onPressed: _canApply ? _submit : null,
+                  ),
                 ),
               ),
             ],

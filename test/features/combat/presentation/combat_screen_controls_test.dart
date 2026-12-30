@@ -3,10 +3,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/features/combat/domain/combat_failure.dart';
 
 import '../../../support/combat_fixtures.dart';
+import '../../../support/sheet_button_finders.dart';
 import 'combat_test_harness.dart';
 
 void main() {
@@ -53,7 +53,7 @@ void main() {
     await openHeaderMenu(tester);
     await tester.tap(find.text('Terminer le combat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DestructiveButton));
+    await tester.tap(destructiveSheetButton());
     await tester.pumpAndSettle();
     expect(h.repo.calls, ['end:combat-1']);
   });
@@ -73,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retirer du combat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DestructiveButton));
+    await tester.tap(destructiveSheetButton());
     await tester.pumpAndSettle();
     expect(h.repo.calls, ['remove:gob1']);
   });
@@ -136,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retirer du combat'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DestructiveButton));
+    await tester.tap(destructiveSheetButton());
     await tester.pumpAndSettle();
     expect(find.text('Seul le MJ peut faire cela.'), findsOneWidget);
   });

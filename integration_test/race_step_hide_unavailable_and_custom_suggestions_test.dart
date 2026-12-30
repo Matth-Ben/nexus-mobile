@@ -390,7 +390,7 @@ void main() {
         await pumpUntilSettled(tester, attempts: 4);
         if (await tapTextIfPresent(tester, 'Supprimer le personnage')) {
           await pumpUntilSettled(tester, attempts: 4);
-          await tapTextIfPresent(tester, 'Supprimer');
+          await tapTextIfPresent(tester, 'SUPPRIMER');
           await pumpUntilSettled(tester, attempts: 6);
         }
       } else {

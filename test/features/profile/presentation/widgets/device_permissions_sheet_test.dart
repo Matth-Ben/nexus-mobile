@@ -10,10 +10,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/profile/presentation/widgets/device_permissions_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 Future<List<MethodCall>> _pumpSheet(
   WidgetTester tester, {
@@ -64,10 +65,7 @@ void main() {
       find.textContaining("l'appareil photo et la galerie"),
       findsOneWidget,
     );
-    expect(
-      find.widgetWithText(PrimaryButton, 'OUVRIR LES RÉGLAGES'),
-      findsOneWidget,
-    );
+    expect(primarySheetButton('OUVRIR LES RÉGLAGES'), findsOneWidget);
   });
 
   testWidgets('"Ouvrir les réglages" appelle `AppSettings.openAppSettings`', (
@@ -75,7 +73,7 @@ void main() {
   ) async {
     final calls = await _pumpSheet(tester);
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'OUVRIR LES RÉGLAGES'));
+    await tester.tap(primarySheetButton('OUVRIR LES RÉGLAGES'));
     await tester.pumpAndSettle();
 
     expect(calls, hasLength(1));
@@ -121,7 +119,7 @@ void main() {
       // Le corps ne tient plus sous la barre : le bouton est d'abord hors de
       // l'écran (avec la police de test, plus large que Work Sans, le corps
       // dépasse nettement), puis ramené à l'écran par défilement.
-      final button = find.widgetWithText(PrimaryButton, 'OUVRIR LES RÉGLAGES');
+      final button = primarySheetButton('OUVRIR LES RÉGLAGES');
       expect(tester.getRect(button).bottom, greaterThan(visibleBottom));
 
       await tester.scrollUntilVisible(
@@ -153,10 +151,7 @@ void main() {
       await _pumpSheet(tester, locale: const Locale('en'));
 
       expect(find.text('DEVICE PERMISSIONS MANAGEMENT'), findsOneWidget);
-      expect(
-        find.widgetWithText(PrimaryButton, 'OPEN SETTINGS'),
-        findsOneWidget,
-      );
+      expect(primarySheetButton('OPEN SETTINGS'), findsOneWidget);
     });
   });
 }

@@ -7,8 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/primary_button.dart';
-import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/sheet_button.dart';
+import '../../../core/widgets/sheet_footer.dart';
 import '../../characters/domain/character_detail.dart';
 import '../data/xml_character_exporter.dart';
 
@@ -116,24 +116,17 @@ Future<bool?> _showMulticlassWarningDialog(
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: 'Annuler',
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'Exporter quand même',
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: 'Annuler',
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+              right: SheetButton(
+                label: 'Exporter quand même',
+                role: SheetButtonRole.primary,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
           ],
         ),

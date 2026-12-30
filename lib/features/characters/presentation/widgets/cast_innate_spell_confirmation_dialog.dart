@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 
@@ -23,8 +23,8 @@ import '../../domain/character_spell_entry.dart';
 /// ce dépôt — voir `character_creation/presentation/widgets/
 /// abandon_creation_flow.dart::showAbandonCreationConfirmationDialog`, qui
 /// duplique déjà ce même calque) : un seul usage ici, pas besoin de la
-/// généricité titre/message/libellé de la version "Groupe". `PrimaryButton`
-/// (pas `DestructiveButton`) : lancer un sort n'est pas une perte de donnée
+/// généricité titre/message/libellé de la version "Groupe". Rôle principal
+/// (pas destructif) : lancer un sort n'est pas une perte de donnée
 /// irréversible, contrairement à quitter un groupe/abandonner une création.
 /// Retourne `true` si le joueur confirme, `false`/`null` sinon.
 Future<bool?> showCastInnateSpellConfirmationDialog(
@@ -74,25 +74,17 @@ Future<bool?> showCastInnateSpellConfirmationDialog(
                     color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SecondaryButton(
-                        label:
-                            l10n.castInnateSpellConfirmationDialogCancelButton,
-                        surface: SecondaryButtonSurface.parchment,
-                        onPressed: () => Navigator.of(context).pop(false),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: PrimaryButton(
-                        label: l10n.castInnateSpellConfirmationDialogCastButton,
-                        onPressed: () => Navigator.of(context).pop(true),
-                      ),
-                    ),
-                  ],
+                SheetFooter(
+                  left: SheetButton(
+                    label: l10n.castInnateSpellConfirmationDialogCancelButton,
+                    role: SheetButtonRole.secondary,
+                    onPressed: () => Navigator.of(context).pop(false),
+                  ),
+                  right: SheetButton(
+                    label: l10n.castInnateSpellConfirmationDialogCastButton,
+                    role: SheetButtonRole.primary,
+                    onPressed: () => Navigator.of(context).pop(true),
+                  ),
                 ),
               ],
             ),

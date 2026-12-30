@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
@@ -685,15 +686,17 @@ void main() {
       expect(find.byKey(const Key('spellFilterClearAll')), findsOneWidget);
     });
 
+    // Boutons V3 exceptés (8,5 : décision Q1).
     testWidgets('polices pixel jamais sous 11 px (onglet, feuille, états)', (
       tester,
     ) async {
       await _pump(tester, _detail());
       void check() {
-        for (final richText in tester.widgetList<RichText>(
-          find.byType(RichText),
-        )) {
-          final style = richText.text.style;
+        for (final element in find.byType(RichText).evaluate()) {
+          if (element.findAncestorWidgetOfExactType<SheetButton>() != null) {
+            continue;
+          }
+          final style = (element.widget as RichText).text.style;
           if (style?.fontFamily?.contains('PressStart2P') ?? false) {
             expect(style!.fontSize, greaterThanOrEqualTo(11));
           }

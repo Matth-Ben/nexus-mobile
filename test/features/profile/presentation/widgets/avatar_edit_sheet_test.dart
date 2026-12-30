@@ -12,13 +12,13 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/profile/presentation/widgets/avatar_edit_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final Completer<void> gate = Completer<void>();
@@ -159,7 +159,7 @@ void main() {
 
     expect(find.text('Retirer la photo ?'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+    await tester.tap(secondarySheetButton('ANNULER'));
     await tester.pumpAndSettle();
 
     expect(repository.removeAvatarCallCount, 0);
@@ -176,7 +176,7 @@ void main() {
 
       await tester.tap(find.text('Retirer la photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(DestructiveButton, 'Retirer'));
+      await tester.tap(destructiveSheetButton('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(repository.removeAvatarCallCount, 1);
@@ -196,7 +196,7 @@ void main() {
 
       await tester.tap(find.text('Retirer la photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(DestructiveButton, 'Retirer'));
+      await tester.tap(destructiveSheetButton('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
 
       await tester.tap(find.text('Retirer la photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(DestructiveButton, 'Retirer'));
+      await tester.tap(destructiveSheetButton('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -265,8 +265,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Remove the photo?'), findsOneWidget);
-      expect(find.widgetWithText(SecondaryButton, 'CANCEL'), findsOneWidget);
-      expect(find.widgetWithText(DestructiveButton, 'Remove'), findsOneWidget);
+      expect(secondarySheetButton('CANCEL'), findsOneWidget);
+      expect(destructiveSheetButton('REMOVE'), findsOneWidget);
     });
   });
 }

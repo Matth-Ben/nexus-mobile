@@ -7,8 +7,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/modified_badge.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
-import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
@@ -201,7 +202,14 @@ class _ItemInfoPanelContent extends StatelessWidget {
               SheetHeaderBar(title: item.name.toUpperCase()),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    (usable || equippable) && !notProficient
+                        ? 0
+                        : AppSpacing.lg,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -262,31 +270,37 @@ class _ItemInfoPanelContent extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: PrimaryButton(
-                    label: l10n.itemInfoPanelUseButton,
-                    onPressed: () =>
-                        Navigator.of(context).pop(_ItemInfoPanelAction.use),
+                  child: SheetFooter(
+                    right: SheetButton(
+                      label: l10n.itemInfoPanelUseButton,
+                      role: SheetButtonRole.primary,
+                      onPressed: () =>
+                          Navigator.of(context).pop(_ItemInfoPanelAction.use),
+                    ),
                   ),
                 )
               else if (equippable)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: PrimaryButton(
-                    label: item.equipped
-                        ? l10n.itemInfoPanelUnequipButton
-                        : l10n.itemInfoPanelEquipButton,
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .pop(_ItemInfoPanelAction.toggleEquipped),
+                  child: SheetFooter(
+                    right: SheetButton(
+                      label: item.equipped
+                          ? l10n.itemInfoPanelUnequipButton
+                          : l10n.itemInfoPanelEquipButton,
+                      role: SheetButtonRole.primary,
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pop(_ItemInfoPanelAction.toggleEquipped),
+                    ),
                   ),
                 ),
             ],
@@ -766,12 +780,14 @@ class _SetPriceLink extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
               const SizedBox(width: 4),
-              Text(
-                label,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],

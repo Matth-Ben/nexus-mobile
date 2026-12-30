@@ -6,8 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
@@ -158,7 +158,12 @@ class _EditDisplayNameSheetContentState
                   closeEnabled: !_isSaving,
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    0,
+                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,26 +199,18 @@ class _EditDisplayNameSheetContentState
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: SecondaryButton(
-                          label: l10n.profileEditDisplayNameCancel,
-                          surface: SecondaryButtonSurface.parchment,
-                          onPressed: _isSaving
-                              ? null
-                              : () => Navigator.of(context).pop(),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: PrimaryButton(
-                          label: l10n.profileEditDisplayNameSave,
-                          isLoading: _isSaving,
-                          onPressed: _submit,
-                        ),
-                      ),
-                    ],
+                  child: SheetFooter(
+                    left: SheetButton(
+                      label: l10n.profileEditDisplayNameCancel,
+                      role: SheetButtonRole.secondary,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    right: SheetButton(
+                      label: l10n.profileEditDisplayNameSave,
+                      role: SheetButtonRole.primary,
+                      isLoading: _isSaving,
+                      onPressed: _submit,
+                    ),
                   ),
                 ),
               ],

@@ -5,9 +5,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../characters/domain/journal_entry_date_formatter.dart';
 import '../../domain/group_failure.dart';
 import '../../domain/group_note_entry.dart';
@@ -431,24 +431,17 @@ Future<bool?> showRemoveGroupNoteEntryConfirmationDialog(BuildContext context) {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: 'Annuler',
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: 'Supprimer',
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: 'Annuler',
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+              right: SheetButton(
+                label: 'Supprimer',
+                role: SheetButtonRole.destructive,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
           ],
         ),

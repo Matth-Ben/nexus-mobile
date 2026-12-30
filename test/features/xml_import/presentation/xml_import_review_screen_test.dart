@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -66,6 +67,7 @@ import 'package:personnages/features/xml_import/presentation/providers/xml_impor
 import 'package:personnages/features/xml_import/presentation/xml_import_review_screen.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
@@ -1094,42 +1096,54 @@ void main() {
     expect(fakeXmlImportRepository.saveCallCount, 0);
   });
 
-  // Non-régression du ticket Project #7 #415 : la mesure des mots des boutons
-  // du dialogue reste à 11 px (taille réelle des libellés de PrimaryButton/
-  // SecondaryButton) et ne suit pas AppTypography.minDisplayFontSize (6,5).
-  // À 360 dp, une mesure à 6,5 px placerait les boutons côte à côte et
-  // couperait « RETOURNER » en plein mot.
-  Future<(Rect, Rect)> dialogButtons(WidgetTester tester, double width) async {
-    tester.view.physicalSize = Size(width, 3000);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  // Ticket Project #7 #417 : le dialogue passe par `SheetFooter`. CONTINUER est à
+  // droite, ou au-dessus quand la grande police coupait « RETOURNER » en plein
+  // mot (régression du #415).
+  Future<(Rect, Rect)> dialogButtons(
+    WidgetTester tester, {
+    required double width,
+    required double scale,
+  }) async {
+    await useScaledView(tester, scale: scale, width: width, height: 3000);
     await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
     await tester.pumpAndSettle();
     await tester.tap(find.text('VALIDER LE PERSONNAGE'));
     await tester.pumpAndSettle();
     expect(find.text('CHAMPS NON RÉSOLUS'), findsOneWidget);
+    for (final label in ['RETOURNER CORRIGER', 'CONTINUER']) {
+      expectNoSplitWord(
+        tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(label),
+            matching: find.byType(RichText),
+          ),
+        ),
+      );
+    }
     return (
-      tester.getRect(find.text('RETOURNER CORRIGER')),
-      tester.getRect(find.text('CONTINUER')),
+      tester.getRect(secondarySheetButton('RETOURNER CORRIGER')),
+      tester.getRect(primarySheetButton('CONTINUER')),
     );
   }
 
   testWidgets(
-    'dialogue "CHAMPS NON RÉSOLUS" à 360 dp : boutons empilés, mesure des mots '
-    'à 11 px et non au plancher pixel de 6,5 px (#415)',
+    'dialogue "CHAMPS NON RÉSOLUS" à 360 dp : en rangée, même hauteur, '
+    'CONTINUER à droite',
     (WidgetTester tester) async {
-      final (back, next) = await dialogButtons(tester, 360);
-      expect(next.top, greaterThan(back.bottom));
+      final (back, next) = await dialogButtons(tester, width: 360, scale: 1);
+      expect(next.left - back.right, moreOrLessEquals(10));
+      expect(next.top, back.top);
+      expect(next.size, back.size);
     },
   );
 
   testWidgets(
-    'dialogue "CHAMPS NON RÉSOLUS" à 800 dp : boutons côte à côte (#415)',
+    'dialogue "CHAMPS NON RÉSOLUS" à 320 dp et ×2,0 : empilé, CONTINUER '
+    'au-dessus',
     (WidgetTester tester) async {
-      final (back, next) = await dialogButtons(tester, 800);
-      expect(next.left, greaterThan(back.right));
-      expect(next.center.dy, moreOrLessEquals(back.center.dy, epsilon: 1));
+      final (back, next) = await dialogButtons(tester, width: 320, scale: 2);
+      expect(back.top - next.bottom, moreOrLessEquals(10));
+      expect(next.width, back.width);
     },
   );
 
@@ -1431,6 +1445,79 @@ void main() {
   // Plafond de la police pixel (D192, PR 2) : x2,0 et x3,0 sur 320/360 dp,
   // sans débordement, mot coupé ni display sous 11 px (voir
   // `display_scale_helpers.dart`).
+  // Ticket Project #7 #417, critères 15 et 20 de la spec (§ 4.3).
+  group('fenêtres de correction : boutons V3 pleine largeur', () {
+    Future<void> openAlert(
+      WidgetTester tester,
+      String alert, {
+      required double width,
+      required double scale,
+    }) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await useScaledView(tester, scale: scale, width: width, height: 844);
+      await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
+      await tester.pumpAndSettle();
+      final card = find.textContaining(alert);
+      await tester.dragUntilVisible(
+        card,
+        find.byType(Scrollable).first,
+        const Offset(0, -100),
+      );
+      await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(card);
+      await tester.pumpAndSettle();
+    }
+
+    void expectReadable(WidgetTester tester, Finder button, double width) {
+      expect(tester.getSize(button).width, width - 44);
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(of: button, matching: find.byType(RichText)),
+      );
+      expect(label.didExceedMaxLines, isFalse);
+      expectNoSplitWord(label);
+    }
+
+    for (final width in [390.0, 320.0]) {
+      testWidgets('plusieurs objets, écran ${width.toInt()}, de ×1 à ×3', (
+        tester,
+      ) async {
+        for (final scale in [1.0, 1.3, 2.0, 3.0]) {
+          await openAlert(tester, 'non catalogués', width: width, scale: scale);
+          expect(tester.takeException(), isNull, reason: '×$scale');
+          expectReadable(
+            tester,
+            secondarySheetButton('TOUT GARDER COMME ÉLÉMENTS PERSONNALISÉS'),
+            width,
+          );
+        }
+      });
+
+      testWidgets('un seul champ, écran ${width.toInt()}, de ×1 à ×3 : '
+          'CONFIRMER à 14 sous le choix', (tester) async {
+        for (final scale in [1.0, 1.3, 2.0, 3.0]) {
+          await openAlert(
+            tester,
+            'Alignement non reconnu',
+            width: width,
+            scale: scale,
+          );
+          expect(tester.takeException(), isNull, reason: '×$scale');
+          final keep = secondarySheetButton(
+            'GARDER COMME ÉLÉMENT PERSONNALISÉ',
+          );
+          final confirm = primarySheetButton('CONFIRMER');
+          expectReadable(tester, keep, width);
+          expectReadable(tester, confirm, width);
+          expect(
+            tester.getRect(confirm).top - tester.getRect(keep).bottom,
+            moreOrLessEquals(14),
+          );
+        }
+      });
+    }
+  });
+
   group(
     'grande police : revue d import XML et dialogue des champs non résolus',
     () {
@@ -1450,7 +1537,8 @@ void main() {
             await tester.tap(find.text('VALIDER LE PERSONNAGE'));
             await tester.pumpAndSettle();
             expect(find.text('CHAMPS NON RÉSOLUS'), findsOneWidget);
-            expect(expectDisplayTextSane(tester), greaterThan(0));
+            // 8,5 : libellés des boutons V3 du dialogue (décision Q1).
+            expect(expectDisplayTextSane(tester, minSize: 8.5), greaterThan(0));
           });
         }
       }

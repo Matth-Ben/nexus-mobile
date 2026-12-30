@@ -253,6 +253,38 @@ void main() {
     }
   });
 
+  testWidgets('loadingLabel : lu à la place du libellé pendant le chargement '
+      'seulement, jamais affiché, même hauteur', (tester) async {
+    final handle = tester.ensureSemantics();
+    SheetButton button({required bool isLoading}) => SheetButton(
+      label: 'Dissoudre définitivement',
+      role: SheetButtonRole.destructive,
+      isLoading: isLoading,
+      loadingLabel: 'Dissolution en cours…',
+      onPressed: () {},
+    );
+    await _pump(tester, button(isLoading: false));
+    final size = tester.getSize(_button);
+    expect(
+      tester.getSemantics(_button),
+      isSemantics(label: 'DISSOUDRE DÉFINITIVEMENT', isEnabled: true),
+    );
+
+    await _pump(tester, button(isLoading: true));
+    expect(tester.getSize(_button), size);
+    expect(find.text('Dissolution en cours…'), findsNothing);
+    expect(
+      tester.getSemantics(_button),
+      isSemantics(
+        label: 'Dissolution en cours…',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+      ),
+    );
+    handle.dispose();
+  });
+
   testWidgets('critère 22 : désactivé, opacité 0,6 et aucun appui ; actif, '
       'un appui', (tester) async {
     final handle = tester.ensureSemantics();

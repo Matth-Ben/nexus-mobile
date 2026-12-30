@@ -8,7 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
@@ -36,6 +36,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/add_item_flow.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class FakeRepository implements CharacterRepository {
   FakeRepository({this.catalog = const [], this.throwOnFetch = false});
@@ -669,7 +671,7 @@ void main() {
       );
       await tester.tap(incrementButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       // Les 2 sheets sont fermées.
@@ -714,9 +716,7 @@ void main() {
       await tester.tap(find.text('Objet personnalisé'));
       await tester.pumpAndSettle();
 
-      final button = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER'),
-      );
+      final button = tester.widget<SheetButton>(primarySheetButton('AJOUTER'));
       expect(button.onPressed, isNull);
     });
 
@@ -761,7 +761,7 @@ void main() {
         'Amulette de famille',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);
@@ -792,8 +792,8 @@ void main() {
         await tester.tap(find.text('ARME'));
         await tester.pumpAndSettle();
 
-        final button = tester.widget<PrimaryButton>(
-          find.widgetWithText(PrimaryButton, 'AJOUTER'),
+        final button = tester.widget<SheetButton>(
+          primarySheetButton('AJOUTER'),
         );
         expect(button.onPressed, isNull);
       },
@@ -887,7 +887,7 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+        await tester.tap(primarySheetButton('AJOUTER'));
         await tester.pumpAndSettle();
 
         expect(result, isNotNull);
@@ -978,9 +978,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('AJOUTER DES OBJETS'), findsOneWidget);
-      final addButton = tester.widget<PrimaryButton>(
-        find.byType(PrimaryButton),
-      );
+      final addButton = tester.widget<SheetButton>(primarySheetButton());
       expect(addButton.onPressed, isNull);
 
       await tester.tap(find.text('Dague'));
@@ -996,7 +994,7 @@ void main() {
       await tester.tap(increment.first);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER (2)'));
+      await tester.tap(primarySheetButton('AJOUTER (2)'));
       await tester.pumpAndSettle();
 
       expect(find.text('AJOUTER DES OBJETS'), findsNothing);
@@ -1012,7 +1010,7 @@ void main() {
 
       await tester.tap(find.text('Dague'));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(PrimaryButton, 'AJOUTER (1)'), findsOneWidget);
+      expect(primarySheetButton('AJOUTER (1)'), findsOneWidget);
 
       await tester.tap(
         find.byWidgetPredicate(
@@ -1021,7 +1019,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(PrimaryButton, 'AJOUTER'), findsOneWidget);
+      expect(primarySheetButton('AJOUTER'), findsOneWidget);
     });
 
     testWidgets('fermer la sheet sans valider renvoie une liste vide', (
@@ -1115,7 +1113,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Add Dague'), findsOneWidget);
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ADD'));
+      await tester.tap(primarySheetButton('ADD'));
       await tester.pumpAndSettle();
     });
 
@@ -1135,7 +1133,7 @@ void main() {
         expect(find.text('ITEM NAME'), findsOneWidget);
         expect(find.text('DESCRIPTION'), findsOneWidget);
         expect(find.text("ITEM TYPE"), findsOneWidget);
-        // `SegmentedToggle` met ses libellés en majuscules.
+        // `SheetSegmentedControl` met ses libellés en majuscules.
         expect(find.text('SIMPLE ITEM'), findsOneWidget);
         expect(find.text('WEAPON'), findsOneWidget);
 
@@ -1167,11 +1165,11 @@ void main() {
         );
         expect(find.text('QUANTITY'), findsOneWidget);
 
-        // `SecondaryButton`/`PrimaryButton` mettent leurs libellés en
+        // `SheetButton` met leurs libellés en
         // majuscules.
         await tester.ensureVisible(find.text('CANCEL'));
         expect(find.text('CANCEL'), findsOneWidget);
-        expect(find.widgetWithText(PrimaryButton, 'ADD'), findsOneWidget);
+        expect(primarySheetButton('ADD'), findsOneWidget);
       },
     );
 
@@ -1212,7 +1210,7 @@ void main() {
       await tester.tap(find.text('Dague'));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(PrimaryButton, 'ADD (1)'), findsOneWidget);
+      expect(primarySheetButton('ADD (1)'), findsOneWidget);
     });
   });
 

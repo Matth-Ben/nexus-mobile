@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/signed_modifier_formatter.dart';
 import '../../../characters/presentation/widgets/dice_roll_sheet.dart';
@@ -95,9 +95,9 @@ class InitiativeRollBlock extends StatelessWidget {
               ),
             ),
           ),
-        SecondaryButton(
+        SheetButton(
           label: l10n.combatRollD20,
-          surface: SecondaryButtonSurface.parchment,
+          role: SheetButtonRole.secondary,
           onPressed: () => _roll(context),
         ),
       ],

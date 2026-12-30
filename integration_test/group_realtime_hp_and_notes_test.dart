@@ -446,7 +446,8 @@ void main() {
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Supprimer');
       await pumpUntilSettled(tester, attempts: 4);
-      await tapText(tester, 'Supprimer');
+      // Bouton de la fenêtre de confirmation, en majuscules.
+      await tapText(tester, 'SUPPRIMER');
       await pumpUntilSettled(tester, attempts: 6);
       observe(
         'Etape7 - carnet apres suppression de Chapitre 3',

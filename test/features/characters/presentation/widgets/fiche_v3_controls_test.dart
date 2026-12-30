@@ -1,7 +1,8 @@
 // Contrôles V3 branchés sur les écrans (ticket Project #7 #417, critères 5, 8,
 // 13, 14, 17, 20 et 23 à 25 de la spec) : onglet Compétences, fenêtres PV, Repos
-// et États, pastilles de la carte « Préparation des sorts ». Thème et polices de
-// l'app.
+// et États, pastilles de la carte « Préparation des sorts », bandeau de pacte.
+// Thème et polices de l'app. Les autres fenêtres sont dans
+// `test/features/sheet_footer_windows_test.dart`.
 //
 // Les cotes des composants eux-mêmes sont dans `test/core/widgets/`. Le critère
 // 26 (même liste, filtre mémorisé) est couvert par
@@ -12,6 +13,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
@@ -19,6 +21,7 @@ import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/sheet_segmented_control.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
+import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/hit_dice_pool.dart';
 import 'package:personnages/features/characters/domain/hp_adjustment.dart';
@@ -26,6 +29,7 @@ import 'package:personnages/features/characters/domain/prepared_spells_limit.dar
 import 'package:personnages/features/characters/domain/rest_type.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_skills_tab_body.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/hp_adjustment_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/rest_sheet.dart';
@@ -383,6 +387,50 @@ void main() {
           }
         });
       }
+    }
+  });
+
+  // La ligne « Magie de pacte » débordait à droite en grande police.
+  group('bandeau de pacte : le libellé passe à la ligne', () {
+    for (final (width, scale) in [
+      (390.0, 1.0),
+      (320.0, 1.3),
+      (360.0, 2.0),
+      (320.0, 3.0),
+    ]) {
+      testWidgets('×$scale sur ${width.toInt()}', (tester) async {
+        await _pump(
+          tester,
+          SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: CharacterSpellsSection(
+              groups: const [],
+              spellSlots: const [],
+              pactSlot: const CharacterSpellSlot(
+                level: 2,
+                total: 2,
+                used: 0,
+                isPact: true,
+              ),
+              onCastSpell: (_, _) {},
+              onTogglePrepared: (_) {},
+            ),
+          ),
+          width: width,
+          scale: scale,
+        );
+
+        expect(tester.takeException(), isNull);
+        final dots = tester.getRect(find.byType(SpellSlotDots));
+        expect(
+          dots.right,
+          lessThanOrEqualTo(width - AppSpacing.lg - AppSpacing.md),
+        );
+        expect(
+          tester.getRect(find.textContaining('Magie de pacte')).right,
+          lessThan(dots.left),
+        );
+      });
     }
   });
 

@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
@@ -18,6 +17,7 @@ import 'package:personnages/features/characters/presentation/providers/character
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/fake_slot_repository.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _offlineMessage =
     'Hors ligne : sera synchronisé dès que la connexion revient.';
@@ -116,9 +116,9 @@ Future<void> _cast(
 }) async {
   await tester.tap(find.text(name));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(PrimaryButton, castLabel));
+  await tester.tap(primarySheetButton(castLabel));
   await tester.pumpAndSettle();
-  final confirm = find.widgetWithText(PrimaryButton, castLabel);
+  final confirm = primarySheetButton(castLabel);
   if (tester.any(confirm)) {
     await tester.tap(confirm);
     await tester.pumpAndSettle();

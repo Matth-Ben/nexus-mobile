@@ -38,6 +38,8 @@ class SheetButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.isLoading = false,
+    this.loadingLabel,
+    this.autofocus = false,
     this.surface = SheetControlSurface.parchment,
     super.key,
   });
@@ -77,6 +79,14 @@ class SheetButton extends StatelessWidget {
   /// le libellé lu par un lecteur d'écran ne changent pas.
   final bool isLoading;
 
+  /// Texte lu à la place de [label] pendant le chargement (« Dissolution en
+  /// cours… »). Jamais affiché : la mise en page reste celle de [label].
+  final String? loadingLabel;
+
+  /// Focus clavier initial : ANNULER d'une confirmation sensible, pour qu'un
+  /// appui sur Entrée ne confirme rien.
+  final bool autofocus;
+
   /// Ne change que le rôle [SheetButtonRole.secondary].
   final SheetControlSurface surface;
 
@@ -95,6 +105,7 @@ class SheetButton extends StatelessWidget {
     role: role,
     onPressed: null,
     icon: icon,
+    autofocus: autofocus,
     surface: surface,
   );
 
@@ -143,6 +154,7 @@ class SheetButton extends StatelessWidget {
             type: MaterialType.transparency,
             child: InkWell(
               borderRadius: radius,
+              autofocus: autofocus,
               onTap: isEnabled ? onPressed : null,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: minHeight),
@@ -155,10 +167,14 @@ class SheetButton extends StatelessWidget {
                             alignment: Alignment.center,
                             children: [
                               // Garde sa place (hauteur) et son libellé lu.
-                              Opacity(
-                                opacity: 0,
-                                alwaysIncludeSemantics: true,
-                                child: _content(textColor),
+                              Semantics(
+                                label: loadingLabel,
+                                excludeSemantics: loadingLabel != null,
+                                child: Opacity(
+                                  opacity: 0,
+                                  alwaysIncludeSemantics: true,
+                                  child: _content(textColor),
+                                ),
                               ),
                               ExcludeSemantics(
                                 child: SizedBox.square(

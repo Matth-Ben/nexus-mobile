@@ -33,7 +33,6 @@ import 'package:personnages/core/widgets/sync_status_banner.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/info_banner.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
@@ -95,6 +94,7 @@ import 'package:personnages/features/characters/presentation/widgets/free_dice_r
 import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   CharacterDetail? detailToReturn;
@@ -2012,7 +2012,7 @@ void main() {
       await tester.tap(find.text('Supprimer le personnage'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.deleteCharacterCallCount, 1);
@@ -2036,7 +2036,7 @@ void main() {
 
         await tester.tap(find.text('Supprimer le personnage'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2065,7 +2065,7 @@ void main() {
 
         await tester.tap(find.text('Supprimer le personnage'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2327,7 +2327,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Retirer le portrait ?'), findsOneWidget);
-    await tester.tap(find.text('Retirer'));
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.removePortraitCallCount, 1);
@@ -2382,7 +2382,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
     expect(find.text('Halltesse Ambrelune'), findsNothing);
-    // "APTITUDES" apparaît 2 fois depuis le `SegmentedToggle`
+    // "APTITUDES" apparaît 2 fois depuis le `SheetSegmentedControl`
     // "Compétences"/"Aptitudes" de cet onglet (ticket Project #7 #371) :
     // le titre `WoodBackHeader` de cet onglet (déjà "APTITUDES" avant ce
     // chantier) ET le libellé (toujours en majuscules) du second segment,
@@ -2707,7 +2707,7 @@ void main() {
       'Cheveux argentés.',
     );
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.updateStoryFieldsCallCount, 1);
@@ -2743,7 +2743,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Classes & niveaux'), findsOneWidget);
-        // `PrimaryButton` affiche son libellé en majuscules.
+        // `SheetButton` affiche son libellé en majuscules.
         expect(find.text('MONTER DE NIVEAU'), findsOneWidget);
 
         await tester.tap(find.text('MONTER DE NIVEAU'));
@@ -3125,7 +3125,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Image miroir'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(fakeRepository.castSpellCallCount, 1);
       expect(
@@ -3517,8 +3517,8 @@ void main() {
       await tester.pumpAndSettle();
       // Le tap sur la ligne de sort ouvre directement le panneau "Infos"
       // (`showSpellInfoPanel`, plus de sheet intermédiaire "Infos"/"Lancer")
-      // — son bouton "Lancer" est un `PrimaryButton`, rendu en majuscules.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      // — son bouton "Lancer" est un `SheetButton`, rendu en majuscules.
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
     }
 
@@ -3613,7 +3613,7 @@ void main() {
       Future<void> castBouclier(WidgetTester tester) async {
         await tester.tap(find.text('Bouclier'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+        await tester.tap(primarySheetButton('LANCER'));
         await tester.pumpAndSettle();
       }
 
@@ -3716,9 +3716,9 @@ void main() {
           // feuille de choix s'ouvre, le niveau 2 y est présélectionné.
           await tester.tap(find.text('Bouclier'));
           await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+          await tester.tap(primarySheetButton('LANCER'));
           await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+          await tester.tap(primarySheetButton('LANCER'));
           await tester.pumpAndSettle();
 
           expect(fakeRepository.lastCastSlotLevel, 2);
@@ -3797,8 +3797,8 @@ void main() {
       await tester.pumpAndSettle();
       // Le tap sur la ligne de sort ouvre directement le panneau "Infos"
       // (`showSpellInfoPanel`, plus de sheet intermédiaire "Infos"/"Lancer")
-      // — son bouton "Lancer" est un `PrimaryButton`, rendu en majuscules.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      // — son bouton "Lancer" est un `SheetButton`, rendu en majuscules.
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.castSpellCallCount, 0);
@@ -3893,7 +3893,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('APT.'));
       await tester.pumpAndSettle();
-      // Segment "Aptitudes" du `SegmentedToggle` en tête de cet onglet
+      // Segment "Aptitudes" du `SheetSegmentedControl` en tête de cet onglet
       // (ticket Project #7 #371, "Fiche V3") : "Compétences" est
       // sélectionné par défaut, les aptitudes de classe (dont "Rage")
       // vivent désormais dans "Aptitudes". `widgetWithText(InkWell, ...)` :
@@ -4461,7 +4461,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bouclier'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+      await tester.tap(primarySheetButton('CAST'));
       await tester.pumpAndSettle();
 
       expect(find.text('Level 1 slot used'), findsOneWidget);

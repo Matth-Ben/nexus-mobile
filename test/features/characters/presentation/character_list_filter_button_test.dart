@@ -159,6 +159,7 @@ void main() {
       find.byKey(const Key('characterListFilterOptions')),
       const Offset(0, -100),
     );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mort'));
     await tester.tap(find.text('APPLIQUER'));
     await tester.pumpAndSettle();

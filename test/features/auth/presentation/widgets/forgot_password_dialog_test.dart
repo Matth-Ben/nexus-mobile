@@ -19,12 +19,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/auth/presentation/widgets/forgot_password_dialog.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 /// Texte français du message neutre (`app_fr.arb::authForgotPasswordNeutralMessage`),
 /// dupliqué ici plutôt que résolu via `AppLocalizations` (voir
@@ -179,11 +179,11 @@ void main() {
     (WidgetTester tester) async {
       await openDialog(tester, initialEmail: 'pas-un-email');
 
-      // `find.text('Envoyer le lien')` ne correspond à rien : `PrimaryButton`
+      // `find.text('Envoyer le lien')` ne correspond à rien : `SheetButton`
       // affiche son libellé en majuscules (`label.toUpperCase()`), même
       // convention que dans `login_screen_test.dart` (qui cible le bouton
       // par type plutôt que par texte, pour la même raison).
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
@@ -196,9 +196,9 @@ void main() {
     (WidgetTester tester) async {
       await openDialog(tester, initialEmail: 'nom@exemple.com');
 
-      // Même remarque que ci-dessus pour `PrimaryButton` : `SecondaryButton`
+      // Même remarque que ci-dessus : `SheetButton`
       // affiche aussi son libellé en majuscules.
-      await tester.tap(find.byType(SecondaryButton));
+      await tester.tap(secondarySheetButton());
       await tester.pumpAndSettle();
 
       expect(find.text('Mot de passe oublié ?'), findsNothing);
@@ -214,11 +214,11 @@ void main() {
       fakeRepository.resetPasswordCompleter = completer;
 
       await openDialog(tester, initialEmail: 'nom@exemple.com');
-      // `find.text('Envoyer le lien')` ne correspond à rien : `PrimaryButton`
+      // `find.text('Envoyer le lien')` ne correspond à rien : `SheetButton`
       // affiche son libellé en majuscules (`label.toUpperCase()`), même
       // convention que dans `login_screen_test.dart` (qui cible le bouton
       // par type plutôt que par texte, pour la même raison).
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -233,11 +233,11 @@ void main() {
     (WidgetTester tester) async {
       await openDialog(tester, initialEmail: 'nom@exemple.com');
 
-      // `find.text('Envoyer le lien')` ne correspond à rien : `PrimaryButton`
+      // `find.text('Envoyer le lien')` ne correspond à rien : `SheetButton`
       // affiche son libellé en majuscules (`label.toUpperCase()`), même
       // convention que dans `login_screen_test.dart` (qui cible le bouton
       // par type plutôt que par texte, pour la même raison).
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       expect(fakeRepository.resetPasswordCallCount, 1);
@@ -256,11 +256,11 @@ void main() {
 
       await openDialog(tester, initialEmail: 'nom@exemple.com');
 
-      // `find.text('Envoyer le lien')` ne correspond à rien : `PrimaryButton`
+      // `find.text('Envoyer le lien')` ne correspond à rien : `SheetButton`
       // affiche son libellé en majuscules (`label.toUpperCase()`), même
       // convention que dans `login_screen_test.dart` (qui cible le bouton
       // par type plutôt que par texte, pour la même raison).
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       expect(fakeRepository.resetPasswordCallCount, 1);
@@ -285,11 +285,11 @@ void main() {
       );
 
       expect(find.text('Forgot your password?'), findsOneWidget);
-      // `SecondaryButton`/`PrimaryButton` affichent leur libellé en
+      // `SheetButton` affiche son libellé en
       // majuscules (`label.toUpperCase()`), même remarque que les tests
       // français ci-dessus.
       expect(find.text('CANCEL'), findsOneWidget);
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       expect(find.text('Forgot your password?'), findsNothing);

@@ -6,9 +6,9 @@ import '../../../../core/rules/spell_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
@@ -335,7 +335,12 @@ class _SpellInfoPanelContent extends StatelessWidget {
               SheetHeaderBar(title: spell.name.toUpperCase()),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    readOnly ? AppSpacing.lg : 0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -444,7 +449,7 @@ class _SpellInfoPanelContent extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
@@ -452,11 +457,14 @@ class _SpellInfoPanelContent extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PrimaryButton(
-                        label: l10n.spellInfoPanelCastButton,
-                        onPressed: canCast
-                            ? () => Navigator.of(context).pop(true)
-                            : null,
+                      SheetFooter(
+                        right: SheetButton(
+                          label: l10n.spellInfoPanelCastButton,
+                          role: SheetButtonRole.primary,
+                          onPressed: canCast
+                              ? () => Navigator.of(context).pop(true)
+                              : null,
+                        ),
                       ),
                       if (blockReason != null) ...[
                         const SizedBox(height: AppSpacing.sm),
@@ -479,13 +487,15 @@ class _SpellInfoPanelContent extends StatelessWidget {
                       // ([innateSlotRoute]) : sinon l'unique bouton "Lancer"
                       // ci-dessus est déjà celui-ci.
                       if (innateDualRoute) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        SecondaryButton(
-                          label: l10n.spellInfoPanelCastInnateButton,
-                          surface: SecondaryButtonSurface.parchment,
-                          onPressed: innateBlockReason == null
-                              ? onCastInnate
-                              : null,
+                        SheetFooter(
+                          topMargin: SheetFooter.gap,
+                          right: SheetButton(
+                            label: l10n.spellInfoPanelCastInnateButton,
+                            role: SheetButtonRole.secondary,
+                            onPressed: innateBlockReason == null
+                                ? onCastInnate
+                                : null,
+                          ),
                         ),
                         if (innateBlockReason != null) ...[
                           const SizedBox(height: AppSpacing.sm),

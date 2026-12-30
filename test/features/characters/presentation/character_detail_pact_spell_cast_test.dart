@@ -13,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -23,6 +22,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 /// Occultiste "pur" : aucun emplacement classique, seulement le pool de
 /// pacte (voir `SpellSlotProgression.slotsForLevel` pour cette classe) —
@@ -147,7 +148,7 @@ Future<void> _castPactSpell(
   await tester.pumpAndSettle();
   await tester.tap(find.text('Rayon de givre'));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(PrimaryButton, castLabel));
+  await tester.tap(primarySheetButton(castLabel));
   await tester.pumpAndSettle();
 }
 

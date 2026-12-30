@@ -10,12 +10,13 @@ import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/error_retry_state.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
 import '../../../../core/widgets/stepper_counter.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/attunement_rules.dart';
@@ -529,21 +530,24 @@ class _ItemCatalogPickerContentState
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: PrimaryButton(
-                    label: _selectedCount == 0
-                        ? l10n.addItemFlowAddButtonLabel
-                        : l10n.addItemFlowAddButtonLabelWithCount(
-                            _selectedCount,
-                          ),
-                    onPressed: _selectedCount == 0
-                        ? null
-                        : () =>
-                              Navigator.of(context)
-                                  .pop(_selected.values.toList()),
+                  child: SheetFooter(
+                    right: SheetButton(
+                      label: _selectedCount == 0
+                          ? l10n.addItemFlowAddButtonLabel
+                          : l10n.addItemFlowAddButtonLabelWithCount(
+                              _selectedCount,
+                            ),
+                      role: SheetButtonRole.primary,
+                      onPressed: _selectedCount == 0
+                          ? null
+                          : () =>
+                                Navigator.of(context)
+                                    .pop(_selected.values.toList()),
+                    ),
                   ),
                 ),
             ],
@@ -620,11 +624,12 @@ class _ItemCatalogPickerContentState
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         AppSpacing.lg,
         0,
         AppSpacing.lg,
-        AppSpacing.lg,
+        // En choix multiple, l'écart est celui du [SheetFooter].
+        widget.multiSelect ? 0 : AppSpacing.lg,
       ),
       children: widgets,
     );
@@ -660,15 +665,16 @@ class _CatalogOfflineState extends StatelessWidget {
               style: AppTypography.body(color: AppColors.textPrimary),
             ),
             const SizedBox(height: AppSpacing.md),
-            PrimaryButton(
+            SheetButton(
               label: l10n.addItemFlowCatalogOfflineCustomButton,
+              role: SheetButtonRole.primary,
               onPressed: onCustomItem,
             ),
             const SizedBox(height: AppSpacing.sm),
-            SecondaryButton(
+            SheetButton(
               label: l10n.addItemFlowCatalogOfflineRetryButton,
+              role: SheetButtonRole.secondary,
               onPressed: onRetry,
-              surface: SecondaryButtonSurface.parchment,
             ),
           ],
         ),
@@ -1012,8 +1018,13 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                   ),
                 ],
               ],
-              const SizedBox(height: AppSpacing.md),
-              PrimaryButton(label: widget.buttonLabel, onPressed: _submit),
+              SheetFooter(
+                right: SheetButton(
+                  label: widget.buttonLabel,
+                  role: SheetButtonRole.primary,
+                  onPressed: _submit,
+                ),
+              ),
             ],
           ),
         ),
@@ -1121,7 +1132,7 @@ class CustomItemPickResult {
 /// rendent le contenu trop dense pour tenir sans scroll ni gestion clavier.
 ///
 /// Champs dans l'ordre (spec visuelle de la tâche) : nom (requis) ->
-/// description (optionnelle) -> type d'objet (`SegmentedToggle`, "Objet
+/// description (optionnelle) -> type d'objet (`SheetSegmentedControl`, "Objet
 /// simple" par défaut) -> si "Arme" : dé de dégâts (nombre de dés +
 /// nombre de faces, construit la notation "NdM") -> type de dégâts (requis
 /// si "Arme", aucune valeur par défaut) -> propriétés (texte libre,
@@ -1223,147 +1234,19 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
               SheetHeaderBar(title: l10n.addItemFlowCustomSheetTitle),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.addItemFlowCustomNameSectionLabel,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      TextFormField(
-                        key: const Key('customItemNameField'),
-                        controller: _nameController,
-                        autofocus: true,
-                        decoration: InputDecoration(
-                          hintText: l10n.addItemFlowCustomNameHint,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.addItemFlowCustomDescriptionSectionLabel,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      TextFormField(
-                        key: const Key('customItemDescriptionField'),
-                        controller: _descriptionController,
-                        minLines: 3,
-                        maxLines: null,
-                        decoration: InputDecoration(
-                          hintText: l10n.addItemFlowCustomDescriptionHint,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.addItemFlowCustomTypeSectionLabel,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      SegmentedToggle<bool>(
-                        options: [
-                          SegmentedToggleOption(
-                            value: false,
-                            label: l10n.addItemFlowCustomTypeSimpleOption,
-                          ),
-                          SegmentedToggleOption(
-                            value: true,
-                            label: l10n.addItemFlowCustomTypeWeaponOption,
-                          ),
-                        ],
-                        value: _isWeapon,
-                        onChanged: (value) => setState(() => _isWeapon = value),
-                      ),
-                      if (_isWeapon) ...[
-                        const SizedBox(height: AppSpacing.md),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    0,
+                  ),
+                  // Hôte : la zone de tap du sélecteur dépasse un peu sa piste.
+                  child: TapTargetHost(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          l10n.addItemFlowCustomDiceSectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Row(
-                          children: [
-                            StepperCounter(
-                              value: _diceCount,
-                              onIncrement: () => setState(() => _diceCount++),
-                              onDecrement: _diceCount > 1
-                                  ? () => setState(() => _diceCount--)
-                                  : null,
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              l10n.addItemFlowCustomDiceNotationSeparator,
-                              style: AppTypography.body(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: DropdownButtonFormField<int>(
-                                key: const Key('customItemDiceSidesField'),
-                                initialValue: _diceSides,
-                                items: [
-                                  for (final sides in _customDiceSidesOptions)
-                                    DropdownMenuItem(
-                                      value: sides,
-                                      child: Text('$sides'),
-                                    ),
-                                ],
-                                onChanged: (value) => setState(
-                                  () => _diceSides = value ?? _diceSides,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.addItemFlowCustomDamageTypeSectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        DropdownButtonFormField<String>(
-                          key: const Key('customItemDamageTypeField'),
-                          initialValue: _damageType,
-                          isExpanded: true,
-                          hint: Text(l10n.addItemFlowCustomDamageTypeHint),
-                          items: [
-                            for (final entry in _customDamageTypeLabels(
-                              l10n,
-                            ).entries)
-                              DropdownMenuItem(
-                                value: entry.key,
-                                child: Text(entry.value),
-                              ),
-                          ],
-                          onChanged: (value) =>
-                              setState(() => _damageType = value),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.addItemFlowCustomPropertiesSectionLabel,
+                          l10n.addItemFlowCustomNameSectionLabel,
                           style: AppTypography.body(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
@@ -1372,66 +1255,197 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         TextFormField(
-                          key: const Key('customItemPropertiesField'),
-                          controller: _propertiesController,
+                          key: const Key('customItemNameField'),
+                          controller: _nameController,
+                          autofocus: true,
                           decoration: InputDecoration(
-                            hintText: l10n.addItemFlowCustomPropertiesHint,
+                            hintText: l10n.addItemFlowCustomNameHint,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          l10n.addItemFlowCustomDescriptionSectionLabel,
+                          style: AppTypography.body(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          l10n.addItemFlowCustomPropertiesCaption,
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
+                        TextFormField(
+                          key: const Key('customItemDescriptionField'),
+                          controller: _descriptionController,
+                          minLines: 3,
+                          maxLines: null,
+                          decoration: InputDecoration(
+                            hintText: l10n.addItemFlowCustomDescriptionHint,
                           ),
                         ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        l10n.addItemFlowCustomQuantitySectionLabel,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textSecondary,
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          l10n.addItemFlowCustomTypeSectionLabel,
+                          style: AppTypography.body(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      StepperCounter(
-                        value: _quantity,
-                        onIncrement: () => setState(() => _quantity++),
-                        onDecrement: _quantity > 1
-                            ? () => setState(() => _quantity--)
-                            : null,
-                      ),
-                    ],
+                        const SizedBox(height: AppSpacing.xs),
+                        SheetSegmentedControl<bool>(
+                          options: [
+                            SegmentedToggleOption(
+                              value: false,
+                              label: l10n.addItemFlowCustomTypeSimpleOption,
+                            ),
+                            SegmentedToggleOption(
+                              value: true,
+                              label: l10n.addItemFlowCustomTypeWeaponOption,
+                            ),
+                          ],
+                          value: _isWeapon,
+                          onChanged: (value) =>
+                              setState(() => _isWeapon = value),
+                        ),
+                        if (_isWeapon) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            l10n.addItemFlowCustomDiceSectionLabel,
+                            style: AppTypography.body(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            children: [
+                              StepperCounter(
+                                value: _diceCount,
+                                onIncrement: () => setState(() => _diceCount++),
+                                onDecrement: _diceCount > 1
+                                    ? () => setState(() => _diceCount--)
+                                    : null,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Text(
+                                l10n.addItemFlowCustomDiceNotationSeparator,
+                                style: AppTypography.body(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: DropdownButtonFormField<int>(
+                                  key: const Key('customItemDiceSidesField'),
+                                  initialValue: _diceSides,
+                                  items: [
+                                    for (final sides in _customDiceSidesOptions)
+                                      DropdownMenuItem(
+                                        value: sides,
+                                        child: Text('$sides'),
+                                      ),
+                                  ],
+                                  onChanged: (value) => setState(
+                                    () => _diceSides = value ?? _diceSides,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            l10n.addItemFlowCustomDamageTypeSectionLabel,
+                            style: AppTypography.body(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          DropdownButtonFormField<String>(
+                            key: const Key('customItemDamageTypeField'),
+                            initialValue: _damageType,
+                            isExpanded: true,
+                            hint: Text(l10n.addItemFlowCustomDamageTypeHint),
+                            items: [
+                              for (final entry in _customDamageTypeLabels(
+                                l10n,
+                              ).entries)
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            onChanged: (value) =>
+                                setState(() => _damageType = value),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            l10n.addItemFlowCustomPropertiesSectionLabel,
+                            style: AppTypography.body(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          TextFormField(
+                            key: const Key('customItemPropertiesField'),
+                            controller: _propertiesController,
+                            decoration: InputDecoration(
+                              hintText: l10n.addItemFlowCustomPropertiesHint,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            l10n.addItemFlowCustomPropertiesCaption,
+                            style: AppTypography.body(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.md),
+                        Text(
+                          l10n.addItemFlowCustomQuantitySectionLabel,
+                          style: AppTypography.body(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        StepperCounter(
+                          value: _quantity,
+                          onIncrement: () => setState(() => _quantity++),
+                          onDecrement: _quantity > 1
+                              ? () => setState(() => _quantity--)
+                              : null,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  0,
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SecondaryButton(
-                        label: l10n.addItemFlowCustomCancelButton,
-                        surface: SecondaryButtonSurface.parchment,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: PrimaryButton(
-                        label: l10n.addItemFlowCustomAddButton,
-                        onPressed: _canSubmit ? _submit : null,
-                      ),
-                    ),
-                  ],
+                child: SheetFooter(
+                  left: SheetButton(
+                    label: l10n.addItemFlowCustomCancelButton,
+                    role: SheetButtonRole.secondary,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  right: SheetButton(
+                    label: l10n.addItemFlowCustomAddButton,
+                    role: SheetButtonRole.primary,
+                    onPressed: _canSubmit ? _submit : null,
+                  ),
                 ),
               ),
             ],

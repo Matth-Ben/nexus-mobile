@@ -139,6 +139,8 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Corrigé
 
+- Onglet "Sorts" d'un Occultiste : le bandeau "Magie de pacte" débordait de l'écran avec une
+  grande police (ticket #417).
 - Groupes et fiches personnage : l'ouverture d'un groupe ou d'une fiche échouait (« Could not embed because more than
   one relationship was found for 'characters' and 'character_inventory' ») depuis l'ajout du Bricolage magique côté
   base ; masqué tant que l'app affichait ses données en cache (ticket #411).
@@ -177,6 +179,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   l'en-tête ouvre une recherche par nom, et le "+" remplace les deux boutons du bas de liste
   (objet du catalogue, objet personnalisé ou récompense). Le nombre d'objets harmonisés ne
   s'affiche plus que sur l'onglet "Équip." (ticket #416).
+- Sélecteurs et boutons des fenêtres, d'après les maquettes (chantier "Fiche V3", ticket #417) :
+  les sélecteurs à segments (Compétences / Aptitudes, Dégâts / Soins / PV temp., Repos court /
+  long…) et les boutons du bas des fenêtres et des confirmations ont partout le même dessin,
+  plus fin. L'action principale est toujours à droite. Avec une grande police, deux boutons qui
+  ne tiennent plus côte à côte s'empilent au lieu de rétrécir.
+- Onglet "Sorts" : les filtres "Tous", "Préparés" et "Non préparés" deviennent des pastilles,
+  comme dans le Sac (ticket #417).
 - Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est
   remplacé par un bouton dédié sur l'onglet "Personnage", et un nouvel onglet "Équipement"
   (contenu à venir) prend sa place dans la barre (Perso/Apt./Sorts/Équip./Sac) — première

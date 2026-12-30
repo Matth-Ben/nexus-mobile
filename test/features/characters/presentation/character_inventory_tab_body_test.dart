@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
@@ -26,6 +25,8 @@ import 'package:personnages/features/characters/presentation/widgets/character_i
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 /// `find` sur un `CustomPaint` peint par [DashedBorderPainter] — plus fiable
 /// qu'un `find.byType(CustomPaint)` seul (d'autres `CustomPaint` internes à
@@ -423,7 +424,7 @@ void main() {
         expect(find.text('Retirer Dague ?'), findsOneWidget);
         expect(recorder.removeCalls, isEmpty);
 
-        await tester.tap(find.text('Retirer'));
+        await tester.tap(find.text('RETIRER'));
         await tester.pumpAndSettle();
 
         expect(recorder.removeCalls, [_dagger]);
@@ -582,7 +583,7 @@ void main() {
       await tester.tap(incrementButton);
       await tester.tap(incrementButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
+      await tester.tap(primarySheetButton('APPLIQUER'));
       await tester.pumpAndSettle();
 
       expect(recorder.adjustCurrencyCalls, [(CurrencyKind.gold, 12)]);
@@ -625,7 +626,7 @@ void main() {
         'Amulette de famille',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(recorder.addCustomItemCalls, [('Amulette de famille', 1)]);
@@ -1189,7 +1190,7 @@ void main() {
         'Corde',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(recorder.addCustomItemCalls, [('Corde', 1)]);
@@ -1872,7 +1873,7 @@ void main() {
 
       // `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit.
       expect(find.text("Adjust pièces d'or"), findsOneWidget);
-      // `SegmentedToggle` met ses libellés en majuscules (voir
+      // `SheetSegmentedControl` met ses libellés en majuscules (voir
       // `core/widgets/segmented_toggle.dart`).
       expect(find.text('ADD'), findsOneWidget);
       expect(find.text('REMOVE'), findsOneWidget);

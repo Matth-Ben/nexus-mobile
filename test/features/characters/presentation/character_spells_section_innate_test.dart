@@ -18,8 +18,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
@@ -31,6 +29,8 @@ import 'package:personnages/l10n/app_localizations.dart';
 import 'package:personnages/l10n/app_localizations_en.dart';
 import 'package:personnages/l10n/app_localizations_fr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _availableLabel =
     'Sort inné, sans emplacement, 1 utilisation restante sur 1, repos long';
@@ -505,7 +505,7 @@ void main() {
 
       await tester.tap(find.text('Ténèbres'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -517,7 +517,7 @@ void main() {
       // `cast_innate_spell_confirmation_dialog.dart`).
       expect(find.text('Lancer Ténèbres ?'), findsOneWidget);
       expect(casts, isEmpty);
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(casts, [(_innate, null)]);
@@ -538,11 +538,11 @@ void main() {
 
       await tester.tap(find.text('Ténèbres'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(find.text('Lancer Ténèbres ?'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pumpAndSettle();
 
       expect(casts, isEmpty);
@@ -566,7 +566,7 @@ void main() {
       await tester.tap(find.text('Ténèbres'));
       await tester.pumpAndSettle();
       expect(find.text('TÉNÈBRES'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+      expect(primarySheetButton('LANCER'), findsNothing);
       expect(casts, isEmpty);
     });
   });
@@ -643,8 +643,8 @@ void main() {
       await tester.tap(find.text('Thaumaturgie'));
       await tester.pumpAndSettle();
       await tester.tap(
-        // `SecondaryButton` affiche son libellé en majuscules.
-        find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)'),
+        // `SheetButton` affiche son libellé en majuscules.
+        secondarySheetButton('LANCER (SORT INNÉ)'),
       );
       await tester.pumpAndSettle();
 
@@ -661,10 +661,7 @@ void main() {
         matching: find.byType(Dialog),
       );
       await tester.tap(
-        find.descendant(
-          of: dialog,
-          matching: find.widgetWithText(PrimaryButton, 'LANCER'),
-        ),
+        find.descendant(of: dialog, matching: primarySheetButton('LANCER')),
       );
       await tester.pumpAndSettle();
 

@@ -213,8 +213,8 @@ void main() {
       await tapText(tester, 'ENREGISTRER');
       await pumpUntilSettled(tester, attempts: 6);
 
-      // Régénérer le code -- confirmation PrimaryButton (PAS
-      // DestructiveButton, voir group_confirmation_dialog.dart : le chantier
+      // Régénérer le code -- confirmation par un bouton principal (PAS
+      // destructif, voir group_confirmation_dialog.dart : le chantier
       // a explicitement choisi de NE PAS traiter cette action comme
       // destructrice, contrairement à "Exclure"/"Quitter"/"Dissoudre").
       await tapText(tester, 'RÉGÉNÉRER');
@@ -241,7 +241,7 @@ void main() {
       // --- Étape 8 : dissoudre le groupe (nettoyage réel) ---
       await tapText(tester, 'Dissoudre le groupe');
       await pumpUntilSettled(tester, attempts: 4);
-      await tapText(tester, 'Continuer');
+      await tapText(tester, 'CONTINUER');
       await pumpUntilSettled(tester, attempts: 4);
       // `.last` : même raisonnement que le bouton "RÉGÉNÉRER" ci-dessus --
       // l'écran "Paramètres" (toujours monté sous la sheet) a lui aussi un
@@ -249,7 +249,7 @@ void main() {
       // celui de la sheet de dissolution.
       await tester.enterText(find.byType(TextFormField).last, groupNameRenamed);
       await tester.pump();
-      await tapText(tester, 'Dissoudre définitivement');
+      await tapText(tester, 'DISSOUDRE DÉFINITIVEMENT');
       await pumpUntilSettled(tester, attempts: 10);
 
       // De retour à l'accueil (group_list_screen.dart, nouvel écran racine

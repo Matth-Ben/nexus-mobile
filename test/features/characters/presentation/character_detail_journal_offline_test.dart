@@ -15,7 +15,6 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -32,6 +31,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _ownerId = 'owner-1';
 const _table = 'character_journal_entries';
@@ -250,7 +250,7 @@ void main() {
     await tester.tap(find.text('Ajouter une note'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Note hors ligne');
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await settleAfterAction(tester);
 
     expect(find.text('AJOUTER UNE NOTE'), findsNothing, reason: 'fermée');
@@ -281,7 +281,7 @@ void main() {
     await tester.tap(find.text('Modifier'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'Séance corrigée');
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await settleAfterAction(tester);
     expect(find.text('Séance corrigée'), findsOneWidget);
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
@@ -290,7 +290,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer').last);
+    await tester.tap(find.text('SUPPRIMER'));
     await settleAfterAction(tester);
 
     expect(find.text('Séance corrigée'), findsNothing);
@@ -311,7 +311,7 @@ void main() {
     await tester.tap(find.text('Ajouter une note'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'À garder');
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await settleAfterAction(tester);
 
     expect(find.text('AJOUTER UNE NOTE'), findsOneWidget, reason: 'ouverte');

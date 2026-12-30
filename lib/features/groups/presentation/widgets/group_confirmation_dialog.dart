@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 
 /// Dialogue de confirmation léger (titre + message + "Annuler"/[confirmLabel])
 /// — calque exact de
@@ -13,10 +12,9 @@ import '../../../../core/widgets/secondary_button.dart';
 /// showRemovePortraitConfirmationDialog`, factorisé ici pour les 3 usages du
 /// chantier "Système de groupe" (`docs/cahier-des-charges/
 /// 12-partage-et-groupes.md` section 2.2) : "Quitter « {nom} } ?"/"Exclure
-/// {personnage} du groupe ?" ([destructive] par défaut, même bouton
-/// `DestructiveButton` que "Retirer") et "Régénérer le code d'invitation ?"
-/// (`destructive: false`, spec explicite de la tâche : "`PrimaryButton` PAS
-/// `DestructiveButton`"). Pure (aucun appel réseau) : l'appelant réalise
+/// {personnage} du groupe ?" ([destructive] par défaut, même rôle de bouton
+/// que "Retirer") et "Régénérer le code d'invitation ?" (`destructive: false`,
+/// spec explicite de la tâche : bouton principal, pas destructif). Pure (aucun appel réseau) : l'appelant réalise
 /// l'écriture après avoir reçu `true`, même principe que
 /// `removeItemFlow`/`onRemoveItem`. Retourne `true` si le joueur confirme,
 /// `false`/`null` sinon.
@@ -75,35 +73,22 @@ Future<bool?> showGroupConfirmationDialog(
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Focus(
-                    // Focus initial sur « Annuler » (actions destructrices du
-                    // combat) : un appui accidentel sur Entrée n'est jamais
-                    // une confirmation.
-                    autofocus: focusCancelInitially,
-                    child: SecondaryButton(
-                      label: cancelLabel,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: destructive
-                      ? DestructiveButton(
-                          label: confirmLabel,
-                          onPressed: () => Navigator.of(context).pop(true),
-                        )
-                      : PrimaryButton(
-                          label: confirmLabel,
-                          onPressed: () => Navigator.of(context).pop(true),
-                        ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: cancelLabel,
+                role: SheetButtonRole.secondary,
+                // Actions destructrices du combat : un appui accidentel sur
+                // Entrée n'est jamais une confirmation.
+                autofocus: focusCancelInitially,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+              right: SheetButton(
+                label: confirmLabel,
+                role: destructive
+                    ? SheetButtonRole.destructive
+                    : SheetButtonRole.primary,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
           ],
         ),

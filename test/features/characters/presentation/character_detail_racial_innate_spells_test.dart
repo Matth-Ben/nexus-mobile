@@ -10,8 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/racial_spellcasting_ability_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -23,6 +22,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _rayId = 20;
 const _rebukeId = 21;
@@ -214,9 +215,8 @@ Future<(_FakeRepository, _FakeAbilityRepository)> _pump(
   return (repository, abilityRepository);
 }
 
-Finder get _castButton => find.widgetWithText(PrimaryButton, 'LANCER');
-Finder get _castInnateButton =>
-    find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)');
+Finder get _castButton => primarySheetButton('LANCER');
+Finder get _castInnateButton => secondarySheetButton('LANCER (SORT INNÉ)');
 
 void main() {
   group('Legs fiélon 2024 : lancer avec emplacement', () {
@@ -244,7 +244,7 @@ void main() {
         find.text("Choisissez le niveau d'emplacement à utiliser."),
         findsOneWidget,
       );
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
@@ -260,7 +260,7 @@ void main() {
       await tester.tap(_castInnateButton);
       await tester.pumpAndSettle();
       // Confirmation (décision du 09/10/2026), par-dessus le panneau.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.innateCalls, [(spellId: _rayId, usesSpent: 1)]);
@@ -276,7 +276,7 @@ void main() {
 
       await tester.tap(find.text('Rayon empoisonné'));
       await tester.pumpAndSettle();
-      final castInnate = tester.widget<SecondaryButton>(_castInnateButton);
+      final castInnate = tester.widget<SheetButton>(_castInnateButton);
       expect(castInnate.onPressed, isNull);
       expect(
         find.text('Déjà utilisé : disponible après un repos long.'),
@@ -285,7 +285,7 @@ void main() {
 
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
       expect(repository.castCalls, hasLength(1));
     });
@@ -309,7 +309,7 @@ void main() {
 
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
       expect(repository.innateCalls, [(spellId: _rayId, usesSpent: 1)]);
       expect(repository.castCalls, isEmpty);
@@ -384,7 +384,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_castButton, findsOneWidget);
       expect(_castInnateButton, findsOneWidget);
-      expect(tester.widget<PrimaryButton>(_castButton).onPressed, isNotNull);
+      expect(tester.widget<SheetButton>(_castButton).onPressed, isNotNull);
       expect(find.textContaining('Sort non préparé'), findsNothing);
       expect(
         find.text(
@@ -397,7 +397,7 @@ void main() {
 
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
@@ -432,7 +432,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
@@ -465,7 +465,7 @@ void main() {
         find.text("Choisissez le niveau d'emplacement à utiliser."),
         findsNothing,
       );
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.innateCalls, [(spellId: _rebukeId, usesSpent: 1)]);
@@ -490,7 +490,7 @@ void main() {
       await openPanel(tester);
       await tester.tap(_castInnateButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.innateCalls, [(spellId: _rayId, usesSpent: 1)]);
@@ -508,7 +508,7 @@ void main() {
       await openPanel(tester);
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
@@ -517,7 +517,7 @@ void main() {
 
       await openPanel(tester);
       expect(
-        tester.widget<SecondaryButton>(_castInnateButton).onPressed,
+        tester.widget<SheetButton>(_castInnateButton).onPressed,
         isNotNull,
       );
     });
@@ -568,7 +568,7 @@ void main() {
       await openPanel(tester);
       await tester.tap(_castButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER').last);
+      await tester.tap(primarySheetButton('LANCER').last);
       await tester.pumpAndSettle();
 
       expect(repository.castCalls, [(slotLevel: 1, slotsUsed: 1)]);
@@ -640,8 +640,8 @@ void main() {
       expect(find.text('Intelligence'), findsOneWidget);
       expect(find.text('Sagesse'), findsOneWidget);
       expect(find.text('Charisme'), findsOneWidget);
-      final confirm = find.widgetWithText(PrimaryButton, 'VALIDER');
-      expect(tester.widget<PrimaryButton>(confirm).onPressed, isNull);
+      final confirm = primarySheetButton('VALIDER');
+      expect(tester.widget<SheetButton>(confirm).onPressed, isNull);
 
       await tester.tap(find.text('Sagesse'));
       await tester.pumpAndSettle();
@@ -666,7 +666,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Charisme'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'VALIDER'));
+      await tester.tap(primarySheetButton('VALIDER'));
       await tester.pumpAndSettle();
 
       expect(abilityRepository.calls, ['cha']);
@@ -688,7 +688,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Intelligence'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'VALIDER'));
+      await tester.tap(primarySheetButton('VALIDER'));
       await tester.pumpAndSettle();
 
       expect(

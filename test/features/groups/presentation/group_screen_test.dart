@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/combat/presentation/providers/character_combat_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,11 +15,8 @@ import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/features/combat/presentation/widgets/combat_banner.dart';
@@ -52,6 +50,7 @@ import '../../../support/fake_combat_repository.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_current_user.dart';
 import '../../../support/fake_grimoire_combat_gateway.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _NoopSubscription implements GroupRealtimeSubscription {
   @override
@@ -888,10 +887,7 @@ void main() {
 
         expect(find.text('Exclure Borgan du groupe ?'), findsOneWidget);
 
-        // `DestructiveButton` n'uppercase jamais son libellé (contrairement à
-        // `PrimaryButton`/`SecondaryButton`) — le bouton affiche "Exclure"
-        // tel quel, jamais "EXCLURE".
-        await tester.tap(find.text('Exclure'));
+        await tester.tap(find.text('EXCLURE'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.lastRemovedUserId, 'user-2');
@@ -918,7 +914,7 @@ void main() {
           final ithil = find.byKey(const ValueKey('removeMember-user-3'));
           await tester.tap(borgan);
           await tester.pumpAndSettle();
-          await tester.tap(find.text('Exclure'));
+          await tester.tap(find.text('EXCLURE'));
           await tester.pump();
           await tester.pump();
 
@@ -1006,7 +1002,7 @@ void main() {
       Future<void> removeVia(Finder button) async {
         await tester.tap(button);
         await settleDialog();
-        final confirm = find.text('Exclure');
+        final confirm = find.text('EXCLURE');
         if (confirm.evaluate().isNotEmpty) {
           await tester.tap(confirm.last);
           await settleDialog();
@@ -1064,7 +1060,7 @@ void main() {
       Future<void> removeBorgan(WidgetTester tester) async {
         await tester.tap(borgan);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Exclure'));
+        await tester.tap(find.text('EXCLURE'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
       }
@@ -1084,7 +1080,8 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(
             find.text(
-              lookupAppLocalizations(locale).groupMemberRemoveConfirmAction,
+              lookupAppLocalizations(locale).groupMemberRemoveConfirmAction
+                  .toUpperCase(),
             ),
           );
           await tester.pumpAndSettle();
@@ -1305,7 +1302,9 @@ void main() {
             find.text(l10n.groupMemberRemoveCancel.toUpperCase()),
             findsOneWidget,
           );
-          await tester.tap(find.text(l10n.groupMemberRemoveConfirmAction));
+          await tester.tap(
+            find.text(l10n.groupMemberRemoveConfirmAction.toUpperCase()),
+          );
           await tester.pumpAndSettle();
 
           expect(
@@ -1456,11 +1455,7 @@ void main() {
     await tester.ensureVisible(becomeButton);
     await tester.tap(becomeButton);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byWidgetPredicate(
-        (widget) => widget is PrimaryButton && widget.label == 'Devenir MJ',
-      ),
-    );
+    await tester.tap(primarySheetButton('DEVENIR MJ'));
     await tester.pumpAndSettle();
     expect(fakeRepository.becomeGameMasterCalls, 1);
 
@@ -1492,9 +1487,7 @@ void main() {
 
         expect(find.textContaining('Quitter'), findsWidgets);
 
-        // Même remarque que pour "Exclure" : `DestructiveButton` garde la
-        // casse du libellé fourni.
-        await tester.tap(find.text('Quitter'));
+        await tester.tap(find.text('QUITTER'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.leaveGroupCalled, isTrue);
@@ -1521,7 +1514,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Quitter'));
+      await tester.tap(find.text('QUITTER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.leaveGroupCalled, isTrue);
@@ -1547,7 +1540,7 @@ void main() {
         );
         await tester.tap(find.text('Quitter le groupe'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Quitter'));
+        await tester.tap(find.text('QUITTER'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.leaveGroupCalled, isTrue);
@@ -1654,7 +1647,7 @@ void main() {
       expect(find.text('Brille faiblement la nuit.'), findsOneWidget);
       expect(find.text("S'ATTRIBUER"), findsOneWidget);
       expect(find.text('MODIFIER'), findsOneWidget);
-      expect(find.text('Retirer du butin'), findsOneWidget);
+      expect(find.text('RETIRER DU BUTIN'), findsOneWidget);
       // Objet personnalisé : aucune relecture réseau.
       expect(fakeRepository.detailsFetchCount, 0);
     });
@@ -1682,7 +1675,7 @@ void main() {
         expect(fakeRepository.detailsFetchCount, 1);
         expect(find.byType(CircularProgressIndicator), findsOneWidget);
         expect(find.text('Catalogue'), findsOneWidget);
-        final claim = tester.widget<PrimaryButton>(
+        final claim = tester.widget<SheetButton>(
           find.byKey(const Key('groupTreasureItemClaimButton')),
         );
         expect(claim.onPressed, isNotNull);
@@ -1808,7 +1801,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('groupTreasureItemRemoveButton')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Retirer'));
+      await tester.tap(find.text('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.lastRemovedItem, moonVial);
@@ -1985,7 +1978,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('groupTreasureItemRemoveButton')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Retirer'));
+      await tester.tap(find.text('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -2111,14 +2104,11 @@ void main() {
         'groupTreasureItemRemoveButton',
       ]) {
         final finder = find.byKey(Key(key));
-        final widget = tester.widget(finder);
-        final onPressed = switch (widget) {
-          PrimaryButton(:final onPressed) => onPressed,
-          SecondaryButton(:final onPressed) => onPressed,
-          DestructiveButton(:final onPressed) => onPressed,
-          _ => throw StateError('bouton inattendu'),
-        };
-        expect(onPressed, isNull, reason: key);
+        expect(
+          tester.widget<SheetButton>(finder).onPressed,
+          isNull,
+          reason: key,
+        );
       }
       expect(find.text(banner), findsNWidgets(2));
     });
@@ -2143,12 +2133,12 @@ void main() {
       await tester.pumpAndSettle();
 
       VoidCallback? claimAction() => tester
-          .widget<PrimaryButton>(
+          .widget<SheetButton>(
             find.byKey(const Key('groupTreasureItemClaimButton')),
           )
           .onPressed;
       VoidCallback? removeAction() => tester
-          .widget<DestructiveButton>(
+          .widget<SheetButton>(
             find.byKey(const Key('groupTreasureItemRemoveButton')),
           )
           .onPressed;
@@ -2239,7 +2229,7 @@ void main() {
           find.byKey(const Key('groupTreasureItemRemoveButton')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Retirer'));
+        await tester.tap(find.text('RETIRER'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.lastRemovedItem, isNull);
@@ -2551,7 +2541,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer').last);
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.deleteNoteCallCount, 1);
@@ -2620,7 +2610,7 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.person_remove_outlined));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Exclure'));
+        await tester.tap(find.text('EXCLURE'));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.lastRemovedUserId, 'user-mj');
@@ -2662,7 +2652,7 @@ void main() {
         await tester.tap(find.text('Potion'));
         await tester.pumpAndSettle();
 
-        final claim = tester.widget<PrimaryButton>(
+        final claim = tester.widget<SheetButton>(
           find.byKey(const Key('groupTreasureItemClaimButton')),
         );
         expect(claim.onPressed, isNull);
@@ -2673,11 +2663,11 @@ void main() {
           ),
           findsOneWidget,
         );
-        final edit = tester.widget<SecondaryButton>(
+        final edit = tester.widget<SheetButton>(
           find.byKey(const Key('groupTreasureItemEditButton')),
         );
         expect(edit.onPressed, isNotNull);
-        final remove = tester.widget<DestructiveButton>(
+        final remove = tester.widget<SheetButton>(
           find.byKey(const Key('groupTreasureItemRemoveButton')),
         );
         expect(remove.onPressed, isNotNull);
@@ -2687,7 +2677,7 @@ void main() {
           find.byKey(const Key('groupTreasureItemRemoveButton')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Retirer'));
+        await tester.tap(find.text('RETIRER'));
         await tester.pumpAndSettle();
         expect(fakeRepository.lastRemovedItem?.itemId, 7);
         expect(fakeRepository.lastClaimedQuantity, isNull);

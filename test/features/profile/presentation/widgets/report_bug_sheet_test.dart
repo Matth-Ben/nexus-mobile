@@ -19,9 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/alert_banner.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/core/widgets/dashed_add_tile.dart';
 import 'package:personnages/features/bug_report/data/bug_report_repository.dart';
@@ -31,6 +30,8 @@ import 'package:personnages/features/bug_report/domain/bug_report_screenshot.dar
 import 'package:personnages/features/bug_report/presentation/providers/bug_report_providers.dart';
 import 'package:personnages/features/profile/presentation/widgets/report_bug_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 class _FakeBugReportRepository implements BugReportRepository {
   final Completer<void> gate = Completer<void>();
@@ -218,9 +219,8 @@ void main() {
     (tester) async {
       await _pumpSheet(tester);
 
-      PrimaryButton sendButton() => tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'ENVOYER'),
-      );
+      SheetButton sendButton() =>
+          tester.widget<SheetButton>(primarySheetButton('ENVOYER'));
 
       expect(sendButton().onPressed, isNull);
 
@@ -258,7 +258,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Problématique'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+    await tester.tap(primarySheetButton('ENVOYER'));
     await tester.pumpAndSettle();
 
     expect(repository.lastSeverity, 'majeur');
@@ -277,8 +277,8 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Ça bloque tout'));
       await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(PrimaryButton, 'ENVOYER'));
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.ensureVisible(primarySheetButton('ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(repository.lastSeverity, 'bloquant');
@@ -297,7 +297,7 @@ void main() {
         '  Ce qui se passe.  ',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(repository.lastSeverity, 'mineur');
@@ -317,7 +317,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, 'Titre');
       await tester.enterText(find.byType(TextFormField).last, 'Description.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(repository.submitReportCallCount, 1);
@@ -339,19 +339,17 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'Titre');
     await tester.enterText(find.byType(TextFormField).last, 'Description.');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+    await tester.tap(primarySheetButton('ENVOYER'));
     await tester.pump();
 
     // `isLoading: true` remplace le libellé "ENVOYER" par un indicateur
-    // de chargement (voir `PrimaryButton`) : recherche par type, pas par
+    // de chargement (voir `SheetButton`) : recherche par type, pas par
     // texte, une fois l'envoi démarré.
-    final primaryButton = tester.widget<PrimaryButton>(
-      find.byType(PrimaryButton),
-    );
+    final primaryButton = tester.widget<SheetButton>(primarySheetButton());
     expect(primaryButton.isLoading, isTrue);
 
-    final secondaryButton = tester.widget<SecondaryButton>(
-      find.widgetWithText(SecondaryButton, 'ANNULER'),
+    final secondaryButton = tester.widget<SheetButton>(
+      secondarySheetButton('ANNULER'),
     );
     expect(secondaryButton.onPressed, isNull);
 
@@ -390,7 +388,7 @@ void main() {
         'Description pas encore envoyée.',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -433,7 +431,7 @@ void main() {
         'Description en cours.',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -461,7 +459,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, 'Titre');
       await tester.enterText(find.byType(TextFormField).last, 'Description.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -481,7 +479,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, 'Titre');
       await tester.enterText(find.byType(TextFormField).last, 'Description.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+      await tester.tap(primarySheetButton('ENVOYER'));
       await tester.pump();
 
       await tester.binding.handlePopRoute();
@@ -513,7 +511,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, 'Titre');
     await tester.enterText(find.byType(TextFormField).last, 'Description.');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENVOYER'));
+    await tester.tap(primarySheetButton('ENVOYER'));
     await tester.pumpAndSettle();
 
     expect(repository.lastCharacterId, 'char-7');
@@ -1097,18 +1095,16 @@ void _captureEdgeCaseTests() {
         findsOneWidget,
       );
 
-      final cancel = tester.widget<SecondaryButton>(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
+      final cancel = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
       );
       expect(
         cancel.onPressed,
         isNotNull,
         reason: '"Annuler" reste disponible pendant la préparation',
       );
-      await tester.ensureVisible(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
-      );
-      await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+      await tester.ensureVisible(secondarySheetButton('ANNULER'));
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('SIGNALER UN BUG'), findsNothing);
@@ -1140,10 +1136,8 @@ void _captureEdgeCaseTests() {
       await tester.tap(find.text('Choisir dans la galerie'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.ensureVisible(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
-      );
-      await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+      await tester.ensureVisible(secondarySheetButton('ANNULER'));
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
@@ -1166,8 +1160,8 @@ void _captureEdgeCaseTests() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.ensureVisible(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton), warnIfMissed: false);
+      await tester.ensureVisible(primarySheetButton());
+      await tester.tap(primarySheetButton(), warnIfMissed: false);
       await tester.pump();
       expect(repository.submitReportCallCount, 0);
 
@@ -1188,9 +1182,9 @@ void _captureEdgeCaseTests() {
       await _fillFields(tester);
       await _attachCapture(tester);
 
-      await tester.ensureVisible(find.byType(PrimaryButton));
+      await tester.ensureVisible(primarySheetButton());
       await tester.pump();
-      final button = find.byType(PrimaryButton);
+      final button = primarySheetButton();
       await tester.tap(button);
       await tester.tap(button, warnIfMissed: false);
       await tester.pump();
@@ -1217,8 +1211,8 @@ void _captureEdgeCaseTests() {
       await _attachCapture(tester);
       final pickCountBefore = picker.pickCallCount;
 
-      await tester.ensureVisible(find.byType(PrimaryButton));
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.ensureVisible(primarySheetButton());
+      await tester.tap(primarySheetButton());
       await tester.pump();
 
       await tester.tap(find.text('Retirer'), warnIfMissed: false);
@@ -1413,12 +1407,12 @@ Future<void> _fillFields(WidgetTester tester) async {
   await tester.pump();
 }
 
-PrimaryButton _sendButton(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+SheetButton _sendButton(WidgetTester tester) =>
+    tester.widget<SheetButton>(primarySheetButton());
 
 Future<void> _tapSend(WidgetTester tester) async {
-  await tester.ensureVisible(find.byType(PrimaryButton));
-  await tester.tap(find.byType(PrimaryButton));
+  await tester.ensureVisible(primarySheetButton());
+  await tester.tap(primarySheetButton());
   await tester.pumpAndSettle();
 }
 

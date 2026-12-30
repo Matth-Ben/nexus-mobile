@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/initiative_input.dart';
@@ -149,18 +149,19 @@ class _InitiativeSheetState extends State<InitiativeSheet> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: AppSpacing.lg),
-                  PrimaryButton(
-                    label: widget.primaryLabel ?? l10n.combatSave,
-                    onPressed: valid
-                        ? () => Navigator.of(context).pop(_input.value)
-                        : null,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SecondaryButton(
-                    label: l10n.combatCancel,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(),
+                  SheetFooter(
+                    left: SheetButton(
+                      label: l10n.combatCancel,
+                      role: SheetButtonRole.secondary,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                    right: SheetButton(
+                      label: widget.primaryLabel ?? l10n.combatSave,
+                      role: SheetButtonRole.primary,
+                      onPressed: valid
+                          ? () => Navigator.of(context).pop(_input.value)
+                          : null,
+                    ),
                   ),
                 ],
               ),

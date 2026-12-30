@@ -15,7 +15,6 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_detail_cache.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
@@ -32,6 +31,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _ownerId = 'owner-1';
 
@@ -228,12 +228,12 @@ void main() {
     await tester.tap(increment);
     await tester.tap(increment);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
+    await tester.tap(primarySheetButton('APPLIQUER'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.widgetWithText(PrimaryButton, 'APPLIQUER'), findsNothing);
+    expect(primarySheetButton('APPLIQUER'), findsNothing);
     expect(find.text('12'), findsWidgets, reason: 'valeur effective locale');
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
     expect(server.writes, isEmpty);
@@ -257,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '4');
     await tester.pump();
-    await tester.tap(find.byType(PrimaryButton));
+    await tester.tap(primarySheetButton());
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(milliseconds: 300));

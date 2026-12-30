@@ -135,10 +135,6 @@ const Map<String, String> _allowlist = {
   // dialogue sont en corps depuis la PR 3 (D192) ; `findThemeDisplayLeaks`
   // interdit tout autre display dans ce fichier.
   'lib/core/theme/app_theme.dart': 'textStyle du bouton Material (control)',
-  // `_displayWordWidth` : mesure de largeur (TextPainter) pour choisir entre
-  // boutons côte à côte et empilés ; aucun texte rendu, donc rien à plafonner.
-  'lib/features/xml_import/presentation/xml_import_review_screen.dart':
-      'mesure de largeur de mot, aucun rendu',
   // `_heightInRow` : mesure des libellés (TextPainter) pour choisir entre
   // rangée et pile ; le texte est rendu par `SheetButton`, qui reste contrôlé.
   'lib/core/widgets/sheet_footer.dart': 'mesure des libellés, aucun rendu',

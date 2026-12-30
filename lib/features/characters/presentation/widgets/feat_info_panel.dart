@@ -4,7 +4,8 @@ import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -141,7 +142,12 @@ class _FeatInfoPanelContent extends StatelessWidget {
               SheetHeaderBar(title: name.toUpperCase()),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    maxUses == null ? AppSpacing.lg : 0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -211,15 +217,18 @@ class _FeatInfoPanelContent extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: PrimaryButton(
-                    label: l10n.featInfoPanelUseButton,
-                    onPressed: exhausted || !canUse
-                        ? null
-                        : () => Navigator.of(context).pop(true),
+                  child: SheetFooter(
+                    right: SheetButton(
+                      label: l10n.featInfoPanelUseButton,
+                      role: SheetButtonRole.primary,
+                      onPressed: exhausted || !canUse
+                          ? null
+                          : () => Navigator.of(context).pop(true),
+                    ),
                   ),
                 ),
             ],

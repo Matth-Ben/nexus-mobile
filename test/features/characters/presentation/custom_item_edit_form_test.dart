@@ -9,12 +9,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/custom_item_edit_rules.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/custom_item_form_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _armor = CharacterInventoryItem(
   id: 'a',
@@ -173,10 +175,10 @@ String _text(WidgetTester tester, String key) => tester
     .controller!
     .text;
 
-Finder get _saveButton => find.widgetWithText(PrimaryButton, 'ENREGISTRER');
+Finder get _saveButton => primarySheetButton('ENREGISTRER');
 
 bool _saveEnabled(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(_saveButton).onPressed != null;
+    tester.widget<SheetButton>(_saveButton).onPressed != null;
 
 Future<void> _save(WidgetTester tester) async {
   await tester.ensureVisible(_saveButton);
@@ -584,7 +586,7 @@ void main() {
       await _open(tester, _armor, locale: const Locale('en'), equipped: true);
 
       expect(find.text('EDIT ITEM'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'SAVE'), findsOneWidget);
+      expect(primarySheetButton('SAVE'), findsOneWidget);
       expect(
         find.text('Unequip the item before changing its type'),
         findsOneWidget,

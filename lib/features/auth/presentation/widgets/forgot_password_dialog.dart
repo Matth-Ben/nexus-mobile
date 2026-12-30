@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/auth_validators.dart';
 import '../providers/auth_providers.dart';
@@ -134,27 +134,18 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
                 validator: (value) => AuthValidators.email(value, l10n),
                 onFieldSubmitted: (_) => _submit(),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.authForgotPasswordCancel,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: _isLoading
-                          ? null
-                          : () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: l10n.authForgotPasswordSubmit,
-                      isLoading: _isLoading,
-                      onPressed: _isLoading ? null : _submit,
-                    ),
-                  ),
-                ],
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.authForgotPasswordCancel,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+                right: SheetButton(
+                  label: l10n.authForgotPasswordSubmit,
+                  role: SheetButtonRole.primary,
+                  isLoading: _isLoading,
+                  onPressed: _submit,
+                ),
               ),
             ],
           ),

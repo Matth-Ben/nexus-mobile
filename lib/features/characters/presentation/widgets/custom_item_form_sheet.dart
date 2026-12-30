@@ -11,12 +11,13 @@ import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/labeled_switch_row.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
 import '../../../../core/widgets/stepper_counter.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/character_inventory_item.dart';
@@ -410,16 +411,10 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     final l10n = AppLocalizations.of(context)!;
     final missing = _kind == null ? const <String>[] : _missing(l10n);
     final stacked = _isLargeText(context);
-    final cancel = SecondaryButton(
+    final cancel = SheetButton(
       label: l10n.addItemFlowCustomCancelButton,
-      surface: SecondaryButtonSurface.parchment,
+      role: SheetButtonRole.secondary,
       onPressed: () => Navigator.of(context).pop(),
-    );
-    final add = PrimaryButton(
-      label: _isEditing
-          ? l10n.customItemSaveButton
-          : l10n.addItemFlowCustomAddButton,
-      onPressed: _canSubmit ? _submit : null,
     );
 
     return SafeArea(
@@ -439,10 +434,19 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: _kind == null
-                      ? _buildTypeStep(l10n)
-                      : _buildFormStep(l10n, stacked),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    missing.isEmpty ? 0 : AppSpacing.lg,
+                  ),
+                  // Hôte : la zone de tap des sélecteurs dépasse un peu leur
+                  // piste.
+                  child: TapTargetHost(
+                    child: _kind == null
+                        ? _buildTypeStep(l10n)
+                        : _buildFormStep(l10n, stacked),
+                  ),
                 ),
               ),
               if (missing.isNotEmpty)
@@ -467,27 +471,21 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  0,
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
                 child: _kind == null
-                    ? cancel
-                    : stacked
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          add,
-                          const SizedBox(height: AppSpacing.sm),
-                          cancel,
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: cancel),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(child: add),
-                        ],
+                    ? SheetFooter(right: cancel)
+                    : SheetFooter(
+                        left: cancel,
+                        right: SheetButton(
+                          label: _isEditing
+                              ? l10n.customItemSaveButton
+                              : l10n.addItemFlowCustomAddButton,
+                          role: SheetButtonRole.primary,
+                          onPressed: _canSubmit ? _submit : null,
+                        ),
                       ),
               ),
             ],
@@ -1171,16 +1169,14 @@ class _ChoiceSelector<T> extends StatelessWidget {
         ],
       );
     }
-    return SegmentedToggle<T?>(
+    return SheetSegmentedControl<T>(
       key: Key('${keyPrefix}Toggle'),
       options: [
         for (final (optionValue, label) in options)
-          SegmentedToggleOption<T?>(value: optionValue, label: label),
+          SegmentedToggleOption(value: optionValue, label: label),
       ],
       value: value,
-      onChanged: (selected) {
-        if (selected != null) onChanged(selected);
-      },
+      onChanged: onChanged,
     );
   }
 }

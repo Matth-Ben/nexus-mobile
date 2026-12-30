@@ -5,10 +5,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_journal_entry.dart';
@@ -262,26 +262,17 @@ Future<bool?> showRemoveJournalEntryConfirmationDialog(BuildContext context) {
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label:
-                        l10n.characterJournalCardRemoveConfirmationCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: l10n
-                        .characterJournalCardRemoveConfirmationConfirmButton,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: l10n.characterJournalCardRemoveConfirmationCancelButton,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+              right: SheetButton(
+                label: l10n.characterJournalCardRemoveConfirmationConfirmButton,
+                role: SheetButtonRole.destructive,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
           ],
         ),

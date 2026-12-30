@@ -19,8 +19,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/racial_innate_spell_annotator.dart';
@@ -30,6 +29,8 @@ import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spellcasting_stats.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _cantrip = CharacterSpellEntry(
   id: 1,
@@ -66,17 +67,14 @@ const _fireball = CharacterSpellEntry(
 /// .dart`) — scopé au `Dialog` plutôt qu'à son libellé seul : pour un sort à
 /// double route (D43), cette confirmation s'affiche par-dessus le panneau
 /// "Infos" encore ouvert, dont le bouton principal porte le même libellé
-/// "LANCER" (`find.widgetWithText(PrimaryButton, 'LANCER')` serait donc
+/// "LANCER" (`primarySheetButton('LANCER')` serait donc
 /// ambigu, deux candidats).
 Finder _confirmDialogCastButton(WidgetTester tester, String spellName) {
   final dialog = find.ancestor(
     of: find.text('Lancer $spellName ?'),
     matching: find.byType(Dialog),
   );
-  return find.descendant(
-    of: dialog,
-    matching: find.widgetWithText(PrimaryButton, 'LANCER'),
-  );
+  return find.descendant(of: dialog, matching: primarySheetButton('LANCER'));
 }
 
 void main() {
@@ -158,7 +156,7 @@ void main() {
       expect(find.text('Une sphère de feu explose.'), findsOneWidget);
       // Ni "Infos" ni sheet intermédiaire : un seul bouton d'action, "Lancer".
       expect(find.text('Infos'), findsNothing);
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsOneWidget);
+      expect(primarySheetButton('LANCER'), findsOneWidget);
     },
   );
 
@@ -167,7 +165,7 @@ void main() {
     await pumpPanel(tester, spell: _cantrip, spellSlots: const []);
 
     expect(find.text('LUMIÈRE'), findsOneWidget);
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
 
     expect(castCalls, [_cantrip]);
@@ -186,7 +184,7 @@ void main() {
         spellSlots: const [CharacterSpellSlot(level: 3, total: 2, used: 0)],
       );
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(castCalls, [_fireball]);
@@ -211,7 +209,7 @@ void main() {
         ],
       );
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Lancer Boule de feu'), findsOneWidget);
@@ -224,11 +222,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Confirme avec la présélection par défaut (niveau 4, seul disponible).
-      final confirmButton = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'LANCER'),
+      final confirmButton = tester.widget<SheetButton>(
+        primarySheetButton('LANCER'),
       );
       expect(confirmButton.onPressed, isNotNull);
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(castCalls, [_fireball]);
@@ -253,7 +251,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       // Deux options distinctes affichées malgré le même niveau numérique.
@@ -263,7 +261,7 @@ void main() {
       // Sélectionne explicitement l'option de pacte.
       await tester.tap(find.text('Niveau 3 (pacte)'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(castCalls, [_fireball]);
@@ -288,12 +286,12 @@ void main() {
       ),
     );
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Niveau 3'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
 
     expect(castCalls, [_fireball]);
@@ -538,9 +536,7 @@ void main() {
           spellSlots: const [CharacterSpellSlot(level: 2, total: 2, used: 0)],
         );
 
-        final button = tester.widget<PrimaryButton>(
-          find.widgetWithText(PrimaryButton, 'LANCER'),
-        );
+        final button = tester.widget<SheetButton>(primarySheetButton('LANCER'));
         expect(button.onPressed, isNotNull);
         expect(find.text('Ne plus préparer'), findsOneWidget);
         expect(find.text('Préparer ce sort'), findsNothing);
@@ -580,7 +576,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
   }
 
-  Finder castButton() => find.widgetWithText(PrimaryButton, 'LANCER');
+  Finder castButton() => primarySheetButton('LANCER');
 
   // Les combinaisons d'emplacements (niveau inférieur/supérieur, pacte
   // épuisé...) et l'équivalence avec l'ancienne règle d'activation sont
@@ -602,7 +598,7 @@ void main() {
     );
 
     bool castEnabled(WidgetTester tester) =>
-        tester.widget<PrimaryButton>(castButton()).onPressed != null;
+        tester.widget<SheetButton>(castButton()).onPressed != null;
 
     void expectCastable(WidgetTester tester) {
       expect(castEnabled(tester), isTrue, reason: '"Lancer" doit être actif');
@@ -773,7 +769,7 @@ void main() {
       // `cast_innate_spell_confirmation_dialog.dart`).
       expect(find.text('Lancer Ténèbres ?'), findsOneWidget);
       expect(castCalls, isEmpty);
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(castCalls, [innateSpell]);
       expect(castSlots, [null]);
@@ -790,7 +786,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Lancer Ténèbres ?'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pumpAndSettle();
 
       expect(castCalls, isEmpty);
@@ -1014,7 +1010,7 @@ void main() {
       );
       expect(labelAt2, greaterThanOrEqualTo(labelAt1));
       expect(labelAt3, labelAt2);
-      // Valeur exacte : le bouton "LANCER" (PrimaryButton, palier control) est
+      // Valeur exacte : le bouton "LANCER" (SheetButton, palier control) est
       // à 11 x 1,5 = 16,5 px effectifs à l'échelle système 3.0.
       final launchParagraph = tester.renderObject<RenderParagraph>(
         find.descendant(
@@ -1174,7 +1170,7 @@ void main() {
         findsNothing,
       );
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(castCalls, [knownSpell]);
@@ -1191,9 +1187,7 @@ void main() {
       );
 
       expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
         isNull,
       );
       expect(
@@ -1215,9 +1209,7 @@ void main() {
       expect(find.text('Ne plus préparer'), findsNothing);
       expect(find.text('Préparer ce sort'), findsNothing);
       expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
         isNotNull,
       );
     });
@@ -1300,7 +1292,7 @@ void main() {
       final value = tester.widget<Text>(find.text('0 / 1 \u00B7 repos long'));
       expect(value.style!.color, AppColors.accentBrick);
       expect(value.style!.fontWeight, FontWeight.w700);
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNull);
       expect(
         find.text('Déjà utilisé : disponible après un repos long.'),
         findsOneWidget,
@@ -1339,7 +1331,7 @@ void main() {
       // `cast_innate_spell_confirmation_dialog.dart`).
       expect(find.text('Lancer Ténèbres ?'), findsOneWidget);
       expect(castCalls, isEmpty);
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(castCalls, [innate]);
       expect(castSlots, [null]);
@@ -1385,7 +1377,7 @@ void main() {
       // `cast_innate_spell_confirmation_dialog.dart`). `ensureVisible` :
       // à cette échelle, le bouton de la confirmation défile hors de
       // l'écran (`SingleChildScrollView`, voir sa doc de classe).
-      final confirmButton = find.widgetWithText(PrimaryButton, 'LANCER');
+      final confirmButton = primarySheetButton('LANCER');
       await tester.ensureVisible(confirmButton);
       await tester.tap(confirmButton);
       await tester.pumpAndSettle();
@@ -1400,8 +1392,8 @@ void main() {
   // indépendamment, aucune ne doit pouvoir masquer ni consommer l'autre.
   group('sort à double route (D43 : inné ET connu/préparé)', () {
     Finder innateCastButton() =>
-        // `SecondaryButton` affiche son libellé en majuscules.
-        find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)');
+        // `SheetButton` affiche son libellé en majuscules.
+        secondarySheetButton('LANCER (SORT INNÉ)');
 
     const dualRoute = CharacterSpellEntry(
       id: 40,
@@ -1441,9 +1433,9 @@ void main() {
 
       expect(castButton(), findsOneWidget);
       expect(innateCastButton(), findsOneWidget);
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNotNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNotNull);
       expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        tester.widget<SheetButton>(innateCastButton()).onPressed,
         isNotNull,
       );
       // Toujours affiché pour un sort à route innée, dual ou pas.
@@ -1521,19 +1513,16 @@ void main() {
         matching: find.byType(Dialog),
       );
       await tester.tap(
-        find.descendant(
-          of: dialog,
-          matching: find.widgetWithText(SecondaryButton, 'ANNULER'),
-        ),
+        find.descendant(of: dialog, matching: secondarySheetButton('ANNULER')),
       );
       await tester.pumpAndSettle();
 
       expect(castCalls, isEmpty);
       // Le panneau "Infos" reste ouvert, les deux boutons toujours actifs.
       expect(find.text('THAUMATURGIE'), findsOneWidget);
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNotNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNotNull);
       expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        tester.widget<SheetButton>(innateCastButton()).onPressed,
         isNotNull,
       );
     });
@@ -1547,13 +1536,13 @@ void main() {
         spellSlots: const [CharacterSpellSlot(level: 2, total: 2, used: 2)],
       );
 
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNull);
       expect(
         find.text(SpellCastBlockReason.noSlotAvailable.message),
         findsOneWidget,
       );
       expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        tester.widget<SheetButton>(innateCastButton()).onPressed,
         isNotNull,
       );
 
@@ -1577,14 +1566,14 @@ void main() {
         spellSlots: const [CharacterSpellSlot(level: 2, total: 2, used: 0)],
       );
 
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNull);
       expect(
         find.text(SpellCastBlockReason.unprepared.message),
         findsOneWidget,
       );
       expect(find.text('Préparer ce sort'), findsOneWidget);
       expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        tester.widget<SheetButton>(innateCastButton()).onPressed,
         isNotNull,
       );
     });
@@ -1631,7 +1620,7 @@ void main() {
           ],
         );
 
-        expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+        expect(tester.widget<SheetButton>(castButton()).onPressed, isNull);
         expect(
           find.text(SpellCastBlockReason.noSlotAvailable.message),
           findsOneWidget,
@@ -1700,13 +1689,13 @@ void main() {
         ],
       );
 
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNull);
       expect(
         find.text(SpellCastBlockReason.unprepared.message),
         findsOneWidget,
       );
       expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
+        tester.widget<SheetButton>(innateCastButton()).onPressed,
         isNotNull,
       );
       expect(find.text('Intelligence · DD 15 (Magicien)'), findsOneWidget);
@@ -1721,15 +1710,12 @@ void main() {
         spellSlots: const [CharacterSpellSlot(level: 2, total: 2, used: 0)],
       );
 
-      expect(
-        tester.widget<SecondaryButton>(innateCastButton()).onPressed,
-        isNull,
-      );
+      expect(tester.widget<SheetButton>(innateCastButton()).onPressed, isNull);
       expect(
         find.text(SpellCastBlockReason.innateUseSpent.message),
         findsOneWidget,
       );
-      expect(tester.widget<PrimaryButton>(castButton()).onPressed, isNotNull);
+      expect(tester.widget<SheetButton>(castButton()).onPressed, isNotNull);
 
       await tester.tap(castButton());
       await tester.pumpAndSettle();
@@ -1826,7 +1812,7 @@ void main() {
         readOnly: true,
       );
 
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+      expect(primarySheetButton('LANCER'), findsNothing);
     });
 
     testWidgets('aucun bouton "Lancer" ni ligne de raison pour un sort '
@@ -1838,7 +1824,7 @@ void main() {
         readOnly: true,
       );
 
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+      expect(primarySheetButton('LANCER'), findsNothing);
       expect(find.text(SpellCastBlockReason.unprepared.message), findsNothing);
     });
 
@@ -1877,11 +1863,8 @@ void main() {
         readOnly: true,
       );
 
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
-      expect(
-        find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)'),
-        findsNothing,
-      );
+      expect(primarySheetButton('LANCER'), findsNothing);
+      expect(secondarySheetButton('LANCER (SORT INNÉ)'), findsNothing);
       // La ligne "Utilisations" reste affichée : purement informative.
       expect(find.text('Utilisations'), findsOneWidget);
     });
@@ -1909,7 +1892,7 @@ void main() {
       expect(find.text('Concentration'), findsOneWidget);
       expect(find.text('No'), findsOneWidget);
       expect(find.text('DESCRIPTION'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'CAST'), findsOneWidget);
+      expect(primarySheetButton('CAST'), findsOneWidget);
     });
 
     testWidgets('lien de préparation en anglais', (tester) async {
@@ -1960,10 +1943,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.widgetWithText(SecondaryButton, 'CAST (INNATE SPELL)'),
-        findsOneWidget,
-      );
+      expect(secondarySheetButton('CAST (INNATE SPELL)'), findsOneWidget);
     });
 
     // Gap comblé par `qa-testeur` : la sheet de choix de niveau
@@ -1984,7 +1964,7 @@ void main() {
         locale: const Locale('en'),
       );
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+      await tester.tap(primarySheetButton('CAST'));
       await tester.pumpAndSettle();
 
       expect(find.text('Cast Boule de feu'), findsOneWidget);
@@ -1992,11 +1972,11 @@ void main() {
       expect(find.text('Level 3'), findsOneWidget);
       expect(find.text('Level 4'), findsOneWidget);
       expect(find.text('Spent'), findsOneWidget);
-      expect(find.widgetWithText(SecondaryButton, 'CANCEL'), findsOneWidget);
+      expect(secondarySheetButton('CANCEL'), findsOneWidget);
 
       // Confirme avec la présélection par défaut (niveau 4, seul
       // disponible) : le bouton "Cast" de la sheet elle-même, en anglais.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+      await tester.tap(primarySheetButton('CAST'));
       await tester.pumpAndSettle();
 
       expect(castCalls, [_fireball]);
@@ -2026,7 +2006,7 @@ void main() {
           locale: const Locale('en'),
         );
 
-        await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+        await tester.tap(primarySheetButton('CAST'));
         await tester.pumpAndSettle();
 
         expect(find.text('Cast Ténèbres?'), findsOneWidget);
@@ -2037,14 +2017,14 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.widgetWithText(SecondaryButton, 'CANCEL'), findsOneWidget);
+        expect(secondarySheetButton('CANCEL'), findsOneWidget);
         expect(castCalls, isEmpty);
 
         // Sort SEULEMENT inné (pas de double route) : le panneau "Infos"
         // s'est déjà refermé avant l'ouverture de cette confirmation (voir
         // le test français équivalent), donc son bouton "CAST" scopé au
         // `Dialog` n'est pas nécessaire : un seul candidat.
-        await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+        await tester.tap(primarySheetButton('CAST'));
         await tester.pumpAndSettle();
 
         expect(castCalls, [innateSpell]);

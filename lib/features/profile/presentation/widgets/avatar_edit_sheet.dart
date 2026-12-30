@@ -7,9 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -141,7 +141,7 @@ class _AvatarEditSheetContent extends StatelessWidget {
 /// Dialogue de confirmation "Retirer la photo ?" — retourne `true` si le
 /// joueur confirme, `false`/`null` sinon. Copie de
 /// `portrait_upload_sheet.dart::showRemovePortraitConfirmationDialog` (même
-/// `Dialog`, mêmes tokens, `DestructiveButton`), texte adapté à l'avatar.
+/// `Dialog`, mêmes tokens, même pied), texte adapté à l'avatar.
 Future<bool?> showRemoveAvatarConfirmationDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
@@ -168,24 +168,17 @@ Future<bool?> showRemoveAvatarConfirmationDialog(BuildContext context) {
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.profileAvatarEditRemoveConfirmCancel,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: l10n.profileAvatarEditRemoveConfirmAction,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: l10n.profileAvatarEditRemoveConfirmCancel,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(false),
+              ),
+              right: SheetButton(
+                label: l10n.profileAvatarEditRemoveConfirmAction,
+                role: SheetButtonRole.destructive,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
           ],
         ),

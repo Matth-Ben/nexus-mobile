@@ -15,7 +15,6 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -30,6 +29,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_slot_repository.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _ownerId = 'owner-1';
 
@@ -188,7 +188,7 @@ void main() {
 
     await tester.tap(find.text('Boule de feu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await settle(
       tester,
       done: () => shown('Hors ligne · 1 modification en attente'),

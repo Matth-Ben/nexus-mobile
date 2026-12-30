@@ -23,13 +23,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/profile/data/data_export_repository.dart';
 import 'package:personnages/features/profile/presentation/providers/data_export_providers.dart';
 import 'package:personnages/features/profile/presentation/widgets/export_data_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 class _FakeDataExportRepository implements DataExportRepository {
   final Completer<void> gate = Completer<void>();
@@ -129,7 +130,7 @@ void main() {
   ) async {
     final repository = await _pumpSheet(tester);
 
-    await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+    await tester.tap(secondarySheetButton('ANNULER'));
     await tester.pumpAndSettle();
 
     expect(find.text('EXPORT DE MES DONNÉES'), findsNothing);
@@ -143,7 +144,7 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.pathToReturn = '/tmp/nexus-jdr-export-123.json';
 
-      await tester.tap(find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"));
+      await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
       await tester.pumpAndSettle();
 
       expect(repository.exportCallCount, 1);
@@ -159,16 +160,14 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.gateExport = true;
 
-      await tester.tap(find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"));
+      await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
       await tester.pump();
 
-      final primaryButton = tester.widget<PrimaryButton>(
-        find.byType(PrimaryButton),
-      );
+      final primaryButton = tester.widget<SheetButton>(primarySheetButton());
       expect(primaryButton.isLoading, isTrue);
 
-      final secondaryButton = tester.widget<SecondaryButton>(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
+      final secondaryButton = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
       );
       expect(secondaryButton.onPressed, isNull);
 
@@ -186,7 +185,7 @@ void main() {
     (tester) async {
       final repository = await _pumpSheet(tester, connected: false);
 
-      await tester.tap(find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"));
+      await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
       await tester.pumpAndSettle();
 
       expect(
@@ -205,7 +204,7 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.errorToThrow = Exception('Détail serveur jamais affiché.');
 
-      await tester.tap(find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"));
+      await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
       await tester.pumpAndSettle();
 
       expect(
@@ -224,7 +223,7 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.gateExport = true;
 
-      await tester.tap(find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"));
+      await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
       await tester.pump();
 
       await tester.binding.handlePopRoute();
@@ -296,13 +295,11 @@ void main() {
 
         expect(tester.takeException(), isNull);
         final buttonRect = tester.getRect(
-          find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"),
+          primarySheetButton("GÉNÉRER L'EXPORT"),
         );
         expect(buttonRect.bottom, lessThanOrEqualTo(568));
 
-        await tester.tap(
-          find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"),
-        );
+        await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -326,13 +323,11 @@ void main() {
 
         expect(tester.takeException(), isNull);
         final buttonRect = tester.getRect(
-          find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"),
+          primarySheetButton("GÉNÉRER L'EXPORT"),
         );
         expect(buttonRect.bottom, lessThanOrEqualTo(568));
 
-        await tester.tap(
-          find.widgetWithText(PrimaryButton, "GÉNÉRER L'EXPORT"),
-        );
+        await tester.tap(primarySheetButton("GÉNÉRER L'EXPORT"));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -361,7 +356,7 @@ void main() {
       final repository = await _pumpSheet(tester, locale: const Locale('en'));
       repository.pathToReturn = '/tmp/nexus-jdr-export-123.json';
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'GENERATE EXPORT'));
+      await tester.tap(primarySheetButton('GENERATE EXPORT'));
       await tester.pumpAndSettle();
 
       expect(find.text('Export generated.'), findsOneWidget);

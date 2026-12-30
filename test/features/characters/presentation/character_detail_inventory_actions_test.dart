@@ -14,10 +14,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/custom_armor_properties.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/l10n/app_localizations.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -47,6 +47,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class FakeRepository implements CharacterRepository {
   final Completer<void> useItemGate = Completer<void>();
@@ -1054,7 +1056,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retirer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Retirer'));
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
 
     expect(repository.removeInventoryItemCallCount, 1);
@@ -1089,7 +1091,7 @@ void main() {
         '4',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(repository.updateCustomInventoryItemCallCount, 1);
@@ -1111,7 +1113,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Modifier'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(repository.updateCustomInventoryItemCallCount, 1);
@@ -1151,7 +1153,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(ChoiceChip, 'PA'));
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(repository.setPriceOverrideCallCount, 1);
@@ -1175,7 +1177,7 @@ void main() {
       await tester.tap(incrementButton);
       await tester.tap(incrementButton);
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
+      await tester.tap(primarySheetButton('APPLIQUER'));
       await tester.pumpAndSettle();
 
       expect(repository.adjustCurrencyCallCount, 1);
@@ -1203,7 +1205,7 @@ void main() {
         'Amulette de famille',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(repository.addCustomInventoryItemCallCount, 1);
@@ -1246,11 +1248,7 @@ void main() {
       // Bouton "Ajouter" désactivé tant qu'aucun type de dégâts n'est
       // choisi (requis pour une arme, pas de valeur par défaut).
       expect(
-        tester
-            .widget<PrimaryButton>(
-              find.widgetWithText(PrimaryButton, 'AJOUTER'),
-            )
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('AJOUTER')).onPressed,
         isNull,
       );
 
@@ -1274,9 +1272,9 @@ void main() {
         'Une lame transmise de génération en génération.',
       );
       await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.ensureVisible(primarySheetButton('AJOUTER'));
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(repository.addCustomInventoryItemCallCount, 1);
@@ -1311,9 +1309,7 @@ void main() {
       // celui de l'or.
       await tester.enterText(find.byType(TextFormField).first, '5');
       await tester.pump();
-      await tester.tap(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-      );
+      await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
       await tester.pumpAndSettle();
 
       expect(repository.addRewardCallCount, 1);
@@ -1332,7 +1328,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), amount);
       await tester.pump();
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
     }
 
@@ -1411,7 +1407,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retirer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Retirer'));
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining("n'a pas pu être enregistrée"), findsOneWidget);
@@ -1509,9 +1505,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, '5');
       await tester.pump();
-      await tester.tap(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-      );
+      await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
       await tester.pumpAndSettle();
 
       expect(repository.addRewardCallCount, 1);
@@ -1530,9 +1524,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).first, '5');
       await tester.pump();
-      await tester.tap(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-      );
+      await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
       await tester.pumpAndSettle();
 
       expect(repository.addRewardCallCount, 2);
@@ -1919,7 +1911,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Infos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ÉQUIPER'));
+      await tester.tap(primarySheetButton('ÉQUIPER'));
       await tester.pumpAndSettle();
 
       expect(find.text(armorMessage), findsOneWidget);

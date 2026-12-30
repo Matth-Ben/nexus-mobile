@@ -65,6 +65,7 @@ import '../../../support/fake_combat_repository.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_current_user.dart';
 import '../../../support/fake_grimoire_combat_gateway.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   List<CharacterSummary>? charactersToReturn;
@@ -948,7 +949,7 @@ void main() {
 
       // Dialogue de confirmation.
       expect(find.text('Quitter ce groupe ?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(DestructiveButton, 'Quitter'));
+      await tester.tap(destructiveSheetButton('QUITTER'));
       await tester.pumpAndSettle();
 
       expect(fakeGroupRepository.leaveGroupCalled, isTrue);
@@ -1085,7 +1086,7 @@ void main() {
       // Garde cliente passée (aucun combat connu) : nombre de relectures
       // avant le refus serveur.
       final fetchesBefore = combatRepository.fetchCount;
-      await tester.tap(find.widgetWithText(DestructiveButton, 'Quitter'));
+      await tester.tap(destructiveSheetButton('QUITTER'));
       await tester.pumpAndSettle();
 
       // Le refus relance la lecture du combat (état local périmé).

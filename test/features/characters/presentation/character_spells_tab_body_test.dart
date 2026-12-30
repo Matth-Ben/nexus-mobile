@@ -14,9 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/data/character_spell_row_mapper.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -32,6 +32,8 @@ import 'package:personnages/features/characters/presentation/widgets/class_featu
 import 'package:personnages/features/characters/presentation/widgets/spell_action_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 /// Classe de départ par défaut : lanceuse de sorts (Magicien), pour que les
 /// tests portant sur le contenu/l'état vide "générique" (`AUCUN SORT`)
@@ -593,7 +595,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('MALÉFICE'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+      expect(primarySheetButton('LANCER'), findsNothing);
       // Hors lecture seule, un sort 'connu' non préparé afficherait ce lien
       // (voir `spell_info_panel_test.dart`) — ici retiré par [readOnly].
       expect(find.text('Préparer ce sort'), findsNothing);
@@ -1473,12 +1475,10 @@ void main() {
         find.text(SpellCastBlockReason.noSlotAvailable.message),
         findsNothing,
       );
-      final button = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'LANCER'),
-      );
+      final button = tester.widget<SheetButton>(primarySheetButton('LANCER'));
       expect(button.onPressed, isNotNull);
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(cast.map((spell) => spell.name), ['Charme-personne']);
@@ -1498,9 +1498,7 @@ void main() {
       expect(find.text('Ne plus préparer'), findsNothing);
       expect(find.text('Préparer ce sort'), findsNothing);
       expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
         isNotNull,
       );
     });
@@ -1583,9 +1581,7 @@ void main() {
       expect(find.text('Préparer ce sort'), findsNothing);
       expect(find.text(SpellCastBlockReason.unprepared.message), findsNothing);
       expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
         isNotNull,
       );
     });
@@ -1605,9 +1601,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed,
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
         isNull,
       );
     });

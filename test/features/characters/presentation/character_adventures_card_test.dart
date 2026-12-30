@@ -617,7 +617,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.logout));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Quitter'));
+      await tester.tap(find.text('QUITTER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.leaveStoryCallCount, 1);
@@ -641,7 +641,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.logout));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Quitter'));
+    await tester.tap(find.text('QUITTER'));
     await tester.pumpAndSettle();
 
     expect(
@@ -687,7 +687,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Leave').last);
+      await tester.tap(find.text('LEAVE'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.leaveStoryCallCount, 1);

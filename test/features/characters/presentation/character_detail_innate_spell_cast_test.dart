@@ -12,8 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -25,6 +25,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _innateSpellId = 10;
 // D11 : message désormais affiché pour `setInnateSpellUsesSpent` hors ligne
@@ -246,9 +248,9 @@ Future<void> _cast(
 }) async {
   await tester.tap(find.text(name));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(PrimaryButton, castLabel));
+  await tester.tap(primarySheetButton(castLabel));
   await tester.pumpAndSettle();
-  final confirmButton = find.widgetWithText(PrimaryButton, castLabel);
+  final confirmButton = primarySheetButton(castLabel);
   if (tester.any(confirmButton)) {
     await tester.tap(confirmButton);
     await tester.pumpAndSettle();
@@ -330,7 +332,7 @@ void main() {
     await tester.tap(find.text('Ténèbres'));
     await tester.pumpAndSettle();
     expect(find.text('TÉNÈBRES'), findsOneWidget);
-    expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+    expect(primarySheetButton('LANCER'), findsNothing);
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
 
@@ -358,10 +360,10 @@ void main() {
     await tester.tap(find.text('Ténèbres'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
 
-    final confirmButton = find.widgetWithText(PrimaryButton, 'LANCER');
+    final confirmButton = primarySheetButton('LANCER');
     await tester.tap(confirmButton);
     await tester.pump(const Duration(milliseconds: 40));
     await tester.tap(confirmButton, warnIfMissed: false);
@@ -369,7 +371,7 @@ void main() {
     // Panneau et confirmation fermés, et la ligne verrouillée ne rouvre rien.
     await tester.tap(find.text('Ténèbres'), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+    expect(primarySheetButton('LANCER'), findsNothing);
 
     repository.innateGate!.complete();
     await tester.pumpAndSettle();
@@ -416,19 +418,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester
-          .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-          .onPressed,
+      tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed,
       isNull,
     );
     expect(
       find.text('Déjà utilisé : disponible après un repos long.'),
       findsOneWidget,
     );
-    await tester.tap(
-      find.widgetWithText(PrimaryButton, 'LANCER'),
-      warnIfMissed: false,
-    );
+    await tester.tap(primarySheetButton('LANCER'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(repository.innateCalls, isEmpty);
     expect(repository.castSpellCallCount, 0);

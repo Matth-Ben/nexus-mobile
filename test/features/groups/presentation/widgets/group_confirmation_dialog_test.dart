@@ -5,10 +5,12 @@
 // sa hauteur (usages existants inchangés).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_confirmation_dialog.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 const String _longTitle = "Devenir MJ de « Les Lames de l'Aube » ?";
 const String _longMessage =
@@ -80,8 +82,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text(_longTitle), findsOneWidget);
-      expect(find.byType(PrimaryButton), findsOneWidget);
-      expect(find.byType(SecondaryButton), findsOneWidget);
+      expect(primarySheetButton(), findsOneWidget);
+      expect(secondarySheetButton(), findsOneWidget);
       if (scale == 3.0) {
         // Le contenu ne tient pas : il défile au lieu de déborder.
         expect(
@@ -91,19 +93,35 @@ void main() {
       }
       // Boutons entièrement dans l'écran.
       final screen = tester.view.physicalSize.height;
-      for (final button in [
-        find.byType(PrimaryButton),
-        find.byType(SecondaryButton),
-      ]) {
+      for (final button in [primarySheetButton(), secondarySheetButton()]) {
         expect(tester.getRect(button).bottom, lessThanOrEqualTo(screen));
       }
 
       // Les boutons restent à l'écran et répondent.
-      await tester.tap(find.byType(SecondaryButton));
+      await tester.tap(secondarySheetButton());
       await tester.pumpAndSettle();
       expect(results, [false]);
     });
   }
+
+  testWidgets('focus initial sur Annuler : Entrée ne confirme jamais', (
+    tester,
+  ) async {
+    final results = await _openDialog(
+      tester,
+      scale: 1,
+      title: "Régénérer le code d'invitation ?",
+      message: _shortMessage,
+    );
+
+    expect(
+      tester.widget<SheetButton>(secondarySheetButton('ANNULER')).autofocus,
+      isTrue,
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(results, [false]);
+  });
 
   testWidgets('×1,0 : un contenu court ne défile pas et garde sa hauteur', (
     tester,
@@ -134,7 +152,7 @@ void main() {
       tester.getSize(find.byType(SingleChildScrollView)).height,
       tester.getSize(content).height,
     );
-    await tester.tap(find.byType(PrimaryButton));
+    await tester.tap(primarySheetButton());
     await tester.pumpAndSettle();
   });
 }

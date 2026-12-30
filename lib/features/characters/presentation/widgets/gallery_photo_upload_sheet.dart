@@ -7,9 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/portrait_url_fetcher.dart';
 import '../providers/character_detail_provider.dart';
@@ -213,27 +213,18 @@ class _GalleryPhotoUrlDialogState extends State<_GalleryPhotoUrlDialog> {
                 errorText: _errorText,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.galleryPhotoUploadSheetUrlDialogCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: _isLoading
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PrimaryButton(
-                    label: l10n.galleryPhotoUploadSheetUrlDialogNextButton,
-                    isLoading: _isLoading,
-                    onPressed: _submit,
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: l10n.galleryPhotoUploadSheetUrlDialogCancelButton,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              right: SheetButton(
+                label: l10n.galleryPhotoUploadSheetUrlDialogNextButton,
+                role: SheetButtonRole.primary,
+                isLoading: _isLoading,
+                onPressed: _submit,
+              ),
             ),
           ],
         ),

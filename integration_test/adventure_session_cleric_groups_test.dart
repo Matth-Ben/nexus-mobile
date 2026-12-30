@@ -542,8 +542,8 @@ void main() {
       lootItemName,
     );
     await tester.pump();
-    // `PrimaryButton` met TOUJOURS son libellé en majuscules (voir
-    // `core/widgets/primary_button.dart`), même piège que "VALEUR MOYENNE"
+    // `SheetButton` met TOUJOURS son libellé en majuscules (voir
+    // `core/widgets/sheet_button.dart`), même piège que "VALEUR MOYENNE"
     // plus haut.
     await tapText(tester, 'AJOUTER');
     await pumpUntilSettled(tester, attempts: 6);
@@ -622,7 +622,7 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextFormField).last, sessionNote);
     await tester.pump();
-    // `PrimaryButton` affiche son libellé en majuscules.
+    // `SheetButton` affiche son libellé en majuscules.
     await tapText(tester, 'ENREGISTRER');
     await pumpUntilSettled(tester, attempts: 6);
     observe(

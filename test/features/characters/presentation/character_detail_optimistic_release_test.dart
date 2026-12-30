@@ -21,7 +21,6 @@ import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
@@ -39,6 +38,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _ownerId = 'owner-1';
 const _innateSpellId = 10;
@@ -395,7 +395,7 @@ void main() {
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
     await tester.pumpAndSettle();
-    // Segment "Aptitudes" du `SegmentedToggle` en tête de l'onglet "Apt."
+    // Segment "Aptitudes" du `SheetSegmentedControl` en tête de l'onglet "Apt."
     // (ticket Project #7 #371, "Fiche V3") : "Compétences" est sélectionné
     // par défaut, les aptitudes de classe (dont "Rage") vivent désormais
     // dans "Aptitudes". `widgetWithText(InkWell, ...)` : le titre
@@ -411,9 +411,9 @@ void main() {
   Future<void> castInnate(WidgetTester tester) async {
     await tester.tap(find.text('Ténèbres'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
-    final confirm = find.widgetWithText(PrimaryButton, 'LANCER');
+    final confirm = primarySheetButton('LANCER');
     if (tester.any(confirm)) {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
@@ -423,7 +423,7 @@ void main() {
   Future<void> castShield(WidgetTester tester) async {
     await tester.tap(find.text('Bouclier'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+    await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
   }
 

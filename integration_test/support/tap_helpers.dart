@@ -82,10 +82,10 @@ Future<bool> _scrollTowardThenTap(
 ///
 /// Réutilisé par tous les parcours de ce dossier (assistant de création,
 /// montée de niveau) pour taper un bouton/une tuile identifiée par son texte
-/// visible : tous les boutons `PrimaryButton`/`SecondaryButton` affichent
-/// leur libellé en MAJUSCULES (`label.toUpperCase()`), donc [text] doit être
-/// déjà en majuscules pour un bouton — voir
-/// `core/widgets/primary_button.dart`/`secondary_button.dart`. Les titres de
+/// visible : tous les boutons `PrimaryButton`/`SecondaryButton`/`SheetButton`
+/// affichent leur libellé en MAJUSCULES (`label.toUpperCase()`), donc [text]
+/// doit être déjà en majuscules pour un bouton — voir leurs fichiers dans
+/// `core/widgets/`. Les titres de
 /// tuile (`SelectableOptionTile`/`CheckableOptionTile`) gardent eux leur
 /// casse d'origine (pas de transformation, voir leurs sources).
 Future<void> tapText(WidgetTester tester, String text, {int skip = 0}) async {

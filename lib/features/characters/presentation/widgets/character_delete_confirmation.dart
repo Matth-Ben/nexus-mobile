@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Dialogues de confirmation avant suppression définitive d'un ou plusieurs
 /// personnages — regroupés ici (plutôt que dans `character_detail_screen.dart`
 /// pour le singulier et `character_list_screen.dart` pour le pluriel) pour ne
 /// jamais dupliquer le gabarit visuel partagé (`Dialog` `parchment.card`,
-/// bordure 2px `wood.light`, `radius.md`, `SecondaryButton`/`DestructiveButton`).
+/// bordure 2px `wood.light`, `radius.md`, `SheetFooter`).
 
 /// Dialogue de confirmation "Supprimer {nom} ?" — calque exact de
 /// `item_action_sheet.dart::showRemoveInventoryItemConfirmationDialog`, avec
@@ -61,24 +61,17 @@ Future<bool?> showDeleteCharacterConfirmationDialog(
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.characterDeleteConfirmationCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: DestructiveButton(
-                      label: l10n.characterDeleteConfirmationConfirmButton,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.characterDeleteConfirmationCancelButton,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+                right: SheetButton(
+                  label: l10n.characterDeleteConfirmationConfirmButton,
+                  role: SheetButtonRole.destructive,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
               ),
             ],
           ),
@@ -132,27 +125,19 @@ Future<bool?> showDeleteCharactersConfirmationDialog(
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.characterDeleteConfirmationCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.characterDeleteConfirmationCancelButton,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+                right: SheetButton(
+                  label: l10n.characterDeleteConfirmationMultipleConfirmButton(
+                    count,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: DestructiveButton(
-                      label: l10n
-                          .characterDeleteConfirmationMultipleConfirmButton(
-                            count,
-                          ),
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
+                  role: SheetButtonRole.destructive,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
               ),
             ],
           ),

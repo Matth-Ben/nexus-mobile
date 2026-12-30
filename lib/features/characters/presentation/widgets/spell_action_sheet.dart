@@ -4,9 +4,9 @@ import '../../../../core/rules/spell_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 import '../../domain/character_spell_slot.dart';
@@ -216,26 +216,19 @@ class _SpellSlotChoiceSheetContentState
               if (slot != widget.eligible.last)
                 const SizedBox(height: AppSpacing.xs),
             ],
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.spellActionSheetCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PrimaryButton(
-                    label: l10n.spellActionSheetCastButton,
-                    onPressed: _selectedSlot != null
-                        ? () => Navigator.of(context).pop(_selectedSlot)
-                        : null,
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: l10n.spellActionSheetCancelButton,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              right: SheetButton(
+                label: l10n.spellActionSheetCastButton,
+                role: SheetButtonRole.primary,
+                onPressed: _selectedSlot != null
+                    ? () => Navigator.of(context).pop(_selectedSlot)
+                    : null,
+              ),
             ),
           ],
         ),

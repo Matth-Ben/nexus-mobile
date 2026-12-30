@@ -204,9 +204,14 @@ class _PactSlotBanner extends StatelessWidget {
           color: AppColors.accentTeal,
         ),
         const SizedBox(width: AppSpacing.xs / 2),
-        Text(
-          l10n.characterSpellsSectionPactLabel(slot.level),
-          style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w700),
+        Flexible(
+          child: Text(
+            l10n.characterSpellsSectionPactLabel(slot.level),
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
         const SizedBox(width: AppSpacing.xs),
         SpellSlotDots(slot: slot, filledColor: AppColors.accentTeal),

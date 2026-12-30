@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/app_launch.dart';
@@ -110,8 +110,8 @@ void main() {
         'Une amulette de test QA, sans arme.',
       );
       await tester.pump();
-      final addButtonSimple = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER'),
+      final addButtonSimple = tester.widget<SheetButton>(
+        find.widgetWithText(SheetButton, 'AJOUTER'),
       );
       expect(
         addButtonSimple.onPressed,
@@ -166,8 +166,8 @@ void main() {
       );
       await tester.pump();
 
-      final addButtonNoDamageType = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER'),
+      final addButtonNoDamageType = tester.widget<SheetButton>(
+        find.widgetWithText(SheetButton, 'AJOUTER'),
       );
       expect(
         addButtonNoDamageType.onPressed,
@@ -208,8 +208,8 @@ void main() {
       );
       await tester.pump();
 
-      final addButtonReady = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER'),
+      final addButtonReady = tester.widget<SheetButton>(
+        find.widgetWithText(SheetButton, 'AJOUTER'),
       );
       expect(addButtonReady.onPressed, isNotNull);
       await tapText(tester, 'AJOUTER');

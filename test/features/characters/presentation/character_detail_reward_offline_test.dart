@@ -13,7 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -30,6 +29,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_i
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _queuedMessage =
     'Hors ligne : sera synchronisé dès que la connexion revient.';
@@ -163,7 +163,7 @@ Future<void> _submitReward(WidgetTester tester, String gold) async {
   expect(find.text('AJOUTER UNE RÉCOMPENSE'), findsOneWidget);
   await tester.enterText(find.byType(TextFormField).first, gold);
   await tester.pump();
-  await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'));
+  await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
 }
 
 void main() {

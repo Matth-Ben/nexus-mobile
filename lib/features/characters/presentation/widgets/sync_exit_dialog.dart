@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Dialogue du retour Android depuis la liste racine quand des écritures
@@ -53,24 +53,17 @@ Future<bool?> showSyncExitDialog(
                   color: AppColors.textSecondary,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: PrimaryButton(
-                      label: l10n.syncExitDialogStay,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.syncExitDialogLeave,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.syncExitDialogLeave,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(true),
+                ),
+                right: SheetButton(
+                  label: l10n.syncExitDialogStay,
+                  role: SheetButtonRole.primary,
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
               ),
             ],
           ),

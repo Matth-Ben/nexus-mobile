@@ -20,7 +20,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:go_router/go_router.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
@@ -52,6 +51,8 @@ import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class FakeRepository implements CharacterRepository {
   CharacterDetail current = detail;
@@ -567,7 +568,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rayon de givre'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(repository.castSpellCallCount, 1);
@@ -612,7 +613,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rayon de givre'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(repository.castSpellCallCount, 1);
