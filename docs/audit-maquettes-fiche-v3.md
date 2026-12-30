@@ -176,6 +176,8 @@ le gabarit de leurs propres planches. Les sélecteurs et boutons sur fond sombre
 Relevé pendant le #417, pour le #418 : dans « Filtrer les sorts », le contenu est centré et commence à 43 dp du bord
 alors que les boutons sont à 22 (`spell_filter_sheet.dart:85`, colonne extérieure sans `CrossAxisAlignment.stretch`).
 Clavier ouvert, la barre de titre de « Nom affiché » monte sous la barre d'état en 320×568 dès ×1,5, et en 360×640 à ×3.
+En 320×568 : à ×3, le titre d'une confirmation est coupé au milieu des mots (« Abando / nner ») ; à partir de ×2, les
+trois boutons de « Objet du butin » défilent avec le contenu sans que rien ne le signale.
 
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
