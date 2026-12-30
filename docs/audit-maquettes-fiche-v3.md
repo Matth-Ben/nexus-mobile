@@ -167,12 +167,15 @@ sauf la barre secondaire.
 
 **Fait par le #417 (30/12/2026)** : T6, T7 et T8 dans toutes les fenêtres basses et toutes les confirmations centrées (Q14).
 Composants à réutiliser dans les tickets suivants : `SheetSegmentedControl`, `SheetButton`, `SheetFooter` (dans
-`lib/core/widgets/`). `test/core/widgets/sheet_footer_guard_test.dart` échoue si une fenêtre reprend les anciens boutons.
+`lib/core/widgets/`), plus `SheetDialog` (cadre de tous les dialogues centrés) et `FooterScrollView` (contenu défilant,
+boutons toujours visibles). `test/core/widgets/sheet_footer_guard_test.dart` échoue si une fenêtre reprend les anciens
+boutons ou si un dialogue est recomposé à la main.
 Les pages pleines gardent le gabarit de leurs propres planches. Les sélecteurs et boutons sur fond sombre (dé, lancer
 libre) restent au #429 et au #430 ; les composants ont déjà leur variante sombre.
 
 Relevé pendant le #417, pour le #418 : dans « Filtrer les sorts », le contenu est centré et commence à 43 dp du bord alors
-que les boutons sont à 22 (`spell_filter_sheet.dart:85`, colonne extérieure sans `CrossAxisAlignment.stretch`).
+que les boutons sont à 22 (`spell_filter_sheet.dart:85`, colonne extérieure sans `CrossAxisAlignment.stretch`). Clavier ouvert, la barre
+de titre de « Nom affiché » monte sous la barre d'état en 320×568 dès ×1,5, et en 360×640 à ×3.
 
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.

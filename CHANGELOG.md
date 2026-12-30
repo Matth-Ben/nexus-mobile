@@ -139,6 +139,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Corrigé
 
+- Fenêtres de confirmation : avec une grande police ou sur un petit téléphone, une partie des
+  boutons sortait de l'écran. Le texte défile maintenant et les boutons restent atteignables, y
+  compris clavier ouvert (ticket #417).
 - Onglet "Sorts" d'un Occultiste : le bandeau "Magie de pacte" débordait de l'écran avec une
   grande police (ticket #417).
 - Groupes et fiches personnage : l'ouverture d'un groupe ou d'une fiche échouait (« Could not embed because more than
