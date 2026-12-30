@@ -3,65 +3,57 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/accent_icon_badge.dart';
-import '../../../../core/widgets/dice_type_badge.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
-import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_badge.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_list_row.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_inventory_item.dart';
-import '../../domain/dice_notation_parser.dart';
-import '../../domain/inventory_category_rules.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/weapon_attack_calculator.dart';
 import '../../domain/weapon_attack_profile.dart';
 import '../../domain/weapon_attack_situation.dart';
+import '../../domain/weapon_damage_badge_formatter.dart';
 import '../../domain/weapon_slot.dart';
 import '../../domain/weight_formatter.dart';
+import '../item_glyphs.dart';
 import 'item_info_panel.dart';
 import 'weapon_attack_sheet.dart';
 
-/// Carte « ARMES ÉQUIPÉES » de l'onglet « Personnage » — même gabarit que
-/// `CharacterPactWeaponCard`/les autres cartes de ce dossier.
+/// Bouclier équipé affiché par [CharacterEquippedWeaponsCard], résolu par
+/// l'appelant : `armorClassBonus` est sa part de la CA affichée
+/// (`CharacterDetail.armorClassBreakdown`), `null` si elle est inconnue (pas
+/// de pastille).
+typedef EquippedShield = ({
+  CharacterInventoryItem item,
+  int? armorClassBonus,
+  bool notProficient,
+});
+
+/// Carte « ARMES ÉQUIPÉES » de l'onglet « Personnage »
+/// (`V3Perso.dc.html:158-189`, ticket Project #7 #416).
 ///
-/// L'appelant filtre en amont [weapons] depuis `CharacterDetail.inventory`
-/// (`item.isWeapon && item.equipped`) : cette carte se contente
-/// d'afficher la liste déjà résolue, sans logique d'écriture (équiper/
-/// déséquiper/harmoniser reste une action de l'onglet "Inventaire"
-/// uniquement).
+/// L'appelant filtre en amont [weapons] (`item.isWeapon && item.equipped`) et
+/// [shields] : la carte affiche la liste résolue, sans logique d'écriture.
 ///
-/// Affichage simplifié par arme : nom, bonus d'attaque (`+n`) et dégâts avec
-/// le modificateur de caractéristique déjà intégré (ex. "1d8+3 tranchant"),
-/// tous deux tirés de [WeaponAttackCalculator.statsFor] — propriétés et
-/// portée ne sont pas affichées sur cette ligne compacte, seulement portées
-/// par son libellé sémantique et par le panneau "Infos".
+/// Deux groupes, « SET PRINCIPAL » puis « SET SECONDAIRE » : l'ordre ne change
+/// jamais, seul « EN MAIN » se déplace. Une arme sans
+/// [CharacterInventoryItem.weaponSlot] est traitée comme principale, pour ne
+/// jamais disparaître de la carte. Le bouclier est rangé à la fin du set
+/// **actif** : il compte dans la CA quel que soit le set. Un set vide affiche
+/// « Aucune arme dans ce set. » ; sans arme ni bouclier, l'état vide global
+/// remplace les deux groupes.
 ///
-/// Interactions (ticket Project #7 #378) : un appui sur la ligne ouvre la
-/// feuille de jet d'attaque ([showWeaponAttackSheet]) dès que le calcul est
-/// connu (Filet compris) ; le bouton ⓘ en bout de ligne ouvre le panneau
-/// "Infos" ([showItemInfoPanel], `readOnly: true`). Une arme sans données
-/// garde l'ancien comportement : la ligne ouvre le panneau, sans ⓘ. Aucune
-/// action d'écriture depuis cette carte, y compris en vue partagée.
+/// Interactions, identiques en lecture seule (aucune n'écrit) :
+/// - toucher la ligne d'une arme ouvre la feuille de jet d'attaque
+///   ([showWeaponAttackSheet]), Filet compris ;
+/// - toucher sa tuile ouvre le détail ([showItemInfoPanel], `readOnly: true`),
+///   seul moyen depuis cet onglet (décision de Matthias du 30/12/2026) ;
+/// - toucher un bouclier, ou une arme sans données de combat, ouvre le détail.
 ///
-/// Regroupée en deux sous-sections "SET PRINCIPAL"/"SET SECONDAIRE" (voir
-/// `domain/weapon_slot.dart::WeaponSlot`) plutôt qu'une liste plate — un
-/// [CharacterInventoryItem.weaponSlot] à `null` est traité comme principal
-/// (ne devrait pas arriver après le backfill de la migration qui a
-/// introduit `weapon_slot`, mais évite qu'une arme équipée disparaisse
-/// silencieusement de la carte si jamais). Un groupe vide affiche un texte
-/// discret ("Aucune arme dans ce set.") plutôt que d'être masqué, pour que
-/// le joueur voie qu'il a de la place — sauf si aucune arme n'est équipée du
-/// tout, auquel cas c'est l'état vide global ([_EmptyWeapons]) qui s'affiche
-/// à la place des deux sous-sections.
-///
-/// Aucune puce "Maîtrisée"/"Arme magique" sur la ligne (contrairement à
-/// `CharacterPactWeaponCard`) : le statut de maîtrise et le bonus magique
-/// de chaque arme sont calculés ([WeaponAttackStats.proficiency],
-/// [WeaponAttackStats.magicBonus]) mais affichés dans la feuille de jet
-/// d'attaque ; la ligne ne montre que « Maîtrise non évaluée » quand elle
-/// est inconnue. [weaponProficiencyNames] (voir
-/// `CharacterDetail.weaponProficiencyNames`) sert au calcul, jamais affiché
-/// tel quel ici.
+/// Propriétés et portée de lancer ne sont pas à l'écran : elles restent dans
+/// le libellé lu et dans le détail.
 class CharacterEquippedWeaponsCard extends StatelessWidget {
   const CharacterEquippedWeaponsCard({
     required this.weapons,
@@ -69,7 +61,8 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
     required this.proficiencyBonus,
     required this.weaponProficiencyNames,
     required this.activeSlot,
-    this.onTapViewBag,
+    this.shields = const [],
+    this.onTapEquipment,
     this.onSetActiveSlot,
     this.infusedItemNames = const {},
     this.attackProfile = WeaponAttackProfile.none,
@@ -78,6 +71,9 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   });
 
   final List<CharacterInventoryItem> weapons;
+
+  /// Bouclier équipé (deux au plus, sur une fiche ancienne).
+  final List<EquippedShield> shields;
 
   /// Bouclier équipé, armure non maîtrisée et états actifs (ticket Project #7
   /// #378, voir `WeaponAttackSituation.fromDetail`) — transmis tel quel à la
@@ -89,13 +85,10 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   /// [WeaponAttackCalculator.statsFor] pour chaque arme. Neutre par défaut.
   final WeaponAttackProfile attackProfile;
 
-  /// `{inventory_id: nom de l'infusion}` pour chaque arme équipée qui porte
-  /// actuellement une infusion active (Artificier, ticket Project #7 #375 —
-  /// lève D93) — `CharacterDetail.knownInfusions`, déjà résolu par
-  /// l'appelant (`character_personnage_tab_body.dart`). Vide par défaut :
-  /// aucune ligne supplémentaire pour l'immense majorité des personnages.
-  /// Critère d'acceptation "affichée sur Perso/Apt./Sac" : voir aussi
-  /// `character_inventory_item_card.dart` pour l'onglet "Sac".
+  /// `{inventory_id: nom de l'infusion}` des objets équipés qui portent une
+  /// infusion active (Artificier, ticket Project #7 #375) : mini-badge
+  /// « Infusion » au titre, nom dans la feuille de jet, le détail et le
+  /// libellé lu. Vide par défaut.
   final Map<String, String> infusedItemNames;
 
   /// Voir `CharacterDetail.abilityScores` — utilisé par
@@ -111,455 +104,147 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
   /// Voir `CharacterDetail.weaponProficiencyNames`.
   final List<String> weaponProficiencyNames;
 
-  /// Voir `CharacterDetail.activeWeaponSlot` (ticket Project #7 #369) — le
-  /// set actuellement "en main" : porte le badge "EN MAIN" (teal) de
-  /// [_WeaponSlotSection], l'autre portant le lien "Prendre en main" (voir
-  /// [onSetActiveSlot]). Toujours rendu, même en vue partagée/MJ en lecture
-  /// seule (pure information, pas une action).
+  /// Voir `CharacterDetail.activeWeaponSlot` (ticket Project #7 #369) : le set
+  /// « en main », qui porte le badge « EN MAIN » et le bouclier. Affiché aussi
+  /// en lecture seule (pure information).
   final WeaponSlot activeSlot;
 
-  /// Lien "Voir le sac ›" à côté du titre — navigation additive vers
-  /// l'onglet "Inventaire" (ticket Project #7 #340, spec visuelle
-  /// direction-artistique : vu sur la maquette "Fiche V2"). `null` masque le
-  /// lien sans rien changer d'autre — comportement inchangé pour
-  /// `shared_character_view_screen.dart`, qui ne passe jamais ce paramètre
-  /// (pas d'onglet "Inventaire" sur cet écran en lecture seule).
-  final VoidCallback? onTapViewBag;
+  /// Lien « Équipement › » vers l'onglet « Équip. », pure navigation. `null`
+  /// masque le lien.
+  final VoidCallback? onTapEquipment;
 
-  /// Lien "Prendre en main" du set INACTIF (ticket Project #7 #369) — même
-  /// callback partagé que le futur bouton "Échanger" de l'onglet "Équip."
-  /// (ticket #370, pas encore livré), voir `CharacterRepository
-  /// .setActiveWeaponSlot`. `null` masque le lien (vue partagée/MJ en
-  /// lecture seule, même convention que les autres callbacks d'écriture de
-  /// `character_personnage_tab_body.dart`) : le set inactif n'affiche alors
-  /// plus rien à droite de son titre, seul le badge "EN MAIN" du set actif
-  /// reste visible (pure information).
+  /// Lien « Prendre en main » du set inactif (ticket Project #7 #369), même
+  /// callback que « Échanger » de l'onglet « Équip. », voir
+  /// `CharacterRepository.setActiveWeaponSlot`. `null` masque le lien (vue
+  /// partagée/MJ en lecture seule).
   final ValueChanged<WeaponSlot>? onSetActiveSlot;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // La carte finit par un message, sans marge propre : aucune arme, ou set
-    // secondaire (toujours le dernier) vide.
-    final endsWithMessage = !weapons.any(
-      (weapon) => weapon.weaponSlot == WeaponSlot.secondary,
-    );
     return SheetCard(
       title: l10n.characterEquippedWeaponsCardTitle,
-      // 9 en bas sous un message ; une ligne d'arme porte déjà 4 (`list`,
-      // `V3Perso.dc.html:158`).
-      padding: endsWithMessage ? SheetCardPadding.grid : SheetCardPadding.list,
-      trailing: onTapViewBag == null
+      trailing: onTapEquipment == null
           ? null
           : SheetCardLink(
-              label: l10n.characterEquippedWeaponsCardViewBagLink,
-              onTap: onTapViewBag,
+              label: l10n.characterEquippedWeaponsCardEquipmentLink,
+              onTap: onTapEquipment,
             ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (weapons.isEmpty)
-            const _EmptyWeapons()
-          else ...[
-            _WeaponSlotSection(
-              title: l10n.characterEquippedWeaponsCardPrimarySetTitle,
-              slot: WeaponSlot.principal,
-              isActive: activeSlot == WeaponSlot.principal,
-              onSetActiveSlot: onSetActiveSlot,
-              weapons: [
-                for (final weapon in weapons)
-                  if (weapon.weaponSlot != WeaponSlot.secondary) weapon,
+      child: weapons.isEmpty && shields.isEmpty
+          ? const _EmptyWeapons()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final slot in WeaponSlot.values)
+                  ..._setChildren(slot, l10n),
               ],
-              abilityScores: abilityScores,
-              proficiencyBonus: proficiencyBonus,
-              weaponProficiencyNames: weaponProficiencyNames,
-              infusedItemNames: infusedItemNames,
-              attackProfile: attackProfile,
-              attackSituation: attackSituation,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            const SheetActionDivider(),
-            const SizedBox(height: AppSpacing.sm),
-            _WeaponSlotSection(
-              title: l10n.characterEquippedWeaponsCardSecondarySetTitle,
-              slot: WeaponSlot.secondary,
-              isActive: activeSlot == WeaponSlot.secondary,
-              onSetActiveSlot: onSetActiveSlot,
-              weapons: [
-                for (final weapon in weapons)
-                  if (weapon.weaponSlot == WeaponSlot.secondary) weapon,
-              ],
-              abilityScores: abilityScores,
-              proficiencyBonus: proficiencyBonus,
-              weaponProficiencyNames: weaponProficiencyNames,
-              infusedItemNames: infusedItemNames,
-              attackProfile: attackProfile,
-              attackSituation: attackSituation,
-            ),
-          ],
-        ],
-      ),
     );
   }
-}
 
-/// Sous-section "SET PRINCIPAL"/"SET SECONDAIRE" — voir la documentation de
-/// classe de [CharacterEquippedWeaponsCard].
-class _WeaponSlotSection extends StatelessWidget {
-  const _WeaponSlotSection({
-    required this.title,
-    required this.slot,
-    required this.isActive,
-    required this.weapons,
-    required this.abilityScores,
-    required this.proficiencyBonus,
-    required this.weaponProficiencyNames,
-    this.onSetActiveSlot,
-    this.infusedItemNames = const {},
-    this.attackProfile = WeaponAttackProfile.none,
-    this.attackSituation = WeaponAttackSituation.none,
-  });
+  /// Libellé du set [slot] puis ses lignes. Seule la toute dernière ligne de
+  /// la carte (set secondaire) n'a pas de filet.
+  List<Widget> _setChildren(WeaponSlot slot, AppLocalizations l10n) {
+    final isActive = slot == activeSlot;
+    final setWeapons = [
+      for (final weapon in weapons)
+        if ((weapon.weaponSlot ?? WeaponSlot.principal) == slot) weapon,
+    ];
+    final setShields = isActive ? shields : const <EquippedShield>[];
+    final count = setWeapons.length + setShields.length;
+    bool showDivider(int index) =>
+        slot == WeaponSlot.principal || index < count - 1;
+    final onSetActiveSlot = this.onSetActiveSlot;
 
-  final String title;
-
-  /// Le [WeaponSlot] de cette sous-section — voir
-  /// [CharacterEquippedWeaponsCard.onSetActiveSlot].
-  final WeaponSlot slot;
-
-  /// `true` si [slot] est `CharacterDetail.activeWeaponSlot` — porte le
-  /// badge "EN MAIN" (ticket Project #7 #369).
-  final bool isActive;
-  final List<CharacterInventoryItem> weapons;
-  final Map<String, int> abilityScores;
-  final int proficiencyBonus;
-  final List<String> weaponProficiencyNames;
-  final ValueChanged<WeaponSlot>? onSetActiveSlot;
-  final Map<String, String> infusedItemNames;
-  final WeaponAttackProfile attackProfile;
-  final WeaponAttackSituation attackSituation;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // `Wrap` (pas `Row`, ticket Project #7 #369) : à grande taille de
-        // police (x3,0/320 dp), le badge "EN MAIN"/lien "Prendre en main"
-        // passe sur sa propre ligne plutôt que de faire déborder le titre
-        // du set — débordement réel constaté par `qa-testeur`
-        // (`custom_weapon_equipment_test.dart`, « x3.0 sur 320 dp : sans
-        // débordement »), même traitement que `PreparedSpellsCounter`
-        // (`spell_preparation_card.dart`) pour le même problème.
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: AppSpacing.sm,
-          children: [
-            Text(
-              title,
-              style: AppTypography.body(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            if (isActive)
-              SheetBadge(
+    return [
+      SheetCardGroupLabel(
+        switch (slot) {
+          WeaponSlot.principal =>
+            l10n.characterEquippedWeaponsCardPrimarySetTitle,
+          WeaponSlot.secondary =>
+            l10n.characterEquippedWeaponsCardSecondarySetTitle,
+        },
+        first: slot == WeaponSlot.principal,
+        trailing: isActive
+            ? SheetBadge(
                 l10n.characterEquippedWeaponsCardActiveSlotBadge,
                 variant: SheetBadgeVariant.teal,
               )
-            else if (onSetActiveSlot != null)
-              _TakeInHandLink(onTap: () => onSetActiveSlot!(slot), l10n: l10n),
-          ],
+            : onSetActiveSlot == null
+            ? null
+            : _TakeInHandLink(onTap: () => onSetActiveSlot(slot)),
+      ),
+      if (count == 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Text(
+            l10n.characterEquippedWeaponsCardEmptySetMessage,
+            style: AppTypography.rowSubtitle,
+          ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (weapons.isEmpty)
-          Text(
-            AppLocalizations.of(context)!
-                .characterEquippedWeaponsCardEmptySetMessage,
-            style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
-          )
-        else
-          for (var i = 0; i < weapons.length; i++) ...[
-            _Weapon(
-              weapons[i],
-              abilityScores: abilityScores,
-              proficiencyBonus: proficiencyBonus,
-              weaponProficiencyNames: weaponProficiencyNames,
-              infusionName: infusedItemNames[weapons[i].id],
-              attackProfile: attackProfile,
-              attackSituation: attackSituation,
-            ),
-            if (i < weapons.length - 1) ...[
-              const SizedBox(height: AppSpacing.sm),
-              const SheetActionDivider(),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-          ],
-      ],
-    );
+      for (final (index, weapon) in setWeapons.indexed)
+        _WeaponRow(
+          weapon,
+          abilityScores: abilityScores,
+          proficiencyBonus: proficiencyBonus,
+          weaponProficiencyNames: weaponProficiencyNames,
+          infusionName: infusedItemNames[weapon.id],
+          attackProfile: attackProfile,
+          attackSituation: attackSituation,
+          showDivider: showDivider(index),
+        ),
+      for (final (index, shield) in setShields.indexed)
+        _ShieldRow(
+          shield,
+          infusionName: infusedItemNames[shield.item.id],
+          showDivider: showDivider(setWeapons.length + index),
+        ),
+    ];
   }
 }
 
-/// Lien "Prendre en main" du set INACTIF — voir
-/// [CharacterEquippedWeaponsCard.onSetActiveSlot].
+/// Lien « Prendre en main » du set inactif (`V3Perso.dc.html:180`) — voir
+/// [CharacterEquippedWeaponsCard.onSetActiveSlot]. Sans marge visible, zone de
+/// tap étendue à 44×44 là où rien de cliquable n'est dessiné
+/// ([TapTargetExtender]), et qui mord de [_overlap] sur les lignes voisines : un
+/// geste fait en plein combat (arbitrage du 30/12/2026). Hors de portée : les
+/// pastilles voisines, et le lien « Équipement › » de l'en-tête quand le set
+/// secondaire est en main (le lien le plus proche du doigt l'emporte).
 class _TakeInHandLink extends StatelessWidget {
-  const _TakeInHandLink({required this.onTap, required this.l10n});
+  const _TakeInHandLink({required this.onTap});
+
+  static const double _overlap = 11;
 
   final VoidCallback onTap;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.swap_horiz,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: AppSpacing.xs / 2),
-              Text(
-                l10n.characterEquippedWeaponsCardTakeInHandLink,
-                style: AppTypography.body(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Weapon extends StatelessWidget {
-  const _Weapon(
-    this.item, {
-    required this.abilityScores,
-    required this.proficiencyBonus,
-    required this.weaponProficiencyNames,
-    this.infusionName,
-    this.attackProfile = WeaponAttackProfile.none,
-    this.attackSituation = WeaponAttackSituation.none,
-  });
-
-  final CharacterInventoryItem item;
-  final WeaponAttackProfile attackProfile;
-  final WeaponAttackSituation attackSituation;
-  final Map<String, int> abilityScores;
-  final int proficiencyBonus;
-  final List<String> weaponProficiencyNames;
-
-  /// Nom de l'infusion active posée sur [item] (ticket Project #7 #375,
-  /// lève D93), `null` si aucune — voir
-  /// `CharacterEquippedWeaponsCard.infusedItemNames`.
-  final String? infusionName;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final weapon = item.weaponProperties;
-    final damageDice = weapon?.damageDice;
-    final dice = damageDice != null
-        ? DiceNotationParser.parse(damageDice)
-        : null;
-    final damageType = weapon?.damageType;
-    final properties = weapon?.properties ?? const <String>[];
-    final rangeNormal = weapon?.rangeNormal;
-    final rangeMax = weapon?.rangeMax;
-    final range = rangeNormal != null
-        ? rangeMax != null
-              ? l10n.characterEquippedWeaponsCardRangeValueWithMax(
-                  WeightFormatter.format(rangeNormal),
-                  WeightFormatter.format(rangeMax),
-                )
-              : l10n.characterEquippedWeaponsCardRangeValue(
-                  WeightFormatter.format(rangeNormal),
-                )
-        : null;
-
-    final stats = WeaponAttackCalculator.statsFor(
-      item: item,
-      abilityScores: abilityScores,
-      proficiencyTokens: weaponProficiencyNames,
-      proficiencyBonus: proficiencyBonus,
-      profile: attackProfile,
-    );
-    final attackBonus = stats?.attackBonus;
-    final damageModifier = stats?.damageModifier;
-    final damage = damageDice != null && damageType != null
-        ? '$damageDice'
-              '${damageModifier == null || damageModifier == 0 ? '' : SignedModifierFormatter.format(damageModifier)} '
-              '$damageType'
-        : null;
-
-    // Ticket Project #7 #378 : une arme dont le calcul est connu (y compris
-    // le Filet, attaque seule) ouvre la feuille de jet d'attaque ; le
-    // panneau d'infos passe sur le bouton ⓘ. Sans données (`stats` nul) :
-    // comportement d'avant, la ligne ouvre le panneau d'infos.
-    final opensAttackSheet = stats != null;
-    final semanticsLabel = StringBuffer(
-      opensAttackSheet
-          ? l10n.characterEquippedWeaponsCardAttackRollSemantics(
-              item.name,
-              SignedModifierFormatter.format(stats.attackBonus),
-            )
-          : l10n.characterEquippedWeaponsCardSemanticsLabel(item.name),
-    );
-    if (damage != null) semanticsLabel.write(', $damage');
-    if (properties.isNotEmpty) {
-      semanticsLabel.write(', ${properties.join(', ')}');
-    }
-    if (range != null) {
-      semanticsLabel.write(
-        l10n.characterEquippedWeaponsCardSemanticsRangeSuffix(range),
-      );
-    }
-    final infusionName = this.infusionName;
-    if (infusionName != null) {
-      semanticsLabel.write(
-        ', ${l10n.characterInventoryItemCardInfusedLabel(infusionName)}',
-      );
-    }
-
-    void openInfoPanel() => showItemInfoPanel(
-      context,
-      item: item,
-      onUseItem: (_) {},
-      onToggleEquipped: (_) {},
-      readOnly: true,
-      weaponAttackBonus: attackBonus,
-      weaponDamageModifier: damageModifier,
-      weaponStats: stats,
-    );
-
-    // Le bouton ⓘ est un nœud sémantique distinct : seule la ligne (pas la
-    // ligne + ⓘ) exclut la sémantique de ses enfants.
-    final row = Semantics(
-      container: true,
-      button: opensAttackSheet,
-      excludeSemantics: true,
-      label: semanticsLabel.toString(),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          // Jamais bridé par une lecture seule : la feuille d'attaque n'écrit
-          // rien (même principe que `RollDamageLink`).
-          onTap: opensAttackSheet
-              ? () => showWeaponAttackSheet(
-                  context,
-                  weaponName: item.name,
-                  stats: stats,
-                  situation: attackSituation,
-                  infusionName: infusionName,
-                )
-              : openInfoPanel,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+    return TapTargetExtender(
+      overlap: _overlap,
+      child: Semantics(
+        container: true,
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
               children: [
-                AccentIconBadge(
-                  icon: InventoryCategoryRules.iconFor('arme'),
-                  color: InventoryCategoryRules.colorFor('arme'),
+                const SheetGlyphIcon(
+                  SheetGlyph.swap,
+                  size: 12,
+                  color: AppColors.textSecondary,
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTypography.body(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          if (dice != null) ...[
-                            const SizedBox(width: AppSpacing.xs),
-                            DiceTypeBadge(
-                              sides: dice.sides,
-                              label: '${dice.count}d${dice.sides}',
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (attackBonus != null)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              l10n.characterEquippedWeaponsCardAttackLabel,
-                              style: AppTypography.body(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            Text(
-                              SignedModifierFormatter.format(attackBonus),
-                              style: AppTypography.body(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      if (damage != null)
-                        Text(
-                          damage,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      if (stats?.proficiency == WeaponProficiencyStatus.unknown)
-                        Text(
-                          l10n.characterEquippedWeaponsCardProficiencyUnknown,
-                          style: AppTypography.body(
-                            fontSize: 11,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      // Ticket Project #7 #375 (lève D93) : critère
-                      // d'acceptation "affichée sur Perso/Apt./Sac" — voir
-                      // aussi `character_inventory_item_card.dart` (onglet
-                      // "Sac").
-                      if (infusionName != null)
-                        Text(
-                          l10n.characterInventoryItemCardInfusedLabel(
-                            infusionName,
-                          ),
-                          style: AppTypography.body(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accentVioletDark,
-                          ),
-                        ),
-                    ],
+                Flexible(
+                  child: Text(
+                    l10n.characterEquippedWeaponsCardTakeInHandLink,
+                    style: AppTypography.cardMeta.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -568,55 +253,276 @@ class _Weapon extends StatelessWidget {
         ),
       ),
     );
+  }
+}
 
-    if (!opensAttackSheet) return row;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: row),
-        // ⓘ en bout de ligne, aligné en haut : le panneau d'infos en lecture
-        // seule (patron `CheckableOptionTile.onInfo`).
-        SizedBox(
-          width: 44,
-          height: 44,
-          child: IconButton(
-            key: ValueKey('weaponInfoButton-${item.id}'),
-            tooltip: l10n.characterEquippedWeaponsCardDetailsTooltip(item.name),
-            padding: EdgeInsets.zero,
-            onPressed: openInfoPanel,
-            icon: const Icon(
-              Icons.info_outline_rounded,
-              color: AppColors.textSecondary,
-            ),
+/// Mini-badge « Infusion » d'un titre. Muet pour un lecteur d'écran : le
+/// libellé de la ligne donne le nom de l'infusion.
+Widget? _infusionBadge(AppLocalizations l10n, String? infusionName) =>
+    infusionName == null
+    ? null
+    : ExcludeSemantics(
+        child: SheetBadge.magic(l10n.characterItemInfusionBadge),
+      );
+
+/// Ligne d'une arme (`V3Perso.dc.html:164-171`) : « +7 » et « 1d8+4 » à droite.
+class _WeaponRow extends StatelessWidget {
+  const _WeaponRow(
+    this.item, {
+    required this.abilityScores,
+    required this.proficiencyBonus,
+    required this.weaponProficiencyNames,
+    required this.infusionName,
+    required this.attackProfile,
+    required this.attackSituation,
+    required this.showDivider,
+  });
+
+  final CharacterInventoryItem item;
+  final Map<String, int> abilityScores;
+  final int proficiencyBonus;
+  final List<String> weaponProficiencyNames;
+  final String? infusionName;
+  final WeaponAttackProfile attackProfile;
+  final WeaponAttackSituation attackSituation;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final stats = WeaponAttackCalculator.statsFor(
+      item: item,
+      abilityScores: abilityScores,
+      proficiencyTokens: weaponProficiencyNames,
+      proficiencyBonus: proficiencyBonus,
+      profile: attackProfile,
+    );
+
+    void openDetail() => showItemInfoPanel(
+      context,
+      item: item,
+      onUseItem: (_) {},
+      onToggleEquipped: (_) {},
+      readOnly: true,
+      weaponAttackBonus: stats?.attackBonus,
+      weaponDamageModifier: stats?.damageModifier,
+      weaponStats: stats,
+      infusionName: infusionName,
+    );
+
+    final tile = SheetRowIconTile.glyph(
+      glyph: weaponGlyphOf(stats),
+      color: AppColors.accentBrick,
+    );
+    // Arme sans données de combat : rien à lancer, la ligne ouvre le détail.
+    if (stats == null) {
+      return SheetListRow(
+        title: item.name,
+        titleBadge: _infusionBadge(l10n, infusionName),
+        subtitle: l10n.characterEquippedWeaponsCardUnknownWeaponSubtitle,
+        leading: tile,
+        showDivider: showDivider,
+        onTap: openDetail,
+        semanticsLabel: _semanticsLabel(l10n, null, null),
+      );
+    }
+
+    final damage = WeaponDamageBadgeFormatter.format(
+      item: item,
+      abilityScores: abilityScores,
+      weaponProficiencyNames: weaponProficiencyNames,
+      proficiencyBonus: proficiencyBonus,
+      profile: attackProfile,
+    );
+    return SheetListRow(
+      title: item.name,
+      titleBadge: _infusionBadge(l10n, infusionName),
+      subtitle: _subtitle(l10n, stats),
+      note: stats.proficiency == WeaponProficiencyStatus.unknown
+          ? l10n.characterEquippedWeaponsCardProficiencyUnknown
+          : null,
+      noteColor: AppColors.textMuted,
+      leading: tile,
+      leadingAction: SheetRowLeadingAction(
+        key: ValueKey('weaponInfoButton-${item.id}'),
+        tooltip: l10n.characterEquippedWeaponsCardDetailsTooltip(item.name),
+        onTap: openDetail,
+      ),
+      // Les pastilles sont dans le libellé de la ligne.
+      trailing: [
+        ExcludeSemantics(
+          child: SheetBadge(
+            SignedModifierFormatter.format(stats.attackBonus),
+            variant: SheetBadgeVariant.strong,
           ),
         ),
+        if (damage != null)
+          ExcludeSemantics(
+            child: SheetBadge(damage, variant: SheetBadgeVariant.filled),
+          ),
       ],
+      showDivider: showDivider,
+      // Jamais bridé par une lecture seule : la feuille d'attaque n'écrit rien
+      // (même principe que `RollDamageLink`).
+      onTap: () => showWeaponAttackSheet(
+        context,
+        weaponName: item.name,
+        stats: stats,
+        situation: attackSituation,
+        infusionName: infusionName,
+      ),
+      semanticsLabel: _semanticsLabel(l10n, stats, damage),
+    );
+  }
+
+  /// « Corps à corps · contondant », « Distance 24 / 96 m · perforant ». Une
+  /// arme de lancer reste au corps à corps, sa portée est dans le détail.
+  String _subtitle(AppLocalizations l10n, WeaponAttackStats stats) {
+    final weapon = item.weaponProperties;
+    final reach = !stats.isRanged
+        ? l10n.characterEquippedWeaponsCardMeleeSubtitle
+        : switch ((weapon?.rangeNormal, weapon?.rangeMax)) {
+            (null, _) => l10n.characterEquippedWeaponsCardRangedSubtitle,
+            (final normal?, null) =>
+              l10n.characterEquippedWeaponsCardRangedSubtitleValue(
+                WeightFormatter.format(normal),
+              ),
+            (final normal?, final max?) =>
+              l10n.characterEquippedWeaponsCardRangedSubtitleValueWithMax(
+                WeightFormatter.format(normal),
+                WeightFormatter.format(max),
+              ),
+          };
+    return [reach, ?stats.damageType].join(' · ');
+  }
+
+  /// Libellé lu : attaque, dégâts, propriétés, portée, infusion et anomalie,
+  /// y compris ce que la ligne ne montre pas.
+  String _semanticsLabel(
+    AppLocalizations l10n,
+    WeaponAttackStats? stats,
+    String? damage,
+  ) {
+    final weapon = item.weaponProperties;
+    final label = StringBuffer(
+      stats == null
+          ? l10n.characterEquippedWeaponsCardSemanticsLabel(item.name)
+          : l10n.characterEquippedWeaponsCardAttackRollSemantics(
+              item.name,
+              SignedModifierFormatter.format(stats.attackBonus),
+            ),
+    );
+    if (damage != null) {
+      label.write(', ${[damage, ?stats?.damageType].join(' ')}');
+    }
+    final properties = weapon?.properties ?? const <String>[];
+    if (properties.isNotEmpty) label.write(', ${properties.join(', ')}');
+    if (weapon?.rangeNormal case final normal?) {
+      final max = weapon?.rangeMax;
+      label.write(
+        l10n.characterEquippedWeaponsCardSemanticsRangeSuffix(
+          max == null
+              ? l10n.characterEquippedWeaponsCardRangeValue(
+                  WeightFormatter.format(normal),
+                )
+              : l10n.characterEquippedWeaponsCardRangeValueWithMax(
+                  WeightFormatter.format(normal),
+                  WeightFormatter.format(max),
+                ),
+        ),
+      );
+    }
+    if (infusionName case final name?) {
+      label.write(', ${l10n.characterInventoryItemCardInfusedLabel(name)}');
+    }
+    if (stats?.proficiency == WeaponProficiencyStatus.unknown) {
+      label.write(', ${l10n.characterEquippedWeaponsCardProficiencyUnknown}');
+    }
+    return label.toString();
+  }
+}
+
+/// Ligne du bouclier équipé (`V3Perso.dc.html:172-179`).
+class _ShieldRow extends StatelessWidget {
+  const _ShieldRow(
+    this.shield, {
+    required this.infusionName,
+    required this.showDivider,
+  });
+
+  final EquippedShield shield;
+  final String? infusionName;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (:item, :armorClassBonus, :notProficient) = shield;
+    final infusionName = this.infusionName;
+    final subtitle = l10n.characterWornEquipmentCardShieldDescriptor;
+    return SheetListRow(
+      title: item.name,
+      titleBadge: _infusionBadge(l10n, infusionName),
+      subtitle: subtitle,
+      note: notProficient
+          ? l10n.characterInventoryItemCardNotProficientBadge
+          : null,
+      leading: const SheetRowIconTile.glyph(
+        glyph: SheetGlyph.shield,
+        color: AppColors.accentBlue,
+      ),
+      trailing: [
+        if (armorClassBonus != null)
+          SheetBadge(
+            l10n.characterEquippedWeaponsCardShieldArmorClassBadge(
+              SignedModifierFormatter.format(armorClassBonus),
+            ),
+          ),
+      ],
+      showDivider: showDivider,
+      onTap: () => showItemInfoPanel(
+        context,
+        item: item,
+        onUseItem: (_) {},
+        onToggleEquipped: (_) {},
+        readOnly: true,
+        notProficient: notProficient,
+        infusionName: infusionName,
+      ),
+      semanticsLabel: [
+        item.name,
+        subtitle,
+        if (infusionName != null)
+          l10n.characterInventoryItemCardInfusedLabel(infusionName),
+        if (notProficient)
+          l10n.characterInventoryItemCardNotProficientSemantics,
+      ].join(', '),
     );
   }
 }
 
+/// Aucune arme ni bouclier équipé.
 class _EmptyWeapons extends StatelessWidget {
   const _EmptyWeapons();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.characterEquippedWeaponsCardEmptyTitle,
-          style: AppTypography.body(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.characterEquippedWeaponsCardEmptyTitle,
+            style: AppTypography.rowTitle,
           ),
-        ),
-        Text(
-          l10n.characterEquippedWeaponsCardEmptyDescription,
-          style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
-        ),
-      ],
+          Text(
+            l10n.characterEquippedWeaponsCardEmptyDescription,
+            style: AppTypography.rowSubtitle,
+          ),
+        ],
+      ),
     );
   }
 }

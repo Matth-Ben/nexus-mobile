@@ -103,12 +103,12 @@ class CharacterEquipmentTabBody extends StatelessWidget {
           onTapClasses: () => _openClassesSheet(context),
           hpActionsDisabled: hpActionsDisabled,
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.blockGap),
         CharacterInactiveWeaponSetRow(
           detail: detail,
           onSwap: onSetActiveWeaponSlot,
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.blockGap),
         CharacterWornEquipmentCard(detail: detail, onTapViewBag: onTapViewBag),
       ],
     );

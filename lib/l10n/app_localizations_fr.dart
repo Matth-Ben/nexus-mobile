@@ -1363,7 +1363,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterDetailTabInventoryLabel => 'SAC';
 
   @override
-  String get characterDetailTabInventoryTitle => 'INVENTAIRE';
+  String get characterDetailTabInventoryTitle => 'SAC';
 
   @override
   String get characterDetailTabStoryTitle => 'HISTOIRE';
@@ -1497,9 +1497,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get characterDetailSearchTooltip => 'Rechercher';
-
-  @override
-  String get characterDetailFilterTooltip => 'Filtrer';
 
   @override
   String get characterDetailMenuExportXml => 'Exporter en XML';
@@ -2900,36 +2897,96 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterInventoryTabBodyEquippedSectionTitle => 'ÉQUIPÉ';
 
   @override
-  String characterInventoryTabBodyEquippedSectionSemantics(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Équipé, $count objets',
-      one: 'Équipé, 1 objet',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get characterInventoryTabBodyBagSectionTitle => 'DANS LE SAC';
 
   @override
-  String characterInventoryTabBodyBagSectionSemantics(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Dans le sac, $count objets',
-      one: 'Dans le sac, 1 objet',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get characterInventoryTabBodyEmptyTitle => 'INVENTAIRE VIDE';
+  String get characterInventoryTabBodyEmptyTitle => 'Inventaire vide';
 
   @override
   String get characterInventoryTabBodyEmptyMessage =>
       'Aucun objet dans cet inventaire pour l\'instant.';
+
+  @override
+  String characterInventoryTabBodySectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count objets',
+      one: '1 objet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterInventoryCurrencyTileLabel(String currency) {
+    String _temp0 = intl.Intl.selectLogic(currency, {
+      'pp': 'PIÈCES DE PLATINE',
+      'gp': 'PIÈCES D\'OR',
+      'ep': 'PIÈCES D\'ÉLECTRUM',
+      'sp': 'PIÈCES D\'ARGENT',
+      'other': 'PIÈCES DE CUIVRE',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get characterInventoryHeaderAddTooltip =>
+      'Ajouter un objet ou une récompense';
+
+  @override
+  String get characterInventorySearchHint => 'Rechercher un objet';
+
+  @override
+  String get characterInventorySearchClear => 'Effacer la recherche';
+
+  @override
+  String get characterInventorySearchClose => 'Fermer la recherche';
+
+  @override
+  String characterInventorySearchNoMatch(String query) {
+    return 'Aucun objet pour « $query ».';
+  }
+
+  @override
+  String characterInventoryRowCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'arme': 'Arme',
+      'armure': 'Armure',
+      'armure_legere': 'Armure légère',
+      'armure_intermediaire': 'Armure intermédiaire',
+      'armure_lourde': 'Armure lourde',
+      'consommable': 'Consommable',
+      'tresor': 'Trésor',
+      'outil': 'Outil',
+      'equipement_general': 'Divers',
+      'objet_magique': 'Objet magique',
+      'monture_vehicule': 'Monture/Véhicule',
+      'personnalise': 'Objet personnalisé',
+      'other': 'Équipement',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String characterInventoryRowQuantity(int quantity) {
+    return '×$quantity';
+  }
+
+  @override
+  String characterInventoryRowArmorClass(int armorClass) {
+    return 'CA $armorClass';
+  }
+
+  @override
+  String characterInventoryRowShieldBonus(int bonus) {
+    return '+$bonus CA';
+  }
+
+  @override
+  String get characterInventoryRowToAttune => 'à harmoniser';
+
+  @override
+  String get characterInventoryRowSecondSetBadge => 'SET 2';
 
   @override
   String characterInventoryItemCardSubtitle(String category, int quantity) {
@@ -2979,6 +3036,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterEquippedWeaponsCardViewBagLink => 'Voir le sac ›';
 
   @override
+  String get characterEquippedWeaponsCardEquipmentLink => 'Équipement ›';
+
+  @override
   String get characterEquippedWeaponsCardPrimarySetTitle => 'SET PRINCIPAL';
 
   @override
@@ -2989,14 +3049,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune arme dans ce set.';
 
   @override
-  String get characterEquippedWeaponsCardAttackLabel => 'Attaque';
-
-  @override
   String get characterEquippedWeaponsCardEmptyTitle => 'Aucune arme équipée';
 
   @override
   String get characterEquippedWeaponsCardEmptyDescription =>
-      'Équipez une arme depuis l\'onglet Inventaire pour qu\'elle apparaisse ici.';
+      'Équipez une arme depuis l\'onglet Sac pour qu\'elle apparaisse ici.';
 
   @override
   String characterEquippedWeaponsCardSemanticsLabel(String name) {
@@ -3020,6 +3077,36 @@ class AppLocalizationsFr extends AppLocalizations {
   ) {
     return '$rangeNormal m (max $rangeMax m)';
   }
+
+  @override
+  String get characterEquippedWeaponsCardMeleeSubtitle => 'Corps à corps';
+
+  @override
+  String get characterEquippedWeaponsCardRangedSubtitle => 'Distance';
+
+  @override
+  String characterEquippedWeaponsCardRangedSubtitleValue(String rangeNormal) {
+    return 'Distance $rangeNormal m';
+  }
+
+  @override
+  String characterEquippedWeaponsCardRangedSubtitleValueWithMax(
+    String rangeNormal,
+    String rangeMax,
+  ) {
+    return 'Distance $rangeNormal / $rangeMax m';
+  }
+
+  @override
+  String get characterEquippedWeaponsCardUnknownWeaponSubtitle => 'Arme';
+
+  @override
+  String characterEquippedWeaponsCardShieldArmorClassBadge(String bonus) {
+    return '$bonus CA';
+  }
+
+  @override
+  String get characterItemInfusionBadge => 'Infusion';
 
   @override
   String get characterEquippedWeaponsCardActiveSlotBadge => 'EN MAIN';
@@ -3071,6 +3158,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get addItemFlowCustomEntryLabel => 'Objet personnalisé';
+
+  @override
+  String get addItemFlowRewardEntryLabel => 'Récompense';
 
   @override
   String get addItemFlowCatalogTitleSingle => 'AJOUTER UN OBJET';
@@ -3282,6 +3372,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get customItemPriceCurrencySectionLabel => 'Devise';
+
+  @override
+  String get itemInfoPanelInfusionLabel => 'Infusion';
 
   @override
   String get itemInfoPanelSetLabel => 'Set';

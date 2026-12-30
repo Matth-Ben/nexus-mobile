@@ -222,7 +222,7 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await tester.tap(find.text('PO'));
+    await tester.tap(find.text("PIÈCES D'OR"));
     await tester.pumpAndSettle();
     final increment = find.bySemanticsLabel('Augmenter');
     await tester.tap(increment);
@@ -251,7 +251,7 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await tester.tap(find.text('PO'));
+    await tester.tap(find.text("PIÈCES D'OR"));
     await tester.pumpAndSettle();
     await tester.tap(find.text('CHANGER'));
     await tester.pumpAndSettle();

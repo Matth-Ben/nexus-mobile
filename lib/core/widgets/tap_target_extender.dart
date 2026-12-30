@@ -25,19 +25,28 @@ const Size kMinTapTargetSize = Size(44, 44);
 /// (`SheetCard` le fait d'office).
 ///
 /// Sous un [TapTargetHost], c'est l'hôte seul qui distribue les zones
-/// gonflées, après avoir vérifié qu'aucune cible n'est dessinée sous le
-/// doigt. Sans hôte, la zone gonflée peut passer avant une cible voisine
-/// peinte avant elle.
+/// gonflées, après avoir vérifié qu'aucune cible n'est dessinée sous le doigt
+/// (sauf [overlap]). Sans hôte, la zone gonflée peut passer avant une cible
+/// voisine peinte avant elle.
 class TapTargetExtender extends SingleChildRenderObjectWidget {
   const TapTargetExtender({
     required Widget super.child,
     this.minSize = kMinTapTargetSize,
     this.enabled = true,
+    this.overlap = 0,
     super.key,
-  });
+  }) : assert(overlap >= 0, 'overlap ne peut pas être négatif');
 
   /// Taille minimale de la zone de tap, centrée sur l'enfant.
   final Size minSize;
+
+  /// Priorité limitée sur les cibles voisines, 0 par défaut : sous un
+  /// [TapTargetHost], la zone gonflée peut mordre sur une cible dessinée
+  /// ordinaire (une ligne), d'au plus [overlap] dp au-delà du dessin de
+  /// [child]. Jamais sur un autre [TapTargetExtender] dont le centre est plus
+  /// proche du doigt. Réservé à un geste fréquent coincé entre deux lignes
+  /// (« Prendre en main », arbitrage du 30/12/2026, ticket Project #7 #416).
+  final double overlap;
 
   /// `false` : zone de tap limitée à l'enfant (cible inerte, ex. puce sans
   /// `onTap`), comme si ce widget n'existait pas.
@@ -45,7 +54,11 @@ class TapTargetExtender extends SingleChildRenderObjectWidget {
 
   @override
   RenderTapTargetExtender createRenderObject(BuildContext context) =>
-      RenderTapTargetExtender(minSize: minSize, enabled: enabled);
+      RenderTapTargetExtender(
+        minSize: minSize,
+        enabled: enabled,
+        overlap: overlap,
+      );
 
   @override
   void updateRenderObject(
@@ -54,13 +67,18 @@ class TapTargetExtender extends SingleChildRenderObjectWidget {
   ) {
     renderObject
       ..minSize = minSize
-      ..enabled = enabled;
+      ..enabled = enabled
+      ..overlap = overlap;
   }
 }
 
 /// Objet de rendu de [TapTargetExtender].
 class RenderTapTargetExtender extends RenderProxyBox {
-  RenderTapTargetExtender({required this.minSize, required this.enabled});
+  RenderTapTargetExtender({
+    required this.minSize,
+    required this.enabled,
+    this.overlap = 0,
+  });
 
   /// Taille minimale de la zone de tap (lue au test de toucher seulement :
   /// la changer ne demande ni layout ni peinture).
@@ -68,6 +86,9 @@ class RenderTapTargetExtender extends RenderProxyBox {
 
   /// Voir [TapTargetExtender.enabled].
   bool enabled;
+
+  /// Voir [TapTargetExtender.overlap].
+  double overlap;
 
   /// Rectangle de l'enfant gonflé à [minSize], centré, en coordonnées
   /// locales (égal aux limites de l'enfant si [enabled] est faux ou si
@@ -81,6 +102,12 @@ class RenderTapTargetExtender extends RenderProxyBox {
       height: math.max(size.height, minSize.height),
     );
   }
+
+  /// Part de [extendedRect] qui passe devant une cible voisine dessinée : le
+  /// dessin gonflé de [overlap], [Rect.zero] si [overlap] est nul.
+  Rect get overlapRect => enabled && overlap > 0
+      ? (Offset.zero & size).inflate(overlap).intersect(extendedRect)
+      : Rect.zero;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -130,12 +157,12 @@ class RenderTapTargetExtender extends RenderProxyBox {
 /// intermédiaire (`Wrap`, `Row`…), et le transmet directement à ce
 /// descendant.
 ///
-/// Une cible **dessinée** sous le doigt l'emporte toujours, qu'elle soit un
-/// [TapTargetExtender] ou non (un lien ou une ligne `InkWell` ordinaire) : la
-/// zone gonflée ne sert que là où rien d'interactif n'est dessiné. Quand
-/// plusieurs zones gonflées se chevauchent là (puces voisines d'un `Wrap`),
-/// la cible dont le centre est le plus proche l'emporte, sinon la dernière
-/// peinte.
+/// Seule la cible dont le centre est le plus proche, parmi celles dont la zone
+/// gonflée contient le doigt, peut prendre le toucher (à égalité, la dernière
+/// peinte). Elle le prend là où rien d'interactif n'est dessiné, ou dans la
+/// bande étroite de son [TapTargetExtender.overlap]. Partout ailleurs, la cible
+/// **dessinée** sous le doigt l'emporte, qu'elle soit un [TapTargetExtender]
+/// ou non (un lien ou une ligne `InkWell` ordinaire).
 ///
 /// Le toucher doit encore parvenir jusqu'à l'hôte : il reste soumis aux
 /// limites de ses ancêtres. Envelopper donc le conteneur le plus large
@@ -155,21 +182,21 @@ class RenderTapTargetHost extends RenderProxyBox {
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
     // Une cible dessinée sous le doigt (n'importe quel détecteur de geste,
-    // pas seulement un [TapTargetExtender]) garde le toucher : la zone
-    // gonflée n'est cherchée qu'à défaut.
-    if (!_drawnTargetAt(position)) {
-      final target = _extendedTargetAt(position);
-      if (target != null) {
-        final hit = result.addWithPaintTransform(
-          transform: target.getTransformTo(this),
-          position: position,
-          hitTest: (result, local) =>
-              target.hitTestExtended(result, position: local),
-        );
-        if (hit) {
-          result.add(BoxHitTestEntry(this, position));
-          return true;
-        }
+    // pas seulement un [TapTargetExtender]) garde le toucher, hors
+    // [TapTargetExtender.overlap].
+    final target = _nearestTargetAt(position);
+    if (target != null &&
+        (_zoneOf(target, target.overlapRect).contains(position) ||
+            !_drawnTargetAt(position))) {
+      final hit = result.addWithPaintTransform(
+        transform: target.getTransformTo(this),
+        position: position,
+        hitTest: (result, local) =>
+            target.hitTestExtended(result, position: local),
+      );
+      if (hit) {
+        result.add(BoxHitTestEntry(this, position));
+        return true;
       }
     }
     return super.hitTest(result, position: position);
@@ -187,19 +214,16 @@ class RenderTapTargetHost extends RenderProxyBox {
   /// Cible [RenderTapTargetExtender] dont la zone gonflée contient [position]
   /// (coordonnées de l'hôte) et dont le centre est le plus proche, `null` si
   /// aucune.
-  RenderTapTargetExtender? _extendedTargetAt(Offset position) {
+  RenderTapTargetExtender? _nearestTargetAt(Offset position) {
     RenderTapTargetExtender? best;
     var bestDistance = double.infinity;
     for (final candidate in _extenders()) {
       if (!candidate.attached || !candidate.hasSize) continue;
-      final extended = MatrixUtils.transformRect(
-        candidate.getTransformTo(this),
-        candidate.extendedRect,
-      );
-      if (!extended.contains(position)) continue;
-      // La zone gonflée est centrée sur le dessin : même centre. Parcours
-      // dans l'ordre de peinture : à égalité, la dernière peinte (`<=`).
-      final distance = (extended.center - position).distanceSquared;
+      final zone = _zoneOf(candidate, candidate.extendedRect);
+      if (!zone.contains(position)) continue;
+      // Parcours dans l'ordre de peinture : à égalité, la dernière peinte
+      // (`<=`).
+      final distance = (zone.center - position).distanceSquared;
       if (distance <= bestDistance) {
         best = candidate;
         bestDistance = distance;
@@ -207,6 +231,10 @@ class RenderTapTargetHost extends RenderProxyBox {
     }
     return best;
   }
+
+  /// [rect], en coordonnées de [target], dans celles de l'hôte.
+  Rect _zoneOf(RenderTapTargetExtender target, Rect rect) =>
+      MatrixUtils.transformRect(target.getTransformTo(this), rect);
 
   /// Descendants [RenderTapTargetExtender] actifs, dans l'ordre de peinture
   /// (on ne descend pas sous une cible trouvée).

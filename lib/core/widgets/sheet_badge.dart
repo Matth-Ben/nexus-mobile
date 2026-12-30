@@ -33,6 +33,11 @@ enum SheetBadgeVariant {
   /// [AppColors.accentViolet], texte [AppColors.accentVioletDark]
   /// (« HARMONISÉ », « Sort : Lumière »).
   violet,
+
+  /// Brique : [AppColors.alertBannerBackground], bordure 1 et texte
+  /// [AppColors.accentBrick] (« INVALIDE »). Hors planche, réservé aux
+  /// anomalies (ticket Project #7 #416).
+  brick,
 }
 
 enum _SheetBadgeSize { regular, concentration, origin }
@@ -42,8 +47,9 @@ enum _SheetBadgeSize { regular, concentration, origin }
 /// 6×2, rayon [AppRadius.badge], une seule ligne, largeur et hauteur au
 /// contenu (ellipse si son parent la borne, ex. dans un `Flexible`).
 ///
-/// Deux mini-variantes : [SheetBadge.concentration] (« C », 8/800, violet)
-/// et [SheetBadge.origin] (« Aasimar », 8,5/700, sarcelle).
+/// Trois mini-variantes, collées à un titre : [SheetBadge.concentration]
+/// (« C », 8/800, violet), [SheetBadge.origin] (« Aasimar », 8,5/700,
+/// sarcelle) et [SheetBadge.magic] (« Infusion », 8,5/700, violet).
 ///
 /// Jamais cliquable seule : la ligne qui la porte porte le tap. La
 /// sémantique est celle de son texte ; l'appelant l'enveloppe dans un
@@ -73,6 +79,15 @@ class SheetBadge extends StatelessWidget {
       iconSize = 0,
       _size = _SheetBadgeSize.origin;
 
+  /// Mini-badge magique d'un titre d'objet (« Infusion ») : gabarit de
+  /// [SheetBadge.origin], couleurs de [SheetBadgeVariant.violet]. Hors
+  /// planche, décision de Matthias du 30/12/2026 (ticket Project #7 #416).
+  const SheetBadge.magic(this.label, {super.key})
+    : variant = SheetBadgeVariant.violet,
+      icon = null,
+      iconSize = 0,
+      _size = _SheetBadgeSize.origin;
+
   final String label;
   final SheetBadgeVariant variant;
 
@@ -94,6 +109,7 @@ class SheetBadge extends StatelessWidget {
     SheetBadgeVariant.gold => AppColors.woodDark,
     SheetBadgeVariant.teal => AppColors.activeSlotBadgeText,
     SheetBadgeVariant.violet => AppColors.accentVioletDark,
+    SheetBadgeVariant.brick => AppColors.accentBrick,
   };
 
   static Color? _backgroundOf(SheetBadgeVariant variant) => switch (variant) {
@@ -103,6 +119,7 @@ class SheetBadge extends StatelessWidget {
     SheetBadgeVariant.gold => null,
     SheetBadgeVariant.teal => AppColors.activeSlotBadgeBackground,
     SheetBadgeVariant.violet => AppColors.conditionAccentBackground,
+    SheetBadgeVariant.brick => AppColors.alertBannerBackground,
   };
 
   static Color _borderOf(SheetBadgeVariant variant) => switch (variant) {
@@ -112,6 +129,7 @@ class SheetBadge extends StatelessWidget {
     SheetBadgeVariant.gold => AppColors.woodLight,
     SheetBadgeVariant.teal => AppColors.accentTeal,
     SheetBadgeVariant.violet => AppColors.accentViolet,
+    SheetBadgeVariant.brick => AppColors.accentBrick,
   };
 
   @override

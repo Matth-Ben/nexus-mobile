@@ -1,29 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/weight_formatter.dart';
 
-/// Jauge "CHARGE" de l'onglet "Inventaire" — poids total porté (
-/// [CharacterDetail.inventoryWeight]) rapporté à la capacité de transport
-/// dérivée de la Force ([CharacterDetail.carryingCapacity]), avec une
-/// alerte de surcharge quand le poids la dépasse
-/// ([CharacterDetail.isOverloaded]) — voir
-/// `docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md`, section
-/// "Onglet Inventaire" : "Capacité de transport / limite de poids selon la
-/// Force, avec alerte en cas de surcharge".
+/// Carte « CHARGE » de l'onglet Sac (`V3Sac.dc.html:43-50`, ticket Project #7
+/// #416) : poids total porté ([CharacterDetail.inventoryWeight]) rapporté à la
+/// capacité de transport dérivée de la Force
+/// ([CharacterDetail.carryingCapacity]), avec une alerte de surcharge quand le
+/// poids la dépasse ([CharacterDetail.isOverloaded]).
 ///
-/// Toujours affichée (même inventaire vide, capacité de transport quand
-/// même dérivée de la Force) — même principe que
-/// `CharacterInventoryStatBoxesRow`. Même recette de jauge que la jauge PV
-/// de `character_vitals_card.dart::_HpGauge` (piste `gaugeTrack`/
-/// `gaugeTrackBorder`, dégradé par seuil), mais avec un sens inversé (un
-/// ratio *élevé* est ici le cas défavorable) : jamais > 80% = sain, 80-100%
-/// = prudence, > 100% = surcharge.
+/// Toujours affichée, même inventaire vide. Sens inversé d'une jauge de PV (un
+/// ratio *élevé* est ici le cas défavorable) : sous 80 % sain, de 80 à 100 %
+/// prudence, au-delà surcharge.
+///
+/// Titre, jauge et valeur sur une rangée. En grande police
+/// ([AppTypography.isStackedText]), titre et valeur se partagent la rangée et
+/// la jauge passe dessous, sur toute la largeur.
 class CharacterInventoryCapacityGauge extends StatelessWidget {
   const CharacterInventoryCapacityGauge({required this.detail, super.key});
 
@@ -41,6 +37,21 @@ class CharacterInventoryCapacityGauge extends StatelessWidget {
     final overloaded = detail.isOverloaded;
     final formattedWeight = WeightFormatter.format(weight);
     final formattedCapacity = WeightFormatter.format(capacity);
+    final title = Text(
+      l10n.characterInventoryCapacityGaugeTitle,
+      style: AppTypography.cardTitle,
+    );
+    final value = Text(
+      l10n.characterInventoryCapacityGaugeValueLabel(
+        formattedWeight,
+        formattedCapacity,
+      ),
+      style: AppTypography.quickAmount.copyWith(
+        color: overloaded ? AppColors.accentBrick : null,
+      ),
+    );
+    final bar = _CapacityGaugeBar(ratio: ratio);
+    final stacked = AppTypography.isStackedText(context);
 
     return Semantics(
       label: overloaded
@@ -54,99 +65,91 @@ class CharacterInventoryCapacityGauge extends StatelessWidget {
             ),
       container: true,
       excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // `Wrap` : à grande taille de police, le poids passe sous le titre au
-          // lieu de l'écraser (« CHARGE » coupé en plein mot).
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
-            children: [
-              DisplayText(
-                l10n.characterInventoryCapacityGaugeTitle,
-                style: AppTypography.display(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
+      child: SheetCard(
+        padding: SheetCardPadding.inline,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [
+            if (stacked) ...[
+              // `Wrap` : la valeur passe sous le titre si elle ne tient pas à
+              // côté (×3 sur 320 dp).
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                children: [title, value],
               ),
+              bar,
+            ] else
+              Row(
+                spacing: 10,
+                children: [
+                  title,
+                  Expanded(child: bar),
+                  // Une ligne de 14 comme sur la planche (13 ici) : les
+                  // chiffres reposent à hauteur du bas de la jauge.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 1),
+                    child: value,
+                  ),
+                ],
+              ),
+            if (overloaded)
               Text(
-                l10n.characterInventoryCapacityGaugeValueLabel(
-                  formattedWeight,
-                  formattedCapacity,
-                ),
-                style: AppTypography.body(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: overloaded
-                      ? AppColors.hpCriticalStart
-                      : AppColors.textPrimary,
+                l10n.characterInventoryCapacityGaugeOverloadedWarning,
+                style: AppTypography.rowNote.copyWith(
+                  color: AppColors.accentBrick,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs / 2),
-          _CapacityGaugeBar(ratio: ratio),
-          if (overloaded) ...[
-            const SizedBox(height: AppSpacing.xs / 2),
-            Text(
-              l10n.characterInventoryCapacityGaugeOverloadedWarning,
-              style: AppTypography.body(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.hpCriticalStart,
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
+/// Piste de 8 sur toute la largeur offerte, même à 0 %.
 class _CapacityGaugeBar extends StatelessWidget {
   const _CapacityGaugeBar({required this.ratio});
 
   /// Peut dépasser 1 (surcharge) — le remplissage visuel est plafonné à
-  /// 100% ([widthFactor]), seule la couleur continue de refléter
-  /// l'ampleur du dépassement au-delà.
+  /// 100 %, seules la couleur et la valeur disent le dépassement.
   final double ratio;
+
+  static final BorderRadius _radius = BorderRadius.circular(4);
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Container(
-        height: 8,
-        decoration: BoxDecoration(
-          color: AppColors.gaugeTrack,
-          border: Border.all(color: AppColors.gaugeTrackBorder),
-        ),
-        child: FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: ratio.clamp(0, 1),
-          child: DecoratedBox(
-            decoration: BoxDecoration(gradient: _gradientFor(ratio)),
-          ),
+    return Container(
+      height: 8,
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        color: AppColors.gaugeTrack,
+        borderRadius: _radius,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: _radius,
+        border: Border.all(color: AppColors.woodLight),
+      ),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: ratio.clamp(0, 1),
+        child: DecoratedBox(
+          decoration: BoxDecoration(gradient: _gradientFor(ratio)),
         ),
       ),
     );
   }
 
-  LinearGradient _gradientFor(double ratio) {
-    if (ratio > 1) {
-      return const LinearGradient(
-        colors: [AppColors.hpCriticalStart, AppColors.hpCriticalEnd],
-      );
-    }
-    if (ratio >= 0.8) {
-      return const LinearGradient(
-        colors: [AppColors.hpCautionStart, AppColors.hpCautionEnd],
-      );
-    }
-    return const LinearGradient(
-      colors: [AppColors.hpHealthyStart, AppColors.hpHealthyEnd],
-    );
-  }
+  static LinearGradient _gradientFor(double ratio) => LinearGradient(
+    colors: ratio > 1
+        ? const [AppColors.hpCriticalStart, AppColors.hpCriticalEnd]
+        : ratio >= 0.8
+        ? const [AppColors.hpCautionStart, AppColors.hpCautionEnd]
+        : const [AppColors.hpHealthyStart, AppColors.hpHealthyEnd],
+  );
 }

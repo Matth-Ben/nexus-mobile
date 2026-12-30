@@ -31,6 +31,7 @@ import 'package:personnages/features/characters/domain/offline_inventory_writes.
 import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -312,8 +313,11 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   }
 
-  Future<void> openCatalog(WidgetTester tester, {required String tile}) async {
-    await tester.tap(find.text(tile));
+  /// « + » de l'en-tête bois de l'onglet Sac (ticket #416).
+  final addButton = find.byKey(CharacterInventoryHeaderActions.addKey);
+
+  Future<void> openCatalog(WidgetTester tester, {required Finder from}) async {
+    await tester.tap(from);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Depuis le catalogue'));
     await tester.pumpAndSettle();
@@ -332,7 +336,7 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await openCatalog(tester, tile: 'Objet');
+    await openCatalog(tester, from: addButton);
     await pickDagger(tester);
     await settleAfterAction(
       tester,
@@ -359,7 +363,7 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await openCatalog(tester, tile: 'Objet');
+    await openCatalog(tester, from: addButton);
 
     expect(
       find.textContaining(
@@ -391,11 +395,13 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await tester.tap(find.text('RÉCOMPENSE'));
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Récompense'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '5');
     await tester.pump();
-    await openCatalog(tester, tile: 'Ajouter un objet');
+    await openCatalog(tester, from: find.text('Ajouter un objet'));
     await pickDagger(tester);
     await tester.pumpAndSettle();
     await tester.tap(

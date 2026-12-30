@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -94,11 +93,8 @@ void main() {
       // Cas 1 : objet personnalise "Objet simple", description seule --
       // le bouton "Ajouter" ne doit JAMAIS etre bloque par l'absence de
       // description (elle est optionnelle).
-      await scrollUntilVisibleThenTap(
-        tester,
-        find.byType(ListView).first,
-        'Objet',
-      );
+      // « + » de l'en-tete bois (ticket #416).
+      await tester.tap(find.byKey(const Key('inventoryHeaderAdd')));
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Objet personnalisé');
       await pumpUntilSettled(tester, attempts: 4);
@@ -145,11 +141,8 @@ void main() {
 
       // Cas 2 : objet personnalise "Arme" -- bouton "Ajouter" desactive
       // tant qu'aucun type de degats n'est choisi.
-      await scrollUntilVisibleThenTap(
-        tester,
-        find.byType(ListView).first,
-        'Objet',
-      );
+      // « + » de l'en-tete bois (ticket #416).
+      await tester.tap(find.byKey(const Key('inventoryHeaderAdd')));
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Objet personnalisé');
       await pumpUntilSettled(tester, attempts: 4);
@@ -224,11 +217,10 @@ void main() {
 
       expect(find.text('QA Zanbato Ancestral'), findsOneWidget);
       expect(
-        find.text('2d8'),
+        find.textContaining('2d8'),
         findsOneWidget,
-        reason: 'DiceTypeBadge affiche dans la liste avec la notation NdM',
+        reason: 'notation NdM dans le sous-titre de la ligne (ticket #416)',
       );
-      expect(find.byType(DiceTypeBadge), findsWidgets);
 
       await scrollUntilVisibleThenTap(
         tester,
@@ -285,7 +277,7 @@ void main() {
       );
       await pumpUntilSettled(tester, attempts: 4);
       expect(
-        find.text('2d8'),
+        find.textContaining('2d8'),
         findsOneWidget,
         reason: 'de de degats relu depuis la base apres fermeture/reouverture',
       );
@@ -304,11 +296,9 @@ void main() {
       // --- Cas 4 : mode "collecte locale" (sheet "Ajouter une
       // recompense") -- un objet personnalise-arme porte les memes
       // informations une fois reellement ajoute a l'inventaire.
-      await scrollUntilVisibleThenTap(
-        tester,
-        find.byType(ListView).first,
-        'RÉCOMPENSE',
-      );
+      await tester.tap(find.byKey(const Key('inventoryHeaderAdd')));
+      await pumpUntilSettled(tester, attempts: 4);
+      await tapText(tester, 'Récompense');
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Ajouter un objet');
       await pumpUntilSettled(tester, attempts: 4);
@@ -366,11 +356,8 @@ void main() {
       await pumpUntilSettled(tester, attempts: 4);
 
       // --- Cas 5 : non-regression sur un objet du catalogue.
-      await scrollUntilVisibleThenTap(
-        tester,
-        find.byType(ListView).first,
-        'Objet',
-      );
+      // « + » de l'en-tete bois (ticket #416).
+      await tester.tap(find.byKey(const Key('inventoryHeaderAdd')));
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Depuis le catalogue');
       await pumpUntilSettled(tester, attempts: 4);

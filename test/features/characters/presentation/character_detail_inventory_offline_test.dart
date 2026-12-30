@@ -32,6 +32,7 @@ import 'package:personnages/features/characters/domain/custom_item_enrichment.da
 import 'package:personnages/features/characters/domain/offline_inventory_writes.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -242,7 +243,7 @@ void main() {
   }
 
   Future<void> addCustom(WidgetTester tester, String name) async {
-    await tester.tap(find.text('Objet'));
+    await tester.tap(find.byKey(CharacterInventoryHeaderActions.addKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Objet personnalisé'));
     await tester.pumpAndSettle();

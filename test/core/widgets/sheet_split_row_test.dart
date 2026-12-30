@@ -84,6 +84,74 @@ void main() {
     );
   });
 
+  testWidgets('alignBaselines : lignes de base communes, mesure à blanc égale '
+      'à la mise en page', (tester) async {
+    const big = Text(
+      'Arbalète',
+      key: ValueKey('start'),
+      style: TextStyle(fontFamily: 'Work Sans', fontSize: 20),
+    );
+    for (final aligned in [true, false]) {
+      await _pump(
+        tester,
+        SheetSplitRow(
+          alignBaselines: aligned,
+          start: big,
+          end: _badge('1d8+2'),
+        ),
+      );
+      double baselineOf(String key) {
+        final box = tester.renderObject<RenderBox>(find.byKey(ValueKey(key)));
+        return box.localToGlobal(Offset.zero).dy +
+            box.getDryBaseline(
+              BoxConstraints(maxWidth: box.size.width + 1),
+              TextBaseline.alphabetic,
+            )!;
+      }
+
+      final gap = baselineOf('start') - baselineOf('end');
+      expect(gap, aligned ? closeTo(0, 0.01) : greaterThan(1));
+      final row = _row(tester);
+      expect(row.getDryLayout(const BoxConstraints(maxWidth: 300)), row.size);
+      for (final rect in [_start(tester), _end(tester)]) {
+        final box = tester.getRect(find.byType(SheetSplitRow));
+        expect(rect.top, greaterThanOrEqualTo(box.top));
+        expect(rect.bottom, lessThanOrEqualTo(box.bottom + 0.01));
+      }
+    }
+  });
+
+  testWidgets('wrapGap : la fin passe sous le début, à droite, seulement si '
+      'elle ne tient plus en entier à côté', (tester) async {
+    Future<void> pump(double width) => _pump(
+      tester,
+      SheetSplitRow(wrapGap: 4, start: _title, end: _badge('EN MAIN')),
+      maxWidth: width,
+    );
+    await pump(300);
+    final natural = _end(tester).width;
+    final longestWord = tester
+        .renderObject<RenderBox>(find.byKey(const ValueKey('start')))
+        .getMinIntrinsicWidth(double.infinity);
+
+    // Encore à côté, titre sur plusieurs lignes.
+    await pump(longestWord + 8 + natural + 1);
+    expect(_end(tester).left, greaterThan(_start(tester).right));
+    expect(_end(tester).width, natural);
+
+    final width = longestWord + 8 + natural - 1;
+    await pump(width);
+    final row = tester.getRect(find.byType(SheetSplitRow));
+    expect(_end(tester).top, _start(tester).bottom + 4);
+    expect(_end(tester).right, row.right);
+    expect(_end(tester).width, natural);
+    expect(row.bottom, _end(tester).bottom);
+    expect(
+      _row(tester).getDryLayout(BoxConstraints(maxWidth: width)),
+      row.size,
+    );
+  });
+
   testWidgets('largeur infinie : largeurs naturelles et gap', (tester) async {
     await _pump(
       tester,

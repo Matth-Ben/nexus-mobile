@@ -1344,7 +1344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterDetailTabInventoryLabel => 'BAG';
 
   @override
-  String get characterDetailTabInventoryTitle => 'INVENTORY';
+  String get characterDetailTabInventoryTitle => 'BAG';
 
   @override
   String get characterDetailTabStoryTitle => 'STORY';
@@ -1476,9 +1476,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterDetailSearchTooltip => 'Search';
-
-  @override
-  String get characterDetailFilterTooltip => 'Filter';
 
   @override
   String get characterDetailMenuExportXml => 'Export as XML';
@@ -2870,36 +2867,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterInventoryTabBodyEquippedSectionTitle => 'EQUIPPED';
 
   @override
-  String characterInventoryTabBodyEquippedSectionSemantics(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Equipped, $count items',
-      one: 'Equipped, 1 item',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get characterInventoryTabBodyBagSectionTitle => 'IN THE BAG';
 
   @override
-  String characterInventoryTabBodyBagSectionSemantics(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'In the bag, $count items',
-      one: 'In the bag, 1 item',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get characterInventoryTabBodyEmptyTitle => 'EMPTY INVENTORY';
+  String get characterInventoryTabBodyEmptyTitle => 'Empty inventory';
 
   @override
   String get characterInventoryTabBodyEmptyMessage =>
       'No item in this inventory yet.';
+
+  @override
+  String characterInventoryTabBodySectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String characterInventoryCurrencyTileLabel(String currency) {
+    String _temp0 = intl.Intl.selectLogic(currency, {
+      'pp': 'PLATINUM PIECES',
+      'gp': 'GOLD PIECES',
+      'ep': 'ELECTRUM PIECES',
+      'sp': 'SILVER PIECES',
+      'other': 'COPPER PIECES',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get characterInventoryHeaderAddTooltip => 'Add an item or a reward';
+
+  @override
+  String get characterInventorySearchHint => 'Search for an item';
+
+  @override
+  String get characterInventorySearchClear => 'Clear search';
+
+  @override
+  String get characterInventorySearchClose => 'Close search';
+
+  @override
+  String characterInventorySearchNoMatch(String query) {
+    return 'No item for “$query”.';
+  }
+
+  @override
+  String characterInventoryRowCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'arme': 'Weapon',
+      'armure': 'Armor',
+      'armure_legere': 'Light armor',
+      'armure_intermediaire': 'Medium armor',
+      'armure_lourde': 'Heavy armor',
+      'consommable': 'Consumable',
+      'tresor': 'Treasure',
+      'outil': 'Tool',
+      'equipement_general': 'Misc',
+      'objet_magique': 'Magic item',
+      'monture_vehicule': 'Mount/Vehicle',
+      'personnalise': 'Custom item',
+      'other': 'Equipment',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String characterInventoryRowQuantity(int quantity) {
+    return '×$quantity';
+  }
+
+  @override
+  String characterInventoryRowArmorClass(int armorClass) {
+    return 'AC $armorClass';
+  }
+
+  @override
+  String characterInventoryRowShieldBonus(int bonus) {
+    return '+$bonus AC';
+  }
+
+  @override
+  String get characterInventoryRowToAttune => 'to attune';
+
+  @override
+  String get characterInventoryRowSecondSetBadge => 'SET 2';
 
   @override
   String characterInventoryItemCardSubtitle(String category, int quantity) {
@@ -2949,6 +3005,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterEquippedWeaponsCardViewBagLink => 'View bag ›';
 
   @override
+  String get characterEquippedWeaponsCardEquipmentLink => 'Equipment ›';
+
+  @override
   String get characterEquippedWeaponsCardPrimarySetTitle => 'PRIMARY SET';
 
   @override
@@ -2959,14 +3018,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'No weapon in this set.';
 
   @override
-  String get characterEquippedWeaponsCardAttackLabel => 'Attack';
-
-  @override
   String get characterEquippedWeaponsCardEmptyTitle => 'No weapon equipped';
 
   @override
   String get characterEquippedWeaponsCardEmptyDescription =>
-      'Equip a weapon from the Inventory tab for it to appear here.';
+      'Equip a weapon from the Bag tab for it to appear here.';
 
   @override
   String characterEquippedWeaponsCardSemanticsLabel(String name) {
@@ -2990,6 +3046,36 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return '$rangeNormal m (max $rangeMax m)';
   }
+
+  @override
+  String get characterEquippedWeaponsCardMeleeSubtitle => 'Melee';
+
+  @override
+  String get characterEquippedWeaponsCardRangedSubtitle => 'Ranged';
+
+  @override
+  String characterEquippedWeaponsCardRangedSubtitleValue(String rangeNormal) {
+    return 'Ranged $rangeNormal m';
+  }
+
+  @override
+  String characterEquippedWeaponsCardRangedSubtitleValueWithMax(
+    String rangeNormal,
+    String rangeMax,
+  ) {
+    return 'Ranged $rangeNormal / $rangeMax m';
+  }
+
+  @override
+  String get characterEquippedWeaponsCardUnknownWeaponSubtitle => 'Weapon';
+
+  @override
+  String characterEquippedWeaponsCardShieldArmorClassBadge(String bonus) {
+    return '$bonus AC';
+  }
+
+  @override
+  String get characterItemInfusionBadge => 'Infusion';
 
   @override
   String get characterEquippedWeaponsCardActiveSlotBadge => 'IN HAND';
@@ -3041,6 +3127,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addItemFlowCustomEntryLabel => 'Custom item';
+
+  @override
+  String get addItemFlowRewardEntryLabel => 'Reward';
 
   @override
   String get addItemFlowCatalogTitleSingle => 'ADD AN ITEM';
@@ -3251,6 +3340,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customItemPriceCurrencySectionLabel => 'Currency';
+
+  @override
+  String get itemInfoPanelInfusionLabel => 'Infusion';
 
   @override
   String get itemInfoPanelSetLabel => 'Set';

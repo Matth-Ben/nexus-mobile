@@ -13,6 +13,7 @@ import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/dashed_add_tile.dart';
 import 'package:personnages/core/widgets/sheet_card.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
@@ -188,7 +189,7 @@ Widget _weapons(List<CharacterInventoryItem> weapons) =>
       weaponProficiencyNames: const ['armes courantes'],
       activeSlot: WeaponSlot.principal,
       onSetActiveSlot: (_) {},
-      onTapViewBag: () {},
+      onTapEquipment: () {},
     );
 
 /// Toutes les cartes branchées sur [SheetCard] : titre attendu, variante de
@@ -456,21 +457,17 @@ void main() {
       });
 
       for (final scale in [2.0, 3.0]) {
-        testWidgets(
-          '$title : x$scale sur 320 dp sans débordement',
-          (tester) async {
-            await _pump(tester, build(), width: 320, scale: scale);
-            expect(tester.takeException(), isNull);
-          },
-          // Antérieur au ticket #416 : « Attaque » et « Prendre en main » dans des
-          // `Row` non souples. La carte est refaite par le ticket #420.
-          skip: title == 'ARMES ÉQUIPÉES' && scale == 3,
-        );
+        testWidgets('$title : x$scale sur 320 dp sans débordement', (
+          tester,
+        ) async {
+          await _pump(tester, build(), width: 320, scale: scale);
+          expect(tester.takeException(), isNull);
+        });
       }
     }
 
     testWidgets('marge basse : 9 sous un contenu sans marge propre, 4 de la '
-        'carte + 4 de la ligne sinon', (tester) async {
+        'carte + 4 ou 5 de la ligne sinon', (tester) async {
       final bare = _detail.copyWith(inventory: const [], spells: const []);
       for (final (card, last, gap) in <(Widget, Finder, double)>[
         (
@@ -503,7 +500,12 @@ void main() {
           find.text('Nous avons trouvé la crypte.'),
           8,
         ),
-        (_weapons(const [_hammer, _crossbow]), find.text('1d8+2 perforant'), 8),
+        // 5 de la ligne sous sa tuile, comme sous le message d'un set vide.
+        (
+          _weapons(const [_hammer, _crossbow]),
+          find.byType(SheetRowIconTile).last,
+          9,
+        ),
         (_weapons(const [_hammer]), find.text('Aucune arme dans ce set.'), 9),
         (_weapons(const []), find.textContaining('Équipez une arme'), 9),
       ]) {

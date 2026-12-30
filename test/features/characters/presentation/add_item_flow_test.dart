@@ -515,6 +515,8 @@ void main() {
 
     expect(find.text('Depuis le catalogue'), findsOneWidget);
     expect(find.text('Objet personnalisé'), findsOneWidget);
+    // Entrée réservée au « + » de l'onglet Sac (ticket #416).
+    expect(find.text('Récompense'), findsNothing);
   });
 
   group('sheet "Depuis le catalogue"', () {

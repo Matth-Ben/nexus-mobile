@@ -172,6 +172,39 @@ void main() {
       ),
       ('rowTitle', AppTypography.rowTitle, 12.5, w7, 0, 1.2, c2b1a10),
       ('rowSubtitle', AppTypography.rowSubtitle, 10, w4, 0, 1.3, c8a5a34),
+      ('rowNote', AppTypography.rowNote, 10, w7, 0, 1.3, c2b1a10),
+      // V3Sac:120
+      (
+        'rowTrailingText',
+        AppTypography.rowTrailingText,
+        10.5,
+        w4,
+        0,
+        normal,
+        c8a5a34,
+      ),
+      // V3Apt:36
+      ('searchInput', AppTypography.searchInput, 12, w4, 0, normal, c2b1a10),
+      // V3Equip:119-120
+      (
+        'weaponBarLabel',
+        AppTypography.weaponBarLabel,
+        7.5,
+        w8,
+        0.3,
+        normal,
+        c6b4226,
+      ),
+      ('weaponBarName', AppTypography.weaponBarName, 12, w7, 0, 1.2, c2b1a10),
+      (
+        'weaponBarDamage',
+        AppTypography.weaponBarDamage,
+        10.5,
+        FontWeight.w600,
+        0,
+        1.2,
+        c8a5a34,
+      ),
       ('statLabel', AppTypography.statLabel, 8, w7, 0.3, normal, c6b4226),
       ('statValue', AppTypography.statValue, 15, w8, 0, 1.1, c2b1a10),
       (

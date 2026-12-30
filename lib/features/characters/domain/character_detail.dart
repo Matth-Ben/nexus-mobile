@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../core/rules/spell_status.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
+import 'armor_class_calculator.dart';
 import 'armor_class_resolver.dart';
 import 'attunement_rules.dart';
 import 'carrying_capacity_calculator.dart';
@@ -574,7 +575,11 @@ abstract class CharacterDetail with _$CharacterDetail {
   /// Classe d'Armure, calculée à la volée depuis [abilityScores]/[inventory]
   /// — jamais stockée en base. Voir `ArmorClassCalculator` pour le détail
   /// des règles couvertes.
-  int get armorClass => ArmorClassResolver.resolve(
+  int get armorClass => armorClassBreakdown.total;
+
+  /// [armorClass] et la part qu'y prend le bouclier équipé (« +2 CA » de la
+  /// carte « ARMES ÉQUIPÉES », ticket Project #7 #416).
+  ArmorClassBreakdown get armorClassBreakdown => ArmorClassCalculator.breakdown(
     abilityScores: abilityScores,
     inventory: inventory,
     classNames: {for (final row in classes) row.className},

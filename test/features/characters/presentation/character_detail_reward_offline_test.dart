@@ -25,6 +25,7 @@ import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -137,17 +138,28 @@ Future<_RewardRepository> _pumpOfflineBag(WidgetTester tester) async {
   return repository;
 }
 
+/// « + » de l'en-tête bois de l'onglet Sac (ticket #416), qui propose la
+/// récompense.
+final _addButton = find.byKey(CharacterInventoryHeaderActions.addKey);
+
 bool _rewardEnabled(WidgetTester tester) {
-  final inkWell = find
-      .ancestor(of: find.text('RÉCOMPENSE'), matching: find.byType(InkWell))
-      .first;
-  return tester.widget<InkWell>(inkWell).onTap != null;
+  final button = find.descendant(
+    of: _addButton,
+    matching: find.byType(IconButton),
+  );
+  return tester.widget<IconButton>(button).onPressed != null;
+}
+
+Future<void> _openReward(WidgetTester tester) async {
+  await tester.tap(_addButton);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Récompense'));
+  await tester.pumpAndSettle();
 }
 
 /// Ouvre la feuille, saisit [gold] PO et valide.
 Future<void> _submitReward(WidgetTester tester, String gold) async {
-  await tester.tap(find.text('RÉCOMPENSE'));
-  await tester.pumpAndSettle();
+  await _openReward(tester);
   expect(find.text('AJOUTER UNE RÉCOMPENSE'), findsOneWidget);
   await tester.enterText(find.byType(TextFormField).first, gold);
   await tester.pump();
@@ -160,8 +172,7 @@ void main() {
     await _pumpOfflineBag(tester);
 
     expect(_rewardEnabled(tester), isTrue);
-    await tester.tap(find.text('RÉCOMPENSE'));
-    await tester.pumpAndSettle();
+    await _openReward(tester);
 
     expect(find.text('AJOUTER UNE RÉCOMPENSE'), findsOneWidget);
     expect(find.byType(TextFormField), findsWidgets);
@@ -240,12 +251,14 @@ void main() {
     expect(_rewardEnabled(tester), isTrue);
   });
 
-  testWidgets('lecture seule (actionsDisabled) : bouton désactivé', (
+  testWidgets('lecture seule (actionsDisabled) : la feuille ne s\'ouvre pas', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final controller = CharacterInventoryTabController();
+    var rewardCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -255,7 +268,8 @@ void main() {
           body: CharacterInventoryTabBody(
             detail: _detail,
             actionsDisabled: true,
-            onAddReward: () {},
+            controller: controller,
+            onAddReward: () => rewardCalls++,
             onUseItem: (_) {},
             onToggleItemEquipped: (_) {},
             onRemoveItem: (_) {},
@@ -277,6 +291,11 @@ void main() {
     );
     await tester.pump();
 
-    expect(_rewardEnabled(tester), isFalse);
+    controller.openAddSheet();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Récompense'), findsNothing);
+    expect(find.text('Depuis le catalogue'), findsNothing);
+    expect(rewardCalls, 0);
   });
 }

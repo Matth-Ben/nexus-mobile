@@ -329,10 +329,11 @@ void main() {
       for (final title in [
         'Classe',
         'Armes équipées',
+        'Équipement porté',
         'Invocations & aptitudes à usage limité',
       ]) {
-        testWidgets('x$scale sur 320 dp, « $title » : sans débordement, lien '
-            'visible et cliquable', (tester) async {
+        testWidgets('x$scale sur 320 dp, « $title » : sans débordement, titre '
+            'et lien entiers, lien cliquable (D414)', (tester) async {
           var taps = 0;
           await pumpHeader(
             tester,
@@ -353,11 +354,31 @@ void main() {
             tester.getRect(find.text(title.toUpperCase())).overlaps(link),
             isFalse,
           );
+          expect(paragraph(tester, 'Voir le sac ›').didExceedMaxLines, isFalse);
+          expectNoSplitWord(paragraph(tester, title.toUpperCase()));
           await tester.tapAt(link.center);
           expect(taps, 1);
         });
       }
     }
+
+    testWidgets(
+      'x3.0 : le lien qui ne tient plus à côté passe sous le titre, à '
+      '4, calé à droite',
+      (tester) async {
+        await pumpHeader(
+          tester,
+          title: 'Équipement porté',
+          trailing: SheetCardLink(label: 'Voir le sac ›', onTap: () {}),
+          scale: 3,
+        );
+        expect(
+          tester.getRect(find.byType(SheetCardLink)).top -
+              tester.getRect(find.text('ÉQUIPEMENT PORTÉ')).bottom,
+          closeTo(4, 0.01),
+        );
+      },
+    );
   });
 
   testWidgets('libellé de groupe : groupLabel en majuscules, marges 3 et 1, '
@@ -384,6 +405,32 @@ void main() {
       box.right,
     );
   });
+
+  for (final scale in [1.5, 3.0]) {
+    testWidgets('SheetCardGroupLabel x$scale à 260 dp : élément de droite sous '
+        'le libellé, calé à gauche, à 4', (tester) async {
+      await pumpScaled(
+        tester,
+        const SizedBox(
+          width: 260,
+          child: Column(
+            children: [
+              SheetCardGroupLabel(
+                'Set secondaire',
+                trailing: Text('Prendre en main'),
+              ),
+            ],
+          ),
+        ),
+        scale: scale,
+      );
+      expect(tester.takeException(), isNull);
+      final label = tester.getRect(find.text('SET SECONDAIRE'));
+      final trailing = tester.getRect(find.text('Prendre en main'));
+      expect(trailing.top - label.bottom, 4);
+      expect(trailing.left, label.left);
+    });
+  }
 
   // Dans un `ListView`, comme les onglets de la fiche, et avec un contenu en
   // simple texte (sorts prêts, états vides) : sans nœud propre, titre, lien et

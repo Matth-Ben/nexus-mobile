@@ -7,12 +7,10 @@ import 'weapon_attack_profile.dart';
 /// de dégâts (ex. "1d8+4", jamais "1d8+4 contondant" — valeur pixel-exacte
 /// de la maquette source de l'onglet "Équip.", `V3Equip.dc.html:76/120`,
 /// aux deux endroits qui l'utilisent) — logique partagée par
-/// `CharacterEquipmentCircle` (emplacement "Arme principale") et
-/// `CharacterInactiveWeaponSetRow` (set inactif, action "Échanger"), ticket
-/// Project #7 #370, plutôt que dupliquée aux deux endroits.
-///
-/// Même calcul de modificateur de dégâts que
-/// `CharacterEquippedWeaponsCard._Weapon` (onglet "Personnage") :
+/// `CharacterEquipmentCircle` (emplacement "Arme principale"),
+/// `CharacterInactiveWeaponSetRow` (set inactif, action "Échanger", ticket
+/// Project #7 #370) et `CharacterEquippedWeaponsCard` (onglet "Personnage",
+/// ticket #416), plutôt que dupliquée. Modificateur de dégâts :
 /// [WeaponAttackCalculator.statsFor].
 abstract final class WeaponDamageBadgeFormatter {
   /// `null` si [item] n'a pas de dé de dégâts connu (ex. arme personnalisée

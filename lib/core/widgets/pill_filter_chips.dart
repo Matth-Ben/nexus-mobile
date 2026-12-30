@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import 'tap_target_extender.dart';
 
 /// Une option de [PillFilterChips].
 class PillFilterChipOption<T> {
@@ -18,24 +18,27 @@ class PillFilterChipOption<T> {
   /// Libellé affiché, sur une seule ligne.
   final String label;
 
-  /// Clé posée sur la zone de tap de la puce (tests, ancrage).
+  /// Clé posée sur la puce.
   final Key? key;
 }
 
-/// Composant « puce de filtre pilule » (ticket Project #7 #377, spec
-/// `direction-artistique` #366 §8) : rangée horizontale défilante de puces à
-/// sélection UNIQUE (exactement une puce active à la fois).
+/// Composant « puce de filtre pilule » (ticket Project #7 #377, T7 de
+/// `docs/audit-maquettes-fiche-v3.md`, `V3Sac.dc.html:51-54`, ticket #416) :
+/// rangée horizontale défilante de puces à sélection UNIQUE (exactement une
+/// puce active à la fois), écart 6.
 ///
-/// - Coins [AppRadius.pill], hauteur visuelle 32 px (minimale : avec un
-///   texte agrandi, la puce grandit en hauteur au lieu de couper), zone de
-///   tap d'au moins 44×44 px (marge transparente autour du visuel).
-/// - Non sélectionnée : fond [AppColors.parchmentCard], bordure 2 px
-///   [AppColors.woodLight], texte [AppColors.textSecondary] en 700.
-/// - Sélectionnée : fond [AppColors.goldEnd] uni, bordure 2 px
-///   [AppColors.woodDark], texte [AppColors.woodDark] en 800.
-/// - Fondu de bord (largeur [AppSpacing.lg], vers transparent) du côté où
-///   des puces sont masquées : droite au départ, gauche une fois défilé,
-///   aucun si tout tient.
+/// - [AppTypography.filterChip], padding 10×3, rayon 12, bordure 1,5, soit
+///   21,3 de haut ; la puce grandit avec la police au lieu de couper.
+/// - Non sélectionnée : sans fond, bordure [AppColors.dividerMuted], texte
+///   [AppColors.textSecondary].
+/// - Sélectionnée : [AppColors.primaryButtonGradient], bordure
+///   [AppColors.woodLight], texte [AppColors.woodDark].
+/// - Fondu de bord (largeur [PillFilterChipsState.fadeWidth], entièrement
+///   effacé sur le dernier quart) du côté où des puces sont masquées : droite
+///   au départ, gauche une fois défilé, aucun si tout tient.
+/// - Zone de tap : la rangée ne s'agrandit pas. Chaque puce est un
+///   [TapTargetExtender] de 44×44, servi par un `TapTargetHost` de l'écran qui
+///   doit couvrir les écarts au-dessus et au-dessous de la rangée.
 /// - À la sélection, la puce choisie est centrée dans la rangée (alignement
 ///   0,5) — seulement dans la rangée horizontale : la position de défilement
 ///   vertical de l'écran parent n'est pas touchée (appel sur la
@@ -73,8 +76,9 @@ class PillFilterChips<T> extends StatefulWidget {
 /// l'état des fondus de bord ([showsStartFade]/[showsEndFade]), qu'un
 /// `ShaderMask` ne permet pas d'inspecter.
 class PillFilterChipsState<T> extends State<PillFilterChips<T>> {
-  /// Largeur du fondu de bord.
-  static const double fadeWidth = AppSpacing.lg;
+  /// Largeur du fondu de bord (`width:36px`), opaque à partir de 75 %.
+  static const double fadeWidth = 36;
+  static const double _chipGap = 6;
 
   final ScrollController _controller = ScrollController();
   bool _startFade = false;
@@ -156,14 +160,11 @@ class PillFilterChipsState<T> extends State<PillFilterChips<T>> {
           final stop = bounds.width <= 0
               ? 0.0
               : (fadeWidth / bounds.width).clamp(0.0, 0.5);
+          final start = _startFade ? Colors.transparent : Colors.black;
+          final end = _endFade ? Colors.transparent : Colors.black;
           return LinearGradient(
-            colors: [
-              _startFade ? Colors.transparent : Colors.black,
-              Colors.black,
-              Colors.black,
-              _endFade ? Colors.transparent : Colors.black,
-            ],
-            stops: [0, stop, 1 - stop, 1],
+            colors: [start, start, Colors.black, Colors.black, end, end],
+            stops: [0, stop / 4, stop, 1 - stop, 1 - stop / 4, 1],
           ).createShader(bounds);
         },
         child: SingleChildScrollView(
@@ -172,7 +173,7 @@ class PillFilterChipsState<T> extends State<PillFilterChips<T>> {
           child: Row(
             children: [
               for (var i = 0; i < widget.options.length; i++) ...[
-                if (i > 0) const SizedBox(width: AppSpacing.xs),
+                if (i > 0) const SizedBox(width: _chipGap),
                 Builder(
                   builder: (chipContext) {
                     final option = widget.options[i];
@@ -201,81 +202,47 @@ class _PillFilterChip extends StatelessWidget {
     super.key,
   });
 
+  static const double _radius = 12;
+  static const double _borderWidth = 1.5;
+
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
-  /// Zone de tap minimale du design système (section 7, Accessibilité).
-  static const double _tapTargetSize = 44;
-  static const double _visualHeight = 32;
-
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       selected: selected,
       inMutuallyExclusiveGroup: true,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: _tapTargetSize,
-              minWidth: _tapTargetSize,
-            ),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Padding(
-                // Marge transparente : complète la zone de tap au-delà du
-                // visuel de 32 px sans l'agrandir.
-                padding: const EdgeInsets.symmetric(
-                  vertical: (_tapTargetSize - _visualHeight) / 2,
+      child: TapTargetExtender(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(_radius),
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                gradient: selected ? AppColors.primaryButtonGradient : null,
+                borderRadius: BorderRadius.circular(_radius),
+                border: Border.all(
+                  color: selected
+                      ? AppColors.woodLight
+                      : AppColors.dividerMuted,
+                  width: _borderWidth,
                 ),
-                child: Container(
-                  // Hauteur minimale (et non fixe) : le texte agrandi n'est
-                  // pas coupé, la puce grandit.
-                  constraints: const BoxConstraints(minHeight: _visualHeight),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.goldEnd
-                        : AppColors.parchmentCard,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    border: Border.all(
-                      color: selected
-                          ? AppColors.woodDark
-                          : AppColors.woodLight,
-                      width: AppBorders.card,
-                    ),
-                  ),
-                  // Facteurs 1 : centre le libellé dans les 32 px minimum sans
-                  // étirer la puce à toute la hauteur disponible (ce que
-                  // ferait `Container.alignment` sous une contrainte bornée).
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      softWrap: false,
-                      style: AppTypography.body(
-                        fontSize: 13,
-                        fontWeight: selected
-                            ? FontWeight.w800
-                            : FontWeight.w700,
-                        color: selected
-                            ? AppColors.woodDark
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
+              ),
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: selected
+                    ? AppTypography.filterChip.copyWith(
+                        color: AppColors.woodDark,
+                      )
+                    : AppTypography.filterChip,
               ),
             ),
           ),

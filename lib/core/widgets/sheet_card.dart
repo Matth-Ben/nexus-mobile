@@ -45,7 +45,8 @@ enum SheetCardPadding {
 /// La carte entière est un [TapTargetHost] : les cibles
 /// [TapTargetExtender] qu'elle contient (lien d'en-tête, puces) gardent leur
 /// zone de tap de 44×44 au bord d'un `Wrap` ou de l'en-tête, dans les limites
-/// de la carte, et sans jamais passer devant une cible dessinée sous le doigt.
+/// de la carte. Une cible dessinée sous le doigt garde le toucher, sauf sur la
+/// bande étroite d'un [TapTargetExtender.overlap].
 class SheetCard extends StatelessWidget {
   const SheetCard({
     required this.child,
@@ -110,11 +111,13 @@ class SheetCard extends StatelessWidget {
 /// (`justify-content:space-between; align-items:center`), marge basse 6.
 ///
 /// Le titre garde sa largeur naturelle et [trailing] prend tout le reste, calé
-/// à droite. Quand la place manque (grande police), le titre passe à la ligne
-/// entre deux mots pour laisser [trailing] entier ; si cela ne suffit pas,
-/// [trailing] garde au moins 2/5 de la largeur ([SheetSplitRow]) : un lien
-/// reste toujours visible et cliquable. [trailing] doit donc accepter d'être
-/// borné en largeur, comme [SheetCardMeta] et [SheetCardLink].
+/// à droite. Quand la place manque, le titre passe à la ligne entre deux mots
+/// pour laisser [trailing] entier ; si cela ne suffit pas, [trailing] passe sous
+/// le titre à 4, toujours à droite, en grande police
+/// ([AppTypography.isStackedText]), et garde au moins 2/5 de la largeur sinon
+/// ([SheetSplitRow]) : un lien reste toujours visible et cliquable. [trailing]
+/// doit donc accepter d'être borné en largeur, comme [SheetCardMeta] et
+/// [SheetCardLink].
 class SheetCardHeader extends StatelessWidget {
   const SheetCardHeader({
     required this.title,
@@ -158,7 +161,11 @@ class SheetCardHeader extends StatelessWidget {
           Expanded(
             child: trailing == null
                 ? titleText
-                : SheetSplitRow(start: titleText, end: trailing),
+                : SheetSplitRow(
+                    wrapGap: AppTypography.isStackedText(context) ? 4 : null,
+                    start: titleText,
+                    end: trailing,
+                  ),
           ),
         ],
       ),
@@ -167,7 +174,7 @@ class SheetCardHeader extends StatelessWidget {
 }
 
 /// Méta à droite d'un titre de carte (« 6 objets ») :
-/// [AppTypography.cardMeta], une ligne.
+/// [AppTypography.cardMeta], une ligne. Nœud à part, lu juste après le titre.
 class SheetCardMeta extends StatelessWidget {
   const SheetCardMeta(this.text, {super.key});
 
@@ -175,11 +182,14 @@ class SheetCardMeta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppTypography.cardMeta,
+    return Semantics(
+      container: true,
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTypography.cardMeta,
+      ),
     );
   }
 }
@@ -226,25 +236,50 @@ class SheetCardLink extends StatelessWidget {
 
 /// Libellé de groupe à l'intérieur d'une carte (« SET PRINCIPAL ») :
 /// [AppTypography.groupLabel] en majuscules, marges 3 en haut et 1 en bas
-/// (`V3Perso.dc.html:163`), [trailing] facultatif à droite.
+/// (`V3Perso.dc.html:163`), [trailing] facultatif calé à droite.
+///
+/// [first] : premier bloc sous l'en-tête de la carte. Sa marge haute se fond
+/// dans les 6 de [SheetCardHeader.bottomGap] (marges CSS fusionnées).
+///
+/// En grande police ([AppTypography.isStackedText]), [trailing] passe sous le
+/// libellé, calé à gauche, à 4. Il doit accepter d'être borné en largeur.
+///
+/// Un élément à part pour un lecteur d'écran, comme les lignes qui suivent ;
+/// un bouton placé dans [trailing] y reste distinct s'il a son propre nœud.
 class SheetCardGroupLabel extends StatelessWidget {
-  const SheetCardGroupLabel(this.label, {this.trailing, super.key});
+  const SheetCardGroupLabel(
+    this.label, {
+    this.trailing,
+    this.first = false,
+    super.key,
+  });
 
   final String label;
   final Widget? trailing;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
-    return Padding(
-      padding: const EdgeInsets.only(top: 3, bottom: 1),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label.toUpperCase(), style: AppTypography.groupLabel),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing],
-        ],
+    final text = Text(label.toUpperCase(), style: AppTypography.groupLabel);
+    final Widget content;
+    if (trailing == null) {
+      content = text;
+    } else if (AppTypography.isStackedText(context)) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [text, trailing],
+      );
+    } else {
+      content = SheetSplitRow(start: text, end: trailing);
+    }
+    return Semantics(
+      container: true,
+      child: Padding(
+        padding: EdgeInsets.only(top: first ? 0 : 3, bottom: 1),
+        child: content,
       ),
     );
   }

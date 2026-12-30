@@ -9,7 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
+import 'package:personnages/core/widgets/sheet_auto_stack.dart';
 import 'package:personnages/core/widgets/sheet_badge.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/sheet_sub_card.dart';
 
@@ -356,14 +359,15 @@ void main() {
         expect(tester.getRect(find.byType(SheetListRow)).height, 37);
       });
 
-      for (final scale in [1.0, 2.0]) {
+      for (final scale in [1.0, 1.4]) {
         testWidgets('« $name » x$scale, titre long : le titre s’ellipse, le '
             'badge reste entier', (tester) async {
           await pumpScaled(
             tester,
-            SizedBox(width: 320 - 72, child: row(_longTitle, badge)),
+            // Assez large pour garder 80 × l'échelle au titre.
+            SizedBox(width: 300, child: row(_longTitle, badge)),
             scale: scale,
-            surface: const Size(320, 800),
+            surface: const Size(360, 800),
           );
           expect(tester.takeException(), isNull);
           _expectEllipsedOnOneLine(tester, _longTitle);
@@ -450,8 +454,8 @@ void main() {
     });
   });
 
-  testWidgets('SheetRowIconTile : rayon 6, icône textOnWood de 17 (16 en '
-      'sous-carte), fond d’accent', (tester) async {
+  testWidgets('SheetRowIconTile : rayon 6, icône Material textOnWood de 14 (16 '
+      'en sous-carte), glyphe de 17, fond d’accent', (tester) async {
     await _pump(
       tester,
       const Row(
@@ -461,11 +465,17 @@ void main() {
             icon: Icons.shield,
             color: AppColors.accentBlue,
           ),
+          SheetRowIconTile.glyph(
+            glyph: SheetGlyph.bag,
+            color: AppColors.woodMedium,
+          ),
         ],
       ),
     );
+    final glyph = tester.widget<SheetGlyphIcon>(find.byType(SheetGlyphIcon));
+    expect((glyph.size, glyph.color), (17, AppColors.textOnWood));
     for (final (index, icon, size, color) in [
-      (0, Icons.gavel, 17.0, AppColors.accentBrick),
+      (0, Icons.gavel, 14.0, AppColors.accentBrick),
       (1, Icons.shield, 16.0, AppColors.accentBlue),
     ]) {
       final decoration = _decorationOf(
@@ -478,6 +488,54 @@ void main() {
       expect(widget.size, size);
       expect(widget.color, AppColors.textOnWood);
     }
+  });
+
+  testWidgets('SheetRowIconTile.dashed (FicheInventaire.dc.html:118-119) : '
+      '30×30, fond parchmentCardAlt, pointillé 2 placeholder dans la tuile, '
+      'icône de 14 ou glyphe de 17 dans la couleur donnée', (tester) async {
+    await _pump(
+      tester,
+      const Row(
+        children: [
+          SheetRowIconTile.dashed(
+            icon: Icons.add,
+            color: AppColors.placeholder,
+          ),
+          SheetRowIconTile.dashed(
+            glyph: SheetGlyph.potion,
+            color: AppColors.accentTeal,
+          ),
+        ],
+      ),
+    );
+    for (var i = 0; i < 2; i++) {
+      final tile = find.byType(SheetRowIconTile).at(i);
+      expect(tester.getSize(tile), const Size.square(30));
+      final outline = find.descendant(
+        of: tile,
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is DashedBorderPainter,
+        ),
+      );
+      final painter =
+          tester.widget<CustomPaint>(outline).painter! as DashedBorderPainter;
+      expect(painter.color, AppColors.placeholder);
+      expect(painter.strokeWidth, 2);
+      // Trait rentré de 1 : son bord extérieur est celui de la tuile (rayon 6).
+      expect(tester.getSize(outline), const Size.square(28));
+      expect(painter.borderRadius, 5);
+      final decoration = _decorationOf(tester, tile);
+      expect(decoration.color, AppColors.parchmentCardAlt);
+      expect(decoration.borderRadius, BorderRadius.circular(6));
+    }
+    final icon = tester.widget<Icon>(find.byIcon(Icons.add));
+    expect((icon.size, icon.color), (14, AppColors.placeholder));
+    final glyph = tester.widget<SheetGlyphIcon>(
+      find.byWidgetPredicate(
+        (w) => w is SheetGlyphIcon && w.glyph == SheetGlyph.potion,
+      ),
+    );
+    expect((glyph.size, glyph.color), (17, AppColors.accentTeal));
   });
 
   group('SheetRowMarker', () {
@@ -798,6 +856,149 @@ void main() {
     }
   });
 
+  group('note et action de la tuile (ticket #416)', () {
+    setUpAll(loadAppFonts);
+
+    // Dans une `SheetCard` : elle porte les zones de tap étendues.
+    Future<void> pumpRow(WidgetTester tester, SheetListRow row, double scale) =>
+        pumpScaled(
+          tester,
+          SizedBox(
+            width: 340,
+            child: SheetCard(
+              title: 'Armes',
+              padding: SheetCardPadding.list,
+              child: row,
+            ),
+          ),
+          scale: scale,
+        );
+
+    SheetListRow row(List<String> taps, {String? note}) => SheetListRow(
+      title: _longTitle,
+      subtitle: _longSubtitle,
+      note: note,
+      leading: const SheetRowIconTile.glyph(
+        glyph: SheetGlyph.hammer,
+        color: AppColors.accentBrick,
+      ),
+      leadingAction: SheetRowLeadingAction(
+        key: const ValueKey('detail'),
+        tooltip: 'Détails',
+        onTap: () => taps.add('détail'),
+      ),
+      trailing: const [SheetBadge('+7'), SheetBadge('1d8+4')],
+      onTap: () => taps.add('ligne'),
+    );
+
+    testWidgets('note : 13 de plus, accentBrick par défaut, lue avec la '
+        'ligne', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpRow(tester, row([]), 1);
+      expect(tester.getSize(find.byType(SheetListRow)).height, 41);
+      // Textes de 15 + 13 + 13, padding 5 + 5, filet 1.
+      await pumpRow(tester, row([], note: 'Non maîtrisé'), 1);
+      expect(tester.getSize(find.byType(SheetListRow)).height, 52);
+      final note = find.text('Non maîtrisé');
+      expect(tester.getSize(note).height, 13);
+      expect(
+        tester.widget<Text>(note).style,
+        AppTypography.rowNote.copyWith(color: AppColors.accentBrick),
+      );
+      expect(
+        tester.getSemantics(find.text(_longTitle)).label,
+        startsWith('$_longTitle, $_longSubtitle, Non maîtrisé'),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('toucher la tuile, son écart ou 5 dp dans la marge : son '
+        'action ; le reste : celle de la ligne', (tester) async {
+      final taps = <String>[];
+      await pumpRow(tester, row(taps), 1);
+      final tile = tester.getRect(find.byType(SheetRowIconTile));
+      final top = tester.getRect(find.byType(SheetListRow)).top;
+      for (final point in [
+        tile.center,
+        // 44 de large : 5 dans la marge de la carte, 30, 9.
+        Offset(tile.left - 4.5, tile.center.dy),
+        Offset(tile.right + 8.5, tile.center.dy),
+        // 40 de haut : la ligne sans son filet.
+        Offset(tile.center.dx, top + 0.5),
+        Offset(tile.center.dx, top + 39.5),
+      ]) {
+        await tester.tapAt(point);
+      }
+      expect(taps, List.filled(5, 'détail'));
+      taps.clear();
+      await tester.tap(find.text(_longTitle));
+      await tester.tap(find.text('+7'));
+      expect(taps, ['ligne', 'ligne']);
+      // Pas de réponse au double tap ni à l'appui long en attente.
+      await tester.pumpAndSettle();
+    });
+
+    for (final scale in [1.5, 2.0, 3.0]) {
+      testWidgets('x$scale, mode empilé : textes entiers sans ellipse, tuile '
+          'fixe en haut, action de la tuile conservée', (tester) async {
+        final taps = <String>[];
+        await pumpRow(tester, row(taps, note: 'Non maîtrisé'), scale);
+        expect(tester.takeException(), isNull);
+        final tile = tester.getRect(find.byType(SheetRowIconTile));
+        expect(tile.size, const Size(30, 30));
+        expect(tile.top - tester.getRect(find.byType(SheetListRow)).top, 5);
+        for (final text in [_longTitle, _longSubtitle, 'Non maîtrisé']) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(paragraph.maxLines, isNull, reason: text);
+          expectNoSplitWord(paragraph);
+        }
+        await tester.tap(find.byKey(const ValueKey('detail')));
+        await tester.tap(find.text(_longTitle));
+        expect(taps, ['détail', 'ligne']);
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('x1.4 : encore sur une ligne', (tester) async {
+      await pumpRow(tester, row([]), 1.4);
+      expect(tester.takeException(), isNull);
+      _expectEllipsedOnOneLine(tester, _longTitle);
+    });
+
+    testWidgets('titleBadge x2.0 : le titre passe à la ligne, le badge reste '
+        'entier', (tester) async {
+      await pumpRow(
+        tester,
+        const SheetListRow(
+          title: _longTitle,
+          titleBadge: SheetBadge.magic('Infusion'),
+        ),
+        2,
+      );
+      expect(tester.takeException(), isNull);
+      final badge = tester.widget<SheetBadge>(find.byType(SheetBadge));
+      expect(badge.variant, SheetBadgeVariant.violet);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.text('Infusion'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester
+            .getRect(find.byType(SheetBadge))
+            .overlaps(tester.getRect(find.text(_longTitle))),
+        isFalse,
+      );
+    });
+  });
+
   // Pastille violette longue d'un trait racial ou d'une aptitude (« Sort : … »,
   // `V3AptAptitudes.dc.html:116`) sur la largeur utile d'une carte à 320 dp
   // (16 de marge de page, 2 de bordure et 12 de padding de chaque côté).
@@ -842,7 +1043,15 @@ void main() {
             final badgeRect = tester.getRect(find.byType(SheetBadge));
             final titleRect = tester.getRect(find.text(title));
             expect(badgeRect.right, lessThanOrEqualTo(row.right));
-            expect(titleRect.right, lessThanOrEqualTo(badgeRect.left));
+            if (name == 'deux lignes') {
+              // Empilée dès x1.0, faute de place pour le titre : la pastille
+              // est sous le sous-titre, à 4.
+              final subtitle = tester.getRect(find.text('Action · 18 m'));
+              expect(badgeRect.top - subtitle.bottom, 4);
+              expect(badgeRect.left, titleRect.left);
+            } else {
+              expect(titleRect.right, lessThanOrEqualTo(badgeRect.left));
+            }
             expect(titleRect.width, greaterThan(60));
             expect(badgeRect.width, greaterThan(60));
           },
@@ -850,8 +1059,8 @@ void main() {
       }
     }
 
-    testWidgets('plusieurs pastilles x3.0 : réduites ensemble, sans '
-        'débordement', (tester) async {
+    testWidgets('plusieurs pastilles x3.0 : sous le texte, calées à gauche, '
+        'à la ligne si besoin, entières', (tester) async {
       await pumpScaled(
         tester,
         SizedBox(
@@ -859,6 +1068,7 @@ void main() {
           child: rows['deux lignes']!(const [
             SheetBadge('+11', variant: SheetBadgeVariant.strong),
             SheetBadge('2d10+15', variant: SheetBadgeVariant.filled),
+            SheetBadge('Harmonisé'),
           ]),
         ),
         scale: 3,
@@ -867,11 +1077,28 @@ void main() {
 
       expect(tester.takeException(), isNull);
       final row = tester.getRect(find.byType(SheetListRow));
+      final left = tester.getRect(find.text(title)).left;
+      final badges = find.byType(SheetBadge);
+      expect(tester.getRect(badges.first).left, left);
       expect(
-        tester.getRect(find.byType(SheetBadge).last).right,
-        closeTo(row.right, 0.01),
+        tester.getRect(badges.at(1)).left - tester.getRect(badges.first).right,
+        5,
       );
-      expect(tester.getRect(find.text(title)).width, greaterThan(60));
+      expect(tester.getRect(badges.last).left, left);
+      expect(
+        tester.getRect(badges.last).top - tester.getRect(badges.first).bottom,
+        4,
+      );
+      expect(tester.getRect(badges.last).right, lessThan(row.right));
+      for (final label in ['+11', '2d10+15', 'Harmonisé']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(label),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+      }
     });
 
     testWidgets('pastille courte : garde sa largeur, le titre long s’ellipse '
@@ -895,6 +1122,192 @@ void main() {
       expect(badgeRect.left - titleRect.right, closeTo(8, 1));
       final chevron = tester.getRect(find.byIcon(Icons.chevron_right));
       expect(chevron.left - badgeRect.right, 8);
+    });
+  });
+
+  group('empilée faute de place (SheetAutoStack)', () {
+    setUpAll(loadAppFonts);
+
+    SheetListRow row(
+      String title, {
+      List<Widget> badges = const [],
+      String subtitle = 'Arme · 1 kg',
+      bool infused = true,
+    }) => SheetListRow(
+      title: title,
+      subtitle: subtitle,
+      titleBadge: infused ? const SheetBadge.magic('Infusion') : null,
+      leading: const SheetRowIconTile.glyph(
+        glyph: SheetGlyph.hammer,
+        color: AppColors.accentBrick,
+      ),
+      trailing: badges,
+      onTap: () {},
+    );
+    const badges = [SheetBadge('SET 2'), SheetBadge('INVALIDE')];
+
+    Future<void> pumpAt(
+      WidgetTester tester,
+      double width,
+      Widget child, {
+      double scale = 1,
+    }) => pumpScaled(
+      tester,
+      SizedBox(width: width, child: child),
+      scale: scale,
+      surface: Size(width, 800),
+    );
+
+    bool isStacked(WidgetTester tester) =>
+        tester.getRect(find.text('INVALIDE')).top >=
+        tester.getRect(find.text('Arme · 1 kg')).bottom;
+
+    /// Place du titre à [width], d'après les largeurs affichées de tout ce qui
+    /// partage sa rangée.
+    double titleRoomAt(WidgetTester tester, double width) {
+      double widthOf(String label) =>
+          tester.getSize(find.widgetWithText(SheetBadge, label)).width;
+      return width -
+          30 -
+          9 -
+          (9 + widthOf('SET 2') + 5 + widthOf('INVALIDE')) -
+          (SheetListRow.titleBadgeGap + widthOf('Infusion'));
+    }
+
+    testWidgets('bascule à 80 dp x l’échelle, dans les deux sens, sans image '
+        'intermédiaire', (tester) async {
+      for (final scale in [1.0, 1.3]) {
+        final child = row(_longTitle, badges: badges);
+        await pumpAt(tester, 600, child, scale: scale);
+        final limit =
+            600 -
+            titleRoomAt(tester, 600) +
+            SheetAutoStack.minTitleWidth * scale;
+        for (final (width, stacked) in [
+          (limit + 0.5, false),
+          (limit - 0.5, true),
+          (limit + 0.5, false),
+        ]) {
+          await pumpAt(tester, width, child, scale: scale);
+          expect(tester.takeException(), isNull);
+          expect(isStacked(tester), stacked, reason: 'x$scale, $width');
+          if (stacked) {
+            final title = tester.renderObject<RenderParagraph>(
+              find.descendant(
+                of: find.text(_longTitle),
+                matching: find.byType(RichText),
+              ),
+            );
+            expect(title.maxLines, isNull);
+            expectNoSplitWord(title);
+          } else {
+            _expectEllipsedOnOneLine(tester, _longTitle);
+          }
+        }
+      }
+    });
+
+    testWidgets('titre qui tient en entier : une ligne, même avec moins de '
+        '80 dp', (tester) async {
+      await pumpAt(tester, 600, row('Épée', badges: badges));
+      final others = 600 - titleRoomAt(tester, 600);
+      final title = tester.getSize(find.text('Épée')).width;
+      expect(title, lessThan(40));
+      await pumpAt(tester, others + title + 1, row('Épée', badges: badges));
+      expect(isStacked(tester), isFalse);
+      expect(tester.getSize(find.byType(SheetListRow)).height, 41);
+    });
+
+    testWidgets('titre changé : la ligne reprend la bonne disposition, y '
+        'compris construite pendant la mise en page', (tester) async {
+      for (final (title, stacked) in [
+        (_longTitle, true),
+        ('Arc', false),
+        (_longTitle, true),
+      ]) {
+        final child = row(title, badges: badges);
+        for (final widget in [
+          child,
+          LayoutBuilder(builder: (_, _) => child),
+          ListView(shrinkWrap: true, children: [child]),
+        ]) {
+          await pumpAt(tester, 264, widget);
+          expect(tester.takeException(), isNull);
+          expect(isStacked(tester), stacked, reason: '$title, $widget');
+        }
+      }
+    });
+
+    testWidgets('même disposition à la première construction et après une '
+        'autre : nom court, sous-titre plus large que lui', (tester) async {
+      const title = 'Rapière';
+      const subtitle = 'Arme · perforant · 1 kg';
+      const badges = [SheetBadge('SET 2'), SheetBadge('HARMONISÉ')];
+      final short = row(
+        title,
+        subtitle: subtitle,
+        badges: badges,
+        infused: false,
+      );
+      Size badgeSize() =>
+          tester.getSize(find.widgetWithText(SheetBadge, 'HARMONISÉ'));
+
+      await pumpAt(tester, 600, short, scale: 1.3);
+      final natural = badgeSize();
+      expect(
+        tester.getSize(find.text(subtitle)).width,
+        greaterThan(tester.getSize(find.text(title)).width),
+      );
+
+      for (final before in <Widget>[
+        const SizedBox(),
+        row(_longTitle, subtitle: subtitle, badges: badges, infused: false),
+        row(title, subtitle: subtitle, badges: badges),
+        row('Arc', infused: false),
+      ]) {
+        await pumpAt(tester, 248, before, scale: 1.3);
+        await pumpAt(tester, 248, short, scale: 1.3);
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getRect(find.text('HARMONISÉ')).top,
+          greaterThanOrEqualTo(tester.getRect(find.text(subtitle)).bottom),
+          reason: 'empilée après $before',
+        );
+        // Pastilles jamais rétrécies à la place.
+        expect(
+          tester.getRect(find.widgetWithText(SheetBadge, 'HARMONISÉ')).size,
+          natural,
+        );
+      }
+    });
+
+    testWidgets('dans un parent qui demande des dimensions intrinsèques', (
+      tester,
+    ) async {
+      for (final width in [264.0, 600.0]) {
+        await pumpAt(
+          tester,
+          width,
+          Center(
+            child: IntrinsicWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  row(_longTitle, badges: badges),
+                  IntrinsicHeight(child: row('Arc')),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final rows = find.byType(SheetListRow);
+        expect(tester.getSize(rows.first).width, lessThanOrEqualTo(width));
+        expect(
+          tester.getSize(rows.last).width,
+          tester.getSize(rows.first).width,
+        );
+      }
     });
   });
 

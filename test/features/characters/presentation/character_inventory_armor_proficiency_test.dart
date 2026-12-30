@@ -6,9 +6,11 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/not_proficient_badge.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/features/characters/domain/armor_class_calculator.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -160,6 +162,9 @@ Future<void> _loadFont(String family, String path) async {
   await loader.load();
 }
 
+/// Note « Non maîtrisé » d'une ligne du Sac ou pastille des panneaux.
+final _warning = find.text('Non maîtrisé');
+
 void main() {
   setUpAll(() async {
     await _loadFont('WorkSans', 'assets/fonts/WorkSans-VariableFont_wght.ttf');
@@ -177,11 +182,10 @@ void main() {
           _armor('Brigandine', id: 'a2', equipped: true, totalWeight: 20),
         ]),
       );
-      expect(find.byType(NotProficientBadge), findsNWidgets(2));
-      expect(find.text('Non maîtrisé'), findsNWidgets(2));
-      // L'équipé affiche son poids : plus de badge « ÉQUIPÉ » sur la carte
-      // (ticket #377, l'en-tête de section le remplace).
-      expect(find.text('20 kg'), findsOneWidget);
+      expect(_warning, findsNWidgets(2));
+      // Note de la ligne (ticket #416), plus de pastille.
+      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(find.text('Armure · 20 kg'), findsOneWidget);
     });
 
     testWidgets('bouclier non maîtrisé : pastille aussi', (tester) async {
@@ -191,14 +195,14 @@ void main() {
           _armor('Bouclier', category: 'bouclier', acDexBonus: 'illimite'),
         ]),
       );
-      expect(find.byType(NotProficientBadge), findsOneWidget);
+      expect(_warning, findsOneWidget);
     });
 
     testWidgets('jamais pour un objet non armure ni un verdict indécidable', (
       tester,
     ) async {
       await _pump(tester, _detail([_dagger, _plusOneArmor, _customArmor]));
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(_warning, findsNothing);
     });
 
     testWidgets('aucune pastille si le personnage maîtrise la catégorie', (
@@ -212,7 +216,7 @@ void main() {
           armorTokens: const ['légère', 'intermédiaire', 'lourde', 'boucliers'],
         ),
       );
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(_warning, findsNothing);
     });
 
     testWidgets('Druide : chemise de mailles et bouclier métalliques, aucune '
@@ -237,14 +241,14 @@ void main() {
           ],
         ),
       );
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(_warning, findsNothing);
     });
 
     testWidgets('vue partagée/MJ (showArmorProficiencyWarning false) : rien', (
       tester,
     ) async {
       await _pump(tester, _detail([_armor('Cotte de mailles')]), warn: false);
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(_warning, findsNothing);
     });
   });
 
@@ -255,8 +259,9 @@ void main() {
       await tester.tap(find.text('Cotte de mailles'));
       await tester.pumpAndSettle();
 
-      // Carte + en-tête de feuille.
-      expect(find.byType(NotProficientBadge), findsNWidgets(2));
+      // Ligne + en-tête de feuille.
+      expect(find.byType(NotProficientBadge), findsOneWidget);
+      expect(_warning, findsNWidgets(2));
       expect(find.text(_frArmorBanner), findsOneWidget);
       expect(
         tester.getBottomLeft(find.text(_frArmorBanner)).dy,
@@ -293,8 +298,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(_frArmorBanner), findsOneWidget);
-      // Carte (sous la feuille) + panneau.
-      expect(find.byType(NotProficientBadge), findsNWidgets(2));
+      // Ligne (sous la feuille) + panneau.
+      expect(find.byType(NotProficientBadge), findsOneWidget);
+      expect(_warning, findsNWidgets(2));
       expect(writes, isEmpty);
     });
 
@@ -312,7 +318,7 @@ void main() {
       await tester.tap(find.text('Cotte de mailles'));
       await tester.pumpAndSettle();
       expect(find.text(_frArmorBanner), findsNothing);
-      expect(find.byType(NotProficientBadge), findsNothing);
+      expect(_warning, findsNothing);
     });
   });
 
@@ -350,7 +356,7 @@ void main() {
   });
 
   group('police x2,0 sur 360 dp', () {
-    testWidgets('nom long + pastille + poids (équipé) : aucun débordement, '
+    testWidgets('nom long + note + poids (équipé) : aucun débordement, '
         'aucune ellipse', (tester) async {
       const longName = 'Armure de plates articulée des profondeurs ancestrales';
       await _pump(
@@ -362,16 +368,22 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text(longName), findsOneWidget);
       expect(find.text('Non maîtrisé'), findsOneWidget);
-      expect(find.text('20 kg'), findsOneWidget);
-      // Pas de pastille tronquée : le texte tient (le Wrap la descend).
-      expect(
-        tester.getSize(find.byType(NotProficientBadge)).width,
-        lessThanOrEqualTo(360),
-      );
-      for (final label in [longName, 'Non maîtrisé', '20 kg']) {
-        final text = tester.widget<Text>(find.text(label));
-        expect(text.overflow, isNot(TextOverflow.ellipsis), reason: label);
-        expect(text.maxLines, isNull, reason: label);
+      for (final label in [
+        longName,
+        'Armure · 20 kg',
+        'Non maîtrisé',
+        'ÉQUIPÉ',
+      ]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.descendant(
+              of: find.byType(SheetListRow),
+              matching: find.text(label),
+            ),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: label);
       }
     });
 

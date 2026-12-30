@@ -3,6 +3,34 @@ import 'armor_slot_rules.dart';
 import 'artificer_infusion.dart';
 import 'character_inventory_item.dart';
 
+/// Résultat de [ArmorClassCalculator.breakdown] : la CA et la part qu'y prend
+/// le bouclier retenu.
+class ArmorClassBreakdown {
+  const ArmorClassBreakdown({
+    required this.total,
+    this.shieldId,
+    this.shieldBonus = 0,
+  });
+
+  /// CA calculée ([ArmorClassCalculator.compute]).
+  final int total;
+
+  /// `inventory_id` du bouclier retenu dans [total], `null` sans bouclier
+  /// équipé.
+  final String? shieldId;
+
+  /// Points de [total] apportés par le bouclier [shieldId] : CA de base,
+  /// bonus magique, infusion et `ac_bonus` propres. Ce qu'il fait perdre par
+  /// ailleurs (Défense sans armure du Moine, Bracelets de défense) n'en est
+  /// pas déduit.
+  final int shieldBonus;
+
+  /// Points apportés par le bouclier équipé [inventoryId] : 0 s'il n'est pas
+  /// retenu (fiche ancienne à deux boucliers).
+  int shieldBonusOf(String inventoryId) =>
+      inventoryId == shieldId ? shieldBonus : 0;
+}
+
 /// Calcul pur de la Classe d'Armure (CA), affichée sur l'onglet "Personnage"
 /// (`presentation/widgets/character_stat_pills_row.dart`) — voir
 /// `docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md` section "Onglet
@@ -107,6 +135,26 @@ abstract final class ArmorClassCalculator {
     Set<String> fightingStyles = const {},
     Map<String, ArtificerInfusion> infusions = const {},
     int artificerLevel = 0,
+  }) => breakdown(
+    abilityScores: abilityScores,
+    inventory: inventory,
+    classNames: classNames,
+    subclassNames: subclassNames,
+    fightingStyles: fightingStyles,
+    infusions: infusions,
+    artificerLevel: artificerLevel,
+  ).total;
+
+  /// Même calcul que [compute], avec la part du bouclier retenu (pastille
+  /// « +2 CA » de la carte « ARMES ÉQUIPÉES », ticket Project #7 #416).
+  static ArmorClassBreakdown breakdown({
+    required Map<String, int> abilityScores,
+    required List<CharacterInventoryItem> inventory,
+    Set<String> classNames = const {},
+    Set<String> subclassNames = const {},
+    Set<String> fightingStyles = const {},
+    Map<String, ArtificerInfusion> infusions = const {},
+    int artificerLevel = 0,
   }) {
     int modifier(String key) =>
         AbilityScoreRules.abilityModifier(abilityScores[key] ?? 10);
@@ -156,13 +204,24 @@ abstract final class ArmorClassCalculator {
     final bestMagicUnarmoredBase = magicUnarmoredBase;
 
     // CA de la combinaison `armor` (`null` : sans armure) × `shield` (`null` :
-    // sans bouclier).
-    int combination(
+    // sans bouclier), et ce que `shield` y apporte.
+    ({int total, int shieldBonus}) combination(
       CharacterInventoryItem? armor,
       CharacterInventoryItem? shield,
     ) {
       final armorOwnBonus = _ownBonusOf(armor);
       final shieldOwnBonus = _ownBonusOf(shield);
+      var shieldBonus =
+          (shield?.armorProperties!.acBase ?? 0) +
+          // Bonus magique d'un bouclier personnalisé (P7), seulement s'il
+          // compte (la CA de base, elle, compte toujours).
+          _magicBonusOf(shield) +
+          _infusionBonusOf(
+            shield,
+            infusions,
+            artificerLevel: artificerLevel,
+            isShield: true,
+          );
       final int base;
       if (armor != null) {
         final properties = armor.armorProperties!;
@@ -180,33 +239,28 @@ abstract final class ArmorClassCalculator {
           if (subclassNames.contains(draconicSubclassName)) 13 + dexModifier,
           if (bestMagicUnarmoredBase != null)
             bestMagicUnarmoredBase + dexModifier,
-          // `ac_bonus` « base sans armure » du bouclier retenu (aucun objet
-          // du catalogue aujourd'hui, même règle que DeepCore).
-          if (shield?.acBonusKind == 'base_sans_armure' &&
-              shieldOwnBonus != null)
-            shieldOwnBonus + dexModifier,
         ].reduce((a, b) => a > b ? a : b);
+        // `ac_bonus` « base sans armure » du bouclier retenu, s'il dépasse les
+        // autres bases (aucun objet du catalogue aujourd'hui, même règle que
+        // DeepCore).
+        if (shield?.acBonusKind == 'base_sans_armure' &&
+            shieldOwnBonus != null &&
+            shieldOwnBonus + dexModifier > base) {
+          shieldBonus += shieldOwnBonus + dexModifier - base;
+        }
       }
       var total =
           base +
-          (shield?.armorProperties!.acBase ?? 0) +
-          // Bonus magique d'une armure/d'un bouclier personnalisé (P7) retenu,
-          // seulement s'il compte (la base, elle, compte toujours). Toujours
-          // 0 pour le catalogue (son bonus passe par `ac_bonus`).
+          // Bonus magique d'une armure personnalisée (P7) retenue, seulement
+          // s'il compte (la base, elle, compte toujours). Toujours 0 pour le
+          // catalogue (son bonus passe par `ac_bonus`).
           _magicBonusOf(armor) +
-          _magicBonusOf(shield) +
-          // Infusions de l'armure et du bouclier retenus (#400).
+          // Infusion de l'armure retenue (#400).
           _infusionBonusOf(
             armor,
             infusions,
             artificerLevel: artificerLevel,
             isShield: false,
-          ) +
-          _infusionBonusOf(
-            shield,
-            infusions,
-            artificerLevel: artificerLevel,
-            isShield: true,
           ) +
           alwaysBonus;
       if (armor != null) total += withArmorBonus;
@@ -222,9 +276,9 @@ abstract final class ArmorClassCalculator {
       if (shieldOwnBonus != null &&
           (shield!.acBonusKind == 'toujours' ||
               (shield.acBonusKind == 'avec_armure' && armor != null))) {
-        total += shieldOwnBonus;
+        shieldBonus += shieldOwnBonus;
       }
-      return total;
+      return (total: total + shieldBonus, shieldBonus: shieldBonus);
     }
 
     // Une seule armure (ou un seul bouclier) équipée est toujours retenue :
@@ -235,11 +289,17 @@ abstract final class ArmorClassCalculator {
     final shieldChoices = shields.isEmpty
         ? const <CharacterInventoryItem?>[null]
         : shields;
-    int? best;
+    ArmorClassBreakdown? best;
     for (final armor in armorChoices) {
       for (final shield in shieldChoices) {
-        final ac = combination(armor, shield);
-        if (best == null || ac > best) best = ac;
+        final (:total, :shieldBonus) = combination(armor, shield);
+        if (best == null || total > best.total) {
+          best = ArmorClassBreakdown(
+            total: total,
+            shieldId: shield?.id,
+            shieldBonus: shieldBonus,
+          );
+        }
       }
     }
     return best!;

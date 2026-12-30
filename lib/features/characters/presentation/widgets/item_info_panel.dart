@@ -67,6 +67,9 @@ import 'roll_damage_link.dart';
 /// `domain/weapon_attack_calculator.dart::WeaponAttackCalculator`), affichés
 /// pour une arme (`item.weaponProperties != null`) — `null` n'affiche pas la
 /// ligne "Attaque" et n'ajoute aucun modificateur à la ligne "Dégâts".
+///
+/// [infusionName] : infusion d'Artificier posée sur l'objet, affichée par une
+/// ligne "Infusion" ; `null` (défaut) : pas de ligne.
 Future<void> showItemInfoPanel(
   BuildContext context, {
   required CharacterInventoryItem item,
@@ -80,6 +83,7 @@ Future<void> showItemInfoPanel(
   int? weaponDamageModifier,
   WeaponAttackStats? weaponStats,
   bool notProficient = false,
+  String? infusionName,
   VoidCallback? onEditPrice,
 }) async {
   final action = await showModalBottomSheet<_ItemInfoPanelAction>(
@@ -94,6 +98,7 @@ Future<void> showItemInfoPanel(
       weaponDamageModifier: weaponDamageModifier,
       weaponStats: weaponStats,
       notProficient: notProficient,
+      infusionName: infusionName,
       onAttuneDuringRest: onAttuneDuringRest == null
           ? null
           : () {
@@ -134,6 +139,7 @@ class _ItemInfoPanelContent extends StatelessWidget {
     this.weaponDamageModifier,
     this.weaponStats,
     this.notProficient = false,
+    this.infusionName,
     this.canEditPrice = false,
   });
 
@@ -146,6 +152,9 @@ class _ItemInfoPanelContent extends StatelessWidget {
   /// Armure/bouclier non maîtrisé (P10/F16) : pastille en tête du contenu et
   /// bannière informative en pied, au-dessus du bouton « Équiper ».
   final bool notProficient;
+
+  /// Voir [showItemInfoPanel].
+  final String? infusionName;
 
   final CharacterInventoryItem item;
   final AttunementItemStatus? attunement;
@@ -223,6 +232,7 @@ class _ItemInfoPanelContent extends StatelessWidget {
                         weaponAttackBonus: weaponAttackBonus,
                         weaponDamageModifier: weaponDamageModifier,
                         weaponStats: weaponStats,
+                        infusionName: infusionName,
                         onEditPrice: canEditPrice
                             ? () =>
                                   Navigator.of(context)
@@ -313,6 +323,7 @@ class ItemInfoBody extends StatelessWidget {
     this.weaponAttackBonus,
     this.weaponDamageModifier,
     this.weaponStats,
+    this.infusionName,
     this.descriptionOverride,
     this.onEditPrice,
     this.priceSetLinkLabel,
@@ -327,6 +338,9 @@ class ItemInfoBody extends StatelessWidget {
 
   /// Voir `_ItemInfoPanelContent.weaponStats`.
   final WeaponAttackStats? weaponStats;
+
+  /// Voir [showItemInfoPanel].
+  final String? infusionName;
   final Widget? descriptionOverride;
 
   /// Lien « Fixer un prix » de la ligne "Prix" (spec du prix d'un objet
@@ -379,6 +393,11 @@ class ItemInfoBody extends StatelessWidget {
         _ItemInfoRow(
           label: l10n.itemInfoPanelMagicBonusLabel,
           value: '+${item.magicBonus}',
+        ),
+      if (infusionName case final infusionName?)
+        _ItemInfoRow(
+          label: l10n.itemInfoPanelInfusionLabel,
+          value: infusionName,
         ),
       if (withoutCharacter && item.requiresAttunement)
         _ItemInfoRow(

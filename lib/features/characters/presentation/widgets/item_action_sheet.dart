@@ -143,6 +143,7 @@ Future<void> showItemActionSheet(
   int? weaponDamageModifier,
   WeaponAttackStats? weaponStats,
   bool notProficient = false,
+  String? infusionName,
   EditCustomInventoryItemCallback? onEditCustomItem,
   EditInventoryItemPriceCallback? onEditItemPrice,
 }) async {
@@ -174,6 +175,7 @@ Future<void> showItemActionSheet(
         weaponDamageModifier: weaponDamageModifier,
         weaponStats: weaponStats,
         notProficient: notProficient,
+        infusionName: infusionName,
         // Objet du catalogue ou personnalisé : `onEditItemPrice` (fourni par
         // l'orchestrateur, `character_inventory_tab_body.dart::_editItemPrice`)
         // ouvre déjà l'éditeur pertinent selon le type d'objet.

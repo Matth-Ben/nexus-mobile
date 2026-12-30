@@ -154,7 +154,8 @@ void main() {
           detail: _monk(activeWeaponSlot: WeaponSlot.secondary),
         ),
       );
-      expect(find.text('Bâton de combat · 1d6+3'), findsOneWidget);
+      expect(find.text('Bâton de combat'), findsOneWidget);
+      expect(find.text('· 1d6+3'), findsOneWidget);
     });
   });
 
@@ -233,7 +234,7 @@ void main() {
               onTapPortrait: () {},
               onTapAdjustHp: () {},
               hpActionsDisabled: false,
-              onTapViewBag: () {},
+              onTapEquipment: () {},
               onTapHistory: () {},
               onTapManageSpells: () {},
               readOnly: readOnly,
@@ -267,6 +268,34 @@ void main() {
       );
       expect(card.attackSituation.shieldEquipped, isTrue);
       expect(card.attackProfile.hasMartialArts, isFalse);
+    });
+
+    testWidgets('bouclier transmis avec sa part de la CA et sa maîtrise '
+        '(ticket #416), évaluée sur la fiche du propriétaire seulement', (
+      tester,
+    ) async {
+      final detail = _monk(inventory: const [_quarterstaff, _shield]);
+      final owner = await pumpTab(tester, detail);
+      expect(owner.shields, [
+        (item: _shield, armorClassBonus: 2, notProficient: true),
+      ]);
+      expect(find.text('+2 CA'), findsOneWidget);
+      expect(find.text('Non maîtrisé'), findsOneWidget);
+
+      final shared = await pumpTab(tester, detail, readOnly: true);
+      expect(shared.shields, [
+        (item: _shield, armorClassBonus: 2, notProficient: false),
+      ]);
+    });
+
+    testWidgets('bouclier non équipé ou armure : aucune ligne de bouclier', (
+      tester,
+    ) async {
+      final card = await pumpTab(
+        tester,
+        _monk(inventory: const [_quarterstaff, _leather]),
+      );
+      expect(card.shields, isEmpty);
     });
 
     testWidgets('armure non maîtrisée (Moine en cuir) : évaluée sur la '

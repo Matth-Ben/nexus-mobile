@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/display_text.dart';
@@ -7,6 +9,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/pill_filter_chips.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
 import '../../domain/attunement_rules.dart';
@@ -17,13 +22,16 @@ import '../../domain/currency_kind.dart';
 import '../../domain/custom_item_edit_rules.dart';
 import '../../domain/inventory_catalog_item.dart';
 import '../../domain/inventory_category_filter.dart';
+import '../../domain/inventory_equipped_order.dart';
+import '../../domain/inventory_item_name_filter.dart';
 import '../../domain/inventory_stat_boxes_resolver.dart';
 import '../../domain/proficiency_bonus.dart';
 import '../../domain/weapon_attack_calculator.dart';
 import '../../domain/weapon_attack_profile.dart';
 import 'add_item_flow.dart';
 import 'character_inventory_capacity_gauge.dart';
-import 'character_inventory_item_card.dart';
+import 'character_inventory_header_actions.dart';
+import 'character_inventory_item_row.dart';
 import 'character_inventory_stat_boxes_row.dart';
 import 'currency_adjustment_sheet.dart';
 import 'custom_item_form_sheet.dart';
@@ -31,9 +39,15 @@ import 'item_action_sheet.dart';
 import 'item_info_panel.dart';
 import 'item_price_override_sheet.dart';
 
-/// Contenu de l'onglet "Inventaire" de la fiche personnage — voir
-/// `docs/cahier-des-charges/09-maquettes-captures.md`, section "Onglet
-/// Inventaire".
+/// Contenu de l'onglet Sac de la fiche personnage (`V3Sac.dc.html`, ticket
+/// Project #7 #416).
+///
+/// De haut en bas, à 10 l'un de l'autre : champ de recherche (ouvert par la
+/// loupe de l'en-tête), bandeau d'harmonisation invalide, monnaie, charge,
+/// filtres par catégorie, carte « ÉQUIPÉ », carte « DANS LE SAC ». Une seule
+/// carte par groupe, une ligne par objet ([CharacterInventoryItemRow]) ; une
+/// carte sans objet n'est pas affichée, et son compteur suit le filtre et la
+/// recherche, qui se cumulent.
 ///
 /// Toutes les actions d'écriture (Utiliser/Équiper/Retirer un objet,
 /// ajuster une monnaie, ajouter un objet du catalogue/personnalisé)
@@ -42,32 +56,15 @@ import 'item_price_override_sheet.dart';
 /// `CharacterSpellsTabBody`/`onCastSpell` — cet écran se contente
 /// d'orchestrer l'ouverture des sheets et de relayer leur résultat.
 ///
-/// Les objets équipés (`CharacterInventoryItem.equipped`) sont affichés dans
-/// une section « ÉQUIPÉ », avant la section « DANS LE SAC » des objets non
-/// équipés (ticket Project #7 #377, Fiche V3) : chaque section a son en-tête
-/// et le nombre d'objets visibles après filtre, et disparaît entièrement
-/// (en-tête compris) si le filtre n'y laisse aucun objet. Au sein de chaque
-/// section, l'ordre reste celui renvoyé par la requête
+/// Objets équipés : ordre de [InventoryEquippedOrder]. Dans le sac, ordre
+/// renvoyé par la requête
 /// (`SupabaseCharacterRepository._buildCharacterDetailPayload`/
 /// `_mapCharacterDetailPayload`) : `character_inventory` n'a pas de colonne de
-/// tri naturelle côté schéma (vérifié contre les migrations réelles), et la
-/// maquette ne montre elle-même aucun regroupement visuel par catégorie —
-/// seul le statut équipé/non équipé est distingué.
+/// tri naturelle côté schéma.
 ///
-/// `StatefulWidget` (filtre par catégorie "Tout"/"Armes"/"Armures"/
-/// "Consommables"/"Trésor"/"Divers", voir
-/// `domain/inventory_category_filter.dart`, présenté en puces pilules
-/// [PillFilterChips] sous la jauge de charge depuis le ticket #377, à la
-/// place de l'ancienne feuille modale) : même rationale que
-/// `CharacterSpellsTabBody` (confort d'affichage purement local, rien à
-/// persister). Les puces restent actives même quand
-/// [CharacterInventoryTabBody.actionsDisabled] est vrai (décision du chef de
-/// projet, #377) : filtrer n'écrit rien.
-///
-/// [CharacterInventoryCapacityGauge] (charge portée vs. capacité de
-/// transport dérivée de la Force) est affichée juste sous les stat boxes de
-/// monnaie, toujours présente (même inventaire vide) — voir sa
-/// documentation de classe.
+/// Filtre et recherche sont un confort d'affichage local : rien n'est écrit,
+/// et ils restent actifs quand [CharacterInventoryTabBody.actionsDisabled] est
+/// vrai (décision du chef de projet, #377).
 class CharacterInventoryTabBody extends StatefulWidget {
   const CharacterInventoryTabBody({
     required this.detail,
@@ -87,7 +84,7 @@ class CharacterInventoryTabBody extends StatefulWidget {
     this.openItemActionsRequest,
     this.onItemActionsRequestHandled,
     this.actionsDisabled = false,
-    this.filterAnchorKey,
+    this.controller,
     this.showArmorProficiencyWarning = false,
     super.key,
   });
@@ -162,13 +159,8 @@ class CharacterInventoryTabBody extends StatefulWidget {
   /// `character_detail_screen.dart::_equipWeaponToSlot`.
   final EquipWeaponToSlotCallback onEquipWeaponToSlot;
 
-  /// Ouvre `showAddRewardSheet` (recettage direction-artistique du 13/09) —
-  /// relogé depuis l'icône `Icons.card_giftcard` du bandeau bois (retirée,
-  /// voir `character_detail_screen.dart`) en pied de liste, à côté du
-  /// bouton "+ Objet" (voir [_AddRowButtons]). `null` masque entièrement le
-  /// bouton "Récompense" (ex. vue en lecture seule
-  /// `shared_character_view_screen.dart`, où ajouter une récompense n'a pas
-  /// de sens).
+  /// Ouvre `showAddRewardSheet`, entrée « Récompense » du « + » de l'en-tête
+  /// (décision de Matthias du 30/12/2026). `null` : entrée absente.
   final VoidCallback? onAddReward;
 
   /// Reçoit les nouveaux soldes *absolus* des deux monnaies touchées par une
@@ -180,23 +172,19 @@ class CharacterInventoryTabBody extends StatefulWidget {
   /// `character_detail_screen.dart::_isWritingInventory`), ou en permanence
   /// pour une vue en lecture seule (fiche d'un autre membre du groupe/lien de
   /// partage public, voir `shared_character_view_screen.dart`) : désactive le
-  /// tap sur chaque stat box de monnaie et la tuile "Ajouter un objet" —
-  /// aucun repos (court ou long) ne touche l'inventaire ou la monnaie
-  /// (vérifié contre `CharacterRepository.applyRest`), donc ce verrou est le
-  /// seul nécessaire ici, contrairement aux onglets "Sorts"/"Compétences" qui
-  /// doivent aussi se verrouiller pendant un repos. Le tap sur une carte
+  /// tap sur chaque tuile de monnaie et l'ajout ([openAddSheet]) — aucun repos
+  /// (court ou long) ne touche l'inventaire ou la monnaie (vérifié contre
+  /// `CharacterRepository.applyRest`), donc ce verrou est le seul nécessaire
+  /// ici, contrairement aux onglets "Sorts"/"Compétences" qui
+  /// doivent aussi se verrouiller pendant un repos. Le tap sur une ligne
   /// d'objet, lui, reste toujours actif : il ouvre le panneau "Infos" en
   /// lecture seule plutôt que rien (voir [_CharacterInventoryTabBodyState
   /// ._openItemInfo]), même principe que `CharacterSpellsSection
   /// .actionsDisabled`.
   final bool actionsDisabled;
 
-  /// Clé posée sur la rangée de puces de filtre par catégorie (voir
-  /// [PillFilterChips]) pour que l'icône filtre du bandeau bois
-  /// (`character_detail_screen.dart`) puisse y faire défiler la vue
-  /// (`Scrollable.ensureVisible`) — `null` laisse ce comportement de côté
-  /// (ex. `shared_character_view_screen.dart`, qui n'a pas cette icône).
-  final GlobalKey? filterAnchorKey;
+  /// Loupe et « + » de l'en-tête bois, voir `CharacterInventoryHeaderActions`.
+  final CharacterInventoryTabController? controller;
 
   /// `true` (fiche du propriétaire seulement, jamais la vue partagée/MJ)
   /// pour afficher l'avertissement informatif « armure ou bouclier non
@@ -210,21 +198,84 @@ class CharacterInventoryTabBody extends StatefulWidget {
       _CharacterInventoryTabBodyState();
 }
 
-class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
+class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody>
+    implements CharacterInventoryTabActions {
   InventoryCategoryFilter _filter = InventoryCategoryFilter.all;
+
+  bool _searchOpen = false;
+  String _query = '';
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    widget.controller?.attach(this);
     _scheduleItemActionsRequest();
   }
 
   @override
   void didUpdateWidget(covariant CharacterInventoryTabBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(widget.controller, oldWidget.controller)) {
+      oldWidget.controller?.detach(this);
+      widget.controller?.attach(this);
+    }
+    // Dernier objet retiré pendant une recherche : le champ disparaît, il ne
+    // doit pas revenir avec son texte au prochain ajout.
+    if (widget.detail.inventory.isEmpty && _searchOpen) _resetSearch();
     if (widget.openItemActionsRequest != oldWidget.openItemActionsRequest) {
       _scheduleItemActionsRequest();
     }
+  }
+
+  @override
+  void dispose() {
+    widget.controller?.detach(this);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Remonte la page, ouvre le champ de recherche en premier bloc et lui donne
+  /// le focus. Déjà ouvert : y ramène.
+  @override
+  void openSearch() {
+    if (widget.detail.inventory.isEmpty) return;
+    setState(() => _searchOpen = true);
+    if (_scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+    // Champ pas encore construit : le focus est pris à sa construction.
+    _searchFocusNode.requestFocus();
+  }
+
+  void _resetSearch() {
+    _searchOpen = false;
+    _query = '';
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+  }
+
+  void _clearQuery() {
+    _searchController.clear();
+    setState(() => _query = '');
+  }
+
+  /// « + » de l'en-tête : une seule feuille, trois entrées.
+  @override
+  void openAddSheet() {
+    if (widget.actionsDisabled) return;
+    _searchFocusNode.unfocus();
+    unawaited(_openAddItem(context));
   }
 
   /// Voir [CharacterInventoryTabBody.openItemActionsRequest].
@@ -236,25 +287,35 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       widget.onItemActionsRequestHandled?.call();
       for (final item in widget.detail.inventory) {
         if (item.id == requestedId) {
-          _openItemActions(context, item);
+          _openItem(item);
           return;
         }
       }
     });
   }
 
+  /// Feuille d'actions de [item], ou panneau « Infos » en lecture seule si
+  /// [CharacterInventoryTabBody.actionsDisabled].
+  void _openItem(CharacterInventoryItem item) {
+    // Sinon le champ de recherche reprend le focus, et le clavier revient, à
+    // la fermeture de la feuille. De même pour la monnaie et l'ajout.
+    _searchFocusNode.unfocus();
+    unawaited(
+      widget.actionsDisabled
+          ? _openItemInfo(context, item)
+          : _openItemActions(context, item),
+    );
+  }
+
   /// `true` si [item] est une armure/un bouclier non maîtrisé (jamais pour un
   /// verdict indécidable) — toujours `false` hors fiche du propriétaire.
   bool _isNotProficient(CharacterInventoryItem item) =>
       widget.showArmorProficiencyWarning &&
-      ArmorProficiencyRules.isNotProficient(
-        item,
-        ArmorProficiencyProfile.fromDetail(widget.detail),
-      );
+      ArmorProficiencyRules.isNotProficient(item, _armorProfile);
 
   /// Nom de l'infusion actuellement posée sur [item]
   /// (`CharacterDetail.knownInfusions`, ticket Project #7 #375 — lève D93),
-  /// `null` si aucune — voir [CharacterInventoryItemCard.infusionName].
+  /// `null` si aucune — voir [CharacterInventoryItemRow.infusionName].
   String? _infusionNameFor(CharacterInventoryItem item) {
     for (final infusion in widget.detail.knownInfusions) {
       if (infusion.assignedInventoryItemId == item.id) return infusion.name;
@@ -278,20 +339,26 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
         profile: _attackProfile,
       );
 
-  /// [WeaponAttackProfile.fromDetail] calculé une seule fois par fiche
-  /// (recalculé seulement quand [CharacterInventoryTabBody.detail] change),
-  /// au lieu d'une fois par arme.
-  WeaponAttackProfile get _attackProfile {
+  /// Profils d'attaque et de maîtrise calculés une seule fois par fiche
+  /// (recalculés seulement quand [CharacterInventoryTabBody.detail] change), au
+  /// lieu d'une fois par objet.
+  WeaponAttackProfile get _attackProfile => _profiles.attack;
+  ArmorProficiencyProfile get _armorProfile => _profiles.armor;
+
+  ({WeaponAttackProfile attack, ArmorProficiencyProfile armor}) get _profiles {
     final detail = widget.detail;
-    if (!identical(detail, _attackProfileDetail)) {
-      _attackProfileDetail = detail;
-      _cachedAttackProfile = WeaponAttackProfile.fromDetail(detail);
-    }
-    return _cachedAttackProfile!;
+    final cached = _cachedProfiles;
+    if (cached != null && identical(detail, _profilesDetail)) return cached;
+    _profilesDetail = detail;
+    return _cachedProfiles = (
+      attack: WeaponAttackProfile.fromDetail(detail),
+      armor: ArmorProficiencyProfile.fromDetail(detail),
+    );
   }
 
-  CharacterDetail? _attackProfileDetail;
-  WeaponAttackProfile? _cachedAttackProfile;
+  CharacterDetail? _profilesDetail;
+  ({WeaponAttackProfile attack, ArmorProficiencyProfile armor})?
+  _cachedProfiles;
 
   Future<void> _openItemActions(
     BuildContext context,
@@ -316,6 +383,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       weaponDamageModifier: stats?.damageModifier,
       weaponStats: stats,
       notProficient: _isNotProficient(item),
+      infusionName: _infusionNameFor(item),
       onEditCustomItem: widget.onUpdateCustomInventoryItem == null
           ? null
           : (item) => _editCustomItem(context, item),
@@ -376,10 +444,10 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
   }
 
   /// Panneau "Infos" en lecture seule, ouvert directement au tap sur une
-  /// carte d'objet quand [CharacterInventoryTabBody.actionsDisabled] est vrai
+  /// ligne d'objet quand [CharacterInventoryTabBody.actionsDisabled] est vrai
   /// (vue en lecture seule : fiche d'un autre membre du groupe/lien de
   /// partage public) — même appel que
-  /// `character_equipped_weapons_card.dart::_Weapon.build`, voir sa doc
+  /// `character_equipped_weapons_card.dart::_WeaponRow.build`, voir sa doc
   /// `readOnly`.
   Future<void> _openItemInfo(
     BuildContext context,
@@ -397,6 +465,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
       weaponDamageModifier: stats?.damageModifier,
       weaponStats: stats,
       notProficient: _isNotProficient(item),
+      infusionName: _infusionNameFor(item),
     );
   }
 
@@ -404,6 +473,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
     BuildContext context,
     CurrencyKind currency,
   ) {
+    _searchFocusNode.unfocus();
     return showCurrencyAdjustmentSheet(
       context,
       currency: currency,
@@ -432,6 +502,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
           if (item.isAttuned) item,
       ],
       edition: widget.detail.edition,
+      onReward: widget.onAddReward,
     );
     if (picked == null) return;
 
@@ -463,135 +534,159 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final detail = widget.detail;
-    final statBoxes = InventoryStatBoxesResolver.resolve(detail);
     final isEmpty = detail.inventory.isEmpty;
-    final filteredItems = InventoryCategoryFilter.apply(
-      detail.inventory,
-      _filter,
+    final visibleItems = InventoryItemNameFilter.apply(
+      InventoryCategoryFilter.apply(detail.inventory, _filter),
+      _query,
     );
-    // Partition équipé / dans le sac, ordre relatif conservé dans chaque
-    // section (plutôt qu'un `List.sort`, dont la stabilité n'est pas garantie
-    // de façon fiable pour ce cas).
-    final equippedItems = filteredItems
-        .where((item) => item.equipped)
-        .toList(growable: false);
-    final bagItems = filteredItems
-        .where((item) => !item.equipped)
-        .toList(growable: false);
-    final noFilterMatch = !isEmpty && filteredItems.isEmpty;
-
-    List<Widget> section({
-      required Key key,
-      required String title,
-      required String semanticsLabel,
-      required List<CharacterInventoryItem> items,
-    }) => [
-      const SizedBox(height: AppSpacing.md),
-      _InventorySectionHeader(
-        key: key,
-        title: title,
-        count: items.length,
-        semanticsLabel: semanticsLabel,
-      ),
-      const SizedBox(height: AppSpacing.sm),
-      for (final (index, item) in items.indexed) ...[
-        if (index > 0) const SizedBox(height: AppSpacing.sm),
-        CharacterInventoryItemCard(
-          item: item,
-          notProficient: _isNotProficient(item),
-          infusionName: _infusionNameFor(item),
-          // Lecture seule : le tap ouvre toujours le panneau "Infos" en
-          // lecture seule plutôt que de bloquer le tap entièrement — voir
-          // [_openItemInfo].
-          onTap: widget.actionsDisabled
-              ? () => _openItemInfo(context, item)
-              : () => _openItemActions(context, item),
-        ),
-      ],
+    final equippedItems = InventoryEquippedOrder.apply(
+      visibleItems.where((item) => item.equipped),
+    );
+    final bagItems = [
+      for (final item in visibleItems)
+        if (!item.equipped) item,
     ];
-
     final invalidAttunements = detail.invalidAttunedItems;
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        // Ticket Nexus #379 (spec C6) : harmonisations invalides, en tête de
-        // l'onglet (au-dessus de la monnaie).
-        if (invalidAttunements.isNotEmpty) ...[
-          InvalidAttunementBanner(
-            invalidItems: invalidAttunements,
-            onOpenItem: widget.actionsDisabled
-                ? null
-                : (item) => _openItemActions(context, item),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        CharacterInventoryStatBoxesRow(
-          boxes: statBoxes,
-          onTapCurrency: widget.actionsDisabled
-              ? null
-              : (currency) => _openCurrencyAdjustment(context, currency),
+    final header = [
+      if (_searchOpen && !isEmpty)
+        SheetSearchField(
+          key: const ValueKey('inventorySearchField'),
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          hintText: l10n.characterInventorySearchHint,
+          clearTooltip: l10n.characterInventorySearchClear,
+          closeTooltip: l10n.characterInventorySearchClose,
+          onChanged: (query) => setState(() => _query = query),
+          onClose: () => setState(_resetSearch),
         ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterInventoryCapacityGauge(detail: detail),
-        if (isEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          const _EmptyInventoryState(),
-        ] else ...[
-          const SizedBox(height: AppSpacing.md),
-          KeyedSubtree(
-            key: widget.filterAnchorKey,
-            // Toujours actives, même en lecture seule (`actionsDisabled`) :
-            // le filtre n'écrit rien (décision du chef de projet, #377).
-            child: PillFilterChips<InventoryCategoryFilter>(
-              options: [
-                for (final filter in InventoryCategoryFilter.values)
-                  PillFilterChipOption(
-                    key: ValueKey('inventoryFilterChip-${filter.name}'),
-                    value: filter,
-                    label: filter.label,
-                  ),
-              ],
-              value: _filter,
-              onChanged: _setFilter,
-            ),
-          ),
-          if (noFilterMatch) ...[
-            const SizedBox(height: AppSpacing.md),
-            _NoFilterMatchState(
-              onShowAll: () => _setFilter(InventoryCategoryFilter.all),
-            ),
-          ],
-          if (equippedItems.isNotEmpty)
-            ...section(
-              key: const ValueKey('inventorySectionHeader-equipped'),
-              title: l10n.characterInventoryTabBodyEquippedSectionTitle,
-              semanticsLabel: l10n
-                  .characterInventoryTabBodyEquippedSectionSemantics(
-                    equippedItems.length,
-                  ),
-              items: equippedItems,
-            ),
-          if (bagItems.isNotEmpty)
-            ...section(
-              key: const ValueKey('inventorySectionHeader-bag'),
-              title: l10n.characterInventoryTabBodyBagSectionTitle,
-              semanticsLabel: l10n.characterInventoryTabBodyBagSectionSemantics(
-                bagItems.length,
+      if (invalidAttunements.isNotEmpty)
+        InvalidAttunementBanner(
+          invalidItems: invalidAttunements,
+          onOpenItem: widget.actionsDisabled ? null : _openItem,
+        ),
+      CharacterInventoryStatBoxesRow(
+        boxes: InventoryStatBoxesResolver.resolve(detail),
+        onTapCurrency: widget.actionsDisabled
+            ? null
+            : (currency) => _openCurrencyAdjustment(context, currency),
+      ),
+      CharacterInventoryCapacityGauge(detail: detail),
+      if (!isEmpty)
+        PillFilterChips<InventoryCategoryFilter>(
+          options: [
+            for (final filter in InventoryCategoryFilter.values)
+              PillFilterChipOption(
+                key: ValueKey('inventoryFilterChip-${filter.name}'),
+                value: filter,
+                label: filter.label,
               ),
-              items: bagItems,
-            ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        InventoryAddRowButtons(
-          onAddItem: widget.actionsDisabled
-              ? null
-              : () => _openAddItem(context),
-          onAddReward: widget.actionsDisabled ? null : widget.onAddReward,
+          ],
+          value: _filter,
+          onChanged: _setFilter,
         ),
+    ];
+
+    return ListView(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.pageSide,
+        0,
+        AppSpacing.pageSide,
+        _bottomPadding,
+      ),
+      children: [
+        // Hôte commun, écarts compris : les puces de filtre et la croix de la
+        // recherche, plus basses que 44, prennent leur zone de tap au-dessus
+        // et au-dessous d'elles.
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.pageTop,
+              bottom: AppSpacing.blockGap,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.blockGap,
+              children: header,
+            ),
+          ),
+        ),
+        if (isEmpty)
+          _InventoryMessageCard(
+            icon: Icons.backpack,
+            title: l10n.characterInventoryTabBodyEmptyTitle,
+            message: l10n.characterInventoryTabBodyEmptyMessage,
+          )
+        else if (visibleItems.isEmpty)
+          _noMatchCard(l10n),
+        if (equippedItems.isNotEmpty)
+          _itemsCard(
+            key: const ValueKey('inventorySectionHeader-equipped'),
+            title: l10n.characterInventoryTabBodyEquippedSectionTitle,
+            items: equippedItems,
+          ),
+        if (equippedItems.isNotEmpty && bagItems.isNotEmpty)
+          const SizedBox(height: AppSpacing.blockGap),
+        if (bagItems.isNotEmpty)
+          _itemsCard(
+            key: const ValueKey('inventorySectionHeader-bag'),
+            title: l10n.characterInventoryTabBodyBagSectionTitle,
+            items: bagItems,
+          ),
       ],
     );
   }
+
+  /// Le bouton de dé flottant (56, à 16 du bas) ne couvre pas la dernière
+  /// ligne.
+  static const double _bottomPadding = 56 + 2 * 16;
+
+  Widget _itemsCard({
+    required Key key,
+    required String title,
+    required List<CharacterInventoryItem> items,
+  }) => SheetCard(
+    key: key,
+    title: title,
+    trailing: SheetCardMeta(
+      AppLocalizations.of(context)!
+          .characterInventoryTabBodySectionCount(items.length),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, item) in items.indexed)
+          CharacterInventoryItemRow(
+            key: ValueKey('inventoryItemRow-${item.id}'),
+            item: item,
+            weaponStats: item.isWeapon ? _weaponAttackStats(item) : null,
+            notProficient: _isNotProficient(item),
+            infusionName: _infusionNameFor(item),
+            showDivider: index < items.length - 1,
+            onTap: () => _openItem(item),
+          ),
+      ],
+    ),
+  );
+
+  /// Des objets existent, mais aucun ne passe la recherche ou le filtre.
+  Widget _noMatchCard(AppLocalizations l10n) =>
+      InventoryItemNameFilter.isActive(_query)
+      ? _InventoryMessageCard(
+          message: l10n.characterInventorySearchNoMatch(_query.trim()),
+          linkKey: const Key('inventorySearchClear'),
+          linkLabel: l10n.characterInventorySearchClear,
+          onTapLink: _clearQuery,
+        )
+      : _InventoryMessageCard(
+          message: l10n.characterInventoryTabBodyNoFilterMatchMessage,
+          linkKey: const Key('inventoryFilterShowAll'),
+          linkLabel: l10n.characterInventoryTabBodyShowAllButton,
+          onTapLink: () => _setFilter(InventoryCategoryFilter.all),
+        );
 }
 
 /// Bandeau « harmonisation invalide » des onglets Sac et Équipement (ticket
@@ -622,17 +717,16 @@ class InvalidAttunementBanner extends StatelessWidget {
   }
 }
 
-/// Pied de liste de l'onglet "Inventaire" (recettage direction-artistique du
-/// 13/09) : deux boutons de largeur égale, "Objet" (tuile pointillée
+/// Pied de liste de l'onglet « Butin » de l'écran Groupe (décision 91), avec
+/// [showRewardButton] à `false` : la tuile « Objet » seule, la monnaie s'y
+/// modifie par les tuiles de monnaie. L'onglet Sac ne l'utilise plus depuis le
+/// ticket Project #7 #416 : son « + » d'en-tête le remplace.
+///
+/// Deux boutons de largeur égale, "Objet" (tuile pointillée
 /// existante, [DashedAddTile], qui porte déjà sa propre icône "+" — le
 /// libellé ne doit donc jamais répéter ce signe, contrairement à un ancien
 /// "+ Objet" qui affichait "+" deux fois) et "Récompense"
-/// (bouton secondaire avec icône cadeau, relogé depuis l'icône du bandeau
-/// bois — voir [CharacterInventoryTabBody.onAddReward]).
-///
-/// Repris tel quel en pied de l'onglet « Butin » de l'écran Groupe
-/// (décision 91) avec [showRewardButton] à `false` : la tuile « Objet » seule,
-/// la monnaie s'y modifie comme ici, par les tuiles de monnaie.
+/// (bouton secondaire avec icône cadeau).
 class InventoryAddRowButtons extends StatelessWidget {
   const InventoryAddRowButtons({
     required this.onAddItem,
@@ -733,149 +827,75 @@ class _RewardButton extends StatelessWidget {
   }
 }
 
-/// État "aucun objet dans cette catégorie" — distinct de
-/// [_EmptyInventoryState] (inventaire réellement vide) : au moins un objet
-/// existe, mais aucun ne correspond au filtre actuellement actif (voir
-/// `domain/inventory_category_filter.dart`). Même
-/// agencement compact que
-/// `character_spells_tab_body.dart::_NoMatchState`, avec un lien « Tout
-/// afficher » qui remet le filtre sur « Tout » ([onShowAll], ticket #377 —
-/// même gabarit que `spell_filter_bar.dart::spellFilterClearAll`).
-class _NoFilterMatchState extends StatelessWidget {
-  const _NoFilterMatchState({required this.onShowAll});
+/// Carte centrée d'un état sans ligne de l'onglet Sac : inventaire vide, ou
+/// filtre ou recherche sans résultat, avec un lien pour en sortir. Même carte
+/// que les objets, sans titre ni police pixel (T10).
+class _InventoryMessageCard extends StatelessWidget {
+  const _InventoryMessageCard({
+    required this.message,
+    this.icon,
+    this.title,
+    this.linkKey,
+    this.linkLabel,
+    this.onTapLink,
+  });
 
-  final VoidCallback onShowAll;
-
-  /// Zone de tap minimale du design système (section 7, Accessibilité).
-  static const double _minTapSize = 44;
+  final String message;
+  final IconData? icon;
+  final String? title;
+  final Key? linkKey;
+  final String? linkLabel;
+  final VoidCallback? onTapLink;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+    final title = this.title;
+    final linkLabel = this.linkLabel;
+    return SheetCard(
+      padding: SheetCardPadding.grid,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          if (icon != null) Icon(icon, size: 32, color: AppColors.textMuted),
+          if (title != null)
             Text(
-              l10n.characterInventoryTabBodyNoFilterMatchMessage,
+              title,
               textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
+              style: AppTypography.rowTitle,
             ),
-            const SizedBox(height: AppSpacing.xs),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: _minTapSize,
-                minWidth: _minTapSize,
-              ),
-              child: TextButton(
-                key: const Key('inventoryFilterShowAll'),
-                onPressed: onShowAll,
-                child: Text(
-                  l10n.characterInventoryTabBodyShowAllButton,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTypography.rowSubtitle,
+          ),
+          if (linkLabel != null)
+            // 5 sous le lien : ses 44 de haut tiennent dans la carte.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: TapTargetExtender(
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: linkKey,
+                      onTap: onTapLink,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: Text(
+                        linkLabel,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.cardMeta.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// En-tête d'une section de l'onglet Sac (« ÉQUIPÉ » / « DANS LE SAC »,
-/// ticket Project #7 #377) : libellé en majuscules (déjà dans les .arb) suivi
-/// du nombre d'objets visibles après filtre dans la section. Ni fond ni
-/// séparateur. Lu comme un en-tête par les lecteurs d'écran, avec un libellé
-/// complet incluant le nombre ([semanticsLabel], « Équipé, 3 objets »).
-class _InventorySectionHeader extends StatelessWidget {
-  const _InventorySectionHeader({
-    required this.title,
-    required this.count,
-    required this.semanticsLabel,
-    super.key,
-  });
-
-  final String title;
-  final int count;
-  final String semanticsLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      label: semanticsLabel,
-      excludeSemantics: true,
-      child: Row(
-        children: [
-          Flexible(
-            child: Text(
-              title,
-              style: AppTypography.body(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary,
-              ).copyWith(letterSpacing: 0.5),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            '$count',
-            style: AppTypography.body(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textMuted,
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-/// État vide (aucun objet dans l'inventaire) — calque
-/// `character_spells_tab_body.dart::_EmptySpellsState`. Les stat boxes de
-/// monnaie et la tuile "Ajouter un objet" restent affichées autour de cet
-/// état (voir [CharacterInventoryTabBody.build]) : contrairement à l'onglet
-/// "Sorts" (où l'état vide remplace tout l'écran), la monnaie existe
-/// indépendamment du contenu de la liste d'objets.
-class _EmptyInventoryState extends StatelessWidget {
-  const _EmptyInventoryState();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.backpack, size: 48, color: AppColors.textMuted),
-            const SizedBox(height: AppSpacing.md),
-            DisplayText(
-              l10n.characterInventoryTabBodyEmptyTitle,
-              textAlign: TextAlign.center,
-              style: AppTypography.display(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.characterInventoryTabBodyEmptyMessage,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -28,7 +28,7 @@ import 'item_info_panel.dart';
 /// .dart` : objets équipés en tête, ordre relatif conservé).
 ///
 /// [onTapViewBag] navigue vers l'onglet "Inventaire" (lien "Voir le sac ›",
-/// même convention que `CharacterEquippedWeaponsCard.onTapViewBag`) — une
+/// même convention que `CharacterEquippedWeaponsCard.onTapEquipment`) — une
 /// pure navigation de consultation, jamais `null` (contrairement aux
 /// callbacks d'écriture d'autres cartes de cet onglet) : toujours
 /// disponible, y compris en vue partagée/MJ en lecture seule.
@@ -184,7 +184,7 @@ class _WornEquipmentRow extends StatelessWidget {
 
   /// Sous-titre (2e ligne) — dépend de la nature de [item] :
   /// - arme : "{set} · {dé+mod} {type} · {attaque signée}" (reprend la
-  ///   même donnée que `CharacterEquippedWeaponsCard._Weapon`, format
+  ///   même donnée que `CharacterEquippedWeaponsCard._WeaponRow`, format
   ///   compact sur une ligne).
   /// - armure : libellé générique de catégorie (`InventoryCategoryRules
   ///   .labelFor`, "Armure" — pas de distinction légère/intermédiaire/

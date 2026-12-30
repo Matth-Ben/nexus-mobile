@@ -34,6 +34,7 @@ import 'package:personnages/features/characters/domain/character_inventory_item.
 import 'package:personnages/features/characters/domain/character_journal_entry.dart';
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
@@ -44,6 +45,8 @@ import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+
+import 'package:personnages/core/widgets/wood_back_header.dart';
 
 class _FakeCharacterSharingRepository implements CharacterSharingRepository {
   @override
@@ -341,7 +344,7 @@ void main() {
     for (final (tab, labels, clickable) in [
       ('PERSO', ['VITESSE', 'CA', 'INITIATIVE', 'INSPIRATION'], ['INITIATIVE']),
       ('ÉQUIP.', ['CA', 'DISCRÉTION', 'CHARGE', 'HARMONISÉS'], <String>[]),
-      ('SAC', ['PO', 'PA'], <String>[]),
+      ('SAC', ["PIÈCES D'OR", "PIÈCES D'ARGENT"], <String>[]),
     ]) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
@@ -802,6 +805,39 @@ void main() {
     );
 
     testWidgets(
+      'rechargement en échec depuis « Sac » : la loupe disparaît avec '
+      'le contenu',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          inventory: const [
+            CharacterInventoryItem(
+              id: 'inv-1',
+              itemId: 10,
+              name: 'Épée longue',
+              category: 'arme',
+              quantity: 1,
+              equipped: true,
+            ),
+          ],
+        );
+        await pumpSharedView(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SAC'));
+        await tester.pumpAndSettle();
+        final search = find.byKey(CharacterInventoryHeaderActions.searchKey);
+        expect(search, findsOneWidget);
+
+        fakeRepository.errorToThrow = const CharacterFailure('Hors ligne.');
+        ProviderScope.containerOf(
+          tester.element(find.byType(SharedCharacterViewScreen)),
+        ).invalidate(sharedCharacterProvider);
+        await tester.pumpAndSettle();
+        expect(find.text('Épée longue'), findsNothing);
+        expect(search, findsNothing);
+      },
+    );
+
+    testWidgets(
       'qa-testeur #377 : puces de filtre actives et sections ÉQUIPÉ / DANS '
       'LE SAC en lecture seule (MJ), sans ouvrir de sheet d\'actions',
       (tester) async {
@@ -830,6 +866,34 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('SAC'));
         await tester.pumpAndSettle();
+
+        // En-tête (ticket #416) : titre « SAC », loupe seule, aucun ajout.
+        expect(
+          find.descendant(
+            of: find.byType(WoodBackHeader),
+            matching: find.text('SAC'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(CharacterInventoryHeaderActions.searchKey),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(CharacterInventoryHeaderActions.addKey),
+          findsNothing,
+        );
+        await tester.tap(find.byKey(CharacterInventoryHeaderActions.searchKey));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'corde');
+        await tester.pumpAndSettle();
+        expect(find.text('Corde en chanvre'), findsOneWidget);
+        expect(find.text('Épée longue'), findsNothing);
+        await tester.tap(find.byIcon(Icons.close));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.close));
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
 
         expect(
           find.byKey(const ValueKey('inventorySectionHeader-equipped')),
@@ -919,8 +983,8 @@ void main() {
 
   group('carte "ARMES ÉQUIPÉES" (onglet "Personnage")', () {
     testWidgets(
-      'arme équipée : nom, attaque, dégâts avec modificateur (propriétés/'
-      'portée retirées de cette ligne compacte)',
+      'arme équipée : nom, attaque, dégâts avec modificateur, portée et type '
+      '(propriétés dans le détail seulement)',
       (tester) async {
         fakeRepository.detailToReturn = _baseDetail.copyWith(
           inventory: const [
@@ -960,20 +1024,81 @@ void main() {
         // intégré aux dégâts.
         final equippedWeaponsCard = find.byType(CharacterEquippedWeaponsCard);
         expect(
-          find.descendant(
-            of: equippedWeaponsCard,
-            matching: find.text('Attaque'),
-          ),
-          findsOneWidget,
-        );
-        expect(
           find.descendant(of: equippedWeaponsCard, matching: find.text('+2')),
           findsOneWidget,
         );
-        expect(find.text('1d8+2 perforant'), findsOneWidget);
+        expect(find.text('1d8+2'), findsOneWidget);
+        expect(find.text('Distance 150 / 600 m · perforant'), findsOneWidget);
         expect(find.text('lourde, munitions'), findsNothing);
         expect(find.textContaining('Portée'), findsNothing);
         expect(find.text('Dague non équipée'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'lecture seule (ticket #416) : « EN MAIN » sans « Prendre en main », '
+      'bouclier, jet et détail actifs, « Équipement › » ouvre « Équip. » avec '
+      'sa barre d\'arme sans « Échanger »',
+      (tester) async {
+        fakeRepository.detailToReturn = _baseDetail.copyWith(
+          inventory: const [
+            CharacterInventoryItem(
+              id: 'inv-1',
+              itemId: 10,
+              name: 'Marteau de guerre',
+              category: 'arme',
+              quantity: 1,
+              equipped: true,
+              weaponProperties: CharacterInventoryWeaponProperties(
+                damageDice: '1d8',
+                damageType: 'contondant',
+                properties: ['polyvalente'],
+              ),
+            ),
+            CharacterInventoryItem(
+              id: 'inv-2',
+              itemId: 12,
+              name: 'Bouclier',
+              category: 'bouclier',
+              quantity: 1,
+              equipped: true,
+              armorProperties: CharacterInventoryArmorProperties(
+                acBase: 2,
+                acDexBonus: 'aucun',
+                stealthDisadvantage: false,
+              ),
+            ),
+          ],
+        );
+
+        await pumpSharedView(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text('EN MAIN'), findsOneWidget);
+        expect(find.text('Prendre en main'), findsNothing);
+        expect(find.text('Bouclier'), findsOneWidget);
+        expect(find.text('+2 CA'), findsOneWidget);
+        // Maîtrise évaluée sur la fiche du propriétaire seulement.
+        expect(find.text('Non maîtrisé'), findsNothing);
+
+        await tester.ensureVisible(find.text('Bouclier'));
+        await tester.tap(find.text('Marteau de guerre'));
+        await tester.pumpAndSettle();
+        expect(find.text("Bonus d'attaque"), findsOneWidget);
+        Navigator.of(tester.element(find.text("Bonus d'attaque"))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Détails : Marteau de guerre'));
+        await tester.pumpAndSettle();
+        expect(find.text('Propriétés'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Propriétés'))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Équipement ›'));
+        await tester.tap(find.text('Équipement ›'));
+        await tester.pumpAndSettle();
+        expect(find.text('ARME SECONDAIRE'), findsOneWidget);
+        expect(find.text('Échanger'), findsNothing);
       },
     );
 

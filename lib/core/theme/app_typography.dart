@@ -94,7 +94,21 @@ abstract final class AppTypography {
 
   /// `true` quand la taille de police système atteint [largeTextScale].
   static bool isLargeText(BuildContext context) =>
-      MediaQuery.textScalerOf(context).scale(10) / 10 >= largeTextScale;
+      textScaleOf(context) >= largeTextScale;
+
+  /// Taille de police système à partir de laquelle les lignes de la Fiche V3
+  /// passent en mode empilé (pastilles et bouton sous le texte, sans ellipse ;
+  /// ticket Project #7 #416).
+  static const double stackedRowScale = 1.5;
+
+  /// `true` quand la taille de police système atteint [stackedRowScale].
+  static bool isStackedText(BuildContext context) =>
+      textScaleOf(context) >= stackedRowScale;
+
+  /// Taille de police système, mesurée sur un texte de 10 (l'agrandissement
+  /// d'Android n'est pas linéaire).
+  static double textScaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) / 10;
 
   static TextStyle display({
     required double fontSize,
@@ -294,6 +308,62 @@ abstract final class AppTypography {
     letterSpacing: 0,
     height: 1.3,
     color: AppColors.textMuted,
+  );
+
+  /// Note sous le sous-titre d'une ligne de liste (anomalie, « Non
+  /// maîtrisé ») : 10/700, interligne 1,3 (ticket Project #7 #416). Couleur
+  /// donnée au point d'usage.
+  static TextStyle get rowNote => body(
+    fontSize: 10,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.3,
+  );
+
+  /// Valeur discrète à droite d'une ligne de liste (poids d'un objet,
+  /// « 0,5 kg ») : 10,5/400, [AppColors.textMuted] (`V3Sac.dc.html:120`,
+  /// ticket Project #7 #416).
+  static TextStyle get rowTrailingText => body(
+    fontSize: 10.5,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Champ de recherche d'une page : 12/400 (`V3Apt.dc.html:36`, ticket
+  /// Project #7 #416). L'invite passe en [AppColors.placeholder].
+  static TextStyle get searchInput =>
+      body(fontSize: 12, letterSpacing: 0, height: workSansNormalLineHeight);
+
+  /// Libellé de la barre d'arme (« ARME SECONDAIRE ») : 7,5/800,
+  /// interlettrage 0,3, [AppColors.textSecondary] (`V3Equip.dc.html:119`,
+  /// ticket Project #7 #416).
+  static TextStyle get weaponBarLabel => body(
+    fontSize: 7.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.3,
+    color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Nom de l'arme dans la barre d'arme : 12/700, interligne 1,2
+  /// (`V3Equip.dc.html:120`, ticket Project #7 #416).
+  static TextStyle get weaponBarName => body(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: 1.2,
+  );
+
+  /// Dégâts dans la barre d'arme (« · 1d8+2 ») : 10,5/600,
+  /// [AppColors.textMuted], interligne 1,2 hérité du nom
+  /// (`V3Equip.dc.html:120`, ticket Project #7 #416).
+  static TextStyle get weaponBarDamage => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: 1.2,
   );
 
   /// Libellé d'une tuile de stat (T5) : 8/700, interlettrage 0,3,

@@ -62,6 +62,7 @@ import 'widgets/character_delete_confirmation.dart';
 import 'widgets/character_detail_tab_bar.dart';
 import 'widgets/character_equipment_tab_body.dart';
 import 'widgets/character_header_title_content.dart';
+import 'widgets/character_inventory_header_actions.dart';
 import 'widgets/character_inventory_tab_body.dart';
 import 'widgets/character_personnage_tab_body.dart';
 import 'widgets/custom_item_form_sheet.dart';
@@ -171,10 +172,9 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// 13/09) — voir `CharacterSpellsTabBody.searchFocusNode`.
   final FocusNode _spellsSearchFocusNode = FocusNode();
 
-  /// Ancre des puces de filtre par catégorie de l'onglet "Inventaire"
-  /// (icône filtre du bandeau bois, recettage direction-artistique du
-  /// 13/09) — voir `CharacterInventoryTabBody.filterAnchorKey`.
-  final GlobalKey _inventoryFilterKey = GlobalKey();
+  /// Relie la loupe et le « + » de l'en-tête à l'onglet Sac.
+  final CharacterInventoryTabController _inventoryController =
+      CharacterInventoryTabController();
 
   @override
   void initState() {
@@ -3527,10 +3527,14 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           WoodBackHeader(
             title: _tab.headerTitle(l10n),
             onBack: _goBack,
-            titleContent:
-                _tab == CharacterDetailTab.character && currentDetail != null
-                ? CharacterHeaderTitleContent(detail: currentDetail)
-                : null,
+            titleContent: switch (_tab) {
+              CharacterDetailTab.character when currentDetail != null =>
+                CharacterHeaderTitleContent(detail: currentDetail),
+              CharacterDetailTab.inventory =>
+                const CharacterInventoryHeaderTitle(),
+              _ => null,
+            },
+            flushTrailing: _tab == CharacterDetailTab.inventory,
             trailing: currentDetail == null
                 ? null
                 : switch (_tab) {
@@ -3662,27 +3666,16 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                         ),
                       ),
                     ),
-                    CharacterDetailTab.inventory => SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        tooltip: l10n.characterDetailFilterTooltip,
-                        onPressed: () {
-                          final anchorContext =
-                              _inventoryFilterKey.currentContext;
-                          if (anchorContext != null) {
-                            Scrollable.ensureVisible(
-                              anchorContext,
-                              duration: const Duration(milliseconds: 250),
-                            );
-                          }
-                        },
-                        icon: const Icon(
-                          Icons.filter_list,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
-                    ),
+                    // Rechargement en échec : la dernière fiche est encore en
+                    // mémoire, mais l'écran d'erreur remplace le Sac.
+                    CharacterDetailTab.inventory =>
+                      detailAsync.hasError
+                          ? null
+                          : CharacterInventoryHeaderActions(
+                              controller: _inventoryController,
+                              showSearch: currentDetail.inventory.isNotEmpty,
+                              addEnabled: !_isWritingInventory,
+                            ),
                     // Aucune icône sur l'onglet "Équip." (ticket Project #7
                     // #368, chantier "Fiche V3") : écran provisoire minimal,
                     // voir `character_equipment_tab_body.dart` — rien à
@@ -3809,7 +3802,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           edition: detail.edition,
         ),
         actionsDisabled: _isWritingInventory,
-        filterAnchorKey: _inventoryFilterKey,
+        controller: _inventoryController,
         showArmorProficiencyWarning: true,
       ),
       CharacterDetailTab.equipment => CharacterEquipmentTabBody(
@@ -3868,7 +3861,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onChangePactWeapon: () => _changePactWeapon(detail),
         onSetActiveWeaponSlot: _setActiveWeaponSlot,
         pactWeaponActionsDisabled: _isWritingInventory,
-        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        onTapEquipment: () =>
+            setState(() => _tab = CharacterDetailTab.equipment),
         onTapHistory: () => showCharacterStoryScreen(
           context,
           detail: detail,

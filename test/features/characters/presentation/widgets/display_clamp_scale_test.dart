@@ -200,11 +200,8 @@ void main() {
           matching: find.byType(RichText),
         ),
       );
-      // À x3,0, « SAUVEGARDE » et les 2/5 garantis à la légende ne tiennent
-      // plus côte à côte : le mot est coupé (dette D414).
-      if (legend.textScaler.scale(10) < 30) {
-        await _expectNoSplitWordInCard(tester);
-      }
+      // À x3,0, la légende passe sous « JETS DE SAUVEGARDE » (D414).
+      await _expectNoSplitWordInCard(tester);
       // Taille à l'écran, réduite au besoin par le `FittedBox` : jamais sous
       // les 10 px voulus à x1,0.
       final effective =
@@ -244,6 +241,9 @@ void main() {
   displayScaleMatrix(
     'jauge de capacité d’inventaire',
     () => CharacterInventoryCapacityGauge(detail: _detail()),
+    // Plus de police pixel dans l'onglet Sac (ticket #416).
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'en-tête de montée de niveau',
@@ -332,6 +332,7 @@ void main() {
     'onglet Inventaire (V3-1)',
     () => _inventoryTab(_detail(inventory: const [_longItem])),
     scroll: false,
+    minDisplayTexts: 0,
     afterPump: (tester) async {
       expect(find.text(_longName), findsOneWidget);
     },
@@ -340,6 +341,10 @@ void main() {
     'onglet Inventaire vide',
     () => _inventoryTab(_detail()),
     scroll: false,
+    minDisplayTexts: 0,
+    afterPump: (tester) async {
+      expect(find.text('Inventaire vide'), findsOneWidget);
+    },
   );
   displayScaleMatrix(
     'onglet Histoire (état vide)',

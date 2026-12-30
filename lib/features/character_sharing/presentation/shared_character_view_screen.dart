@@ -16,6 +16,7 @@ import '../../characters/domain/character_failure.dart';
 import '../../characters/presentation/widgets/character_detail_tab_bar.dart';
 import '../../characters/presentation/widgets/character_equipment_tab_body.dart';
 import '../../characters/presentation/widgets/character_header_title_content.dart';
+import '../../characters/presentation/widgets/character_inventory_header_actions.dart';
 import '../../characters/presentation/widgets/character_inventory_tab_body.dart';
 import '../../characters/presentation/widgets/character_personnage_tab_body.dart';
 import '../../characters/presentation/widgets/character_skills_tab_body.dart';
@@ -78,6 +79,10 @@ class _SharedCharacterViewScreenState
     extends ConsumerState<SharedCharacterViewScreen> {
   CharacterDetailTab _tab = CharacterDetailTab.character;
 
+  /// Relie la loupe de l'en-tête à l'onglet Sac.
+  final CharacterInventoryTabController _inventoryController =
+      CharacterInventoryTabController();
+
   void _goBack() {
     if (context.canPop()) {
       context.pop();
@@ -116,9 +121,27 @@ class _SharedCharacterViewScreenState
             // disparaîtrait purement et simplement de cet écran (régression
             // visible) : depuis le 14/12/2026, le nom/sous-titre ne vivent
             // plus dans le corps défilant, seulement dans ce bandeau.
-            titleContent:
-                _tab == CharacterDetailTab.character && currentDetail != null
-                ? CharacterHeaderTitleContent(detail: currentDetail)
+            titleContent: switch (_tab) {
+              _ when currentDetail == null => null,
+              CharacterDetailTab.character => CharacterHeaderTitleContent(
+                detail: currentDetail,
+              ),
+              CharacterDetailTab.inventory =>
+                const CharacterInventoryHeaderTitle(),
+              _ => null,
+            },
+            flushTrailing: _tab == CharacterDetailTab.inventory,
+            // Lecture seule : la loupe du Sac seule, aucun « + ». Rien quand
+            // l'écran d'erreur remplace une fiche encore en mémoire.
+            trailing:
+                _tab == CharacterDetailTab.inventory &&
+                    !sharedAsync.hasError &&
+                    (currentDetail?.inventory.isNotEmpty ?? false)
+                ? CharacterInventoryHeaderActions(
+                    controller: _inventoryController,
+                    showSearch: true,
+                    showAdd: false,
+                  )
                 : null,
           ),
           // Bandeau d'info (ticket Project #7 #361) — fixe (pas dans le
@@ -226,7 +249,8 @@ class _SharedCharacterViewScreenState
         onTapPortrait: () {},
         onTapAdjustHp: () {},
         hpActionsDisabled: true,
-        onTapViewBag: () => setState(() => _tab = CharacterDetailTab.inventory),
+        onTapEquipment: () =>
+            setState(() => _tab = CharacterDetailTab.equipment),
         // Bouton "Histoire" (ticket Project #7 #368, chantier "Fiche V3") :
         // TOUJOURS câblé ici aussi (voir la documentation de classe de
         // `CharacterPersonnageTabBody.onTapHistory`) — l'Histoire d'un
@@ -271,6 +295,7 @@ class _SharedCharacterViewScreenState
         }) {},
         onEquipWeaponToSlot: (_, _) {},
         actionsDisabled: true,
+        controller: _inventoryController,
       ),
       // Onglet "Équip." (ticket Project #7 #370) : même composition que la
       // fiche authentifiée, tous les callbacks d'écriture à `null`/no-op —

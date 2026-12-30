@@ -25,7 +25,7 @@ import 'racial_spellcasting_ability_sheet.dart';
 /// [AppColors.parchmentCard], titre body bold caps + lien de navigation à
 /// droite) : en-tête "SORTS PRÊTS" + lien [onTapManage] ("Gérer ›", ouvre
 /// l'onglet "Sorts", même convention que
-/// [CharacterEquippedWeaponsCard.onTapViewBag] vers l'onglet "Inventaire") ;
+/// [CharacterEquippedWeaponsCard.onTapEquipment] vers l'onglet "Équip.") ;
 /// puis, pour CHAQUE classe lanceuse du personnage
 /// ([CharacterDetail.spellcastingStatsByClass]/[ReadySpellsGrouper.group]),
 /// son propre DD de sauvegarde/bonus d'attaque ([SpellcastingStats], calcul
@@ -59,7 +59,7 @@ import 'racial_spellcasting_ability_sheet.dart';
 /// "Sorts", `character_spells_tab_body.dart::_SpellSlotsCard` — éviter la
 /// duplication visuelle d'une même donnée sur deux onglets).
 ///
-/// [onTapManage] non-nullable (comme [onTapHistory]/[onTapViewBag] de
+/// [onTapManage] non-nullable (comme [onTapHistory]/[onTapEquipment] de
 /// `character_personnage_tab_body.dart`) : une pure navigation de
 /// consultation, câblée dans les deux contextes (fiche authentifiée ET vue
 /// partagée/MJ en lecture seule), jamais une écriture.
@@ -234,8 +234,7 @@ class _GroupTitle extends StatelessWidget {
 
 /// Un niveau de sort ("Sorts mineurs"/"Niveau N", voir
 /// [SpellLevelGroup.label]) et ses sorts "prêts", séparés par
-/// [SheetActionDivider] (même convention que `_WeaponSlotSection` de
-/// `character_equipped_weapons_card.dart`).
+/// [SheetActionDivider].
 class _SpellLevelGroupSection extends StatelessWidget {
   const _SpellLevelGroupSection({required this.level});
 

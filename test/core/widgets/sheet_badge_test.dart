@@ -62,6 +62,12 @@ void main() {
       1.0,
       AppColors.accentVioletDark,
     ),
+    SheetBadgeVariant.brick: (
+      AppColors.alertBannerBackground,
+      AppColors.accentBrick,
+      1.0,
+      AppColors.accentBrick,
+    ),
   };
 
   for (final entry in cases.entries) {
