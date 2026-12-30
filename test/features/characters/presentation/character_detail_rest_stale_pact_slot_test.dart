@@ -21,6 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -578,7 +579,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
+      await tester.tap(find.widgetWithText(SheetButton, 'APPLIQUER'));
       await tester.pumpAndSettle();
 
       expect(repository.current.pactSpellSlot!.used, 0);
@@ -625,7 +626,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('REPOS COURT'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'APPLIQUER'));
+      await tester.tap(find.widgetWithText(SheetButton, 'APPLIQUER'));
       await tester.pumpAndSettle();
 
       expect(repository.current.pactSpellSlot!.used, 0);

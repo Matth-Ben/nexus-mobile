@@ -342,12 +342,12 @@ void main() {
 
         expect(find.text('Ténèbres'), findsOneWidget);
 
-        await tester.tap(find.text('PRÉPARÉS'));
+        await tester.tap(find.text('Préparés'));
         await tester.pumpAndSettle();
         expect(find.text('Ténèbres'), findsOneWidget);
         expect(find.text('Silence'), findsNothing);
 
-        await tester.tap(find.text('NON PRÉPARÉS'));
+        await tester.tap(find.text('Non préparés'));
         await tester.pumpAndSettle();
         expect(find.text('Ténèbres'), findsNothing);
         expect(find.text('Silence'), findsOneWidget);

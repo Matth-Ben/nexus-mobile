@@ -1002,7 +1002,7 @@ void main() {
         'garde sorts mineurs et sorts accordés', (tester) async {
       await _pump(tester, _detail(classes: [clerc()], spells: all));
 
-      await tester.tap(find.text('PRÉPARÉS'));
+      await tester.tap(find.text('Préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Soins'), findsNothing);
@@ -1015,7 +1015,7 @@ void main() {
         'préparer', (tester) async {
       await _pump(tester, _detail(classes: [clerc()], spells: all));
 
-      await tester.tap(find.text('NON PRÉPARÉS'));
+      await tester.tap(find.text('Non préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Soins'), findsOneWidget);
@@ -1031,13 +1031,13 @@ void main() {
         _detail(classes: [clerc()], spells: const [cantrip, preparedSpell]),
       );
 
-      await tester.tap(find.text('NON PRÉPARÉS'));
+      await tester.tap(find.text('Non préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Aucun sort non préparé.'), findsOneWidget);
       expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
 
-      await tester.tap(find.text('TOUS'));
+      await tester.tap(find.text('Tous'));
       await tester.pumpAndSettle();
 
       expect(find.text('Bénédiction'), findsOneWidget);
@@ -1070,7 +1070,7 @@ void main() {
       await _pump(tester, _detail(spells: const [cantrip]));
 
       expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
-      expect(find.text('NON PRÉPARÉS'), findsNothing);
+      expect(find.text('Non préparés'), findsNothing);
       expect(find.text('Lumière'), findsOneWidget);
     });
   });
@@ -1132,7 +1132,7 @@ void main() {
     testWidgets('filtre "Préparés" : gardé ; le sort ordinaire non préparé '
         'est masqué', (tester) async {
       await _pump(tester, detail);
-      await tester.tap(find.text('PRÉPARÉS'));
+      await tester.tap(find.text('Préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Rayon empoisonné'), findsOneWidget);
@@ -1143,7 +1143,7 @@ void main() {
     testWidgets('filtre "Non préparés" : absent ; le sort ordinaire non '
         'préparé est listé', (tester) async {
       await _pump(tester, detail);
-      await tester.tap(find.text('NON PRÉPARÉS'));
+      await tester.tap(find.text('Non préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Rayon empoisonné'), findsNothing);
@@ -1210,7 +1210,7 @@ void main() {
       (tester) async {
         await _pump(tester, _detail(classes: [clerc()], spells: all));
 
-        await tester.tap(find.text('PRÉPARÉS'));
+        await tester.tap(find.text('Préparés'));
         await tester.pumpAndSettle();
 
         expect(find.text('Soins'), findsNothing);
@@ -1234,7 +1234,7 @@ void main() {
       (tester) async {
         await _pump(tester, _detail(classes: [clerc()], spells: all));
 
-        await tester.tap(find.text('NON PRÉPARÉS'));
+        await tester.tap(find.text('Non préparés'));
         await tester.pumpAndSettle();
         expect(find.text('Soins'), findsOneWidget);
         expect(find.text('Bénédiction'), findsNothing);
@@ -1285,7 +1285,7 @@ void main() {
         // Mémorise "Préparés" sur une fiche Clerc, où le filtre s'applique
         // normalement.
         await _pump(tester, _detail(classes: [clerc()], spells: all));
-        await tester.tap(find.text('PRÉPARÉS'));
+        await tester.tap(find.text('Préparés'));
         await tester.pumpAndSettle();
 
         // Une fiche Barde seul (sorts "connus", jamais à préparer) ne doit
@@ -1425,9 +1425,9 @@ void main() {
 
       expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
       expect(find.text('SORTS PRÉPARÉS'), findsNothing);
-      expect(find.text('TOUS'), findsNothing);
-      expect(find.text('PRÉPARÉS'), findsNothing);
-      expect(find.text('NON PRÉPARÉS'), findsNothing);
+      expect(find.text('Tous'), findsNothing);
+      expect(find.text('Préparés'), findsNothing);
+      expect(find.text('Non préparés'), findsNothing);
       expect(
         find.byTooltip('Comment fonctionne la préparation des sorts ?'),
         findsNothing,
@@ -1556,7 +1556,7 @@ void main() {
         'rangés avec ce qui est lançable', (tester) async {
       await _pump(tester, detailFor([barde, clerc], sources: mixedSources));
 
-      await tester.tap(find.text('PRÉPARÉS'));
+      await tester.tap(find.text('Préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Charme-personne'), findsOneWidget);
@@ -1565,7 +1565,7 @@ void main() {
       expect(find.text('Moquerie cruelle'), findsOneWidget);
       expect(find.text('Soins'), findsNothing);
 
-      await tester.tap(find.text('NON PRÉPARÉS'));
+      await tester.tap(find.text('Non préparés'));
       await tester.pumpAndSettle();
 
       expect(find.text('Soins'), findsOneWidget);

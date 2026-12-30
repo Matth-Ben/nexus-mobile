@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/character_detail.dart';
@@ -25,10 +26,19 @@ import 'character_weapon_proficiencies_card.dart';
 import 'class_feature_action_sheet.dart';
 import 'proficiency_detail_panel.dart';
 
-/// Les 2 vues du `SegmentedToggle` en tête de l'onglet Apt. (ticket Project
-/// #7 #371, "Fiche V3") — voir la documentation de classe de
+/// Les 2 vues du `SheetSegmentedControl` en tête de l'onglet Apt. (ticket
+/// Project #7 #371, "Fiche V3") — voir la documentation de classe de
 /// [CharacterSkillsTabBody].
 enum _SkillsSubTab { skills, abilities }
+
+/// Marges des listes des 2 vues : la zone de tap du sélecteur prend une part de
+/// la marge haute.
+const _listPadding = EdgeInsets.fromLTRB(
+  AppSpacing.lg,
+  AppSpacing.lg - SheetSegmentedControl.tapOverflow,
+  AppSpacing.lg,
+  AppSpacing.lg,
+);
 
 /// Permet à `character_detail_screen.dart` (icône loupe du bandeau bois) de
 /// demander l'affichage + le focus du champ de recherche "LES 18
@@ -89,8 +99,8 @@ abstract class _CharacterSkillsSearchControllerTarget {
 /// Les sorts (aptitudes/emplacements) ont leur propre onglet "Sorts" — voir
 /// `character_spells_tab_body.dart` — depuis la scission de cet onglet en 2.
 ///
-/// **Scindé en 2 sous-onglets par un `SegmentedToggle`** (ticket Project #7
-/// #371, "Fiche V3") — bascule directe (les 2 groupes de cartes existaient
+/// **Scindé en 2 sous-onglets par un `SheetSegmentedControl`** (ticket Project
+/// #7 #371, "Fiche V3") — bascule directe (les 2 groupes de cartes existaient
 /// déjà côte à côte dans ce fichier, simple répartition, aucune carte
 /// réécrite) :
 /// - "Compétences" ([_SkillsSubTab.skills], segment par défaut — comportement
@@ -269,26 +279,31 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
     final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            0,
-          ),
-          child: SegmentedToggle<_SkillsSubTab>(
-            value: _subTab,
-            options: [
-              SegmentedToggleOption(
-                value: _SkillsSubTab.skills,
-                label: l10n.characterSkillsTabBodySegmentSkills,
-              ),
-              SegmentedToggleOption(
-                value: _SkillsSubTab.abilities,
-                label: l10n.characterSkillsTabBodySegmentAbilities,
-              ),
-            ],
-            onChanged: (value) => setState(() => _subTab = value),
+        // Hôte limité au sélecteur : autour de tout l'onglet, les listes, qui
+        // captent les touchers pour défiler, garderaient le bas de sa zone de
+        // tap.
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              SheetSegmentedControl.tapOverflow,
+            ),
+            child: SheetSegmentedControl<_SkillsSubTab>(
+              value: _subTab,
+              options: [
+                SegmentedToggleOption(
+                  value: _SkillsSubTab.skills,
+                  label: l10n.characterSkillsTabBodySegmentSkills,
+                ),
+                SegmentedToggleOption(
+                  value: _SkillsSubTab.abilities,
+                  label: l10n.characterSkillsTabBodySegmentAbilities,
+                ),
+              ],
+              onChanged: (value) => setState(() => _subTab = value),
+            ),
           ),
         ),
         Expanded(
@@ -359,7 +374,7 @@ class _SkillsSubTabBody extends StatelessWidget {
     );
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: _listPadding,
       children: [
         _SkillSearchField(controller: searchController, focusNode: focusNode),
         const SizedBox(height: AppSpacing.sm),
@@ -432,7 +447,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: _listPadding,
       children: [
         if (detail.classFeatures.isNotEmpty) ...[
           CharacterClassFeaturesCard(

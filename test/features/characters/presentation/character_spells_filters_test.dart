@@ -320,8 +320,15 @@ void main() {
         find.byKey(const ValueKey('spellFilterOption-school-necromancy')),
         findsNothing,
       );
-      // Concentration : toujours les trois états.
-      expect(find.text('Tous'), findsOneWidget);
+      // Concentration : toujours les trois états. Cherché dans la feuille : la
+      // carte de préparation a aussi sa pastille « Tous » (ticket #417).
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Tous'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Sans concentration'), findsOneWidget);
     });
 

@@ -736,7 +736,7 @@ void main() {
 
         // Confirme que le lecteur anonyme garde la main pour en changer
         // (préférence, pas verrou) -- comme sur la fiche du joueur.
-        await tester.tap(find.text('TOUS'));
+        await tester.tap(find.text('Tous'));
         await tester.pumpAndSettle();
         expect(find.text('Projectile magique'), findsOneWidget);
       },

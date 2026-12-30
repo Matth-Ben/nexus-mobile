@@ -7,12 +7,17 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/hp_adjustment.dart';
 import 'package:personnages/features/characters/presentation/widgets/hp_adjustment_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 const _initialState = HpState(currentHp: 10, maxHp: 20, temporaryHp: 0);
+
+/// Bouton d'action du pied (ticket Project #7 #417), à droite d'ANNULER.
+final _primaryButton = find.byWidgetPredicate(
+  (widget) => widget is SheetButton && widget.role == SheetButtonRole.primary,
+);
 
 Future<HpState?> _open(
   WidgetTester tester, {
@@ -60,7 +65,7 @@ void main() {
       expect(find.text('SOINS'), findsOneWidget);
       expect(find.text('PV TEMP.'), findsOneWidget);
 
-      final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final button = tester.widget<SheetButton>(_primaryButton);
       expect(button.onPressed, isNull);
     },
   );
@@ -252,10 +257,7 @@ void main() {
       await tester.pump();
       await tester.enterText(find.byType(TextField), '5');
       await tester.pump();
-      expect(
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
-        isNull,
-      );
+      expect(tester.widget<SheetButton>(_primaryButton).onPressed, isNull);
       await tester.tap(find.text('AJOUTER'));
       await tester.pumpAndSettle();
       expect(applied, isEmpty);
@@ -287,10 +289,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), '0');
       await tester.pump();
-      expect(
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
-        isNull,
-      );
+      expect(tester.widget<SheetButton>(_primaryButton).onPressed, isNull);
     });
 
     testWidgets('tient à 320 px de large avec texte système agrandi', (
@@ -376,8 +375,8 @@ void main() {
       await tester.pump();
     }
 
-    PrimaryButton applyButton(WidgetTester tester) =>
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+    SheetButton applyButton(WidgetTester tester) =>
+        tester.widget<SheetButton>(_primaryButton);
 
     testWidgets('puces de montant et aperçu centrés horizontalement (revue '
         'direction-artistique)', (tester) async {

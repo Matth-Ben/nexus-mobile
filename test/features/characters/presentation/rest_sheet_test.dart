@@ -12,7 +12,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/characters/domain/hit_dice_pool.dart';
 import 'package:personnages/features/characters/domain/rest_type.dart';
@@ -513,7 +513,9 @@ void main() {
         onApply: (result) => applied = result.type,
       );
 
-      final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final button = tester.widget<SheetButton>(
+        find.widgetWithText(SheetButton, 'APPLIQUER'),
+      );
       expect(button.onPressed, isNotNull);
 
       await tester.tap(find.text('REPOS COURT'));

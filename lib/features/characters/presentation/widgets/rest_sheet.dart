@@ -8,11 +8,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/gain_row.dart';
 import '../../../../core/widgets/info_banner.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
 import '../../../../core/widgets/stepper_counter.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/hit_dice_pool.dart';
@@ -406,110 +407,107 @@ class _RestSheetContentState extends State<_RestSheetContent> {
             // écrivant les tests de widget de cette section.
             Flexible(
               child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.restSheetTitle,
-                      style: AppTypography.body(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.restSheetCurrentHpLabel(
-                        widget.currentHp,
-                        widget.maxHp,
-                      ),
-                      style: AppTypography.body(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SegmentedToggle<RestType>(
-                      options: [
-                        SegmentedToggleOption(
-                          value: RestType.short,
-                          label: l10n.restSheetShortOption,
+                // Hôte : la zone de tap des sélecteurs dépasse un peu leur
+                // piste.
+                child: TapTargetHost(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.restSheetTitle,
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
                         ),
-                        SegmentedToggleOption(
-                          value: RestType.long,
-                          label: l10n.restSheetLongOption,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        l10n.restSheetCurrentHpLabel(
+                          widget.currentHp,
+                          widget.maxHp,
+                        ),
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      SheetSegmentedControl<RestType>(
+                        options: [
+                          SegmentedToggleOption(
+                            value: RestType.short,
+                            label: l10n.restSheetShortOption,
+                          ),
+                          SegmentedToggleOption(
+                            value: RestType.long,
+                            label: l10n.restSheetLongOption,
+                          ),
+                        ],
+                        value: _type,
+                        onChanged: (type) => setState(() => _type = type),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _RestHelpBlock(
+                        type: _type,
+                        currentHp: widget.currentHp,
+                        maxHp: widget.maxHp,
+                        pools: widget.hitDicePools,
+                        hasPactMagic: widget.hasPactMagic,
+                        diceToSpendOf: _diceToSpendFor,
+                        onDiceToSpendChanged: _setDiceToSpend,
+                        method: _method,
+                        onMethodChanged: _setMethod,
+                        rolledValuesOf: _rolledValuesFor,
+                        onReroll: () => setState(_rerollAllPools),
+                        totalDiceToSpend: _totalDiceToSpend,
+                        appliedGain: _appliedGain,
+                        needsRecoveryChoice: _needsRecoveryChoice,
+                        recoveredCount: _recoveredCount,
+                        recoveryAllocated: _recoveryAllocated,
+                        recoveryAllocationOf: (pool) =>
+                            _recoveryAllocation[pool.classId] ?? 0,
+                        onRecoveryAllocationChanged: _setRecoveryAllocation,
+                      ),
+                      // Ticket Nexus #379 (spec A) : sous le bloc d'aide, avant
+                      // la question des sorts préparés du repos long ; même
+                      // contenu au repos court et au repos long.
+                      if (widget.attunement case final attunement?
+                          when !attunement.isEmpty) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        RestAttunementSection(
+                          options: attunement,
+                          selectedInventoryId: _attuneInventoryId,
+                          onChanged: (id) =>
+                              setState(() => _attuneInventoryId = id),
                         ),
                       ],
-                      value: _type,
-                      onChanged: (type) => setState(() => _type = type),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _RestHelpBlock(
-                      type: _type,
-                      currentHp: widget.currentHp,
-                      maxHp: widget.maxHp,
-                      pools: widget.hitDicePools,
-                      hasPactMagic: widget.hasPactMagic,
-                      diceToSpendOf: _diceToSpendFor,
-                      onDiceToSpendChanged: _setDiceToSpend,
-                      method: _method,
-                      onMethodChanged: _setMethod,
-                      rolledValuesOf: _rolledValuesFor,
-                      onReroll: () => setState(_rerollAllPools),
-                      totalDiceToSpend: _totalDiceToSpend,
-                      appliedGain: _appliedGain,
-                      needsRecoveryChoice: _needsRecoveryChoice,
-                      recoveredCount: _recoveredCount,
-                      recoveryAllocated: _recoveryAllocated,
-                      recoveryAllocationOf: (pool) =>
-                          _recoveryAllocation[pool.classId] ?? 0,
-                      onRecoveryAllocationChanged: _setRecoveryAllocation,
-                    ),
-                    // Ticket Nexus #379 (spec A) : sous le bloc d'aide, avant
-                    // la question des sorts préparés du repos long ; même
-                    // contenu au repos court et au repos long.
-                    if (widget.attunement case final attunement?
-                        when !attunement.isEmpty) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      RestAttunementSection(
-                        options: attunement,
-                        selectedInventoryId: _attuneInventoryId,
-                        onChanged: (id) =>
-                            setState(() => _attuneInventoryId = id),
-                      ),
+                      if (_asksAboutPreparedSpells) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        _PreparedSpellsChoice(
+                          change: _changePreparedSpells,
+                          onChanged: (change) =>
+                              setState(() => _changePreparedSpells = change),
+                        ),
+                      ],
                     ],
-                    if (_asksAboutPreparedSpells) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _PreparedSpellsChoice(
-                        change: _changePreparedSpells,
-                        onChanged: (change) =>
-                            setState(() => _changePreparedSpells = change),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.restSheetCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  // Toujours activé : un segment est toujours sélectionné,
-                  // aucune saisie à valider (spec visuelle).
-                  child: PrimaryButton(
-                    label: l10n.restSheetApplyButton,
-                    onPressed: _apply,
-                  ),
-                ),
-              ],
+            SheetFooter(
+              left: SheetButton(
+                label: l10n.restSheetCancelButton,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              // Toujours activé : un segment est toujours sélectionné, aucune
+              // saisie à valider (spec visuelle).
+              right: SheetButton(
+                label: l10n.restSheetApplyButton,
+                role: SheetButtonRole.primary,
+                onPressed: _apply,
+              ),
             ),
           ],
         ),
@@ -723,6 +721,10 @@ class _AttunementTile extends StatelessWidget {
 class _PreparedSpellsChoice extends StatelessWidget {
   const _PreparedSpellsChoice({required this.change, required this.onChanged});
 
+  /// Écart entre le titre, le sélecteur et son texte d'aide
+  /// (`V3SheetRepos.dc.html:309, :314`).
+  static const double _gap = 6;
+
   final bool change;
   final ValueChanged<bool> onChanged;
 
@@ -749,8 +751,8 @@ class _PreparedSpellsChoice extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xs),
-        SegmentedToggle<bool>(
+        const SizedBox(height: _gap),
+        SheetSegmentedControl<bool>(
           options: [
             SegmentedToggleOption(
               value: false,
@@ -764,7 +766,7 @@ class _PreparedSpellsChoice extends StatelessWidget {
           value: change,
           onChanged: onChanged,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: _gap),
         Text(
           change
               ? l10n.restSheetChangeSpellsHelper
@@ -1010,7 +1012,7 @@ class _ShortRestHitDiceBlock extends StatelessWidget {
         // c. Bloc de jet, uniquement si des dés sont dépensés.
         if (diceToSpend > 0) ...[
           const SizedBox(height: AppSpacing.md),
-          SegmentedToggle<HitDieMethod>(
+          SheetSegmentedControl<HitDieMethod>(
             options: [
               SegmentedToggleOption(
                 value: HitDieMethod.roll,
@@ -1097,7 +1099,7 @@ class _ShortRestHitDiceBlock extends StatelessWidget {
 /// classe il dépense (règle RAW 5e, explicitement laissée au choix du
 /// joueur dès que plusieurs types sont en jeu). Jet/valeur moyenne restent
 /// un choix UNIQUE partagé par tous les pools de ce repos (un seul
-/// `SegmentedToggle`, pas un par pool) — spec simplifiée volontaire,
+/// `SheetSegmentedControl`, pas un par pool) — spec simplifiée volontaire,
 /// cohérente avec `_ShortRestHitDiceBlock` (déjà un choix unique par repos
 /// en mono-classe).
 class _MulticlassShortRestHitDiceBlock extends StatelessWidget {
@@ -1142,7 +1144,7 @@ class _MulticlassShortRestHitDiceBlock extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
         ],
         if (totalDiceToSpend > 0) ...[
-          SegmentedToggle<HitDieMethod>(
+          SheetSegmentedControl<HitDieMethod>(
             options: [
               SegmentedToggleOption(
                 value: HitDieMethod.roll,

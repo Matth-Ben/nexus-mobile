@@ -1,0 +1,291 @@
+// Pied des fenêtres de la Fiche V3 (ticket Project #7 #417, critères 13 à 21 de
+// la spec et tableau de son § 2.4) : `V3SheetPV.dc.html:316`,
+// `V3SheetClasses.dc.html:313`.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_footer.dart';
+
+import 'display_scale_helpers.dart';
+
+/// Marges latérales des fenêtres dans ce ticket.
+const _side = 22.0;
+
+const _content = Key('contenu');
+
+SheetButton _secondary(String label, {VoidCallback? onPressed}) => SheetButton(
+  key: const Key('gauche'),
+  label: label,
+  role: SheetButtonRole.secondary,
+  onPressed: onPressed ?? () {},
+);
+
+SheetButton _primary(
+  String label, {
+  VoidCallback? onPressed,
+  bool isLoading = false,
+  Widget? icon,
+}) => SheetButton(
+  key: const Key('droite'),
+  label: label,
+  role: SheetButtonRole.primary,
+  isLoading: isLoading,
+  icon: icon,
+  onPressed: onPressed ?? () {},
+);
+
+Future<void> _pump(
+  WidgetTester tester,
+  SheetFooter footer, {
+  double width = 390,
+  double scale = 1,
+}) async {
+  await useScaledView(tester, scale: scale, width: width);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.light,
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _side),
+          // Comme dans les fenêtres : colonne calée à gauche, largeur non
+          // imposée au pied.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(key: _content, height: 50),
+              footer,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+final _left = find.byKey(const Key('gauche'));
+final _right = find.byKey(const Key('droite'));
+
+int _linesOf(WidgetTester tester, String label, double scale) =>
+    (tester.getSize(find.text(label)).height / (8.5 * 1.4 * scale)).round();
+
+/// Rangée : même haut, même hauteur, parts égales, écart 10.
+void _expectRow(WidgetTester tester, double width) {
+  final left = tester.getRect(_left);
+  final right = tester.getRect(_right);
+  expect(left.top, right.top);
+  expect(left.height, right.height);
+  expect(left.height, greaterThanOrEqualTo(46));
+  expect(left.width, moreOrLessEquals(right.width, epsilon: 0.01));
+  expect(left.left, _side);
+  expect(right.left - left.right, moreOrLessEquals(10, epsilon: 0.01));
+  expect(right.right, moreOrLessEquals(width - _side, epsilon: 0.01));
+}
+
+/// Pile : bouton de droite en haut, pleine largeur, écart 10.
+void _expectStack(WidgetTester tester, double width) {
+  final left = tester.getRect(_left);
+  final right = tester.getRect(_right);
+  for (final rect in [left, right]) {
+    expect(rect.left, _side);
+    expect(rect.right, width - _side);
+    expect(rect.height, greaterThanOrEqualTo(46));
+  }
+  expect(left.top - right.bottom, 10);
+}
+
+void main() {
+  setUpAll(loadAppFonts);
+
+  testWidgets('critères 13 et 14 : parts égales, écart 10, 14 sous le contenu, '
+      'action à droite', (tester) async {
+    await _pump(
+      tester,
+      SheetFooter(left: _secondary('Annuler'), right: _primary('Infliger')),
+    );
+
+    _expectRow(tester, 390);
+    expect(tester.getSize(_left), const Size(168, 46));
+    expect(
+      tester.getRect(_right).top - tester.getRect(find.byKey(_content)).bottom,
+      14,
+    );
+  });
+
+  testWidgets('marge haute réglable (deuxième pied d’une fenêtre à trois '
+      'actions)', (tester) async {
+    await _pump(
+      tester,
+      SheetFooter(
+        topMargin: SheetFooter.gap,
+        left: _secondary('Annuler'),
+        right: _primary('Infliger'),
+      ),
+    );
+    expect(
+      tester.getRect(_right).top - tester.getRect(find.byKey(_content)).bottom,
+      10,
+    );
+  });
+
+  testWidgets('critère 15 : bouton seul, largeur du contenu, 14 au-dessus', (
+    tester,
+  ) async {
+    await _pump(tester, SheetFooter(right: _primary('Monter de niveau')));
+
+    final rect = tester.getRect(_right);
+    expect(rect.size, const Size(390 - 2 * _side, 46));
+    expect(rect.top - tester.getRect(find.byKey(_content)).bottom, 14);
+  });
+
+  group('rangée ou pile (critères 16 à 20, § 2.4)', () {
+    const scales = [1.0, 1.3, 1.5, 2.0, 3.0];
+    // Par couple de libellés et par écran, les tailles de police qui empilent.
+    const all = [1.0, 1.3, 1.5, 2.0, 3.0];
+    const cases = <(String, String, double, List<double>)>[
+      ('Annuler', 'Infliger', 390, []),
+      ('Annuler', 'Infliger', 320, []),
+      ('Annuler', 'Appliquer', 390, []),
+      ('Annuler', 'Appliquer', 320, []),
+      ('Annuler', 'Enregistrer', 390, []),
+      ('Annuler', 'Enregistrer', 320, [1.3, 1.5, 2.0, 3.0]),
+      ('Réinitialiser', 'Appliquer', 390, [1.5, 2.0, 3.0]),
+      ('Réinitialiser', 'Appliquer', 320, [1.3, 1.5, 2.0, 3.0]),
+      ('Annuler', 'Ajouter la récompense', 390, []),
+      ('Annuler', 'Dissoudre définitivement', 390, [1.5, 2.0, 3.0]),
+      ('Annuler', 'Tout garder comme éléments personnalisés', 390, all),
+    ];
+    for (final (left, right, width, stacked) in cases) {
+      testWidgets('$left / $right, écran ${width.toInt()} : '
+          '${stacked.isEmpty ? 'toujours en rangée' : 'empilé à $stacked'}', (
+        tester,
+      ) async {
+        double? cappedHeight;
+        for (final scale in scales) {
+          await _pump(
+            tester,
+            SheetFooter(left: _secondary(left), right: _primary(right)),
+            width: width,
+            scale: scale,
+          );
+          if (stacked.contains(scale)) {
+            _expectStack(tester, width);
+          } else {
+            _expectRow(tester, width);
+          }
+          // Aucun débordement, aucun mot coupé, aucun texte sous 8,5.
+          expect(expectDisplayTextSane(tester, minSize: 8.5), 2);
+          for (final paragraph in displayParagraphs(tester)) {
+            expect(paragraph.didExceedMaxLines, isFalse);
+          }
+          // ×2 et ×3 rendent comme ×1,5.
+          final height = tester.getSize(find.byType(SheetFooter)).height;
+          if (scale == 1.5) cappedHeight = height;
+          if (scale > 1.5) expect(height, cappedHeight);
+        }
+      });
+    }
+  });
+
+  testWidgets('critère 16 : ANNULER / AJOUTER LA RÉCOMPENSE, 2 lignes à '
+      'droite, les deux boutons à 46', (tester) async {
+    await _pump(
+      tester,
+      SheetFooter(
+        left: _secondary('Annuler'),
+        right: _primary('Ajouter la récompense'),
+      ),
+    );
+    _expectRow(tester, 390);
+    expect(_linesOf(tester, 'AJOUTER LA RÉCOMPENSE', 1), 2);
+    expect(_linesOf(tester, 'ANNULER', 1), 1);
+    expect(tester.getSize(_left).height, 46);
+  });
+
+  testWidgets('critère 19 : à ×1,5, le bouton d’une ligne prend la hauteur de '
+      'son voisin de deux lignes (environ 48)', (tester) async {
+    await _pump(
+      tester,
+      SheetFooter(
+        left: _secondary('Annuler'),
+        right: _primary('Ajouter la récompense'),
+      ),
+      scale: 1.5,
+    );
+    _expectRow(tester, 390);
+    expect(
+      tester.getSize(_left).height,
+      moreOrLessEquals(2 * 8.5 * 1.4 * 1.5 + 12, epsilon: 1),
+    );
+  });
+
+  testWidgets('l’icône compte dans la place du libellé', (tester) async {
+    // 14 caractères : 119 pour 121 de place sur 320, 99 avec une icône.
+    for (final (icon, stacked) in [
+      (null, false),
+      (const Icon(Icons.casino), true),
+    ]) {
+      await _pump(
+        tester,
+        SheetFooter(
+          left: _secondary('Fermer'),
+          right: _primary('Définitivement', icon: icon),
+        ),
+        width: 320,
+      );
+      (stacked ? _expectStack : _expectRow)(tester, 320);
+      expectDisplayTextSane(tester, minSize: 8.5);
+    }
+  });
+
+  testWidgets('critère 21 : pendant le chargement de l’un, aucun des deux ne '
+      'répond, la hauteur du pied ne change pas', (tester) async {
+    var taps = 0;
+    SheetFooter footer({required bool isLoading}) => SheetFooter(
+      left: _secondary('Annuler', onPressed: () => taps++),
+      right: _primary(
+        'Enregistrer',
+        isLoading: isLoading,
+        onPressed: () => taps++,
+      ),
+    );
+    await _pump(tester, footer(isLoading: false));
+    final height = tester.getSize(find.byType(SheetFooter)).height;
+    await tester.tap(_left);
+    await tester.tap(_right);
+    expect(taps, 2);
+
+    await _pump(tester, footer(isLoading: true));
+    expect(tester.getSize(find.byType(SheetFooter)).height, height);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<SheetButton>(_left).onPressed, isNull);
+    await tester.tap(_left);
+    await tester.tap(_right);
+    expect(taps, 2);
+  });
+
+  testWidgets('chargement du bouton de gauche : celui de droite est bloqué', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      SheetFooter(
+        left: SheetButton(
+          key: const Key('gauche'),
+          label: 'Supprimer',
+          role: SheetButtonRole.destructive,
+          isLoading: true,
+          onPressed: () {},
+        ),
+        right: _primary('Garder', icon: const Icon(Icons.casino)),
+      ),
+    );
+    final right = tester.widget<SheetButton>(_right);
+    expect(right.onPressed, isNull);
+    expect(right.isLoading, isFalse);
+    // La copie bloquée garde tout le reste.
+    expect(right.role, SheetButtonRole.primary);
+    expect(find.byIcon(Icons.casino), findsOneWidget);
+  });
+}

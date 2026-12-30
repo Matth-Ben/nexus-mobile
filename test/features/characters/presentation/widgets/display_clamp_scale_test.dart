@@ -275,7 +275,9 @@ void main() {
         ),
       ],
     ),
-    minDisplayTexts: 2,
+    // Le titre du compteur : les filtres sont des pastilles en police corps
+    // depuis le ticket #417 (grande police : `fiche_v3_controls_test.dart`).
+    minDisplayTexts: 1,
   );
 
   // V3-1 : onglet Sorts (EMPLACEMENTS DE SORTS, sections de sorts).

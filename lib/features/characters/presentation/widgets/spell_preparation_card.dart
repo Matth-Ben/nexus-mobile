@@ -4,7 +4,7 @@ import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/pill_filter_chips.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/tap_target_extender.dart';
@@ -18,7 +18,8 @@ import '../../domain/spell_preparation_filter.dart';
 /// note d'explication (icône ⓘ, voir [showSpellPreparationInfoSheet]), le(s)
 /// compteur(s) "SORTS PRÉPARÉS X / Y" ([PreparedSpellsCounter], un par
 /// classe qui prépare depuis le chantier de blocage RAW du 13/10/2026 — voir
-/// [classLimits]) et la bascule de filtre "Tous"/"Préparés"/"Non préparés".
+/// [classLimits]) et les pastilles de filtre "Tous"/"Préparés"/"Non préparés"
+/// (`V3Sorts.dc.html:59`, ticket Project #7 #417).
 class SpellPreparationCard extends StatelessWidget {
   const SpellPreparationCard({
     required this.filter,
@@ -26,6 +27,10 @@ class SpellPreparationCard extends StatelessWidget {
     required this.classLimits,
     super.key,
   });
+
+  /// Écart entre le dernier compteur et les pastilles
+  /// (`V3Sorts.dc.html:58`, `margin-bottom:8px`).
+  static const double _filterGap = 8;
 
   final SpellPreparationFilter filter;
   final ValueChanged<SpellPreparationFilter> onFilterChanged;
@@ -72,9 +77,9 @@ class SpellPreparationCard extends StatelessWidget {
               count: classLimits.single.preparedCount,
               limit: classLimits.single.limit,
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: _filterGap),
           ] else if (classLimits.length > 1)
-            for (final classLimit in classLimits) ...[
+            for (final (index, classLimit) in classLimits.indexed) ...[
               PreparedSpellsCounter(
                 count: classLimit.preparedCount,
                 limit: classLimit.limit,
@@ -82,12 +87,20 @@ class SpellPreparationCard extends StatelessWidget {
                   classLimit.className.toUpperCase(),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                height: index == classLimits.length - 1
+                    ? _filterGap
+                    : AppSpacing.md,
+              ),
             ],
-          SegmentedToggle<SpellPreparationFilter>(
+          PillFilterChips<SpellPreparationFilter>(
             options: [
               for (final option in SpellPreparationFilter.values)
-                SegmentedToggleOption(value: option, label: option.label),
+                PillFilterChipOption(
+                  key: ValueKey('spellPreparationFilterChip-${option.name}'),
+                  value: option,
+                  label: option.label,
+                ),
             ],
             value: filter,
             onChanged: onFilterChanged,

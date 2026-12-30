@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/hp_adjustment.dart';
 
@@ -118,112 +119,109 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
             AppSpacing.lg,
             AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.hpAdjustmentSheetTitle,
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+          // Hôte : la zone de tap du sélecteur dépasse un peu sa piste.
+          child: TapTargetHost(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.hpAdjustmentSheetTitle,
+                  style: AppTypography.body(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedToggle<_HpAdjustmentMode>(
-                options: [
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.damage,
-                    label: l10n.hpAdjustmentSheetDamageOption,
-                  ),
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.heal,
-                    label: l10n.hpAdjustmentSheetHealOption,
-                  ),
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.temporary,
-                    label: l10n.hpAdjustmentSheetTemporaryOption,
-                  ),
-                ],
-                value: _mode,
-                onChanged: (mode) => setState(() => _mode = mode),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    NumericAmountStepper(
-                      value: _amount,
-                      max: _maxAmount,
-                      autofocus: true,
-                      fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
-                      decrementLabel: l10n.numericAmountDecreaseLabel,
-                      incrementLabel: l10n.numericAmountIncreaseLabel,
-                      onChanged: (value) => setState(() => _amount = value),
+                const SizedBox(height: AppSpacing.md),
+                SheetSegmentedControl<_HpAdjustmentMode>(
+                  options: [
+                    SegmentedToggleOption(
+                      value: _HpAdjustmentMode.damage,
+                      label: l10n.hpAdjustmentSheetDamageOption,
                     ),
-                    _AmountHint(l10n.numericAmountMaxHint(_maxAmount)),
+                    SegmentedToggleOption(
+                      value: _HpAdjustmentMode.heal,
+                      label: l10n.hpAdjustmentSheetHealOption,
+                    ),
+                    SegmentedToggleOption(
+                      value: _HpAdjustmentMode.temporary,
+                      label: l10n.hpAdjustmentSheetTemporaryOption,
+                    ),
                   ],
+                  value: _mode,
+                  onChanged: (mode) => setState(() => _mode = mode),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                container: true,
-                label: l10n.hpAdjustmentSheetQuickAmountsLabel,
-                // `Center` : la colonne parente est calée à gauche
-                // (`crossAxisAlignment.start`), `WrapAlignment.center` seul
-                // ne centrerait que les lignes à l'intérieur du Wrap.
-                child: Center(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
+                const SizedBox(height: AppSpacing.md),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      for (final amount in _quickAmounts)
-                        _QuickAmountChip(
-                          key: Key('hpQuickAmount$amount'),
-                          amount: amount,
-                          selected: amount == _amount,
-                          onTap: () => setState(() => _amount = amount),
-                        ),
+                      NumericAmountStepper(
+                        value: _amount,
+                        max: _maxAmount,
+                        autofocus: true,
+                        fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
+                        decrementLabel: l10n.numericAmountDecreaseLabel,
+                        incrementLabel: l10n.numericAmountIncreaseLabel,
+                        onChanged: (value) => setState(() => _amount = value),
+                      ),
+                      _AmountHint(l10n.numericAmountMaxHint(_maxAmount)),
                     ],
                   ),
                 ),
-              ),
-              Center(
-                child: _HpAdjustmentPreview(
-                  mode: _mode,
-                  amount: _amount,
-                  before: widget.state,
-                  after: _preview,
+                const SizedBox(height: AppSpacing.sm),
+                Semantics(
+                  container: true,
+                  label: l10n.hpAdjustmentSheetQuickAmountsLabel,
+                  // `Center` : la colonne parente est calée à gauche
+                  // (`crossAxisAlignment.start`), `WrapAlignment.center` seul
+                  // ne centrerait que les lignes à l'intérieur du Wrap.
+                  child: Center(
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final amount in _quickAmounts)
+                          _QuickAmountChip(
+                            key: Key('hpQuickAmount$amount'),
+                            amount: amount,
+                            selected: amount == _amount,
+                            onTap: () => setState(() => _amount = amount),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.hpAdjustmentSheetCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
+                Center(
+                  child: _HpAdjustmentPreview(
+                    mode: _mode,
+                    amount: _amount,
+                    before: widget.state,
+                    after: _preview,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: switch (_mode) {
-                        _HpAdjustmentMode.damage =>
-                          l10n.hpAdjustmentSheetDamageApplyButton,
-                        _HpAdjustmentMode.heal =>
-                          l10n.hpAdjustmentSheetHealApplyButton,
-                        _HpAdjustmentMode.temporary =>
-                          l10n.hpAdjustmentSheetTemporaryApplyButton,
-                      },
-                      onPressed: _canApply ? _apply : null,
-                    ),
+                ),
+                SheetFooter(
+                  left: SheetButton(
+                    label: l10n.hpAdjustmentSheetCancelButton,
+                    role: SheetButtonRole.secondary,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                ],
-              ),
-            ],
+                  right: SheetButton(
+                    label: switch (_mode) {
+                      _HpAdjustmentMode.damage =>
+                        l10n.hpAdjustmentSheetDamageApplyButton,
+                      _HpAdjustmentMode.heal =>
+                        l10n.hpAdjustmentSheetHealApplyButton,
+                      _HpAdjustmentMode.temporary =>
+                        l10n.hpAdjustmentSheetTemporaryApplyButton,
+                    },
+                    role: SheetButtonRole.primary,
+                    onPressed: _canApply ? _apply : null,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -320,7 +318,7 @@ class _QuickAmountChip extends StatelessWidget {
 /// (body 13 `textSecondary`). Calculé par l'appelant via
 /// [HpAdjustmentCalculator] ([before] -> [after]), jamais recalculé ici.
 /// Pas de `liveRegion` (spec) : un libellé sémantique unique « Aperçu :
-/// … ».
+/// … ». Rien dessous : l'écart avec les boutons est celui du [SheetFooter].
 class _HpAdjustmentPreview extends StatelessWidget {
   const _HpAdjustmentPreview({
     required this.mode,
@@ -339,7 +337,7 @@ class _HpAdjustmentPreview extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     if (amount <= 0) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: Text(
           l10n.hpAdjustmentSheetPreviewEmpty,
           key: const Key('hpAdjustmentPreviewPrimary'),
@@ -416,7 +414,7 @@ class _HpAdjustmentPreview extends StatelessWidget {
       label: secondary == null ? label : '$label. $secondary',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        padding: const EdgeInsets.only(top: AppSpacing.sm),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

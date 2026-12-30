@@ -10,7 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:personnages/core/widgets/segmented_toggle.dart';
+import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -57,11 +57,22 @@ void main() {
       });
 
       SpellPreparationFilter? currentFilter() {
-        final finder = find.byType(SegmentedToggle<SpellPreparationFilter>);
+        final finder = find.byType(PillFilterChips<SpellPreparationFilter>);
         if (finder.evaluate().isEmpty) return null;
         return tester
-            .widget<SegmentedToggle<SpellPreparationFilter>>(finder)
+            .widget<PillFilterChips<SpellPreparationFilter>>(finder)
             .value;
+      }
+
+      // Par clé : la pastille peut être hors de la vue dans sa rangée.
+      Future<void> tapFilter(SpellPreparationFilter filter) async {
+        final chip = find.byKey(
+          ValueKey('spellPreparationFilterChip-${filter.name}'),
+        );
+        await tester.ensureVisible(chip);
+        await settleQuickly(tester);
+        await tester.tap(chip);
+        await settleQuickly(tester);
       }
 
       // --- Cas 1 : Clerc (classe a preparation) -- fixe explicitement le
@@ -92,11 +103,11 @@ void main() {
       );
 
       // Baseline connue : "Tous", quelle que soit la valeur deja memorisee.
-      await tapText(tester, 'TOUS');
+      await tapFilter(SpellPreparationFilter.all);
       await pumpUntilSettled(tester, attempts: 4);
       expect(currentFilter(), SpellPreparationFilter.all);
 
-      await tapText(tester, 'PRÉPARÉS');
+      await tapFilter(SpellPreparationFilter.prepared);
       await pumpUntilSettled(tester, attempts: 4);
       expect(currentFilter(), SpellPreparationFilter.prepared);
 
@@ -119,7 +130,7 @@ void main() {
 
       // --- Cas 2 : AUTRE fiche (Magicien, classe differente a
       // preparation) -- le filtre memorise doit deja etre applique a
-      // l'ouverture, sans aucun tap sur la bascule.
+      // l'ouverture, sans aucun tap sur les pastilles.
       final magicienName = qaUniqueCharacterName('QA-Test-FiltrePrep-Magicien');
       createdCharacterNames.add(magicienName);
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new));

@@ -139,6 +139,9 @@ const Map<String, String> _allowlist = {
   // boutons côte à côte et empilés ; aucun texte rendu, donc rien à plafonner.
   'lib/features/xml_import/presentation/xml_import_review_screen.dart':
       'mesure de largeur de mot, aucun rendu',
+  // `_heightInRow` : mesure des libellés (TextPainter) pour choisir entre
+  // rangée et pile ; le texte est rendu par `SheetButton`, qui reste contrôlé.
+  'lib/core/widgets/sheet_footer.dart': 'mesure des libellés, aucun rendu',
 };
 
 /// Retire commentaires et littéraux de chaîne en conservant la position des

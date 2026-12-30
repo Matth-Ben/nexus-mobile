@@ -25,6 +25,7 @@ des tickets (voir `CLAUDE.md`, décision du 28/12/2026).
 | Q9 | Bouclier dans « Armes équipées » | **Planche** : la ligne « Bouclier · Main secondaire · +2 CA » apparaît |
 | Q10 | Sorts non préparés grisés | **Planche** : pas de grisage, le statut est porté par la pastille pointillée |
 | Q6 | Traits raciaux à utilisations limitées en cartes « Utiliser » | À valider avec `regles-dnd` dans le ticket Apt. Aptitudes (donnée et règle) |
+| Q14 | Boutons des dialogues centrés (confirmations), ajoutée le 30/12/2026 (#417) | **Boutons V3** (T8) partout, le reste du dialogue (fond, titre, texte) ne change pas ; aucune planche V3 ne montre ce type de fenêtre |
 
 ## Gravité par écran
 

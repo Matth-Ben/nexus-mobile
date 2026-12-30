@@ -202,6 +202,14 @@ abstract final class AppColors {
   /// sombre, distinct d'[accentBrick] (fond parchemin).
   static const Color diceFailure = Color(0xFFE0705A);
 
+  /// Piste du sélecteur segmenté sur fond sombre (ticket Project #7 #417,
+  /// `V3DeAvant.dc.html:345`, `rgba(0,0,0,0.35)`).
+  static const Color darkSegmentedTrack = Color(0x59000000);
+
+  /// Fond d'un bouton secondaire sur fond sombre (ticket Project #7 #417,
+  /// `V3DeResultat.dc.html:345`, `rgba(0,0,0,0.3)`).
+  static const Color darkSecondaryButton = Color(0x4D000000);
+
   // Bouton primaire : ombre portée basse ("effet pressable").
   static const Color primaryButtonShadow = Color(0xFF7A4D1F);
 
