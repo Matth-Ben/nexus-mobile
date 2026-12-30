@@ -1050,7 +1050,8 @@ class _PrivacyExplanation extends StatelessWidget {
 /// 44px min-height, icône + libellé `body` 700/13), en `AppColors.accentBrick`
 /// plutôt que `textSecondary` : seul lien de cet onglet à déclencher une
 /// action de départ du groupe (même famille de couleur que le bouton
-/// destructif de la boîte de confirmation qui suit ce tap — voir `_GroupScreenState._confirmLeaveGroup`).
+/// destructif de la boîte de confirmation qui suit ce tap — voir
+/// `_GroupScreenState._confirmLeaveGroup`).
 class _LeaveGroupLink extends StatelessWidget {
   const _LeaveGroupLink({required this.onTap});
 

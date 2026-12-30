@@ -1011,14 +1011,15 @@ void main() {
       expect(labelAt2, greaterThanOrEqualTo(labelAt1));
       expect(labelAt3, labelAt2);
       // Valeur exacte : le bouton "LANCER" (SheetButton, palier control) est
-      // à 11 x 1,5 = 16,5 px effectifs à l'échelle système 3.0.
+      // à 8,5 x 1,5 = 12,75 px effectifs à l'échelle système 3.0.
       final launchParagraph = tester.renderObject<RenderParagraph>(
         find.descendant(
           of: find.text('LANCER'),
           matching: find.byType(RichText),
         ),
       );
-      expect(launchParagraph.textScaler.scale(11), closeTo(11 * 1.5, 0.001));
+      expect(launchParagraph.text.style!.fontSize, 8.5);
+      expect(launchParagraph.textScaler.scale(8.5), closeTo(12.75, 0.001));
     });
 
     testWidgets('petit écran 320x568, échelle 2.0, description très longue : '
@@ -1374,12 +1375,9 @@ void main() {
       expect(tester.takeException(), isNull);
       // Sort inné à charge limitée : confirmation avant l'appel réel
       // (décision utilisateur du 09/10/2026, voir
-      // `cast_innate_spell_confirmation_dialog.dart`). `ensureVisible` :
-      // à cette échelle, le bouton de la confirmation défile hors de
-      // l'écran (`SingleChildScrollView`, voir sa doc de classe).
-      final confirmButton = primarySheetButton('LANCER');
-      await tester.ensureVisible(confirmButton);
-      await tester.tap(confirmButton);
+      // `cast_innate_spell_confirmation_dialog.dart`). Le pied de
+      // `SheetDialog` reste fixe (voir `FooterScrollView`) : rien à défiler.
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(castCalls, [innate]);

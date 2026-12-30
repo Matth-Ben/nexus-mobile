@@ -52,11 +52,7 @@ class SecondaryButton extends StatelessWidget {
   /// rien changer aux usages existants).
   final IconData? icon;
 
-  /// Surcharge la bordure `wood.light` par défaut — ex. `AppColors.goldEnd`
-  /// pour un bouton secondaire "doré" (recettage direction-artistique du
-  /// 13/09/2026, bouton "Ajouter au butin du groupe" de
-  /// `group_treasure_tab_body.dart`) sans dupliquer tout le composant pour
-  /// cette seule variante de bordure.
+  /// Surcharge la bordure `wood.light` par défaut.
   final Color? borderColor;
 
   @override

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_card.dart';
@@ -197,6 +198,11 @@ void main() {
       await _open(tester, _openHp);
 
       expect(_fontSizeOf(tester, 'PV TEMP.'), 7.5);
+      expect(
+        tester.getRect(find.byType(NumericAmountStepper)).top -
+            tester.getRect(_control('PV TEMP.')).bottom,
+        16,
+      );
       await _expectTapZone(tester, ['DÉGÂTS', 'SOINS', 'PV TEMP.']);
     });
 

@@ -286,7 +286,7 @@ disposition.
     à un personnage, un MJ sans personnage n'en a pas") est donc confirmé,
     pas seulement par lecture de code mais par exécution réelle de l'écran.
   - **Nettoyage de cette exécution** : l'étape 8 (dissolution) s'est bien
-    déroulée -- `tapText(tester, 'Dissoudre définitivement')` suivi de
+    déroulée -- `tapText(tester, 'DISSOUDRE DÉFINITIVEMENT')` suivi de
     l'assertion finale `find.text(groupNameRenamed)` -> `findsNothing`
     (groupe absent de la liste après dissolution), qui a passé sans échec.
     Aucune donnée orpheline laissée par cette exécution. Les 5 groupes

@@ -112,10 +112,10 @@ class _Segment extends StatelessWidget {
               ),
               // Reste au palier title (x1,3) et non control : le segment ne peut
               // pas absorber un retour à la ligne (3 segments sur 360 dp, un mot
-              // comme "PRÉPARÉS" serait coupé), d'où le `FittedBox` ci-dessous.
+              // serait coupé), d'où le `FittedBox` ci-dessous.
               // `FittedBox` : un libellé long sur un segment étroit (3
-              // segments sur petit écran, ex. "Non préparés" de l'onglet
-              // "Sorts") rétrécit au lieu de passer sur deux lignes.
+              // segments sur petit écran) rétrécit au lieu de passer sur deux
+              // lignes.
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                 child: FittedBox(

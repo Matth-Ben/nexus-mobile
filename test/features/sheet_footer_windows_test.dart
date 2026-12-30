@@ -536,6 +536,13 @@ final _dialogs = <_Window>[
     isDialog: true,
   ),
   _Window(
+    'Annuler les modifications',
+    (context, _) =>
+        showAbandonCreationConfirmationDialog(context, editing: true),
+    const [(left: 'CONTINUER', right: 'ANNULER')],
+    isDialog: true,
+  ),
+  _Window(
     'Lancer un sort inné',
     (context, _) =>
         showCastInnateSpellConfirmationDialog(context, spell: _innateSpell),

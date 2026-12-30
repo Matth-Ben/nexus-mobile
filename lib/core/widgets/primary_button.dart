@@ -19,8 +19,7 @@ class PrimaryButton extends StatelessWidget {
   });
 
   /// Taille (px, x1,0) du libellé en police pixel, partagée par
-  /// [PrimaryButton] et `SecondaryButton`, et lue par les écrans qui mesurent
-  /// un libellé de bouton (dialogue d'import XML).
+  /// [PrimaryButton] et `SecondaryButton`.
   static const double labelFontSize = 11;
 
   /// Libellé affiché (converti en majuscules à l'affichage).
