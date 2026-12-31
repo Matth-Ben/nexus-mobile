@@ -4,8 +4,8 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -300,21 +300,22 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
                         ),
                       ),
                     ),
-                  const SizedBox(height: AppSpacing.lg),
-                  PrimaryButton(
-                    label: l10n.combatAdd,
-                    isLoading: _busy,
-                    onPressed: _canSubmit
-                        ? () => _submit(keepOpen: false)
-                        : null,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  SecondaryButton(
-                    label: l10n.combatAddAndContinue,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: _canSubmit
-                        ? () => _submit(keepOpen: true)
-                        : null,
+                  SheetFooter(
+                    left: SheetButton(
+                      label: l10n.combatAddAndContinue,
+                      role: SheetButtonRole.secondary,
+                      onPressed: _canSubmit
+                          ? () => _submit(keepOpen: true)
+                          : null,
+                    ),
+                    right: SheetButton(
+                      label: l10n.combatAdd,
+                      role: SheetButtonRole.primary,
+                      isLoading: _busy,
+                      onPressed: _canSubmit
+                          ? () => _submit(keepOpen: false)
+                          : null,
+                    ),
                   ),
                 ],
               ),

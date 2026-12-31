@@ -58,7 +58,9 @@ const List<String> _bodyOnlyComponents = [
   // Composants de contenu de la Fiche V3 (ticket Project #7 #416).
   'lib/core/widgets/sheet_badge.dart',
   'lib/core/widgets/sheet_card.dart',
+  'lib/core/widgets/sheet_info_tile.dart',
   'lib/core/widgets/sheet_list_row.dart',
+  'lib/core/widgets/sheet_message_card.dart',
   'lib/core/widgets/sheet_sub_card.dart',
   'lib/core/widgets/stat_tile.dart',
 ];
@@ -90,14 +92,6 @@ const Map<String, (int, String)> _pixelInCardOrBadgeExceptions = {
     1,
     'permanente : Connexion.dc.html, titre de carte en pixel 11 (planche)',
   ),
-  // Onglet Apt., volet Compétences.
-  'lib/features/characters/presentation/widgets/character_skills_card.dart': (
-    2,
-    '#421 (Apt., Compétences : titre et pastille D20)',
-  ),
-  // Onglet Sorts.
-  'lib/features/characters/presentation/widgets/character_spells_tab_body.dart':
-      (1, '#423 (Sorts : carte des emplacements)'),
   // Onglet Histoire.
   'lib/features/characters/presentation/widgets/character_story_tab_body.dart':
       (1, '#426 (Histoire : cartes de champ)'),
@@ -135,10 +129,9 @@ const Map<String, String> _allowlist = {
   // dialogue sont en corps depuis la PR 3 (D192) ; `findThemeDisplayLeaks`
   // interdit tout autre display dans ce fichier.
   'lib/core/theme/app_theme.dart': 'textStyle du bouton Material (control)',
-  // `_displayWordWidth` : mesure de largeur (TextPainter) pour choisir entre
-  // boutons côte à côte et empilés ; aucun texte rendu, donc rien à plafonner.
-  'lib/features/xml_import/presentation/xml_import_review_screen.dart':
-      'mesure de largeur de mot, aucun rendu',
+  // `_heightInRow` : mesure des libellés (TextPainter) pour choisir entre
+  // rangée et pile ; le texte est rendu par `SheetButton`, qui reste contrôlé.
+  'lib/core/widgets/sheet_footer.dart': 'mesure des libellés, aucun rendu',
 };
 
 /// Retire commentaires et littéraux de chaîne en conservant la position des

@@ -1,10 +1,8 @@
 import 'dice_notation_parser.dart';
 import 'spell_damage_dice_exceptions.dart';
 
-/// Dé de dégâts d'un sort, affiché par [DiceTypeBadge]
-/// (`core/widgets/dice_type_badge.dart`) à côté de son nom dans
-/// `CharacterSpellsSection` et `PrepareSpellsSheet` — un seul point d'entrée
-/// pour les deux écrans.
+/// Dé de dégâts d'un sort, affiché en pastille par `CharacterSpellsSection` et
+/// `PrepareSpellsSheet` — un seul point d'entrée pour les deux écrans.
 ///
 /// Applique d'abord [SpellDamageDiceExceptions] sur le nom français du sort
 /// (sans pastille, ou dé imposé), puis, pour tout autre sort, retient le

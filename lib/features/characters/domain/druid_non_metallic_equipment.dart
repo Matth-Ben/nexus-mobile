@@ -3,8 +3,8 @@ import 'pact_weapon_rules.dart';
 /// Restriction RAW 5e "pas de métal" du Druide, appliquée aux tokens
 /// `'intermédiaire (non métallique)'`/`'boucliers (non métalliques)'` de
 /// `classes.armor_proficiencies` (panneau "Infos" ouvert depuis une chip de
-/// `CharacterArmorProficienciesCard`) : parmi les armures/boucliers du
-/// catalogue, lesquels sont effectivement non métalliques.
+/// `CharacterProficienciesCard`) : parmi les armures/boucliers du catalogue,
+/// lesquels sont effectivement non métalliques.
 ///
 /// Donnée fournie par le chef de projet, autoritaire : encodée telle quelle
 /// ci-dessous, non re-vérifiée ici — même convention qu'

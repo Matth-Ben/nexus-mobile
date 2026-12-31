@@ -16,7 +16,6 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_inventory_row_mapper.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
@@ -38,6 +37,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _ownerId = 'owner-1';
 const _table = 'character_inventory';
@@ -326,7 +326,7 @@ void main() {
   Future<void> pickDagger(WidgetTester tester) async {
     await tester.tap(find.text('Dague'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+    await tester.tap(primarySheetButton('AJOUTER'));
   }
 
   testWidgets('ajout du catalogue hors ligne : feuille fermée, objet visible, '
@@ -404,9 +404,7 @@ void main() {
     await openCatalog(tester, from: find.text('Ajouter un objet'));
     await pickDagger(tester);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-    );
+    await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
     await settleAfterAction(
       tester,
       done: () => shown('Hors ligne · 2 modifications en attente'),

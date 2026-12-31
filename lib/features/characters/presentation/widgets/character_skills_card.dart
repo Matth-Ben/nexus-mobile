@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/ability_glyph.dart';
+import '../../../../core/widgets/d20_glyph.dart';
+import '../../../../core/widgets/sheet_auto_stack.dart';
+import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import '../../domain/skill_bonus_calculator.dart';
@@ -24,9 +27,10 @@ Map<String, String> _abilityAbbreviations(AppLocalizations l10n) => {
   'cha': l10n.characterAbilityAbbreviationCha,
 };
 
-/// Carte "LES 18 COMPÉTENCES" de l'onglet "Compétences" : une ligne par
-/// compétence (point de maîtrise, nom, abréviation de caractéristique,
-/// bonus final), avec une légende "● maîtrisée" en tête de carte.
+/// Carte "LES 18 COMPÉTENCES" du volet Compétences (`V3Apt.dc.html:38-169`,
+/// ticket Project #7 #417) : une ligne de 28 par compétence (point de
+/// maîtrise, nom, caractéristique, bonus final, bouton de jet), avec une
+/// légende "maîtrisée" en tête de carte.
 ///
 /// Chaque ligne est tappable : ouvre `showDiceRollSheet` (mini lancer de dé
 /// virtuel, `docs/cahier-des-charges/11-fonctionnalites-a-ajouter.md`,
@@ -45,175 +49,247 @@ class CharacterSkillsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+    final l10n = AppLocalizations.of(context)!;
+    return SheetCard(
+      title: l10n.characterSkillsCardTitle,
+      padding: SheetCardPadding.tight,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 5,
+        children: [
+          const _SkillDot(size: 8, filled: true),
+          Flexible(
+            child: SheetCardMeta(
+              l10n.characterSkillsCardMasteredLegend,
+              wraps: true,
+            ),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // `Expanded`/`Flexible` (F21) : titre et légende passent à la
-              // ligne au lieu de déborder à droite avec une police agrandie.
-              Expanded(
-                child: DisplayText(
-                  AppLocalizations.of(context)!.characterSkillsCardTitle,
-                  style: AppTypography.display(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              const Flexible(child: _MasteredLegend()),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final result in results) _SkillRow(result: result),
+          for (final (index, result) in results.indexed)
+            _SkillRow(
+              key: ValueKey('skillRow-${result.skillId}'),
+              result: result,
+              showDivider: index < results.length - 1,
+            ),
         ],
       ),
     );
   }
 }
 
-class _MasteredLegend extends StatelessWidget {
-  const _MasteredLegend();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const _SkillDot(filled: true),
-        const SizedBox(width: AppSpacing.xs),
-        Flexible(
-          child: Text(
-            AppLocalizations.of(context)!.characterSkillsCardMasteredLegend,
-            style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
+/// Ligne d'une compétence. Lignes jointives de 28, toute la ligne est la zone
+/// de tap : même exception aux 44 de Q2 que `SheetListRow.compact`.
+///
+/// Le nom n'est jamais coupé : dès qu'il ne tient plus à côté des trois blocs
+/// de droite, ou en grande police ([AppTypography.isStackedText]), ceux-ci
+/// passent dessous ([SheetAutoStack]). Seul sur sa rangée et encore trop long
+/// (« Représentation » à x3,0 sur 320 dp), il est réduit. La maîtrise double
+/// (expertise) garde le point plein, comme la maîtrise simple.
 class _SkillRow extends StatelessWidget {
-  const _SkillRow({required this.result});
+  const _SkillRow({required this.result, required this.showDivider, super.key});
+
+  /// Hauteur, séparateur compris (`height:28px`) ; la ligne grandit avec la
+  /// police système.
+  static const double _height = 28;
+  static const double _gap = 8;
+  static const double _dotSize = 9;
+
+  /// Largeurs des blocs caractéristique et bonus à la taille de police ×1.
+  static const double _abilityWidth = 42;
+  static const double _bonusWidth = 26;
 
   final SkillBonusResult result;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        onTap: () => showDiceRollSheet(
-          context,
-          label: result.name,
-          modifier: result.bonus,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.xs / 2,
-            horizontal: AppSpacing.xs / 2,
+    // Nœud à part : les textes de la ligne y sont lus ensemble.
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: () => showDiceRollSheet(
+            context,
+            label: result.name,
+            modifier: result.bonus,
           ),
-          child: Row(
-            children: [
-              _SkillDot(filled: result.isMastered),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
-                  result.name,
-                  style: AppTypography.body(fontSize: 14),
-                ),
-              ),
-              Text(
-                _abilityAbbreviations(
-                      AppLocalizations.of(context)!,
-                    )[result.abilityId] ??
-                    result.abilityId,
-                style: AppTypography.body(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              ConstrainedBox(
-                // Largeur minimale qui suit l'échelle de police (F21) : garde
-                // l'alignement vertical des bonus à police agrandie.
-                constraints: BoxConstraints(
-                  minWidth: MediaQuery.textScalerOf(context).scale(28),
-                ),
-                child: Text(
-                  SignedModifierFormatter.format(result.bonus),
-                  textAlign: TextAlign.right,
-                  style: AppTypography.body(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: result.bonus < 0
-                        ? AppColors.accentBrick
-                        : AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              const _D20Chip(),
-            ],
+          child: Container(
+            constraints: const BoxConstraints(minHeight: _height),
+            decoration: showDivider
+                ? const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: AppColors.rowDivider),
+                    ),
+                  )
+                : null,
+            child: SheetAutoStack(
+              keepsTitleWhole: true,
+              builder: (stacked) => _content(context, stacked: stacked),
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _content(BuildContext context, {required bool stacked}) {
+    final l10n = AppLocalizations.of(context)!;
+    final scale = AppTypography.textScaleOf(context);
+    final mastered = result.isMastered;
+    final abbreviation =
+        _abilityAbbreviations(l10n)[result.abilityId] ?? result.abilityId;
+
+    final dot = SheetAutoStackAside(
+      gap: _gap,
+      child: _SkillDot(size: _dotSize, filled: mastered),
+    );
+    final name = SheetAutoStackTitle(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          result.name,
+          // Seul le point dit la maîtrise à l'écran.
+          semanticsLabel: mastered
+              ? '${result.name}, ${l10n.characterSkillsCardMasteredLegend}'
+              : null,
+          maxLines: 1,
+          style: AppTypography.rowTitleCompact.copyWith(
+            fontWeight: mastered ? FontWeight.w700 : null,
+          ),
+        ),
+      ),
+    );
+    final ability = SheetAutoStackAside(
+      gap: _gap,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: _abilityWidth * scale),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (AbilityGlyph.isDrawn(result.abilityId)) ...[
+              AbilityGlyph(result.abilityId),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              abbreviation.toUpperCase(),
+              // En majuscules, certaines voix épellent « D-E-X ».
+              semanticsLabel: abbreviation,
+              style: AppTypography.skillAbility,
+            ),
+          ],
+        ),
+      ),
+    );
+    final bonus = SheetAutoStackAside(
+      gap: _gap,
+      child: ConstrainedBox(
+        // Même largeur sur toutes les lignes : les bonus restent alignés.
+        constraints: BoxConstraints(minWidth: _bonusWidth * scale),
+        child: Text(
+          SignedModifierFormatter.format(result.bonus),
+          textAlign: TextAlign.right,
+          style: result.bonus < 0
+              ? AppTypography.skillBonus.copyWith(color: AppColors.accentBrick)
+              : AppTypography.skillBonus,
+        ),
+      ),
+    );
+    const roll = SheetAutoStackAside(gap: _gap, child: _RollButton());
+
+    if (!stacked) {
+      return Row(
+        spacing: _gap,
+        children: [
+          dot,
+          Expanded(child: name),
+          ability,
+          bonus,
+          roll,
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Row(
+            spacing: _gap,
+            children: [
+              dot,
+              Expanded(child: name),
+            ],
+          ),
+          Padding(
+            // Sous le nom.
+            padding: const EdgeInsets.only(left: _dotSize + _gap),
+            child: Row(
+              spacing: _gap,
+              children: [
+                Expanded(
+                  child: Align(alignment: Alignment.centerLeft, child: ability),
+                ),
+                bonus,
+                roll,
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Chip "D20" en bout de ligne de compétence — remplace l'icône dé
-/// (`Icons.casino_outlined`), jugée peu lisible en revue direction-artistique
-/// (recettage du 13/09) : fond transparent, bordure `AppColors.woodLight`,
-/// `AppRadius.sm`, texte `AppTypography.display(fontSize: 11)`. Purement
-/// décoratif (le jet reste déclenché par le `onTap` de toute la ligne, voir
-/// [_SkillRow]) — pas de zone de tap dédiée.
-class _D20Chip extends StatelessWidget {
-  const _D20Chip();
+/// Bouton de jet en bout de ligne (`V3Apt.dc.html:48`), décoratif : toute la
+/// ligne lance le jet.
+class _RollButton extends StatelessWidget {
+  const _RollButton();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      width: 32,
+      height: 22,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.woodLight, width: 1),
+        color: AppColors.parchmentCardAlt,
+        borderRadius: BorderRadius.circular(AppRadius.tile),
+        border: Border.all(color: AppColors.woodLight, width: 1.5),
       ),
-      child: DisplayText(
-        AppLocalizations.of(context)!.characterSkillsCardD20Chip,
-        style: AppTypography.display(fontSize: 11, color: AppColors.textMuted),
-      ),
+      child: const D20Glyph(),
     );
   }
 }
 
+/// Point de maîtrise : plein ou vide (`V3Apt.dc.html:44, :51`).
 class _SkillDot extends StatelessWidget {
-  const _SkillDot({required this.filled});
+  const _SkillDot({required this.size, required this.filled});
 
+  final double size;
   final bool filled;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 8,
-      height: 8,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: filled ? AppColors.goldEnd : Colors.transparent,
-        border: filled
-            ? null
-            : Border.all(color: AppColors.woodLight, width: 1.5),
+        color: filled ? AppColors.goldEnd : null,
+        border: Border.all(
+          color: filled ? AppColors.woodLight : AppColors.placeholder,
+          width: 1.5,
+        ),
       ),
     );
   }

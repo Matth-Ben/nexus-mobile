@@ -2,8 +2,8 @@ import '../../../core/utils/french_text_normalizer.dart';
 import 'character_spell_entry.dart';
 import 'innate_spell_usage.dart';
 
-/// Un groupe de sorts d'un même niveau, pour la section "SORTS" de l'onglet
-/// Compétences (`presentation/widgets/character_spells_section.dart`).
+/// Un groupe de sorts d'un même niveau : une carte de l'onglet Sorts
+/// (`presentation/widgets/character_spells_section.dart`).
 class SpellLevelGroup {
   const SpellLevelGroup({
     required this.level,
@@ -28,12 +28,17 @@ abstract final class SpellsByLevelGrouper {
 
   /// Groupes triés par niveau croissant (mineurs en premier), sorts triés
   /// par nom au sein d'un même niveau. Avec [preparedFirst], les sorts
-  /// restant à préparer ([InnateSpellUsage.awaitsPreparation]) passent après
-  /// tous les autres au sein de leur niveau (onglet "Sorts", demande
-  /// utilisateur du 06/10/2026).
+  /// restant à préparer ([awaitsPreparation]) passent après tous les autres au
+  /// sein de leur niveau (onglet "Sorts", demande utilisateur du 06/10/2026).
+  ///
+  /// [awaitsPreparation] : la règle du domaine par défaut. L'onglet « Sorts »
+  /// y passe l'état retenu à son dernier tri, pour qu'un sort préparé d'un
+  /// appui sur son rond garde sa place (ticket Project #7 #417).
   static List<SpellLevelGroup> group(
     List<CharacterSpellEntry> spells, {
     bool preparedFirst = false,
+    bool Function(CharacterSpellEntry spell) awaitsPreparation =
+        InnateSpellUsage.awaitsPreparation,
   }) {
     final byLevel = <int, List<CharacterSpellEntry>>{};
     for (final spell in spells) {
@@ -49,8 +54,8 @@ abstract final class SpellsByLevelGrouper {
           spells: byLevel[level]!
             ..sort((a, b) {
               if (preparedFirst) {
-                final aAwaits = InnateSpellUsage.awaitsPreparation(a);
-                final bAwaits = InnateSpellUsage.awaitsPreparation(b);
+                final aAwaits = awaitsPreparation(a);
+                final bAwaits = awaitsPreparation(b);
                 if (aAwaits != bAwaits) return aAwaits ? 1 : -1;
               }
               return FrenchTextNormalizer.compare(a.name, b.name);

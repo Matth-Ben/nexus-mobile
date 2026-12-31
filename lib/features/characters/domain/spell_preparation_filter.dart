@@ -2,8 +2,8 @@ import 'character_spell_entry.dart';
 import 'innate_spell_usage.dart';
 
 /// Filtre d'affichage de l'onglet "Sorts" selon l'état de préparation —
-/// bascule "Tous"/"Préparés"/"Non préparés" de la carte "PRÉPARATION DES
-/// SORTS" (`presentation/widgets/spell_preparation_card.dart`), demande
+/// bascule "Tous"/"Préparés"/"Non préparés" de la carte "SORTS PRÉPARÉS"
+/// (`presentation/widgets/spell_preparation_card.dart`), demande
 /// utilisateur du 06/10/2026. Mémorisé comme préférence globale à
 /// l'appareil (pas par personnage) depuis le 29/10/2026 — voir
 /// `presentation/providers/spell_preparation_filter_preference_provider.dart`.

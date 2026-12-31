@@ -47,6 +47,7 @@ import '../../../support/fake_combat_repository.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_current_user.dart';
 import '../../../support/fake_grimoire_combat_gateway.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeGroupRepository implements GroupRepository {
   /// Réponses successives de `fetchGroupIdsForCharacter` (la dernière se
@@ -379,9 +380,7 @@ final Finder _gameMasterSection = find.byKey(
   const Key('groupSettingsGameMasterSection'),
 );
 
-final Finder _confirmGameMasterButton = find.byWidgetPredicate(
-  (widget) => widget is PrimaryButton && widget.label == 'Devenir MJ',
-);
+final Finder _confirmGameMasterButton = primarySheetButton('DEVENIR MJ');
 
 GroupFailure _serverError(String message, String code) =>
     mapGroupError(PostgrestException(message: message, code: code));
@@ -500,7 +499,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Désambiguïsation par type de bouton plutôt que par texte affiché : la
-    // `SecondaryButton` "Régénérer" de l'écran et le `PrimaryButton`
+    // `SecondaryButton` "Régénérer" de l'écran et le `SheetButton`
     // "Régénérer" du dialogue de confirmation (`confirmLabel: 'Régénérer'`)
     // s'affichent tous les deux "RÉGÉNÉRER" (majuscules), et coexistent à
     // l'écran une fois le dialogue ouvert.
@@ -513,11 +512,7 @@ void main() {
 
     expect(find.text("Régénérer le code d'invitation ?"), findsOneWidget);
 
-    await tester.tap(
-      find.byWidgetPredicate(
-        (widget) => widget is PrimaryButton && widget.label == 'Régénérer',
-      ),
-    );
+    await tester.tap(primarySheetButton('RÉGÉNÉRER'));
     await tester.pumpAndSettle();
 
     expect(find.text('Code régénéré.'), findsOneWidget);
@@ -651,11 +646,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byWidgetPredicate(
-        (widget) => widget is SecondaryButton && widget.label == 'Annuler',
-      ),
-    );
+    await tester.tap(secondarySheetButton('ANNULER'));
     await tester.pumpAndSettle();
     expect(fakeRepository.becomeGameMasterCalls, 0);
   });
@@ -685,11 +676,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) => widget is SecondaryButton && widget.label == 'Annuler',
-        ),
-      );
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.becomeGameMasterCalls, 0);
@@ -1027,11 +1014,11 @@ void main() {
     }
 
     Future<void> confirmDissolution(WidgetTester tester) async {
-      await tester.tap(find.text('Continuer'));
+      await tester.tap(find.text('CONTINUER'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).last, _groupName);
       await tester.pump();
-      await tester.tap(find.text('Dissoudre définitivement'));
+      await tester.tap(find.text('DISSOUDRE DÉFINITIVEMENT'));
       await tester.pumpAndSettle();
     }
 
@@ -1156,11 +1143,7 @@ void main() {
       // Aucun combat jusqu'ici ; il démarre juste avant l'appui.
       await openSheet(tester);
       expect(find.text('DISSOUDRE LE GROUPE'), findsOneWidget);
-      await tester.tap(
-        find.byWidgetPredicate(
-          (widget) => widget is SecondaryButton && widget.label == 'Annuler',
-        ),
-      );
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pumpAndSettle();
 
       combatRepository.snapshot = fakeSnapshot();

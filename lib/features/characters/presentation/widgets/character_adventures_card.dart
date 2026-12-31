@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/portrait_frame.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_adventure.dart';
 import '../../domain/character_detail.dart';
@@ -207,10 +208,8 @@ class _AdventureRow extends StatelessWidget {
   }
 }
 
-/// Dialogue de confirmation "Quitter « {nom} » ?" — calque exact de
-/// `showRemovePortraitConfirmationDialog`
-/// (`widgets/portrait_upload_sheet.dart`), voir la spec visuelle de la
-/// tâche. Retourne `true` si le joueur confirme, `false`/`null` sinon.
+/// Dialogue de confirmation "Quitter « {nom} » ?". Retourne `true` si le
+/// joueur confirme, `false`/`null` sinon.
 Future<bool?> showLeaveAdventureConfirmationDialog(
   BuildContext context, {
   required String storyTitle,
@@ -218,58 +217,31 @@ Future<bool?> showLeaveAdventureConfirmationDialog(
   final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          l10n.characterAdventuresCardLeaveConfirmationTitle(storyTitle),
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.characterAdventuresCardLeaveConfirmationTitle(storyTitle),
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.characterAdventuresCardLeaveConfirmationMessage,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n
-                        .characterAdventuresCardLeaveConfirmationCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: l10n
-                        .characterAdventuresCardLeaveConfirmationConfirmButton,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          l10n.characterAdventuresCardLeaveConfirmationMessage,
+          style: AppTypography.body(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.characterAdventuresCardLeaveConfirmationCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: l10n.characterAdventuresCardLeaveConfirmationConfirmButton,
+          role: SheetButtonRole.destructive,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

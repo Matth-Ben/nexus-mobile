@@ -286,7 +286,7 @@ disposition.
     à un personnage, un MJ sans personnage n'en a pas") est donc confirmé,
     pas seulement par lecture de code mais par exécution réelle de l'écran.
   - **Nettoyage de cette exécution** : l'étape 8 (dissolution) s'est bien
-    déroulée -- `tapText(tester, 'Dissoudre définitivement')` suivi de
+    déroulée -- `tapText(tester, 'DISSOUDRE DÉFINITIVEMENT')` suivi de
     l'assertion finale `find.text(groupNameRenamed)` -> `findsNothing`
     (groupe absent de la liste après dissolution), qui a passé sans échec.
     Aucune donnée orpheline laissée par cette exécution. Les 5 groupes
@@ -310,7 +310,7 @@ disposition.
   MJ, avec vérification de la disparition réelle des lignes ; aucune donnée
   orpheline connue (`QA-Adventure%` vérifié vide pour les deux comptes).
   Étape 5f (assertion stricte) : après la montée de niveau 2, le quota
-  « SORTS PRÉPARÉS » affiche 4 / 5 (« Encore 1 sort à préparer » : Sagesse +3
+  « SORTS PRÉPARÉS » affiche 4 / 5 (« encore 1 à choisir » : Sagesse +3
   + niveau 2 = 5, sorts de domaine exclus, aucune préparation automatique) ;
   le test prépare « Mot de guérison » (ni préparé ni de domaine) et exige
   5 / 5.

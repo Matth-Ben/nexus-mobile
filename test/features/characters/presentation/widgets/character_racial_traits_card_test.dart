@@ -13,11 +13,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/racial_spell_badge_catalog.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/character_racial_trait.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_racial_traits_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -210,7 +212,7 @@ void main() {
         await tester.tap(find.text('Mains guérisseuses'));
         await tester.pumpAndSettle();
 
-        final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+        final button = tester.widget<SheetButton>(primarySheetButton());
         expect(button.onPressed, isNull);
       },
     );
@@ -240,7 +242,7 @@ void main() {
 
         await tester.tap(find.text('Mains guérisseuses'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+        await tester.tap(primarySheetButton('UTILISER'));
         await tester.pumpAndSettle();
 
         expect(used?.id, 1);
@@ -272,7 +274,7 @@ void main() {
         await tester.tap(find.text('Mains guérisseuses'));
         await tester.pumpAndSettle();
 
-        final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+        final button = tester.widget<SheetButton>(primarySheetButton());
         expect(button.onPressed, isNull);
       },
     );

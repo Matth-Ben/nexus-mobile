@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/spell_list_filter.dart';
@@ -12,11 +12,6 @@ import '../../domain/spell_school.dart';
 import 'spell_filter_labels.dart';
 
 const double _minTapSize = 44;
-
-/// Au-delà de cette taille de police, les deux boutons du pied de feuille
-/// s'empilent (pleine largeur) : « RÉINITIALISER » en police pixel ×1,5 ne
-/// tient pas sur une demi-largeur sans coupure de mot.
-const double _stackedTextScale = 1.3;
 
 /// Ouvre la feuille « Filtrer les sorts » (P4). [levels] et [schools] sont
 /// les seules valeurs proposées (celles présentes parmi les sorts du
@@ -83,21 +78,6 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(1) > _stackedTextScale;
-    final reset = SecondaryButton(
-      label: l10n.spellFilterResetButton,
-      surface: SecondaryButtonSurface.parchment,
-      onPressed: _draft.isActive
-          ? () => setState(() => _draft = SpellListFilter.none)
-          : null,
-    );
-    final apply = PrimaryButton(
-      label: _draft.isActive
-          ? l10n.spellFilterApplyCountButton(_draft.activeCount)
-          : l10n.spellFilterApplyButton,
-      onPressed: () => Navigator.of(context).pop(_draft),
-    );
     return SafeArea(
       top: false,
       child: Container(
@@ -109,7 +89,12 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
             Flexible(
               child: SingleChildScrollView(
                 key: const Key('spellFilterOptions'),
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -177,22 +162,22 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
-              child: stacked
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        apply,
-                        const SizedBox(height: AppSpacing.sm),
-                        reset,
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: reset),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(child: apply),
-                      ],
-                    ),
+              child: SheetFooter(
+                left: SheetButton(
+                  label: l10n.spellFilterResetButton,
+                  role: SheetButtonRole.secondary,
+                  onPressed: _draft.isActive
+                      ? () => setState(() => _draft = SpellListFilter.none)
+                      : null,
+                ),
+                right: SheetButton(
+                  label: _draft.isActive
+                      ? l10n.spellFilterApplyCountButton(_draft.activeCount)
+                      : l10n.spellFilterApplyButton,
+                  role: SheetButtonRole.primary,
+                  onPressed: () => Navigator.of(context).pop(_draft),
+                ),
+              ),
             ),
           ],
         ),

@@ -67,7 +67,6 @@ Future<void> _pump(
             detail: detail,
             onCastSpell: (_, _) {},
             onTogglePrepared: (_) {},
-            onUseFeature: (_) {},
           ),
         ),
       ),

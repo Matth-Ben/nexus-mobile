@@ -13,14 +13,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/profile/presentation/widgets/change_email_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final Completer<void> gate = Completer<void>();
@@ -169,7 +170,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'pas-une-adresse');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
@@ -188,7 +189,7 @@ void main() {
         '  nouveau@exemple.com  ',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(repository.updateEmailCallCount, 1);
@@ -213,16 +214,14 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'nouveau@exemple.com');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pump();
 
-      final primaryButton = tester.widget<PrimaryButton>(
-        find.byType(PrimaryButton),
-      );
+      final primaryButton = tester.widget<SheetButton>(primarySheetButton());
       expect(primaryButton.isLoading, isTrue);
 
-      final secondaryButton = tester.widget<SecondaryButton>(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
+      final secondaryButton = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
       );
       expect(secondaryButton.onPressed, isNull);
 
@@ -242,7 +241,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'nouveau@exemple.com');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -270,7 +269,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'nouveau@exemple.com');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -286,7 +285,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'nouveau@exemple.com');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -305,7 +304,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'nouveau@exemple.com');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pump();
 
       await tester.binding.handlePopRoute();
@@ -373,9 +372,7 @@ void main() {
         await _pumpSheet(tester);
 
         expect(tester.takeException(), isNull);
-        final buttonRect = tester.getRect(
-          find.widgetWithText(PrimaryButton, 'ENREGISTRER'),
-        );
+        final buttonRect = tester.getRect(primarySheetButton('ENREGISTRER'));
         expect(buttonRect.bottom, lessThanOrEqualTo(568));
 
         await tester.enterText(
@@ -383,7 +380,7 @@ void main() {
           'nouveau@exemple.com',
         );
         await tester.pump();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+        await tester.tap(primarySheetButton('ENREGISTRER'));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -410,9 +407,7 @@ void main() {
         await _pumpSheet(tester);
 
         expect(tester.takeException(), isNull);
-        final buttonRect = tester.getRect(
-          find.widgetWithText(PrimaryButton, 'ENREGISTRER'),
-        );
+        final buttonRect = tester.getRect(primarySheetButton('ENREGISTRER'));
         expect(buttonRect.bottom, lessThanOrEqualTo(568));
 
         await tester.enterText(
@@ -420,7 +415,7 @@ void main() {
           'nouveau@exemple.com',
         );
         await tester.pump();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+        await tester.tap(primarySheetButton('ENREGISTRER'));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -455,7 +450,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'not-an-address');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'SAVE'));
+      await tester.tap(primarySheetButton('SAVE'));
       await tester.pumpAndSettle();
 
       expect(find.text('Invalid email address.'), findsOneWidget);

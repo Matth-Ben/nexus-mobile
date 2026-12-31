@@ -109,6 +109,17 @@ void expectNoSplitWord(RenderParagraph paragraph) {
   if (paragraph.didExceedMaxLines) return;
   final span = paragraph.text;
   final text = span.toPlainText();
+  if (span is TextSpan && (span.children?.isNotEmpty ?? false)) {
+    // Texte enrichi : le style racine n'est pas celui de ses mots.
+    expect(
+      paragraph.size.width,
+      greaterThanOrEqualTo(
+        paragraph.getMinIntrinsicWidth(double.infinity) - 0.5,
+      ),
+      reason: '« $text » : un mot est coupé en plein mot',
+    );
+    return;
+  }
   final words = text.split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
   if (words.isEmpty) return;
   final longest = words.reduce((a, b) => a.length >= b.length ? a : b);

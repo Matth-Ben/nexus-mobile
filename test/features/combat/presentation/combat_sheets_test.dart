@@ -3,13 +3,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/combat/presentation/widgets/add_monster_sheet.dart';
 import 'package:personnages/features/combat/presentation/widgets/initiative_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../support/sheet_button_finders.dart';
 import 'combat_test_harness.dart';
 
 Future<void> _pump(
@@ -54,22 +54,9 @@ class _Submit {
 Finder get _nameField => find.byKey(const Key('combatMonsterName'));
 Finder get _initField => find.byKey(const Key('combatInitiativeField'));
 
-bool _enabled(WidgetTester tester, Type type) {
-  if (type == PrimaryButton) {
-    return tester
-            .widgetList<PrimaryButton>(find.byType(PrimaryButton))
-            .first
-            .onPressed !=
-        null;
-  }
-  // Dernier bouton secondaire : « Ajouter et continuer » (le premier est le
-  // lanceur de d20, toujours actif).
-  return tester
-          .widgetList<SecondaryButton>(find.byType(SecondaryButton))
-          .last
-          .onPressed !=
-      null;
-}
+/// « Ajouter » ou « Enregistrer ».
+bool _canSubmit(WidgetTester tester) =>
+    tester.widget<SheetButton>(primarySheetButton()).onPressed != null;
 
 void main() {
   setUpAll(loadCombatFonts);
@@ -82,7 +69,7 @@ void main() {
         'erreur', (tester) async {
       await _pump(tester, sheet());
       expect(find.text('Initiative de Brun'), findsOneWidget);
-      expect(_enabled(tester, PrimaryButton), isFalse);
+      expect(_canSubmit(tester), isFalse);
       expect(find.text('Entre -20 et 60'), findsNothing);
     });
 
@@ -112,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(_initField, '-7');
       await tester.pump();
-      expect(_enabled(tester, PrimaryButton), isTrue);
+      expect(_canSubmit(tester), isTrue);
       await tester.tap(find.text('ENREGISTRER'));
       await tester.pumpAndSettle();
       expect(result, -7);
@@ -124,12 +111,12 @@ void main() {
         await tester.enterText(_initField, bad);
         await tester.pump();
         expect(find.text('Entre -20 et 60'), findsOneWidget, reason: bad);
-        expect(_enabled(tester, PrimaryButton), isFalse, reason: bad);
+        expect(_canSubmit(tester), isFalse, reason: bad);
       }
       await tester.enterText(_initField, '60');
       await tester.pump();
       expect(find.text('Entre -20 et 60'), findsNothing);
-      expect(_enabled(tester, PrimaryButton), isTrue);
+      expect(_canSubmit(tester), isTrue);
     });
 
     testWidgets('seuls les chiffres et le signe sont acceptés', (tester) async {
@@ -216,13 +203,23 @@ void main() {
       tester,
     ) async {
       await _pump(tester, sheet());
-      expect(_enabled(tester, PrimaryButton), isFalse);
-      expect(_enabled(tester, SecondaryButton), isFalse);
+      expect(_canSubmit(tester), isFalse);
+      expect(
+        tester
+            .widget<SheetButton>(secondarySheetButton('AJOUTER ET CONTINUER'))
+            .onPressed,
+        isNull,
+      );
       await setName(tester, '   ');
-      expect(_enabled(tester, PrimaryButton), isFalse);
+      expect(_canSubmit(tester), isFalse);
       await setName(tester, 'Gobelin');
-      expect(_enabled(tester, PrimaryButton), isTrue);
-      expect(_enabled(tester, SecondaryButton), isTrue);
+      expect(_canSubmit(tester), isTrue);
+      expect(
+        tester
+            .widget<SheetButton>(secondarySheetButton('AJOUTER ET CONTINUER'))
+            .onPressed,
+        isNotNull,
+      );
     });
 
     testWidgets('initiative facultative : absente = null', (tester) async {
@@ -243,7 +240,7 @@ void main() {
       await tester.enterText(_initField, '99');
       await tester.pump();
       expect(find.text('Entre -20 et 60'), findsOneWidget);
-      expect(_enabled(tester, PrimaryButton), isFalse);
+      expect(_canSubmit(tester), isFalse);
     });
 
     testWidgets('quantité bornée à 1..20, initiative commune transmise', (

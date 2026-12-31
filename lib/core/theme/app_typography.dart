@@ -168,9 +168,14 @@ abstract final class AppTypography {
   static TextStyle get pixelHeaderTitle =>
       display(fontSize: 11, letterSpacing: 0, height: pixelNormalLineHeight);
 
-  /// Titre d'une fenêtre (feuille modale), 10 px, interligne 1,5.
-  static TextStyle get pixelSheetTitle =>
-      display(fontSize: 10, letterSpacing: 0, height: 1.5);
+  /// Titre d'une fenêtre (feuille modale), 10 px, interligne 1,5 réparti dessus
+  /// et dessous comme dans les planches : cette police n'a pas de descendante,
+  /// Flutter mettrait tout au-dessus.
+  static TextStyle get pixelSheetTitle => display(
+    fontSize: 10,
+    letterSpacing: 0,
+    height: 1.5,
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
   /// Libellé de bouton (boutons de pied de fenêtre, T8), 8,5 px.
   static TextStyle get pixelButton =>
@@ -325,6 +330,69 @@ abstract final class AppTypography {
   /// ticket Project #7 #416).
   static TextStyle get rowTrailingText => body(
     fontSize: 10.5,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Caractéristique d'une compétence (« DEX ») : 9/700, [AppColors.textMuted]
+  /// (`V3Apt.dc.html:46`, ticket Project #7 #417). Ligne de 10, comme le
+  /// navigateur arrondit l'interligne naturel : Flutter en ferait 11 et, comme
+  /// il peint la ligne de base au dp entier, les capitales seraient un demi-dp
+  /// au-dessus du centre du pictogramme voisin.
+  static TextStyle get skillAbility => body(
+    fontSize: 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: 10 / 9,
+  );
+
+  /// Bonus d'une compétence (« +7 ») : 13/800 (`V3Apt.dc.html:47`, ticket
+  /// Project #7 #417 ; le négatif passe en [AppColors.accentBrick] au point
+  /// d'usage).
+  static TextStyle get skillBonus => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Libellé à gauche d'une rangée de puces (« Armures ») : 10,5/700,
+  /// [AppColors.textSecondary] (`V3Apt.dc.html:176`, ticket Project #7 #417).
+  static TextStyle get tagRowLabel => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Niveau d'emplacements de sorts (« Niv. 1 ») : 11/700
+  /// (`V3Sorts.dc.html:47`, ticket Project #7 #417).
+  static TextStyle get spellSlotLevel => body(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Décompte des sorts préparés (« 4 / 6 ») : 12/800 (`V3Sorts.dc.html:56`,
+  /// ticket Project #7 #417 ; limite dépassée : [AppColors.accentBrick] au
+  /// point d'usage).
+  static TextStyle get preparedCount => body(
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Statut à la suite de [preparedCount] (« · encore 2 à choisir ») :
+  /// 10,5/600, [AppColors.textMuted] (`V3Sorts.dc.html:56`, ticket Project #7
+  /// #417).
+  static TextStyle get preparedStatus => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
     letterSpacing: 0,
     color: AppColors.textMuted,
     height: workSansNormalLineHeight,
@@ -543,6 +611,100 @@ abstract final class AppTypography {
     fontSize: 11.5,
     letterSpacing: 0,
     color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Texte d'aide d'une fenêtre : 12/400, interligne 1,5,
+  /// [AppColors.abilityModifierPillText] (`#4A3120`,
+  /// `V3SheetRepos.dc.html:307`, ticket Project #7 #417).
+  ///
+  /// Interligne réparti dessus et dessous comme dans les planches, ici et dans
+  /// les autres styles de fenêtre à interligne large.
+  static TextStyle get sheetBody => body(
+    fontSize: 12,
+    letterSpacing: 0,
+    height: 1.5,
+    color: AppColors.abilityModifierPillText,
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+
+  /// Aide discrète d'une fenêtre, sous un contrôle : 11/400,
+  /// [AppColors.textMuted] (`V3SheetRepos.dc.html:314`, ticket Project #7
+  /// #417).
+  static TextStyle get sheetHint => body(
+    fontSize: 11,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Sous-titre d'un groupe de lignes dans une fenêtre (« Guerrier (d10) »,
+  /// « Non disponibles à ce repos : ») : 11/700, [AppColors.textMuted]
+  /// (ticket Project #7 #417, sans équivalent sur les planches).
+  static TextStyle get sheetGroupTitle =>
+      sheetHint.copyWith(fontWeight: FontWeight.w700);
+
+  /// Texte d'une note de fenêtre (`SheetNote`) : 11/400, interligne 1,35
+  /// (ticket Project #7 #417, sans équivalent sur les planches).
+  static TextStyle get sheetNote => body(
+    fontSize: 11,
+    letterSpacing: 0,
+    height: 1.35,
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+
+  /// Description sous le titre d'une ligne de fenêtre : 10,5/400, interligne
+  /// 1,35, [AppColors.textMuted] (`V3SheetEtats.dc.html:305`, ticket Project
+  /// #7 #417).
+  static TextStyle get sheetRowDetail => body(
+    fontSize: 10.5,
+    letterSpacing: 0,
+    height: 1.35,
+    color: AppColors.textMuted,
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
+
+  /// Libellé d'une tuile d'information : 8,5/700, interlettrage 0,3,
+  /// [AppColors.textSecondary] (`V3SheetRepos.dc.html:308`, ticket Project #7
+  /// #417).
+  static TextStyle get infoTileLabel => body(
+    fontSize: 8.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.3,
+    color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Valeur d'une tuile d'information : 12,5/700 (`V3SheetRepos.dc.html:308`,
+  /// ticket Project #7 #417).
+  static TextStyle get infoTileValue => body(
+    fontSize: 12.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Montant saisi dans une fenêtre : 30/800 (`V3SheetPV.dc.html:310`, ticket
+  /// Project #7 #417).
+  static TextStyle get amountValue => body(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Valeur d'un compteur en capsule : 18/800, interligne 1
+  /// (`V3DeLibre.dc.html:339`, ticket Project #7 #417).
+  static TextStyle get compactStepperValue => body(
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: 1,
+  );
+
+  /// Résultat d'un dé dans une fenêtre : 13/700 (ticket Project #7 #417, sans
+  /// équivalent sur les planches).
+  static TextStyle get dieResult => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: workSansNormalLineHeight,
   );
 

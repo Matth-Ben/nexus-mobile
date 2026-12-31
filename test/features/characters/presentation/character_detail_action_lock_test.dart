@@ -20,7 +20,6 @@ import 'package:personnages/core/rules/spell_status.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/l10n/app_localizations.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -50,6 +49,8 @@ import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class FakeRepository implements CharacterRepository {
   final Completer<void> castSpellGate = Completer<void>();
@@ -557,9 +558,9 @@ void main() {
       await tester.tap(find.text('Bouclier'));
       // Le tap sur la ligne de sort ouvre directement le panneau "Infos"
       // (plus de sheet intermédiaire "Infos"/"Lancer") : "Lancer" y est un
-      // `PrimaryButton`, rendu en majuscules.
+      // `SheetButton`, rendu en majuscules.
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       // `pumpAndSettle()` ici ne dépend pas de la résolution de
       // `castSpellGate` (jamais tiré par une animation) : elle règle la
       // fermeture du panneau, laissant le temps au verrou de se poser côté
@@ -578,7 +579,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('BOUCLIER'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'LANCER'), findsNothing);
+      expect(primarySheetButton('LANCER'), findsNothing);
       expect(
         repository.castSpellCallCount,
         1,
@@ -610,7 +611,7 @@ void main() {
 
       await tester.tap(find.text('APT.'));
       await tester.pumpAndSettle();
-      // Segment "Aptitudes" du `SegmentedToggle` en tête de cet onglet
+      // Segment "Aptitudes" du `SheetSegmentedControl` en tête de cet onglet
       // (ticket Project #7 #371, "Fiche V3") : "Compétences" est sélectionné
       // par défaut, les aptitudes de classe (dont "Rage") vivent désormais
       // dans "Aptitudes". `widgetWithText(InkWell, ...)` : le titre

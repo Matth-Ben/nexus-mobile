@@ -1,11 +1,11 @@
 import 'pact_weapon_rules.dart';
 
 /// Titre du panneau "Infos" ouvert depuis une chip de
-/// `CharacterWeaponProficienciesCard`/`CharacterArmorProficienciesCard`
-/// (`proficiency_detail_panel.dart`) — spec direction-artistique : majuscules,
-/// table de correspondance pour le vocabulaire RAW connu, repli
-/// `token.toUpperCase()` (tel qu'affiché par le chip, jamais le nom d'un
-/// objet trouvé) pour un token déjà spécifique (ex. « dagues »).
+/// `CharacterProficienciesCard` (`proficiency_detail_panel.dart`) — spec
+/// direction-artistique : majuscules, table de correspondance pour le
+/// vocabulaire RAW connu, repli `token.toUpperCase()` (le token lui-même,
+/// jamais le nom d'un objet trouvé) pour un token déjà spécifique (ex.
+/// « dagues »).
 ///
 /// Même esprit que `InventoryArmorDexBonusFormatter`/`SignedModifierFormatter` :
 /// un petit formateur pur dédié, pas de dépendance au résultat de

@@ -2042,7 +2042,7 @@ abstract class AppLocalizations {
   /// **'Rechercher un personnage'**
   String get characterListSearchHint;
 
-  /// `tooltip` du bouton "×" qui vide le champ de recherche.
+  /// `tooltip` du bouton "×" qui vide le champ de recherche (liste des personnages, onglet Aptitudes), et lien sous « Aucune compétence pour… ».
   ///
   /// In fr, this message translates to:
   /// **'Effacer'**
@@ -2843,17 +2843,11 @@ abstract class AppLocalizations {
   /// **'LES 18 COMPÉTENCES'**
   String get characterSkillsCardTitle;
 
-  /// Légende "● maîtrisée" en tête de `CharacterSkillsCard`.
+  /// Légende "● maîtrisée" en tête de `CharacterSkillsCard`, aussi lue après le nom d'une compétence maîtrisée par un lecteur d'écran.
   ///
   /// In fr, this message translates to:
   /// **'maîtrisée'**
   String get characterSkillsCardMasteredLegend;
-
-  /// Texte de la puce "D20" en bout de ligne de compétence — notation de dé, identique dans les deux langues.
-  ///
-  /// In fr, this message translates to:
-  /// **'D20'**
-  String get characterSkillsCardD20Chip;
 
   /// Titre de `CharacterAppearanceCard`, déjà en majuscules.
   ///
@@ -2915,13 +2909,13 @@ abstract class AppLocalizations {
   /// **'Aptitudes'**
   String get characterSkillsTabBodySegmentAbilities;
 
-  /// `hintText` du champ de recherche "LES 18 COMPÉTENCES" de l'onglet "Aptitudes" (`_SkillSearchField`).
+  /// `hintText` du champ de recherche "LES 18 COMPÉTENCES" de l'onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
   /// **'Rechercher une compétence'**
   String get characterSkillsTabBodySearchHint;
 
-  /// Message de `_NoSkillMatchState` quand la recherche ne donne aucun résultat.
+  /// Message à la place de la carte "LES 18 COMPÉTENCES" quand la recherche ne donne aucun résultat.
   ///
   /// In fr, this message translates to:
   /// **'Aucune compétence pour « {query} ».'**
@@ -2963,7 +2957,7 @@ abstract class AppLocalizations {
   /// **'Bientôt disponible : la lecture hors ligne de tes personnages arrive avec une prochaine mise à jour. Pour l\'instant, une connexion est nécessaire pour charger tes personnages.'**
   String get connectionErrorStateContinueOfflineTooltip;
 
-  /// Titre de `hp_adjustment_sheet.dart` (bouton crayon du bandeau PV).
+  /// Titre de `hp_adjustment_sheet.dart`, affiché en majuscules par `SheetWindow`.
   ///
   /// In fr, this message translates to:
   /// **'Ajuster les PV'**
@@ -3053,7 +3047,7 @@ abstract class AppLocalizations {
   /// **'{name} × {quantity}'**
   String addRewardSheetItemQuantityLabel(String name, int quantity);
 
-  /// Titre de `rest_sheet.dart` (lien "Prendre un repos").
+  /// Titre de `rest_sheet.dart`, affiché en majuscules par `SheetWindow`.
   ///
   /// In fr, this message translates to:
   /// **'Repos'**
@@ -3119,108 +3113,139 @@ abstract class AppLocalizations {
   /// **'Vos sorts préparés restent les mêmes après le repos.'**
   String get restSheetKeepListHelper;
 
-  /// Texte d'aide du repos long dans `rest_sheet.dart::_RestHelpBlock`.
+  /// Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage qui a des emplacements de sorts. « Toutes les aptitudes » couvre les sorts innés, dons et traits raciaux ; dés de vie et PV temporaires sont dans des tuiles.
   ///
   /// In fr, this message translates to:
-  /// **'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.'**
+  /// **'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes.'**
   String get restSheetLongHelpText;
 
-  /// Ligne "PV après repos" du repos long dans `rest_sheet.dart::_RestHelpBlock` — `maxHp` répété volontairement (le repos long restaure toujours au maximum).
+  /// Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage sans emplacement de sorts.
   ///
   /// In fr, this message translates to:
-  /// **'PV après repos : {maxHp} / {maxHp}'**
-  String restSheetAfterRestHpLabel(int maxHp);
+  /// **'Restaure les PV au maximum et recharge toutes les aptitudes.'**
+  String get restSheetLongHelpTextWithoutSpellSlots;
 
-  /// Ligne d'état des dés de vie du repos court mono-classe dans `rest_sheet.dart::_ShortRestHitDiceBlock`.
+  /// Libellé de la tuile des PV une fois le repos appliqué (« 38 / 38 »), court et long, dans `rest_sheet.dart`. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV après repos'**
+  String get restSheetAfterRestHpTileLabel;
+
+  /// Libellé de la tuile des emplacements de sorts du repos long dans `rest_sheet.dart`. Affiché en majuscules, place courte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacements'**
+  String get restSheetSpellSlotsTileLabel;
+
+  /// Valeur de la tuile `restSheetSpellSlotsTileLabel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous récupérés'**
+  String get restSheetSpellSlotsTileValue;
+
+  /// Dans `rest_sheet.dart` : titre de la section des dés de vie et libellé de la tuile des dés récupérés au repos long. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dés de vie'**
+  String get restSheetHitDiceSectionTitle;
+
+  /// Valeur de la tuile des dés de vie récupérés au repos long dans `rest_sheet.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 récupéré} =1{1 récupéré} other{{count} récupérés}}'**
+  String restSheetHitDiceTileValue(int count);
+
+  /// Libellé de la tuile des PV temporaires du repos long dans `rest_sheet.dart`, affichée seulement s'il y en a. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV temporaires'**
+  String get restSheetTemporaryHpTileLabel;
+
+  /// Valeur de la tuile `restSheetTemporaryHpTileLabel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirés'**
+  String get restSheetTemporaryHpTileValue;
+
+  /// Sous-titre de la carte d'une classe au repos court, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Dés de vie disponibles : {remaining}/{total} (d{hitDie})'**
   String restSheetHitDiceAvailableLabel(int remaining, int total, int hitDie);
 
-  /// Libellé "Dés à dépenser" du stepper de `rest_sheet.dart` (mono-classe et multiclasse).
+  /// Libellé des compteurs de dés du repos court dans `rest_sheet_hit_dice.dart` : titre de la carte avec une seule classe, à droite du titre de section avec plusieurs.
   ///
   /// In fr, this message translates to:
   /// **'Dés à dépenser'**
   String get restSheetDiceToSpendLabel;
 
-  /// Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet.dart::_ShortRestHitDiceBlock`.
+  /// Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun dé de vie disponible. Le repos court reste gratuit — aucune action supplémentaire requise.'**
   String get restSheetNoHitDiceAvailable;
 
-  /// Segment "Lancer les dés" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`.
+  /// Segment "Lancer les dés" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Lancer les dés'**
   String get restSheetRollMethodOption;
 
-  /// Segment "Valeur moyenne" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`.
+  /// Segment "Valeur moyenne" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Valeur moyenne'**
   String get restSheetAverageMethodOption;
 
-  /// Lien "Relancer les dés" de `rest_sheet.dart`, affiché en méthode "Lancer les dés".
+  /// Lien "Relancer les dés" de `rest_sheet_hit_dice.dart`, affiché en méthode "Lancer les dés".
   ///
   /// In fr, this message translates to:
   /// **'Relancer les dés'**
   String get restSheetRerollLink;
 
-  /// Rappel de la formule de valeur moyenne, affiché en méthode "Valeur moyenne" dans `rest_sheet.dart`.
+  /// Rappel de la formule de valeur moyenne, affiché en méthode "Valeur moyenne" dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'(moitié du dé arrondie au supérieur, +1, par dé)'**
   String get restSheetAverageFormulaHint;
 
-  /// `InfoBanner` affichée quand les PV sont déjà au maximum lors d'un repos court, dans `rest_sheet.dart`.
+  /// `SheetNote` affichée quand des dés sont dépensés alors que les PV sont déjà au maximum, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'PV déjà au maximum : ce repos ne restaurera aucun PV supplémentaire.'**
   String get restSheetAlreadyMaxHpMessage;
 
-  /// Titre de la `GainRow` "PV restaurés" du repos court dans `rest_sheet.dart`.
+  /// Libellé de la tuile des PV regagnés au repos court dans `rest_sheet.dart`. Affiché en majuscules.
   ///
   /// In fr, this message translates to:
   /// **'PV restaurés'**
-  String get restSheetHpRestoredTitle;
+  String get restSheetHpRestoredTileLabel;
 
-  /// Sous-titre de la `GainRow` "PV restaurés" du repos court dans `rest_sheet.dart`.
+  /// Valeur de la tuile `restSheetHpRestoredTileLabel` : PV réellement regagnés, plafonnés au maximum.
   ///
   /// In fr, this message translates to:
-  /// **'{currentHp} → {newHp} (+{gain})'**
-  String restSheetHpRestoredSubtitle(int currentHp, int newHp, int gain);
+  /// **'{gain, plural, =0{Aucun} other{+{gain}}}'**
+  String restSheetHpRestoredTileValue(int gain);
 
-  /// En-tête du bloc de jet par classe, repos court multiclassé, dans `rest_sheet.dart::_MulticlassShortRestHitDiceBlock`.
+  /// Classe et son dé, dans `rest_sheet_hit_dice.dart` : au-dessus de ses résultats au repos court multiclassé, titre de sa carte dans la répartition du repos long.
   ///
   /// In fr, this message translates to:
   /// **'{className} (d{hitDie})'**
   String restSheetPoolRolledLabel(String className, int hitDie);
 
-  /// Ligne d'état des dés de vie d'UN pool, repos court multiclassé, dans `rest_sheet.dart::_PoolSpendRow`.
-  ///
-  /// In fr, this message translates to:
-  /// **'{className} — dés de vie disponibles : {available}/{total} (d{hitDie})'**
-  String restSheetPoolStatusLabel(
-    String className,
-    int available,
-    int total,
-    int hitDie,
-  );
-
-  /// Titre de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// Consigne de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Dés de vie récupérés : {count} — répartissez-les entre vos classes'**
   String restSheetRecoveredAllocationTitle(int count);
 
-  /// Ligne d'UN pool de la répartition des dés de vie récupérés, dans `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// Sous-titre de la carte d'une classe dans la répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'{className} (d{hitDie}) — {spent} dépensé(s)'**
-  String restSheetRecoveredPoolLabel(String className, int hitDie, int spent);
+  /// **'{spent} dépensé(s)'**
+  String restSheetSpentDiceLabel(int spent);
 
-  /// Ligne "Reste à répartir" de `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// À droite du titre de la section, répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Reste à répartir : {remaining}'**
@@ -4282,29 +4307,41 @@ abstract class AppLocalizations {
   /// **'Outil'**
   String get characterRaceChoicesCardToolLabel;
 
-  /// Titre de `CharacterArmorProficienciesCard`, onglet "Compétences".
+  /// Titre de `CharacterProficienciesCard`, volet "Compétences".
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'ARMURES'**
-  String get characterArmorProficienciesCardTitle;
+  /// **'MAÎTRISES'**
+  String get characterProficienciesCardTitle;
 
-  /// Titre de `CharacterWeaponProficienciesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'armures de `CharacterProficienciesCard`. Colonne étroite : un mot court.
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'ARMES'**
-  String get characterWeaponProficienciesCardTitle;
+  /// **'Armures'**
+  String get characterProficienciesCardArmorLabel;
 
-  /// Titre de `CharacterToolProficienciesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'armes de `CharacterProficienciesCard`. Colonne étroite : un mot court.
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'OUTILS'**
-  String get characterToolProficienciesCardTitle;
+  /// **'Armes'**
+  String get characterProficienciesCardWeaponsLabel;
 
-  /// Titre de `CharacterLanguagesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'outils de `CharacterProficienciesCard`. Colonne étroite : un mot court.
+  ///
+  /// In fr, this message translates to:
+  /// **'Outils'**
+  String get characterProficienciesCardToolsLabel;
+
+  /// Titre de `CharacterLanguagesCard`, volet "Compétences".
   ///
   /// In fr, this message translates to:
   /// **'LANGUES CONNUES'**
   String get characterLanguagesCardTitle;
+
+  /// Libellé de la seule ligne de `CharacterLanguagesCard` (langues parlées). Colonne étroite : un mot court.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parlées'**
+  String get characterLanguagesCardSpokenLabel;
 
   /// Titre de `CharacterInvocationsCard`, onglet "Compétences".
   ///
@@ -4723,13 +4760,13 @@ abstract class AppLocalizations {
   /// **'RÉCOMPENSE'**
   String get characterInventoryTabBodyRewardButtonLabel;
 
-  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`).
+  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`SheetMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cette catégorie.'**
   String get characterInventoryTabBodyNoFilterMatchMessage;
 
-  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout ».
+  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`SheetMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout ».
   ///
   /// In fr, this message translates to:
   /// **'Tout afficher'**
@@ -4747,13 +4784,13 @@ abstract class AppLocalizations {
   /// **'DANS LE SAC'**
   String get characterInventoryTabBodyBagSectionTitle;
 
-  /// Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire.
+  /// Titre de l'état vide de l'onglet Sac (`SheetMessageCard`), aucun objet du tout dans l'inventaire.
   ///
   /// In fr, this message translates to:
   /// **'Inventaire vide'**
   String get characterInventoryTabBodyEmptyTitle;
 
-  /// Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`).
+  /// Sous-titre de l'état vide de l'onglet Sac (`SheetMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cet inventaire pour l\'instant.'**
@@ -5721,18 +5758,6 @@ abstract class AppLocalizations {
   /// **'Changer'**
   String get currencyConversionSheetApplyButton;
 
-  /// Titre "SORTS" affiché au-dessus du bloc "Magie de pacte" dans `CharacterSpellsSection` (uniquement visible si le personnage a de la magie de pacte, voir `hasPact`).
-  ///
-  /// In fr, this message translates to:
-  /// **'SORTS'**
-  String get characterSpellsSectionTitle;
-
-  /// Libellé de `_PactSlotBanner`, à côté de l'icône de flamme.
-  ///
-  /// In fr, this message translates to:
-  /// **'Magie de pacte — Niveau {level}'**
-  String characterSpellsSectionPactLabel(int level);
-
   /// `Semantics.label` de `SpellSlotDots` pour un emplacement de pacte (`slot.isPact`).
   ///
   /// In fr, this message translates to:
@@ -5749,7 +5774,7 @@ abstract class AppLocalizations {
   /// **'Emplacements de sorts : {remaining} restants sur {total}'**
   String characterSpellsSectionSlotsSemanticLabel(int remaining, int total);
 
-  /// `Semantics.label` d'une ligne d'emplacements d'un niveau (carte des emplacements, compteur du titre de groupe de sorts).
+  /// `Semantics.label` d'un niveau de la carte des emplacements.
   ///
   /// In fr, this message translates to:
   /// **'Niveau {level} : {remaining} sur {total} emplacements disponibles'**
@@ -5759,19 +5784,13 @@ abstract class AppLocalizations {
     int total,
   );
 
-  /// `Semantics.label` de `_GrantBadge` — `sourceLabel` reste `SpellGrantSource.label` (domain, non traduit, voir le registre de dette technique).
+  /// Badge d'un sort inné dont la race n'est pas connue (import, ancien cache) ; sinon le badge porte le nom de la race.
   ///
   /// In fr, this message translates to:
-  /// **'Toujours préparé, accordé par : {sourceLabel}'**
-  String characterSpellsSectionGrantBadgeSemanticLabel(String sourceLabel);
-
-  /// Libellé de la pastille `_RowBadge` d'un sort inné (`_InnateUsage`).
-  ///
-  /// In fr, this message translates to:
-  /// **'INNÉ'**
+  /// **'Inné'**
   String get characterSpellsSectionInnateBadgeLabel;
 
-  /// Texte affiché à la place de la pastille pleine quand l'usage inné est épuisé (`_InnateUsage`).
+  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`).
   ///
   /// In fr, this message translates to:
   /// **'Épuisé'**
@@ -5792,12 +5811,6 @@ abstract class AppLocalizations {
   /// **'Sort inné, épuisé, disponible après un repos long'**
   String get characterSpellsSectionInnateExhaustedSemanticLabel;
 
-  /// Titre de `CharacterClassFeaturesCard` en pied de cet onglet (D142, registre de dette technique : point du titre littéral refermé par ce lot).
-  ///
-  /// In fr, this message translates to:
-  /// **'INVOCATIONS & APTITUDES À USAGE LIMITÉ'**
-  String get characterSpellsTabBodyLimitedUseFeaturesCardTitle;
-
   /// `hintText` du champ de recherche de l'onglet "Sorts".
   ///
   /// In fr, this message translates to:
@@ -5810,64 +5823,64 @@ abstract class AppLocalizations {
   /// **'Effacer'**
   String get characterSpellsTabBodySearchClearTooltip;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.all`.
+  /// Tooltip de la croix du champ de recherche de l'onglet "Sorts" quand il est vide : ferme le champ et retire les filtres.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer la recherche'**
+  String get characterSpellsTabBodySearchCloseTooltip;
+
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.all`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort'**
   String get characterSpellsTabBodyNoMatchAllLabel;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.prepared`.
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.prepared`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort préparé'**
   String get characterSpellsTabBodyNoMatchPreparedLabel;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.unprepared`.
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.unprepared`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort non préparé'**
   String get characterSpellsTabBodyNoMatchUnpreparedLabel;
 
-  /// Message de `_NoMatchState` quand la recherche est vide (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchAllLabel`).
+  /// Message quand le filtre de préparation ne laisse aucun sort (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchPreparedLabel`).
   ///
   /// In fr, this message translates to:
   /// **'{kind}.'**
   String characterSpellsTabBodyNoMatchMessageEmpty(String kind);
 
-  /// Message de `_NoMatchState` quand la recherche en cours ne donne aucun résultat.
+  /// Message quand la recherche en cours ne donne aucun résultat.
   ///
   /// In fr, this message translates to:
   /// **'{kind} pour « {query} ».'**
   String characterSpellsTabBodyNoMatchMessageQuery(String kind, String query);
 
-  /// Titre de `_EmptySpellsState` (aucun sort du tout sur la fiche).
+  /// Titre de la carte d'un lanceur sans aucun sort sur sa fiche.
   ///
   /// In fr, this message translates to:
-  /// **'AUCUN SORT'**
+  /// **'Aucun sort'**
   String get characterSpellsTabBodyEmptyStateTitle;
 
-  /// Sous-titre de `_EmptySpellsState`.
+  /// Texte de la carte d'un lanceur sans aucun sort sur sa fiche.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort sur cette fiche pour l\'instant. Pour les classes qui lancent des sorts, ils se choisissent depuis l\'assistant de création ou à la montée de niveau.'**
   String get characterSpellsTabBodyEmptyStateBody;
 
-  /// Message de `_NonCasterEmptyState` (classe sans emplacements de sorts).
+  /// Message de l'onglet "Sorts" d'un personnage qui ne lance pas de sorts.
   ///
   /// In fr, this message translates to:
   /// **'Ce personnage ne lance pas de sorts.'**
   String get characterSpellsTabBodyNonCasterMessage;
 
-  /// Titre de la carte des aptitudes à usage limité quand le personnage ne lance pas de sorts.
+  /// Titre de la carte des emplacements de sorts, en tête de sa première rangée.
   ///
   /// In fr, this message translates to:
-  /// **'RESSOURCES'**
-  String get characterSpellsTabBodyResourcesTitle;
-
-  /// Titre de la carte listant les emplacements de sorts de chaque niveau disponible.
-  ///
-  /// In fr, this message translates to:
-  /// **'EMPLACEMENTS DE SORTS'**
+  /// **'EMPLACEMENTS'**
   String get characterSpellsTabBodySlotsCardTitle;
 
   /// Libellé d'une ligne de pastilles de la carte des emplacements de sorts.
@@ -5875,6 +5888,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Niveau {level}'**
   String characterSpellsTabBodySlotsLevelLabel(int level);
+
+  /// Libellé de la tuile « bonus d'attaque des sorts » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'ATTAQUE'**
+  String get characterSpellsStatAttackLabel;
+
+  /// Libellé lecteur d'écran de la tuile ATTAQUE (`value` : bonus signé).
+  ///
+  /// In fr, this message translates to:
+  /// **'Attaque : {value}'**
+  String characterSpellsStatAttackSemantics(String value);
+
+  /// Libellé de la tuile « DD de sauvegarde des sorts » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'DD DE SAUVEGARDE'**
+  String get characterSpellsStatSaveDcLabel;
+
+  /// Libellé lecteur d'écran de la tuile DD DE SAUVEGARDE.
+  ///
+  /// In fr, this message translates to:
+  /// **'DD de sauvegarde : {value}'**
+  String characterSpellsStatSaveDcSemantics(int value);
+
+  /// Libellé de la tuile « caractéristique d'incantation » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'CARACTÉRISTIQUE'**
+  String get characterSpellsStatAbilityLabel;
+
+  /// Libellé lecteur d'écran de la tuile CARACTÉRISTIQUE (`ability` : nom complet, ex. « Intelligence »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique : {ability}'**
+  String characterSpellsStatAbilitySemantics(String ability);
+
+  /// Niveau d'emplacements dans la carte EMPLACEMENTS, devant ses points.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niv. {level}'**
+  String characterSpellsSlotLevelShortLabel(int level);
+
+  /// Emplacements de pacte (Occultiste) dans la carte EMPLACEMENTS, devant leurs points.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pacte niv. {level}'**
+  String characterSpellsSlotPactShortLabel(int level);
+
+  /// À droite du titre du groupe « Sorts mineurs ».
+  ///
+  /// In fr, this message translates to:
+  /// **'toujours prêts'**
+  String get characterSpellsCantripsMeta;
+
+  /// À droite du titre d'un groupe « Niveau N » : nombre total d'emplacements classiques de ce niveau, dépensés compris.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 emplacement} other{{count} emplacements}}'**
+  String characterSpellsSlotTotalMeta(int count);
+
+  /// Libellé lecteur d'écran du rond à cadenas d'un sort (sort mineur, accordé par une sous-classe, inné, ou d'une classe à sorts connus).
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours prêt'**
+  String get characterSpellsMarkerAlwaysReady;
+
+  /// Libellé lecteur d'écran du rond doré d'un sort préparé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparé'**
+  String get characterSpellsMarkerPrepared;
+
+  /// Libellé lecteur d'écran du rond pointillé d'un sort à préparer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non préparé'**
+  String get characterSpellsMarkerUnprepared;
+
+  /// Bouton du rond pointillé d'un sort : le prépare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparer {spellName}'**
+  String characterSpellsPrepareAction(String spellName);
+
+  /// Bouton du rond doré d'un sort : ne le prépare plus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus préparer {spellName}'**
+  String characterSpellsUnprepareAction(String spellName);
+
+  /// Mention d'un sort rituel dans le sous-titre de sa ligne (« Divination · action · rituel »).
+  ///
+  /// In fr, this message translates to:
+  /// **'rituel'**
+  String get characterSpellsRitualSubtitle;
 
   /// Titre de la sheet de choix d'emplacement (`_SpellSlotChoiceSheetContent`), `castSpellFlow`.
   ///
@@ -6036,7 +6145,7 @@ abstract class AppLocalizations {
   /// **'Composantes'**
   String get spellInfoPanelComponentsLabel;
 
-  /// Titre de `SpellPreparationCard`, réutilisé tel quel pour le titre de `showSpellPreparationInfoSheet` (même texte).
+  /// Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`).
   ///
   /// In fr, this message translates to:
   /// **'PRÉPARATION DES SORTS'**
@@ -6048,34 +6157,34 @@ abstract class AppLocalizations {
   /// **'Comment fonctionne la préparation des sorts ?'**
   String get spellPreparationCardInfoTooltip;
 
-  /// Libellé de `PreparedSpellsCounter` pour une classe donnée, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.
+  /// Base du `Semantics.label` du décompte d'une classe donnée, quand le personnage a plusieurs classes qui préparent (`PreparedSpellsCounter`).
   ///
   /// In fr, this message translates to:
   /// **'SORTS PRÉPARÉS — {className}'**
   String spellPreparationCardClassLabel(String className);
 
-  /// Libellé par défaut de `PreparedSpellsCounter` (rendu mono-classe historique).
+  /// Titre de `PreparedSpellsCounter`, et base du `Semantics.label` de son décompte quand une seule classe prépare.
   ///
   /// In fr, this message translates to:
   /// **'SORTS PRÉPARÉS'**
   String get spellPreparationCardDefaultLabel;
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count > limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count > limit`, à la suite du décompte (« 7 / 6 · limite dépassée de 1 »).
   ///
   /// In fr, this message translates to:
-  /// **'Limite dépassée de {overBy}'**
+  /// **'limite dépassée de {overBy}'**
   String spellPreparationCardOverLimitStatus(int overBy);
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count == limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count == limit`, à la suite du décompte.
   ///
   /// In fr, this message translates to:
-  /// **'Limite atteinte'**
+  /// **'limite atteinte'**
   String get spellPreparationCardLimitReachedStatus;
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count < limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count < limit`, à la suite du décompte (« 4 / 6 · encore 2 à choisir »).
   ///
   /// In fr, this message translates to:
-  /// **'{remaining, plural, =1{Encore 1 sort à préparer} other{Encore {remaining} sorts à préparer}}'**
+  /// **'encore {remaining} à choisir'**
   String spellPreparationCardRemainingToPrepareStatus(int remaining);
 
   /// Base du `Semantics.label` de `PreparedSpellsCounter` — complété par `spellPreparationCardCounterOverLimitSuffix` si la limite est dépassée.
@@ -6103,7 +6212,7 @@ abstract class AppLocalizations {
   /// Corps de la première entrée de `showSpellPreparationInfoSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, grisés, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».'**
+  /// **'Seuls les sorts préparés peuvent être lancés. Dans la liste, un rond doré marque un sort préparé, un rond pointillé un sort qui ne l\'est pas. Touchez ce rond pour préparer le sort ou annuler sa préparation.'**
   String get spellPreparationCardInfoEntryPrepareBody;
 
   /// Titre de la deuxième entrée de `showSpellPreparationInfoSheet`.
@@ -6171,12 +6280,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'PRÉPARER MES SORTS'**
   String get prepareSpellsSheetTitle;
-
-  /// Libellé de `PreparedSpellsCounter` pour une classe donnée dans `showPrepareSpellsSheet`, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.
-  ///
-  /// In fr, this message translates to:
-  /// **'SORTS PRÉPARÉS — {className}'**
-  String prepareSpellsSheetClassLabel(String className);
 
   /// `hintText` du champ de recherche de `showPrepareSpellsSheet`.
   ///
@@ -7316,13 +7419,7 @@ abstract class AppLocalizations {
   /// **'Concentration'**
   String get characterSpellsSectionConcentrationSemanticLabel;
 
-  /// Bouton de l'en-tête de la carte Emplacements qui ouvre la feuille de correction manuelle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Corriger'**
-  String get spellSlotCorrectionOpenButton;
-
-  /// Titre de la feuille de correction des emplacements.
+  /// Titre de la feuille de correction des emplacements, et infobulle du crayon qui l'ouvre.
   ///
   /// In fr, this message translates to:
   /// **'Corriger les emplacements'**
@@ -9417,18 +9514,6 @@ abstract class AppLocalizations {
   /// **'Nouvelle version disponible. Ouvrir la page de mise à jour.'**
   String get updateBannerCompactSemantics;
 
-  /// Lettre de la pastille « R » d'un sort rituel sur la ligne de sort.
-  ///
-  /// In fr, this message translates to:
-  /// **'R'**
-  String get characterSpellsSectionRitualBadgeLabel;
-
-  /// Libellé lecteur d'écran de la pastille « R » (sort rituel).
-  ///
-  /// In fr, this message translates to:
-  /// **'Rituel'**
-  String get characterSpellsSectionRitualSemanticLabel;
-
   /// Libellé de la ligne « Rituel » du panneau « Infos » d'un sort.
   ///
   /// In fr, this message translates to:
@@ -9771,55 +9856,73 @@ abstract class AppLocalizations {
   /// **'Montant {amount}'**
   String hpAdjustmentSheetQuickAmountLabel(int amount);
 
-  /// Aperçu de la feuille PV quand le montant vaut 0.
+  /// Aperçu de la feuille PV quand le montant vaut 0, suivi de « · Max 9999 ».
   ///
   /// In fr, this message translates to:
   /// **'Saisissez un montant'**
   String get hpAdjustmentSheetPreviewEmpty;
 
-  /// Aperçu principal de la feuille PV (dégâts ou soins qui changent les PV actuels).
+  /// Aperçu de la feuille PV, partie « départ » : PV actuels, suivis du résultat (`hpAdjustmentSheetPreviewHpAfter`) dans une autre couleur.
   ///
   /// In fr, this message translates to:
-  /// **'{from} PV → {to} PV'**
-  String hpAdjustmentSheetPreviewChange(int from, int to);
+  /// **'{hp} PV'**
+  String hpAdjustmentSheetPreviewHpBefore(int hp);
 
-  /// Aperçu principal de la feuille PV quand des dégâts sont entièrement absorbés par les PV temporaires.
+  /// Aperçu de la feuille PV, partie « résultat » : PV après les dégâts ou les soins.
+  ///
+  /// In fr, this message translates to:
+  /// **'→ {hp} PV'**
+  String hpAdjustmentSheetPreviewHpAfter(int hp);
+
+  /// Aperçu de la feuille PV, note après « · » : les dégâts emportent tous les PV temporaires puis des PV. Un lecteur d'écran lit à la place `hpAdjustmentSheetPreviewTempAbsorbed`, plus complet.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{le PV temporaire part d\'abord} other{les {count} PV temporaires partent d\'abord}}'**
+  String hpAdjustmentSheetPreviewTempLostFirst(int count);
+
+  /// Aperçu de la feuille PV quand des dégâts ne changent pas les PV (absorbés par les PV temporaires, ou déjà à 0).
   ///
   /// In fr, this message translates to:
   /// **'{hp} PV (inchangés)'**
   String hpAdjustmentSheetPreviewUnchanged(int hp);
 
-  /// Aperçu principal de la feuille PV : soins alors que les PV sont déjà au maximum.
+  /// Aperçu de la feuille PV : soins alors que les PV sont déjà au maximum.
   ///
   /// In fr, this message translates to:
   /// **'{hp} PV (déjà au maximum)'**
   String hpAdjustmentSheetPreviewAlreadyMax(int hp);
 
-  /// Aperçu secondaire de la feuille PV : PV temporaires consommés par des dégâts.
+  /// Aperçu de la feuille PV, note après « · » : PV temporaires consommés par des dégâts entièrement absorbés. Lu aussi par un lecteur d'écran dès que des PV temporaires sont consommés.
   ///
   /// In fr, this message translates to:
   /// **'{absorbed, plural, =1{1 PV temporaire absorbé} other{{absorbed} PV temporaires absorbés}} ({from} → {to})'**
   String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to);
 
-  /// Aperçu secondaire de la feuille PV : soins plafonnés au maximum de PV.
+  /// Aperçu de la feuille PV, note après « · » : soins plafonnés au maximum de PV.
   ///
   /// In fr, this message translates to:
   /// **'Maximum atteint ({max})'**
   String hpAdjustmentSheetPreviewMaxReached(int max);
 
-  /// Aperçu principal de la feuille PV en mode PV temporaires quand le nouveau montant remplace l'actuel.
+  /// Aperçu de la feuille PV en mode PV temporaires, partie « départ » : PV temporaires actuels, suivis du résultat (`hpAdjustmentSheetPreviewTempAfter`) dans une autre couleur.
   ///
   /// In fr, this message translates to:
-  /// **'PV temporaires : {from} → {to}'**
-  String hpAdjustmentSheetPreviewTempChange(int from, int to);
+  /// **'PV temporaires : {temp}'**
+  String hpAdjustmentSheetPreviewTempBefore(int temp);
 
-  /// Aperçu principal de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.
+  /// Aperçu de la feuille PV en mode PV temporaires, partie « résultat » : le nouveau montant remplace l'actuel.
+  ///
+  /// In fr, this message translates to:
+  /// **'→ {temp}'**
+  String hpAdjustmentSheetPreviewTempAfter(int temp);
+
+  /// Aperçu de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.
   ///
   /// In fr, this message translates to:
   /// **'PV temporaires : {temp} (inchangés)'**
   String hpAdjustmentSheetPreviewTempUnchanged(int temp);
 
-  /// Aperçu secondaire de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
+  /// Seconde ligne de l'aperçu de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
   ///
   /// In fr, this message translates to:
   /// **'Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.'**
@@ -9855,7 +9958,7 @@ abstract class AppLocalizations {
   /// **'Résultat entre {min} et {max}'**
   String freeDiceRollSheetRangeSemantics(int min, int max);
 
-  /// Texte d'aide du repos court (`rest_sheet.dart::_RestHelpBlock`), sous la bascule, quand au moins un pool de dés de vie est connu.
+  /// Texte d'aide du repos court (`rest_sheet.dart`), sous la bascule, quand au moins un pool de dés de vie est connu.
   ///
   /// In fr, this message translates to:
   /// **'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.'**

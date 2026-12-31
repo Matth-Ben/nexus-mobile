@@ -107,7 +107,7 @@ void main() {
 
     await tester.tap(find.text('Abandonner'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Abandonner').last);
+    await tester.tap(find.text('ABANDONNER'));
     await tester.pumpAndSettle();
 
     expect(
@@ -129,7 +129,7 @@ void main() {
 
       await tester.tap(find.text('Abandonner'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Abandonner').last);
+      await tester.tap(find.text('ABANDONNER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Choix du personnage (rejoindre)'), findsOneWidget);

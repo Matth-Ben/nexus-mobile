@@ -408,7 +408,7 @@ void main() {
 
       // Un combat démarre avant la confirmation : le serveur refuse.
       repo.snapshot = fakeSnapshot();
-      await tester.tap(find.text('Quitter'));
+      await tester.tap(find.text('QUITTER'));
       await tester.pumpAndSettle();
 
       expect(groups.leaveCalls, 1);

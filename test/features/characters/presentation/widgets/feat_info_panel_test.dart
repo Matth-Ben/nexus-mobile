@@ -5,9 +5,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/feat_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 Future<void> _pumpPanel(
   WidgetTester tester, {
@@ -67,7 +68,7 @@ void main() {
     expect(find.text('Prérequis : Aucun.'), findsOneWidget);
     expect(find.text('DESCRIPTION'), findsOneWidget);
     expect(find.text('Vos points de vie maximum augmentent.'), findsOneWidget);
-    expect(find.byType(PrimaryButton), findsNothing);
+    expect(primarySheetButton(), findsNothing);
   });
 
   testWidgets('sans prérequis renseigné : pas de ligne "Prérequis"', (

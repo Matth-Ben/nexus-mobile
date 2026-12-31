@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
@@ -16,6 +15,7 @@ import 'package:personnages/features/characters/presentation/widgets/add_item_fl
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _dagger = InventoryCatalogItem(
   id: 1,
@@ -123,7 +123,7 @@ void main() {
       'Amulette',
     );
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+    await tester.tap(primarySheetButton('AJOUTER'));
     await tester.pumpAndSettle();
 
     expect(result, isNotNull);
@@ -148,7 +148,7 @@ void main() {
       'Amulette',
     );
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+    await tester.tap(primarySheetButton('AJOUTER'));
     await tester.pumpAndSettle();
 
     expect(result!.map((p) => p.customName), ['Amulette']);

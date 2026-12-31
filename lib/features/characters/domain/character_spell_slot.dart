@@ -1,7 +1,6 @@
 /// Emplacements de sorts d'un niveau donné (`character_spell_slots`), pour
-/// la section "SORTS" de l'onglet Compétences — voir
-/// `presentation/widgets/character_spells_section.dart` et
-/// `spell_slot_pips_formatter.dart` pour l'affichage en pastilles.
+/// la carte "EMPLACEMENTS" de l'onglet Sorts — voir
+/// `presentation/widgets/character_spell_slots_card.dart`.
 ///
 /// Volontairement une classe simple (pas `freezed`), même précédent que
 /// `CharacterDetailClassRow`.

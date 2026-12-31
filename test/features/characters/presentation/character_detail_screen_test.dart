@@ -33,8 +33,9 @@ import 'package:personnages/core/widgets/sync_status_banner.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/info_banner.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
+import 'package:personnages/core/widgets/wood_header_icon_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
@@ -95,6 +96,7 @@ import 'package:personnages/features/characters/presentation/widgets/free_dice_r
 import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   CharacterDetail? detailToReturn;
@@ -2012,7 +2014,7 @@ void main() {
       await tester.tap(find.text('Supprimer le personnage'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.deleteCharacterCallCount, 1);
@@ -2036,7 +2038,7 @@ void main() {
 
         await tester.tap(find.text('Supprimer le personnage'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2065,7 +2067,7 @@ void main() {
 
         await tester.tap(find.text('Supprimer le personnage'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2286,7 +2288,7 @@ void main() {
     await tester.tap(find.byKey(const Key('characterHpPill')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ajuster les PV'), findsOneWidget);
+    expect(find.text('AJUSTER LES PV'), findsOneWidget);
     expect(find.text('DÉGÂTS'), findsOneWidget);
     expect(find.text('SOINS'), findsOneWidget);
   });
@@ -2327,7 +2329,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Retirer le portrait ?'), findsOneWidget);
-    await tester.tap(find.text('Retirer'));
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.removePortraitCallCount, 1);
@@ -2349,7 +2351,7 @@ void main() {
       // voir `character_detail_row_mapper.dart`, jamais une forme genrée
       // comme "Magicienne" du reste de `_baseDetail`, pure fantaisie
       // narrative de ce fixture partagé) : nécessaire ici pour que l'onglet
-      // "Sorts" retombe sur l'état vide générique "AUCUN SORT" attendu par ce
+      // "Sorts" retombe sur l'état vide générique « Aucun sort » attendu par ce
       // test plutôt que sur l'état "cette classe ne lance pas de sorts" (voir
       // `character_spells_tab_body.dart`, qui reconnaît les classes lanceuses
       // par leur nom canonique).
@@ -2382,7 +2384,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
     expect(find.text('Halltesse Ambrelune'), findsNothing);
-    // "APTITUDES" apparaît 2 fois depuis le `SegmentedToggle`
+    // "APTITUDES" apparaît 2 fois depuis le `SheetSegmentedControl`
     // "Compétences"/"Aptitudes" de cet onglet (ticket Project #7 #371) :
     // le titre `WoodBackHeader` de cet onglet (déjà "APTITUDES" avant ce
     // chantier) ET le libellé (toujours en majuscules) du second segment,
@@ -2399,7 +2401,7 @@ void main() {
     // (seul onglet dans ce cas, voir `CharacterDetailTab.spells`) : 2
     // occurrences de "SORTS" à ce stade (bouton actif + bandeau), le titre
     // du bandeau est vérifié précisément via `WoodBackHeader`.
-    expect(find.text('AUCUN SORT'), findsOneWidget);
+    expect(find.text('Aucun sort'), findsOneWidget);
     expect(find.text('LES 18 COMPÉTENCES'), findsNothing);
     expect(find.text('SORTS'), findsNWidgets(2));
     expect(
@@ -2541,8 +2543,55 @@ void main() {
       },
     );
 
-    testWidgets('icône recherche de l\'onglet "Sorts" donne le focus au champ '
-        '"Rechercher un sort" de cet onglet', (tester) async {
+    testWidgets('critère 28 (ticket #417) : loupe de 18 des onglets « Apt. » '
+        'et « Sorts », centre à 25 du bord droit, zone de 44×44, sans icône '
+        '« Infos »', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Bouclier',
+            level: 1,
+            school: 'Abjuration',
+            status: SpellStatus.known,
+          ),
+        ],
+      );
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      for (final tab in ['APT.', 'SORTS']) {
+        await tester.tap(find.text(tab).first);
+        await tester.pumpAndSettle();
+        final header = find.byType(WoodBackHeader);
+        final buttons = find.descendant(
+          of: header,
+          matching: find.byType(WoodHeaderIconButton),
+        );
+        expect(buttons, findsOneWidget, reason: tab);
+        // Retour et loupe, rien d'autre.
+        expect(
+          find.descendant(of: header, matching: find.byType(IconButton)),
+          findsNWidgets(2),
+          reason: tab,
+        );
+        final box = tester.getRect(buttons);
+        expect(box.size, const Size.square(44), reason: tab);
+        expect(box.right, 800, reason: tab);
+        final glyph = find.descendant(
+          of: buttons,
+          matching: find.byType(SheetGlyphIcon),
+        );
+        expect(tester.widget<SheetGlyphIcon>(glyph).glyph, SheetGlyph.search);
+        expect(tester.getSize(glyph), const Size.square(18), reason: tab);
+        expect(800 - tester.getCenter(glyph).dx, 25, reason: tab);
+      }
+    });
+
+    testWidgets('icône recherche de l\'onglet "Sorts" ouvre le champ '
+        '"Rechercher un sort" de cet onglet et lui donne le focus', (
+      tester,
+    ) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         spells: const [
           CharacterSpellEntry(
@@ -2561,10 +2610,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final searchField = find.widgetWithText(TextField, 'Rechercher un sort');
-      expect(
-        tester.widget<TextField>(searchField).focusNode?.hasFocus,
-        isFalse,
-      );
+      expect(searchField, findsNothing);
 
       await tester.tap(find.byTooltip('Rechercher'));
       await tester.pumpAndSettle();
@@ -2614,6 +2660,58 @@ void main() {
         expect(find.text('Dague'), findsNothing);
       },
     );
+
+    testWidgets('onglets « Apt. » et « Sorts » : rechargement en échec, la '
+        'loupe disparaît avec le contenu, et revient avec lui', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Bouclier',
+            level: 1,
+            school: 'Abjuration',
+            status: SpellStatus.known,
+          ),
+        ],
+      );
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      final loupe = find.byType(WoodHeaderIconButton);
+      for (final (tab, content) in [
+        ('APT.', 'LES 18 COMPÉTENCES'),
+        ('SORTS', 'Bouclier'),
+      ]) {
+        await tester.tap(find.text(tab).first);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsOneWidget, reason: tab);
+        expect(loupe, findsOneWidget, reason: tab);
+
+        fakeRepository.detailErrorToThrow = const CharacterFailure(
+          'Une erreur est survenue. Réessayez.',
+        );
+        invalidateDetail(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsNothing, reason: tab);
+        expect(loupe, findsNothing, reason: tab);
+
+        fakeRepository.detailErrorToThrow = null;
+        invalidateDetail(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsOneWidget, reason: tab);
+        expect(loupe, findsOneWidget, reason: tab);
+      }
+    });
+
+    testWidgets('onglet « Sorts » sans aucun sort : pas de loupe', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = _baseDetail;
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SORTS'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WoodHeaderIconButton), findsNothing);
+    });
 
     testWidgets('onglet « Sac » : rechargement en échec, la loupe et le « + » '
         'disparaissent avec le contenu, et reviennent avec lui', (
@@ -2707,7 +2805,7 @@ void main() {
       'Cheveux argentés.',
     );
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.updateStoryFieldsCallCount, 1);
@@ -2743,7 +2841,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Classes & niveaux'), findsOneWidget);
-        // `PrimaryButton` affiche son libellé en majuscules.
+        // `SheetButton` affiche son libellé en majuscules.
         expect(find.text('MONTER DE NIVEAU'), findsOneWidget);
 
         await tester.tap(find.text('MONTER DE NIVEAU'));
@@ -2878,12 +2976,69 @@ void main() {
       await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
-      // 2 : le libellé du bouton "Repos" (ticket Project #7 #346, point 7 :
+      // Le libellé du bouton "Repos" (ticket Project #7 #346, point 7 :
       // `RestPillButton` n'affiche plus "REPOS" en majuscules) reste monté
-      // sous la feuille, en plus du titre "Repos" de `RestSheet` lui-même.
-      expect(find.text('Repos'), findsNWidgets(2));
+      // sous la feuille, dont le titre est en majuscules.
+      expect(find.text('Repos'), findsOneWidget);
+      expect(find.text('REPOS'), findsOneWidget);
       expect(find.text('PV actuels : 18 / 30'), findsOneWidget);
     });
+
+    // Ticket Project #7 #417 : le repos long n'annonce que ce que le
+    // personnage a vraiment.
+    const slot = CharacterSpellSlot(level: 1, total: 4, used: 1);
+    const spentSlots = CharacterSpellSlot(level: 1, total: 0, used: 0);
+    for (final (name, detail, expected) in [
+      ('ni emplacement ni PV temporaires', _baseDetail, <String>[]),
+      (
+        'emplacements de sorts',
+        _baseDetail.copyWith(spellSlots: const [slot]),
+        ['EMPLACEMENTS'],
+      ),
+      (
+        'lignes d\'emplacements à 0',
+        _baseDetail.copyWith(spellSlots: const [spentSlots]),
+        <String>[],
+      ),
+      (
+        'magie de pacte seule',
+        _baseDetail.copyWith(pactSpellSlot: slot),
+        ['EMPLACEMENTS'],
+      ),
+      (
+        'PV temporaires',
+        _baseDetail.copyWith(temporaryHp: 5),
+        ['PV TEMPORAIRES'],
+      ),
+    ]) {
+      testWidgets('tuiles du repos long : $name', (tester) async {
+        fakeRepository.detailToReturn = detail;
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Repos'));
+        await tester.pumpAndSettle();
+
+        final sheet = find.byType(BottomSheet);
+        expect(
+          find.descendant(of: sheet, matching: find.text('PV APRÈS REPOS')),
+          findsOneWidget,
+        );
+        for (final label in ['EMPLACEMENTS', 'PV TEMPORAIRES']) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(label)),
+            expected.contains(label) ? findsOneWidget : findsNothing,
+            reason: label,
+          );
+        }
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.textContaining('réinitialise les emplacements'),
+          ),
+          expected.contains('EMPLACEMENTS') ? findsOneWidget : findsNothing,
+        );
+      });
+    }
 
     // Ticket Project #7 #358 (demande de Matthias du 16/12/2026) : annule
     // les 3 branchements des tickets #340/#350/#354 (largeur de "Repos"
@@ -3125,16 +3280,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Image miroir'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
       expect(fakeRepository.castSpellCallCount, 1);
       expect(
         find.bySemanticsLabel('Niveau 1 : 1 sur 4 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('Niveau 2 : 0 sur 2 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
 
       await tester.tap(find.text('PERSO'));
@@ -3152,11 +3307,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.bySemanticsLabel('Niveau 1 : 4 sur 4 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('Niveau 2 : 2 sur 2 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
     });
 
@@ -3517,8 +3672,8 @@ void main() {
       await tester.pumpAndSettle();
       // Le tap sur la ligne de sort ouvre directement le panneau "Infos"
       // (`showSpellInfoPanel`, plus de sheet intermédiaire "Infos"/"Lancer")
-      // — son bouton "Lancer" est un `PrimaryButton`, rendu en majuscules.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      // — son bouton "Lancer" est un `SheetButton`, rendu en majuscules.
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
     }
 
@@ -3565,7 +3720,7 @@ void main() {
         // sera rejoué au retour du réseau.
         expect(
           find.bySemanticsLabel('Niveau 1 : 1 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
       },
     );
@@ -3585,7 +3740,7 @@ void main() {
         await pumpSpellsTab(tester);
         expect(
           find.bySemanticsLabel('Niveau 1 : 1 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
 
         invalidateDetail(tester);
@@ -3593,15 +3748,14 @@ void main() {
 
         expect(
           find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
       },
     );
 
     // F18 (campagne « simulation utilisateur » du 09/11/2026) : hors ligne, le
     // compteur d'emplacements doit refléter la consommation en attente, sur
-    // les trois surfaces (carte, titre de groupe, pastilles) et pour
-    // plusieurs lancers d'affilée.
+    // la carte EMPLACEMENTS et pour plusieurs lancers d'affilée.
     group('hors ligne (F18) : consommation en attente affichée', () {
       Future<void> openSpellsTab(WidgetTester tester) async {
         await pumpDetail(tester);
@@ -3613,7 +3767,7 @@ void main() {
       Future<void> castBouclier(WidgetTester tester) async {
         await tester.tap(find.text('Bouclier'));
         await tester.pumpAndSettle();
-        await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+        await tester.tap(primarySheetButton('LANCER'));
         await tester.pumpAndSettle();
       }
 
@@ -3631,9 +3785,13 @@ void main() {
             spellSlots: slots,
           );
 
+      Finder remaining(int count) => find.bySemanticsLabel(
+        'Niveau 1 : $count sur 2 emplacements disponibles',
+      );
+
       testWidgets(
         "deux lancers hors ligne d'affilée : 2/2 -> 1/2 -> 0/2 sur la carte, "
-        'le titre du groupe et les pastilles, sans retour en arrière',
+        'sans retour en arrière',
         (tester) async {
           fakeRepository.castSpellOutcomeToReturn = WriteOutcome.queued;
           fakeRepository.detailToReturn = detailWithSlots(const [
@@ -3641,17 +3799,11 @@ void main() {
           ]);
           await openSpellsTab(tester);
 
-          expect(find.text('2/2'), findsOneWidget);
+          expect(remaining(2), findsOneWidget);
 
           await castBouclier(tester);
           expect(fakeRepository.lastCastSlotsUsed, 1);
-          expect(find.text('1/2'), findsOneWidget);
-          expect(
-            find.bySemanticsLabel(
-              'Niveau 1 : 1 sur 2 emplacements disponibles',
-            ),
-            findsNWidgets(2),
-          );
+          expect(remaining(1), findsOneWidget);
 
           await castBouclier(tester);
           expect(
@@ -3662,13 +3814,7 @@ void main() {
                 'de la valeur serveur périmée (0) : pas de double décompte '
                 'ni de perte.',
           );
-          expect(find.text('0/2'), findsOneWidget);
-          expect(
-            find.bySemanticsLabel(
-              'Niveau 1 : 0 sur 2 emplacements disponibles',
-            ),
-            findsNWidgets(2),
-          );
+          expect(remaining(0), findsOneWidget);
         },
       );
 
@@ -3682,7 +3828,7 @@ void main() {
           ]);
           await openSpellsTab(tester);
           await castBouclier(tester);
-          expect(find.text('1/2'), findsOneWidget);
+          expect(remaining(1), findsOneWidget);
 
           // Retour du réseau : le serveur porte désormais la valeur envoyée.
           fakeRepository.detailToReturn = detailWithSlots(const [
@@ -3691,13 +3837,13 @@ void main() {
           invalidateDetail(tester);
           await tester.pumpAndSettle();
 
-          expect(find.text('1/2'), findsOneWidget);
-          expect(find.text('0/2'), findsNothing);
+          expect(remaining(1), findsOneWidget);
+          expect(remaining(0), findsNothing);
 
           // Un lancer ultérieur repart bien de la valeur confirmée.
           await castBouclier(tester);
           expect(fakeRepository.lastCastSlotsUsed, 2);
-          expect(find.text('0/2'), findsOneWidget);
+          expect(remaining(0), findsOneWidget);
         },
       );
 
@@ -3716,9 +3862,9 @@ void main() {
           // feuille de choix s'ouvre, le niveau 2 y est présélectionné.
           await tester.tap(find.text('Bouclier'));
           await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+          await tester.tap(primarySheetButton('LANCER'));
           await tester.pumpAndSettle();
-          await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+          await tester.tap(primarySheetButton('LANCER'));
           await tester.pumpAndSettle();
 
           expect(fakeRepository.lastCastSlotLevel, 2);
@@ -3762,7 +3908,7 @@ void main() {
         // sur la valeur optimiste jamais confirmée.
         expect(
           find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
           reason:
               "L'état optimiste (1 restant) ne doit pas rester affiché après "
               "l'échec de l'appel réseau.",
@@ -3797,8 +3943,8 @@ void main() {
       await tester.pumpAndSettle();
       // Le tap sur la ligne de sort ouvre directement le panneau "Infos"
       // (`showSpellInfoPanel`, plus de sheet intermédiaire "Infos"/"Lancer")
-      // — son bouton "Lancer" est un `PrimaryButton`, rendu en majuscules.
-      await tester.tap(find.widgetWithText(PrimaryButton, 'LANCER'));
+      // — son bouton "Lancer" est un `SheetButton`, rendu en majuscules.
+      await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.castSpellCallCount, 0);
@@ -3893,7 +4039,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('APT.'));
       await tester.pumpAndSettle();
-      // Segment "Aptitudes" du `SegmentedToggle` en tête de cet onglet
+      // Segment "Aptitudes" du `SheetSegmentedControl` en tête de cet onglet
       // (ticket Project #7 #371, "Fiche V3") : "Compétences" est
       // sélectionné par défaut, les aptitudes de classe (dont "Rage")
       // vivent désormais dans "Aptitudes". `widgetWithText(InkWell, ...)` :
@@ -4461,7 +4607,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bouclier'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'CAST'));
+      await tester.tap(primarySheetButton('CAST'));
       await tester.pumpAndSettle();
 
       expect(find.text('Level 1 slot used'), findsOneWidget);

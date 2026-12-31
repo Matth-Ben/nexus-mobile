@@ -2,26 +2,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/gain_row.dart';
-import '../../../../core/widgets/info_banner.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
-import '../../../../core/widgets/selectable_option_tile.dart';
-import '../../../../core/widgets/stepper_counter.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_info_tile.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/hit_dice_pool.dart';
 import '../../domain/hit_dice_recovery_calculator.dart';
 import '../../domain/hit_dice_spend_calculator.dart';
 import '../../domain/hit_die_method.dart';
-import '../../domain/inventory_category_rules.dart';
 import '../../domain/rest_type.dart';
-import '../attunement_labels.dart';
+import 'rest_sheet_attunement.dart';
+import 'rest_sheet_hit_dice.dart';
 
 /// Résultat transmis à [showRestSheet]'s `onApply` au tap "Appliquer".
 ///
@@ -84,10 +82,8 @@ class RestSheetResult {
       hitDiceSpentByClassId.values.fold(0, (sum, count) => sum + count);
 }
 
-/// Ouvre la feuille "Repos" (lien texte "Prendre un repos", en fin de
-/// `CharacterVitalsCard`) — sibling direct de `hp_adjustment_sheet.dart`,
-/// même patron (`showModalBottomSheet`, fond `parchment.card`,
-/// `isScrollControlled: true`).
+/// Ouvre la fenêtre « Repos » (`V3SheetRepos.dc.html`, ticket Project #7
+/// #417). Le repos court n'a pas de planche : même gabarit que le repos long.
 ///
 /// [onApply] reçoit le [RestSheetResult] choisi par le joueur (un segment
 /// est toujours sélectionné, "Repos long" par défaut) : l'appelant
@@ -102,12 +98,9 @@ class RestSheetResult {
 ///
 /// [hitDicePools] : un pool par classe du personnage dont le dé de vie a pu
 /// être résolu (`domain/hit_dice_pool.dart::HitDicePools.fromClasses`),
-/// vide masque entièrement la section "dés de vie" du repos court (cas
-/// défensif rare, voir `_RestHelpBlock`) — la vaste majorité des
-/// personnages (mono-classe) n'a qu'un seul pool, pour lequel cette feuille
-/// garde exactement le comportement d'avant cette fonctionnalité ; un
-/// personnage multiclassé avec plusieurs pools peut choisir, dé par dé,
-/// quelle classe dépenser/récupérer (décision chef de projet du
+/// vide masque entièrement la section « DÉS DE VIE » du repos court (cas
+/// défensif rare). Un personnage multiclassé avec plusieurs pools choisit, dé
+/// par dé, quelle classe dépenser/récupérer (décision chef de projet du
 /// 10/10/2026). [totalLevel] : niveau total du personnage (toutes classes),
 /// utilisé pour le nombre de dés récupérés au repos long (RAW 5e) — jamais
 /// la seule classe primaire. [constitutionModifier] : modificateur de
@@ -124,6 +117,11 @@ class RestSheetResult {
 /// aussi rechargés (ticket Project #7 #378 ; `applyRestOnline` recharge bien
 /// la magie de pacte au repos court comme au long).
 ///
+/// [temporaryHp] et [hasSpellSlots] (emplacements de sorts, pacte compris) :
+/// affichage seulement, pour ne montrer au repos long que ce que le personnage
+/// a vraiment. Le premier ajoute la tuile « PV TEMPORAIRES », le second la
+/// tuile « EMPLACEMENTS » et la mention des emplacements dans l'aide.
+///
 /// [attunement] : section « HARMONISATION » (ticket Nexus #379, spec A),
 /// `null` ou vide la masque. [initialAttunementItemId] présélectionne un
 /// objet (raccourci « S'harmoniser pendant un repos » de la feuille d'objet,
@@ -139,14 +137,14 @@ Future<void> showRestSheet(
   RestType initialType = RestType.long,
   bool canChangePreparedSpells = false,
   bool hasPactMagic = false,
+  int temporaryHp = 0,
+  bool hasSpellSlots = false,
   RestAttunementOptions? attunement,
   String? initialAttunementItemId,
   required ValueChanged<RestSheetResult> onApply,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (context) => _RestSheetContent(
       currentHp: currentHp,
       maxHp: maxHp,
@@ -156,6 +154,8 @@ Future<void> showRestSheet(
       initialType: initialType,
       canChangePreparedSpells: canChangePreparedSpells,
       hasPactMagic: hasPactMagic,
+      temporaryHp: temporaryHp,
+      hasSpellSlots: hasSpellSlots,
       attunement: attunement,
       initialAttunementItemId: initialAttunementItemId,
       onApply: onApply,
@@ -173,6 +173,8 @@ class _RestSheetContent extends StatefulWidget {
     required this.initialType,
     required this.canChangePreparedSpells,
     required this.hasPactMagic,
+    required this.temporaryHp,
+    required this.hasSpellSlots,
     required this.onApply,
     this.attunement,
     this.initialAttunementItemId,
@@ -194,6 +196,8 @@ class _RestSheetContent extends StatefulWidget {
   final RestType initialType;
   final bool canChangePreparedSpells;
   final bool hasPactMagic;
+  final int temporaryHp;
+  final bool hasSpellSlots;
   final ValueChanged<RestSheetResult> onApply;
   final RestAttunementOptions? attunement;
   final String? initialAttunementItemId;
@@ -313,9 +317,6 @@ class _RestSheetContentState extends State<_RestSheetContent> {
     });
   }
 
-  int get _totalDiceToSpend =>
-      _diceToSpend.values.fold(0, (sum, count) => sum + count);
-
   int get _rawGain {
     final allValues = <int>[
       for (final pool in widget.hitDicePools) ..._rolledValuesFor(pool),
@@ -380,348 +381,174 @@ class _RestSheetContentState extends State<_RestSheetContent> {
     Navigator.of(context).pop();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // `shrinkWrap: true` (plutôt qu'un `SingleChildScrollView` nu) :
-            // se dimensionne au contenu réel pour un personnage mono-classe
-            // (l'immense majorité, comportement visuel inchangé depuis
-            // avant cette section), mais devient scrollable sans jamais
-            // déborder (`RenderFlex overflow`) pour un personnage
-            // multiclassé dont plusieurs pools de dés de vie affichés en
-            // même temps (plusieurs lignes d'état + jets + tuiles) peuvent
-            // dépasser la hauteur disponible de la feuille — trouvé en
-            // écrivant les tests de widget de cette section.
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.restSheetTitle,
-                      style: AppTypography.body(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.restSheetCurrentHpLabel(
-                        widget.currentHp,
-                        widget.maxHp,
-                      ),
-                      style: AppTypography.body(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SegmentedToggle<RestType>(
-                      options: [
-                        SegmentedToggleOption(
-                          value: RestType.short,
-                          label: l10n.restSheetShortOption,
-                        ),
-                        SegmentedToggleOption(
-                          value: RestType.long,
-                          label: l10n.restSheetLongOption,
-                        ),
-                      ],
-                      value: _type,
-                      onChanged: (type) => setState(() => _type = type),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _RestHelpBlock(
-                      type: _type,
-                      currentHp: widget.currentHp,
-                      maxHp: widget.maxHp,
-                      pools: widget.hitDicePools,
-                      hasPactMagic: widget.hasPactMagic,
-                      diceToSpendOf: _diceToSpendFor,
-                      onDiceToSpendChanged: _setDiceToSpend,
-                      method: _method,
-                      onMethodChanged: _setMethod,
-                      rolledValuesOf: _rolledValuesFor,
-                      onReroll: () => setState(_rerollAllPools),
-                      totalDiceToSpend: _totalDiceToSpend,
-                      appliedGain: _appliedGain,
-                      needsRecoveryChoice: _needsRecoveryChoice,
-                      recoveredCount: _recoveredCount,
-                      recoveryAllocated: _recoveryAllocated,
-                      recoveryAllocationOf: (pool) =>
-                          _recoveryAllocation[pool.classId] ?? 0,
-                      onRecoveryAllocationChanged: _setRecoveryAllocation,
-                    ),
-                    // Ticket Nexus #379 (spec A) : sous le bloc d'aide, avant
-                    // la question des sorts préparés du repos long ; même
-                    // contenu au repos court et au repos long.
-                    if (widget.attunement case final attunement?
-                        when !attunement.isEmpty) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      RestAttunementSection(
-                        options: attunement,
-                        selectedInventoryId: _attuneInventoryId,
-                        onChanged: (id) =>
-                            setState(() => _attuneInventoryId = id),
-                      ),
-                    ],
-                    if (_asksAboutPreparedSpells) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _PreparedSpellsChoice(
-                        change: _changePreparedSpells,
-                        onChanged: (change) =>
-                            setState(() => _changePreparedSpells = change),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.restSheetCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  // Toujours activé : un segment est toujours sélectionné,
-                  // aucune saisie à valider (spec visuelle).
-                  child: PrimaryButton(
-                    label: l10n.restSheetApplyButton,
-                    onPressed: _apply,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Section « HARMONISATION » de la feuille de repos (ticket Nexus #379, spec
-/// direction-artistique A) : compteur réel, choix unique d'UN objet à
-/// harmoniser (« Aucun objet » par défaut), objets non disponibles avec leur
-/// raison, avertissements non bloquants de l'objet choisi. Plafond atteint :
-/// une phrase seulement.
-class RestAttunementSection extends StatelessWidget {
-  const RestAttunementSection({
-    required this.options,
-    required this.selectedInventoryId,
-    required this.onChanged,
-    super.key,
-  });
-
-  final RestAttunementOptions options;
-  final String? selectedInventoryId;
-  final ValueChanged<String?> onChanged;
+  /// Entre deux sections, et au-dessus du pied (`V3SheetRepos.dc.html:308-309`).
+  static const double _sectionGap = 14;
+  static const double _helpGap = 12;
+  static const double _tilesGap = 10;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final eligible = options.eligible;
-    final blocked = options.blocked;
-    RestAttunementEntry? selected;
-    for (final entry in eligible) {
-      if (entry.item.id == selectedInventoryId) selected = entry;
-    }
-    final selectedPrerequisite = selected == null
-        ? null
-        : attunementStatusPrerequisiteText(l10n, selected.status);
-    final secondaryStyle = AppTypography.body(
-      fontSize: 12,
-      color: AppColors.textSecondary,
-    );
-
-    return Column(
-      key: const Key('restSheetAttunementSection'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const Icon(Icons.link, size: 14, color: AppColors.textSecondary),
-            const SizedBox(width: AppSpacing.xs),
-            DisplayText(
-              l10n.restSheetAttunementTitle,
-              style: AppTypography.display(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.restSheetAttunementCount(options.count, options.cap),
-          style: AppTypography.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+    final attunement = widget.attunement;
+    final sections = [
+      if (_type == RestType.short) ...[
+        if (widget.hitDicePools.isNotEmpty)
+          RestHitDiceSection(
+            pools: widget.hitDicePools,
+            diceToSpendOf: _diceToSpendFor,
+            onDiceToSpendChanged: _setDiceToSpend,
+            method: _method,
+            onMethodChanged: _setMethod,
+            rolledValuesOf: _rolledValuesFor,
+            onReroll: () => setState(_rerollAllPools),
+            isAtMaxHp: widget.currentHp >= widget.maxHp,
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.restSheetAttunementHelp,
-          style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-        ),
-        if (options.atCap) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.restSheetAttunementCapReached(options.count, options.cap),
-            key: const Key('restSheetAttunementCapReached'),
-            style: secondaryStyle,
+      ] else ...[
+        if (_asksAboutPreparedSpells)
+          _PreparedSpellsChoice(
+            change: _changePreparedSpells,
+            onChanged: (change) =>
+                setState(() => _changePreparedSpells = change),
           ),
-        ] else ...[
-          const SizedBox(height: AppSpacing.xs),
-          _AttunementTile(
-            title: l10n.restSheetAttunementNoItem,
-            selected: selected == null,
-            onTap: () => onChanged(null),
+        if (_needsRecoveryChoice)
+          RestHitDiceRecoverySection(
+            pools: widget.hitDicePools,
+            recoveredCount: _recoveredCount,
+            allocated: _recoveryAllocated,
+            allocationOf: (pool) => _recoveryAllocation[pool.classId] ?? 0,
+            onAllocationChanged: _setRecoveryAllocation,
           ),
-          for (final entry in eligible) ...[
-            const SizedBox(height: AppSpacing.sm),
-            _AttunementTile(
-              key: ValueKey('restSheetAttunementTile-${entry.item.id}'),
-              title: entry.item.name,
-              subtitle: _subtitleOf(l10n, entry),
-              leading: Icon(
-                _iconOf(entry),
-                size: 20,
-                color: AppColors.textSecondary,
+      ],
+      if (attunement != null && !attunement.isEmpty)
+        RestAttunementSection(
+          options: attunement,
+          selectedInventoryId: _attuneInventoryId,
+          onChanged: (id) => setState(() => _attuneInventoryId = id),
+        ),
+    ];
+    return SheetWindow(
+      title: l10n.restSheetTitle,
+      subtitle: l10n.restSheetCurrentHpLabel(widget.currentHp, widget.maxHp),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetSegmentedControl<RestType>(
+            options: [
+              SegmentedToggleOption(
+                value: RestType.short,
+                label: l10n.restSheetShortOption,
               ),
-              selected: identical(entry, selected),
-              onTap: () => onChanged(entry.item.id),
-            ),
-          ],
-          if (blocked.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.restSheetAttunementUnavailableTitle,
-              style: AppTypography.body(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textMuted,
-              ),
-            ),
-            for (final entry in blocked) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                entry.item.name,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              Text(
-                attunementBlockExplanation(l10n, entry.status) ?? '',
-                style: secondaryStyle,
+              SegmentedToggleOption(
+                value: RestType.long,
+                label: l10n.restSheetLongOption,
               ),
             ],
-          ],
-          if (selected != null &&
-              selected.status.needsGmCheck &&
-              selectedPrerequisite != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            InfoBanner(
-              icon: Icons.help_outline,
-              message: l10n.attunementGmCheckWarning(selectedPrerequisite),
-            ),
-          ],
-          if (selected?.status.sameNameAttunedItemName case final name?) ...[
-            const SizedBox(height: AppSpacing.sm),
-            InfoBanner(
-              icon: Icons.help_outline,
-              message: l10n.attunementSameNameWarning(name),
-            ),
+            value: _type,
+            onChanged: (type) => setState(() => _type = type),
+          ),
+          const SizedBox(height: _helpGap),
+          _buildHelp(l10n),
+          const SizedBox(height: _tilesGap),
+          SheetInfoTileGrid(
+            tiles: _type == RestType.short
+                ? _shortRestTiles(l10n)
+                : _longRestTiles(l10n),
+          ),
+          for (final section in sections) ...[
+            const SizedBox(height: _sectionGap),
+            section,
           ],
         ],
-      ],
-    );
-  }
-
-  static String _subtitleOf(AppLocalizations l10n, RestAttunementEntry entry) {
-    final prerequisite = attunementStatusPrerequisiteText(l10n, entry.status);
-    if (prerequisite != null) {
-      return l10n.attunementPrerequisiteLabel(prerequisite);
-    }
-    final item = entry.item;
-    return InventoryCategoryRules.labelFor(
-      item.customCategoryKey ?? item.category,
-    );
-  }
-
-  static IconData _iconOf(RestAttunementEntry entry) {
-    final key = entry.item.customCategoryKey ?? entry.item.category;
-    return key == null
-        ? Icons.inventory_2_outlined
-        : InventoryCategoryRules.iconFor(key);
-  }
-}
-
-/// Tuile de choix unique de [RestAttunementSection] : [SelectableOptionTile]
-/// d'au moins 44 dp, lue comme une option d'un groupe exclusif.
-class _AttunementTile extends StatelessWidget {
-  const _AttunementTile({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.subtitle,
-    this.leading,
-    super.key,
-  });
-
-  final String title;
-  final String? subtitle;
-  final Widget? leading;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: SelectableOptionTile(
-          title: title,
-          subtitle: subtitle,
-          subtitleMaxLines: null,
-          leading: leading,
-          selected: selected,
-          onTap: onTap,
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.restSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        // Toujours activé : un segment est toujours sélectionné, aucune saisie
+        // à valider.
+        right: SheetButton(
+          label: l10n.restSheetApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: _apply,
         ),
       ),
     );
   }
+
+  Widget _buildHelp(AppLocalizations l10n) {
+    if (_type == RestType.long) {
+      return Text(
+        widget.hasSpellSlots
+            ? l10n.restSheetLongHelpText
+            : l10n.restSheetLongHelpTextWithoutSpellSlots,
+        style: AppTypography.sheetBody,
+      );
+    }
+    // Sans dé de vie connu, la phrase sur leur dépense est retirée.
+    final help = widget.hitDicePools.isEmpty
+        ? l10n.restSheetShortHelpTextWithoutHitDice
+        : l10n.restSheetShortHelpText;
+    return Text(
+      widget.hasPactMagic ? '$help ${l10n.restSheetShortHelpPactSuffix}' : help,
+      key: const Key('restSheetShortHelp'),
+      style: AppTypography.sheetBody,
+    );
+  }
+
+  /// Toujours les deux, même sans dé dépensé : rien ne bouge sous le doigt au
+  /// premier.
+  List<SheetInfoTile> _shortRestTiles(AppLocalizations l10n) => [
+    _afterRestHpTile(l10n, widget.currentHp + _appliedGain),
+    SheetInfoTile(
+      label: l10n.restSheetHpRestoredTileLabel,
+      value: l10n.restSheetHpRestoredTileValue(_appliedGain),
+    ),
+  ];
+
+  List<SheetInfoTile> _longRestTiles(AppLocalizations l10n) => [
+    _afterRestHpTile(l10n, widget.maxHp),
+    if (widget.hasSpellSlots)
+      SheetInfoTile(
+        label: l10n.restSheetSpellSlotsTileLabel,
+        value: l10n.restSheetSpellSlotsTileValue,
+      ),
+    if (widget.hitDicePools.any((pool) => pool.spent > 0))
+      SheetInfoTile(
+        label: l10n.restSheetHitDiceSectionTitle,
+        value: l10n.restSheetHitDiceTileValue(
+          _hitDiceRecoveredByClassIdForApply().values.fold(
+            0,
+            (sum, count) => sum + count,
+          ),
+        ),
+      ),
+    if (widget.temporaryHp > 0)
+      SheetInfoTile(
+        label: l10n.restSheetTemporaryHpTileLabel,
+        value: l10n.restSheetTemporaryHpTileValue,
+      ),
+  ];
+
+  SheetInfoTile _afterRestHpTile(AppLocalizations l10n, int hp) =>
+      SheetInfoTile(
+        label: l10n.restSheetAfterRestHpTileLabel,
+        value: '$hp / ${widget.maxHp}',
+      );
 }
 
-/// Question "sorts préparés" du repos long (classes qui préparent leurs
-/// sorts) : garder la liste actuelle ou la changer une fois le repos
-/// appliqué — demande utilisateur du 06/10/2026, voir
+/// Question « sorts préparés » du repos long (classes qui préparent leurs
+/// sorts) : garder la liste actuelle ou la changer une fois le repos appliqué
+/// (demande utilisateur du 06/10/2026), voir
 /// [RestSheetResult.changePreparedSpells].
 class _PreparedSpellsChoice extends StatelessWidget {
   const _PreparedSpellsChoice({required this.change, required this.onChanged});
+
+  /// Écart entre le sélecteur et son texte d'aide
+  /// (`V3SheetRepos.dc.html:314`).
+  static const double _gap = 6;
 
   final bool change;
   final ValueChanged<bool> onChanged;
@@ -730,27 +557,18 @@ class _PreparedSpellsChoice extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Icon(
-              Icons.bookmark,
-              size: 14,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(width: AppSpacing.xs),
-            DisplayText(
-              l10n.restSheetPreparedSpellsTitle,
-              style: AppTypography.display(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+        SheetCardHeader(
+          title: l10n.restSheetPreparedSpellsTitle,
+          leading: const SheetGlyphIcon(
+            SheetGlyph.bookmark,
+            color: AppColors.goldEnd,
+            size: 12,
+          ),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        SegmentedToggle<bool>(
+        SheetSegmentedControl<bool>(
           options: [
             SegmentedToggleOption(
               value: false,
@@ -764,634 +582,14 @@ class _PreparedSpellsChoice extends StatelessWidget {
           value: change,
           onChanged: onChanged,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: _gap),
         Text(
           change
               ? l10n.restSheetChangeSpellsHelper
               : l10n.restSheetKeepListHelper,
-          style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
+          style: AppTypography.sheetHint,
         ),
       ],
-    );
-  }
-}
-
-/// Bloc d'aide sous la bascule segmentée, dont le contenu dépend du
-/// [RestType] sélectionné — spec visuelle direction-artistique.
-class _RestHelpBlock extends StatelessWidget {
-  const _RestHelpBlock({
-    required this.type,
-    required this.currentHp,
-    required this.maxHp,
-    required this.pools,
-    required this.hasPactMagic,
-    required this.diceToSpendOf,
-    required this.onDiceToSpendChanged,
-    required this.method,
-    required this.onMethodChanged,
-    required this.rolledValuesOf,
-    required this.onReroll,
-    required this.totalDiceToSpend,
-    required this.appliedGain,
-    required this.needsRecoveryChoice,
-    required this.recoveredCount,
-    required this.recoveryAllocated,
-    required this.recoveryAllocationOf,
-    required this.onRecoveryAllocationChanged,
-  });
-
-  final RestType type;
-  final int currentHp;
-  final int maxHp;
-  final List<HitDicePool> pools;
-  final bool hasPactMagic;
-  final int Function(HitDicePool pool) diceToSpendOf;
-  final void Function(HitDicePool pool, int value) onDiceToSpendChanged;
-  final HitDieMethod method;
-  final ValueChanged<HitDieMethod> onMethodChanged;
-  final List<int> Function(HitDicePool pool) rolledValuesOf;
-  final VoidCallback onReroll;
-  final int totalDiceToSpend;
-  final int appliedGain;
-  final bool needsRecoveryChoice;
-  final int recoveredCount;
-  final int recoveryAllocated;
-  final int Function(HitDicePool pool) recoveryAllocationOf;
-  final void Function(HitDicePool pool, int value) onRecoveryAllocationChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    if (type == RestType.short) {
-      final l10n = AppLocalizations.of(context)!;
-      // Aide du repos court (ticket Project #7 #378), affichée même sans
-      // pool de dé de vie : dans ce cas défensif rare, la phrase sur la
-      // dépense de dés de vie est retirée (aucune dépense n'est possible,
-      // le texte doit rester vrai).
-      final help = pools.isEmpty
-          ? l10n.restSheetShortHelpTextWithoutHitDice
-          : l10n.restSheetShortHelpText;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            hasPactMagic ? '$help ${l10n.restSheetShortHelpPactSuffix}' : help,
-            key: const Key('restSheetShortHelp'),
-            style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-          ),
-          if (pools.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            _shortRestHitDice(),
-          ],
-        ],
-      );
-    }
-    return _longRest(context);
-  }
-
-  /// Section « dés de vie » du repos court. Cas défensif rare (voir la
-  /// documentation de [showRestSheet]) : aucun pool de dé de vie connu, la
-  /// section est masquée plutôt que de deviner un dé — l'appelant ne
-  /// l'appelle alors pas (le repos court reste gratuit, sans PV restauré).
-  Widget _shortRestHitDice() {
-    if (pools.length == 1) {
-      final pool = pools.single;
-      return _ShortRestHitDiceBlock(
-        hitDie: pool.hitDie,
-        remainingHitDice: pool.available,
-        hitDiceTotal: pool.total,
-        currentHp: currentHp,
-        maxHp: maxHp,
-        diceToSpend: diceToSpendOf(pool),
-        onDiceToSpendChanged: (value) => onDiceToSpendChanged(pool, value),
-        method: method,
-        onMethodChanged: onMethodChanged,
-        rolledValues: rolledValuesOf(pool),
-        onReroll: onReroll,
-        appliedGain: appliedGain,
-      );
-    }
-    return _MulticlassShortRestHitDiceBlock(
-      pools: pools,
-      currentHp: currentHp,
-      maxHp: maxHp,
-      diceToSpendOf: diceToSpendOf,
-      onDiceToSpendChanged: onDiceToSpendChanged,
-      method: method,
-      onMethodChanged: onMethodChanged,
-      rolledValuesOf: rolledValuesOf,
-      onReroll: onReroll,
-      totalDiceToSpend: totalDiceToSpend,
-      appliedGain: appliedGain,
-    );
-  }
-
-  Widget _longRest(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.restSheetLongHelpText,
-          style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          l10n.restSheetAfterRestHpLabel(maxHp),
-          style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
-        ),
-        // Choix des dés de vie récupérés — seulement quand la récupération
-        // ne suffit pas à tout restaurer ET qu'il existe réellement plus
-        // d'un pool parmi lesquels choisir (voir
-        // `HitDiceRecoveryCalculator.needsPlayerChoice`). Dans tous les
-        // autres cas (mono-classe, ou multiclasse dont la récupération
-        // suffit), rien de plus à afficher : le repos long reste aussi
-        // simple qu'avant cette fonctionnalité.
-        if (needsRecoveryChoice) ...[
-          const SizedBox(height: AppSpacing.md),
-          _LongRestRecoveryChoice(
-            pools: pools,
-            recoveredCount: recoveredCount,
-            allocated: recoveryAllocated,
-            allocationOf: recoveryAllocationOf,
-            onAllocationChanged: onRecoveryAllocationChanged,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Contenu de [_RestHelpBlock] pour `RestType.short` quand un seul pool de
-/// dé de vie est connu (personnage mono-classe, l'immense majorité) — règle
-/// RAW 5e "dépenser un dé de vie", spec visuelle direction-artistique (voir
-/// la documentation de [showRestSheet]). Inchangé depuis avant la prise en
-/// charge du multiclassage : voir [_MulticlassShortRestHitDiceBlock] pour
-/// plusieurs pools.
-class _ShortRestHitDiceBlock extends StatelessWidget {
-  const _ShortRestHitDiceBlock({
-    required this.hitDie,
-    required this.remainingHitDice,
-    required this.hitDiceTotal,
-    required this.currentHp,
-    required this.maxHp,
-    required this.diceToSpend,
-    required this.onDiceToSpendChanged,
-    required this.method,
-    required this.onMethodChanged,
-    required this.rolledValues,
-    required this.onReroll,
-    required this.appliedGain,
-  });
-
-  final int hitDie;
-  final int remainingHitDice;
-  final int hitDiceTotal;
-  final int currentHp;
-  final int maxHp;
-  final int diceToSpend;
-  final ValueChanged<int> onDiceToSpendChanged;
-  final HitDieMethod method;
-  final ValueChanged<HitDieMethod> onMethodChanged;
-  final List<int> rolledValues;
-  final VoidCallback onReroll;
-  final int appliedGain;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // a. Ligne d'état.
-        Text(
-          l10n.restSheetHitDiceAvailableLabel(
-            remainingHitDice,
-            hitDiceTotal,
-            hitDie,
-          ),
-          style: AppTypography.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        // b. Ligne "Dés à dépenser" + stepper — toujours affichée, même à
-        // 0 dé disponible (stepper visible mais désactivé nativement, voir
-        // `StepperCounter`).
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              l10n.restSheetDiceToSpendLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            StepperCounter(
-              value: diceToSpend,
-              onDecrement: diceToSpend > 0
-                  ? () => onDiceToSpendChanged(diceToSpend - 1)
-                  : null,
-              onIncrement: diceToSpend < remainingHitDice
-                  ? () => onDiceToSpendChanged(diceToSpend + 1)
-                  : null,
-            ),
-          ],
-        ),
-        if (remainingHitDice == 0) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            l10n.restSheetNoHitDiceAvailable,
-            style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-          ),
-        ],
-        // c. Bloc de jet, uniquement si des dés sont dépensés.
-        if (diceToSpend > 0) ...[
-          const SizedBox(height: AppSpacing.md),
-          SegmentedToggle<HitDieMethod>(
-            options: [
-              SegmentedToggleOption(
-                value: HitDieMethod.roll,
-                label: l10n.restSheetRollMethodOption,
-              ),
-              SegmentedToggleOption(
-                value: HitDieMethod.average,
-                label: l10n.restSheetAverageMethodOption,
-              ),
-            ],
-            value: method,
-            onChanged: onMethodChanged,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final value in rolledValues) _HitDieResultTile(value: value),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Center(
-            child: method == HitDieMethod.roll
-                ? InkWell(
-                    onTap: onReroll,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: Center(
-                        child: Text(
-                          l10n.restSheetRerollLink,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : Text(
-                    l10n.restSheetAverageFormulaHint,
-                    style: AppTypography.body(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: Container(height: 1, color: AppColors.gaugeTrack),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          // d. PV déjà au maximum : le repos ne restaurera rien de plus,
-          // mais n'empêche pas la dépense des dés (RAW : les dés sont
-          // dépensés même si le jet est "gaspillé").
-          if (currentHp >= maxHp) ...[
-            InfoBanner(
-              icon: Icons.info_outline,
-              message: l10n.restSheetAlreadyMaxHpMessage,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GainRow(
-            icon: Icons.favorite,
-            color: AppColors.accentBrick,
-            title: l10n.restSheetHpRestoredTitle,
-            subtitle: l10n.restSheetHpRestoredSubtitle(
-              currentHp,
-              currentHp + appliedGain,
-              appliedGain,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Contenu de [_RestHelpBlock] pour `RestType.short` quand **plusieurs**
-/// pools de dés de vie sont connus (personnage multiclassé dont au moins
-/// deux classes ont un dé de vie résolu) — décision chef de projet du
-/// 10/10/2026 : le joueur choisit, pool par pool, combien de dés de CHAQUE
-/// classe il dépense (règle RAW 5e, explicitement laissée au choix du
-/// joueur dès que plusieurs types sont en jeu). Jet/valeur moyenne restent
-/// un choix UNIQUE partagé par tous les pools de ce repos (un seul
-/// `SegmentedToggle`, pas un par pool) — spec simplifiée volontaire,
-/// cohérente avec `_ShortRestHitDiceBlock` (déjà un choix unique par repos
-/// en mono-classe).
-class _MulticlassShortRestHitDiceBlock extends StatelessWidget {
-  const _MulticlassShortRestHitDiceBlock({
-    required this.pools,
-    required this.currentHp,
-    required this.maxHp,
-    required this.diceToSpendOf,
-    required this.onDiceToSpendChanged,
-    required this.method,
-    required this.onMethodChanged,
-    required this.rolledValuesOf,
-    required this.onReroll,
-    required this.totalDiceToSpend,
-    required this.appliedGain,
-  });
-
-  final List<HitDicePool> pools;
-  final int currentHp;
-  final int maxHp;
-  final int Function(HitDicePool pool) diceToSpendOf;
-  final void Function(HitDicePool pool, int value) onDiceToSpendChanged;
-  final HitDieMethod method;
-  final ValueChanged<HitDieMethod> onMethodChanged;
-  final List<int> Function(HitDicePool pool) rolledValuesOf;
-  final VoidCallback onReroll;
-  final int totalDiceToSpend;
-  final int appliedGain;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final pool in pools) ...[
-          _PoolSpendRow(
-            pool: pool,
-            diceToSpend: diceToSpendOf(pool),
-            onChanged: (value) => onDiceToSpendChanged(pool, value),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        if (totalDiceToSpend > 0) ...[
-          SegmentedToggle<HitDieMethod>(
-            options: [
-              SegmentedToggleOption(
-                value: HitDieMethod.roll,
-                label: l10n.restSheetRollMethodOption,
-              ),
-              SegmentedToggleOption(
-                value: HitDieMethod.average,
-                label: l10n.restSheetAverageMethodOption,
-              ),
-            ],
-            value: method,
-            onChanged: onMethodChanged,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          for (final pool in pools)
-            if (diceToSpendOf(pool) > 0) ...[
-              Text(
-                l10n.restSheetPoolRolledLabel(pool.className, pool.hitDie),
-                style: AppTypography.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final value in rolledValuesOf(pool))
-                    _HitDieResultTile(value: value),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-          Center(
-            child: method == HitDieMethod.roll
-                ? InkWell(
-                    onTap: onReroll,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: Center(
-                        child: Text(
-                          l10n.restSheetRerollLink,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : Text(
-                    l10n.restSheetAverageFormulaHint,
-                    style: AppTypography.body(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: Container(height: 1, color: AppColors.gaugeTrack),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (currentHp >= maxHp) ...[
-            InfoBanner(
-              icon: Icons.info_outline,
-              message: l10n.restSheetAlreadyMaxHpMessage,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          GainRow(
-            icon: Icons.favorite,
-            color: AppColors.accentBrick,
-            title: l10n.restSheetHpRestoredTitle,
-            subtitle: l10n.restSheetHpRestoredSubtitle(
-              currentHp,
-              currentHp + appliedGain,
-              appliedGain,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Ligne "état + stepper" d'UN pool pour
-/// [_MulticlassShortRestHitDiceBlock] — même contenu que les parties a/b de
-/// [_ShortRestHitDiceBlock], préfixé du nom de classe pour distinguer les
-/// pools entre eux.
-class _PoolSpendRow extends StatelessWidget {
-  const _PoolSpendRow({
-    required this.pool,
-    required this.diceToSpend,
-    required this.onChanged,
-  });
-
-  final HitDicePool pool;
-  final int diceToSpend;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.restSheetPoolStatusLabel(
-            pool.className,
-            pool.available,
-            pool.total,
-            pool.hitDie,
-          ),
-          style: AppTypography.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              l10n.restSheetDiceToSpendLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            StepperCounter(
-              value: diceToSpend,
-              onDecrement: diceToSpend > 0
-                  ? () => onChanged(diceToSpend - 1)
-                  : null,
-              onIncrement: diceToSpend < pool.available
-                  ? () => onChanged(diceToSpend + 1)
-                  : null,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Répartition des dés de vie récupérés entre les pools d'un personnage
-/// multiclassé, quand [recoveredCount] ne suffit pas à tout restaurer —
-/// décision chef de projet du 10/10/2026 : le joueur choisit lui-même, par
-/// classe, quels dés récupérer en priorité (RAW 5e silencieux sur ce point
-/// précis). Chaque stepper reste borné à `[0, pool.spent]`, et la somme de
-/// toutes les allocations ne dépasse jamais [recoveredCount] (voir
-/// [_RestSheetContentState._setRecoveryAllocation]/les bornes `onIncrement`
-/// ci-dessous) : diminuer un pool libère un budget qu'un autre pool peut
-/// ensuite recevoir.
-class _LongRestRecoveryChoice extends StatelessWidget {
-  const _LongRestRecoveryChoice({
-    required this.pools,
-    required this.recoveredCount,
-    required this.allocated,
-    required this.allocationOf,
-    required this.onAllocationChanged,
-  });
-
-  final List<HitDicePool> pools;
-  final int recoveredCount;
-  final int allocated;
-  final int Function(HitDicePool pool) allocationOf;
-  final void Function(HitDicePool pool, int value) onAllocationChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final remaining = recoveredCount - allocated;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.restSheetRecoveredAllocationTitle(recoveredCount),
-          style: AppTypography.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        for (final pool in HitDiceRecoveryCalculator.spentPools(pools)) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.restSheetRecoveredPoolLabel(
-                    pool.className,
-                    pool.hitDie,
-                    pool.spent,
-                  ),
-                  style: AppTypography.body(fontSize: 13),
-                ),
-              ),
-              StepperCounter(
-                value: allocationOf(pool),
-                onDecrement: allocationOf(pool) > 0
-                    ? () => onAllocationChanged(pool, allocationOf(pool) - 1)
-                    : null,
-                onIncrement: allocationOf(pool) < pool.spent && remaining > 0
-                    ? () => onAllocationChanged(pool, allocationOf(pool) + 1)
-                    : null,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
-        Text(
-          l10n.restSheetRemainingToAllocateLabel(remaining),
-          style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
-        ),
-      ],
-    );
-  }
-}
-
-/// Une tuile de résultat de dé de vie (28×28px, spec visuelle
-/// direction-artistique) — non interactive, purement un affichage de
-/// valeur.
-class _HitDieResultTile extends StatelessWidget {
-  const _HitDieResultTile({required this.value});
-
-  final int value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 28,
-      height: 28,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCardAlt,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-        border: Border.all(color: AppColors.woodLight, width: 1.5),
-      ),
-      child: Text(
-        '$value',
-        style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w700),
-      ),
     );
   }
 }

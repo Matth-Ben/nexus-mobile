@@ -24,6 +24,33 @@ enum SheetGlyph {
   swap,
   search,
   plus,
+
+  /// Contrôles des fenêtres (ticket Project #7 #417).
+  minus,
+  close,
+  check,
+
+  /// Sorts préparés.
+  bookmark,
+
+  /// Points de vie, dés de vie.
+  heart,
+
+  /// Harmonisation.
+  link,
+
+  /// Maîtrises d'armes et langues (`V3Apt.dc.html`, ticket Project #7 #417).
+  sword,
+  scroll,
+
+  /// Sort toujours prêt, sort non préparé, correction des emplacements
+  /// (`V3Sorts.dc.html`, ticket Project #7 #417).
+  lock,
+  bookmarkOutline,
+  pencil,
+
+  /// Fin d'une ligne qui ouvre un détail.
+  chevron,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -256,6 +283,195 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..moveTo(5, 12)
         ..lineTo(19, 12),
       2.6,
+    ),
+  ],
+  // M5 12h14 (V3SheetPV.dc.html:309)
+  SheetGlyph.minus => [
+    _line(
+      Path()
+        ..moveTo(5, 12)
+        ..lineTo(19, 12),
+      2.6,
+    ),
+  ],
+  // M6 6l12 12M18 6L6 18 (V3SheetPV.dc.html:299)
+  SheetGlyph.close => [
+    _line(
+      Path()
+        ..moveTo(6, 6)
+        ..lineTo(18, 18)
+        ..moveTo(18, 6)
+        ..lineTo(6, 18),
+      2.6,
+    ),
+  ],
+  // M5 12.5l4.5 4.5L19 7.5 (V3SheetEtats.dc.html)
+  SheetGlyph.check => [
+    _line(
+      Path()
+        ..moveTo(5, 12.5)
+        ..lineTo(9.5, 17)
+        ..lineTo(19, 7.5),
+      2.8,
+      roundJoin: true,
+    ),
+  ],
+  // M7 4h10v16l-5-4-5 4z (V3SheetRepos.dc.html:309)
+  SheetGlyph.bookmark => [
+    _fill(
+      Path()
+        ..moveTo(7, 4)
+        ..lineTo(17, 4)
+        ..lineTo(17, 20)
+        ..lineTo(12, 16)
+        ..lineTo(7, 20)
+        ..close(),
+    ),
+  ],
+  // M12 21s-8-5-8-11.2A4.6 4.6 0 0112 7a4.6 4.6 0 018 2.8C20 16 12 21 12 21z
+  // (V3AptAptitudes.dc.html)
+  SheetGlyph.heart => [
+    _fill(
+      Path()
+        ..moveTo(12, 21)
+        ..cubicTo(12, 21, 4, 16, 4, 9.8)
+        ..arcToPoint(const Offset(12, 7), radius: const Radius.circular(4.6))
+        ..arcToPoint(const Offset(20, 9.8), radius: const Radius.circular(4.6))
+        ..cubicTo(20, 16, 12, 21, 12, 21)
+        ..close(),
+    ),
+  ],
+  // M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1
+  // M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1 (V3DeAvant.dc.html)
+  SheetGlyph.link => [
+    _line(
+      Path()
+        ..moveTo(10, 14)
+        ..arcToPoint(
+          const Offset(15.7, 14),
+          radius: const Radius.circular(4),
+          clockwise: false,
+        )
+        ..lineTo(18.7, 11)
+        ..arcToPoint(
+          const Offset(13, 5.3),
+          radius: const Radius.circular(4),
+          clockwise: false,
+        )
+        ..lineTo(12, 6.3)
+        ..moveTo(14, 10)
+        ..arcToPoint(
+          const Offset(8.3, 10),
+          radius: const Radius.circular(4),
+          clockwise: false,
+        )
+        ..lineTo(5.3, 13)
+        ..arcToPoint(
+          const Offset(11, 18.7),
+          radius: const Radius.circular(4),
+          clockwise: false,
+        )
+        ..lineTo(12, 17.7),
+      1.9,
+    ),
+  ],
+  // M19 4l-10 10 1.5 1.5L20 6z ; M6 12l6 6M4 20l4-4 (V3Apt.dc.html:180)
+  SheetGlyph.sword => [
+    _fill(
+      Path()
+        ..moveTo(19, 4)
+        ..lineTo(9, 14)
+        ..lineTo(10.5, 15.5)
+        ..lineTo(20, 6)
+        ..close(),
+    ),
+    _line(
+      Path()
+        ..moveTo(6, 12)
+        ..lineTo(12, 18)
+        ..moveTo(4, 20)
+        ..lineTo(8, 16),
+      2.2,
+    ),
+  ],
+  // M7 4h11v13a3 3 0 01-3 3H6a2 2 0 01-2-2v-1h10 ; M10 9h5M10 12.5h5
+  // (V3Apt.dc.html:194)
+  SheetGlyph.scroll => [
+    _line(
+      Path()
+        ..moveTo(7, 4)
+        ..lineTo(18, 4)
+        ..lineTo(18, 17)
+        ..arcToPoint(const Offset(15, 20), radius: const Radius.circular(3))
+        ..lineTo(6, 20)
+        ..arcToPoint(const Offset(4, 18), radius: const Radius.circular(2))
+        ..lineTo(4, 17)
+        ..lineTo(14, 17),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+    _line(
+      Path()
+        ..moveTo(10, 9)
+        ..lineTo(15, 9)
+        ..moveTo(10, 12.5)
+        ..lineTo(15, 12.5),
+      1.7,
+    ),
+  ],
+  // rect 6,11 12×9 r1,5 ; M8.5 11V8a3.5 3.5 0 017 0v3 (V3Sorts.dc.html:67)
+  SheetGlyph.lock => [
+    _fill(Path()..addRRect(_roundRect(6, 11, 12, 9, 1.5))),
+    _line(
+      Path()
+        ..moveTo(8.5, 11)
+        ..lineTo(8.5, 8)
+        ..arcToPoint(const Offset(15.5, 8), radius: const Radius.circular(3.5))
+        ..lineTo(15.5, 11),
+      2,
+      roundCap: false,
+    ),
+  ],
+  // M7 4h10v16l-5-4-5 4z (V3Sorts.dc.html:128)
+  SheetGlyph.bookmarkOutline => [
+    _line(
+      Path()
+        ..moveTo(7, 4)
+        ..lineTo(17, 4)
+        ..lineTo(17, 20)
+        ..lineTo(12, 16)
+        ..lineTo(7, 20)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+  ],
+  // M4 20l1-4 11-11 3 3-11 11z (V3Sorts.dc.html:49)
+  SheetGlyph.pencil => [
+    _line(
+      Path()
+        ..moveTo(4, 20)
+        ..lineTo(5, 16)
+        ..lineTo(16, 5)
+        ..lineTo(19, 8)
+        ..lineTo(8, 19)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+  ],
+  // M9 5l7 7-7 7 (V3Sorts.dc.html:72)
+  SheetGlyph.chevron => [
+    _line(
+      Path()
+        ..moveTo(9, 5)
+        ..lineTo(16, 12)
+        ..lineTo(9, 19),
+      2.6,
+      roundJoin: true,
     ),
   ],
 };

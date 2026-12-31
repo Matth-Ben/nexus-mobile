@@ -12,7 +12,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_journal_entry.dart';
@@ -41,6 +40,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_journal_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   int addJournalEntryCallCount = 0;
@@ -533,7 +534,7 @@ void main() {
     expect(find.text('AJOUTER UNE NOTE'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), 'Butin trouvé : 50 po.');
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.addJournalEntryCallCount, 1);
@@ -547,7 +548,7 @@ void main() {
 
     await tester.tap(find.text('Ajouter une note'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.addJournalEntryCallCount, 0);
@@ -584,7 +585,7 @@ void main() {
         find.byType(TextFormField),
         'Première séance, corrigée.',
       );
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.updateJournalEntryCallCount, 1);
@@ -607,7 +608,7 @@ void main() {
 
     expect(find.text('Supprimer cette note ?'), findsOneWidget);
 
-    await tester.tap(find.text('Supprimer').last);
+    await tester.tap(find.text('SUPPRIMER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.removeJournalEntryCallCount, 1);
@@ -667,7 +668,7 @@ void main() {
       expect(find.text('Delete this note?'), findsOneWidget);
       expect(find.text('This action is permanent.'), findsOneWidget);
 
-      await tester.tap(find.text('Delete').last);
+      await tester.tap(find.text('DELETE'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.removeJournalEntryCallCount, 1);

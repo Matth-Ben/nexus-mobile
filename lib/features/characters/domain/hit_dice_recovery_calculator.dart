@@ -16,7 +16,7 @@ import 'hit_dice_pool.dart';
 /// 3. quand il ne suffit pas ET qu'il existe au moins deux pools
 ///    *réellement* en jeu (au moins deux classes avec des dés dépensés —
 ///    [needsPlayerChoice]), le joueur choisit quels dés récupérer en
-///    priorité (UI dédiée, `_LongRestRecoveryChoice` de `rest_sheet.dart`) :
+///    priorité (`RestHitDiceRecoverySection`, `rest_sheet_hit_dice.dart`) :
 ///    il n'y a RAW rien à choisir entre deux dés strictement identiques
 ///    (mono-classe, ou multiclassé dont un seul pool a des dés dépensés),
 ///    seulement entre deux pools de nature différente.

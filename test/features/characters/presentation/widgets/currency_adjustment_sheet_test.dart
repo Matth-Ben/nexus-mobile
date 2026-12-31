@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_theme.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/presentation/widgets/currency_adjustment_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 const _balances = {
   CurrencyKind.platinum: 0,
@@ -180,7 +182,7 @@ void main() {
       expect(find.text('10 PA contre 1 PO'), findsOneWidget);
       expect(find.textContaining('5 PA non converties'), findsOneWidget);
 
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       // Une seule écriture groupée : débit PA et crédit PO ensemble.
@@ -207,7 +209,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        tester.widget<SheetButton>(primarySheetButton()).onPressed,
         isNull,
       );
     });
@@ -223,7 +225,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('25 PO contre 250 PA'), findsOneWidget);
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
 
       expect(result.converted.single, {
@@ -290,7 +292,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '10');
       await tester.pump();
       expect(find.text('10 PA contre 1 PO'), findsOneWidget);
-      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
       expect(result.converted.single, {
         CurrencyKind.silver: 5,
@@ -305,7 +307,7 @@ void main() {
       await openConversion(tester);
 
       expect(
-        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed,
+        tester.widget<SheetButton>(primarySheetButton()).onPressed,
         isNull,
       );
       expect(find.textContaining(' contre '), findsNothing);

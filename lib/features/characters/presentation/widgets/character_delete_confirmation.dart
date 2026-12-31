@@ -3,21 +3,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Dialogues de confirmation avant suppression définitive d'un ou plusieurs
-/// personnages — regroupés ici (plutôt que dans `character_detail_screen.dart`
-/// pour le singulier et `character_list_screen.dart` pour le pluriel) pour ne
-/// jamais dupliquer le gabarit visuel partagé (`Dialog` `parchment.card`,
-/// bordure 2px `wood.light`, `radius.md`, `SecondaryButton`/`DestructiveButton`).
+/// personnages (fiche et liste).
 
-/// Dialogue de confirmation "Supprimer {nom} ?" — calque exact de
-/// `item_action_sheet.dart::showRemoveInventoryItemConfirmationDialog`, avec
-/// un texte adapté à la portée bien plus large de cette suppression (tout le
-/// personnage, pas un seul objet). Retourne `true` si le joueur confirme,
-/// `false`/`null` sinon.
+/// Dialogue de confirmation "Supprimer {nom} ?". Retourne `true` si le joueur
+/// confirme, `false`/`null` sinon.
 ///
 /// Utilisé pour la suppression d'un unique personnage (menu "…" de la fiche,
 /// menu d'actions au clic long d'une carte, et suppression groupée quand
@@ -31,56 +26,34 @@ Future<bool?> showDeleteCharacterConfirmationDialog(
     context: context,
     builder: (context) {
       final l10n = AppLocalizations.of(context)!;
-      return Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      return SheetDialog(
+        content: [
+          Text(
+            l10n.characterDeleteConfirmationSingleTitle(characterName),
+            style: AppTypography.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.characterDeleteConfirmationSingleTitle(characterName),
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.characterDeleteConfirmationBody,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.characterDeleteConfirmationCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: DestructiveButton(
-                      label: l10n.characterDeleteConfirmationConfirmButton,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.characterDeleteConfirmationBody,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: l10n.characterDeleteConfirmationCancelButton,
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: l10n.characterDeleteConfirmationConfirmButton,
+            role: SheetButtonRole.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       );
@@ -92,8 +65,8 @@ Future<bool?> showDeleteCharacterConfirmationDialog(
 /// groupée de [count] personnages (mode sélection multiple de
 /// `character_list_screen.dart`, n > 1 — le cas n == 1 réutilise directement
 /// [showDeleteCharacterConfirmationDialog], qui nomme le personnage plutôt
-/// que de le compter). Même gabarit visuel, titre/corps/bouton adaptés au
-/// pluriel. Retourne `true` si le joueur confirme, `false`/`null` sinon.
+/// que de le compter). Retourne `true` si le joueur confirme, `false`/`null`
+/// sinon.
 Future<bool?> showDeleteCharactersConfirmationDialog(
   BuildContext context, {
   required int count,
@@ -102,59 +75,34 @@ Future<bool?> showDeleteCharactersConfirmationDialog(
     context: context,
     builder: (context) {
       final l10n = AppLocalizations.of(context)!;
-      return Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      return SheetDialog(
+        content: [
+          Text(
+            l10n.characterDeleteConfirmationMultipleTitle(count),
+            style: AppTypography.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.characterDeleteConfirmationMultipleTitle(count),
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                l10n.characterDeleteConfirmationMultipleBody,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.characterDeleteConfirmationCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: DestructiveButton(
-                      label: l10n
-                          .characterDeleteConfirmationMultipleConfirmButton(
-                            count,
-                          ),
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.characterDeleteConfirmationMultipleBody,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: l10n.characterDeleteConfirmationCancelButton,
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: l10n.characterDeleteConfirmationMultipleConfirmButton(count),
+            role: SheetButtonRole.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       );

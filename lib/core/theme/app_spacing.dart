@@ -21,6 +21,11 @@ abstract final class AppSpacing {
   /// (`V3Perso.dc.html:31`, `gap:10px`) : alias de [sm].
   static const double blockGap = sm;
 
+  /// Marge basse du contenu défilant d'une page de la Fiche V3 (ticket Project
+  /// #7 #417) : le bouton de dé flottant (56, à 16 du bas) ne couvre jamais la
+  /// dernière ligne.
+  static const double pageBottom = 56 + 2 * pageSide;
+
   /// Écart entre deux tuiles de stat d'une rangée (T5, ticket Project #7
   /// #416) : `V3Perso.dc.html:32` (`display:flex; gap:8px`).
   static const double statTileGap = 8;
@@ -28,6 +33,13 @@ abstract final class AppSpacing {
   /// Écart entre deux puces de nom d'un `Wrap` (maîtrises, langues ; ticket
   /// Project #7 #416) : `V3AptSuite.dc.html:181` (`gap:5px`).
   static const double chipGap = 5;
+
+  /// Marges d'une fenêtre de la Fiche V3 (ticket Project #7 #417) :
+  /// `V3SheetPV.dc.html:295` (`padding:8px 18px 24px`). [sheetTop] se compte
+  /// sous la bordure haute.
+  static const double sheetSide = 18;
+  static const double sheetTop = 8;
+  static const double sheetBottom = 24;
 
   /// Marges du contenu d'une page de la Fiche V3 ([pageTop] en haut,
   /// [pageSide] sur les côtés, rien en bas), `V3Perso.dc.html:31`.

@@ -10,8 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/selection_checkbox.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_texts.dart';
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
@@ -102,8 +102,13 @@ Future<_Harness> _open(
   return harness;
 }
 
-PrimaryButton _saveButton(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+/// Bouton d'action du pied (ticket Project #7 #417), à droite d'ANNULER.
+final _primaryButton = find.byWidgetPredicate(
+  (widget) => widget is SheetButton && widget.role == SheetButtonRole.primary,
+);
+
+SheetButton _saveButton(WidgetTester tester) =>
+    tester.widget<SheetButton>(_primaryButton);
 
 Future<void> _tapRow(WidgetTester tester, String label) async {
   final row = find.text(label);
@@ -361,11 +366,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text('Aveuglé'));
       await tester.pump();
+      // La case de cette ligne : depuis le pied en rangée (ticket #417), la
+      // liste est plus haute et « Charmé », coché avant, y reste construit.
       expect(
         tester
-            .widgetList<SelectionCheckbox>(find.byType(SelectionCheckbox))
-            .where((c) => c.checked),
-        isEmpty,
+            .widget<SelectionCheckbox>(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text('Aveuglé'),
+                  matching: find.byType(InkWell),
+                ),
+                matching: find.byType(SelectionCheckbox),
+              ),
+            )
+            .checked,
+        isFalse,
       );
       // Fermeture et Annuler désactivés.
       expect(

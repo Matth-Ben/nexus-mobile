@@ -1,5 +1,5 @@
 // Tests de widget de la section « HARMONISATION » de la feuille de repos
-// (`presentation/widgets/rest_sheet.dart`, ticket Nexus #379, spec
+// (`presentation/widgets/rest_sheet_attunement.dart`, ticket Nexus #379, spec
 // direction-artistique A) : masquage, compteur réel, « Aucun objet » par
 // défaut, choix unique conservé au changement de segment, objets non
 // disponibles avec leur raison, plafond atteint, avertissements non
@@ -7,7 +7,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/info_banner.dart';
+import 'package:personnages/core/widgets/sheet_note.dart';
 import 'package:personnages/features/characters/domain/attunement_prerequisites.dart';
 import 'package:personnages/features/characters/domain/attunement_rules.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -270,13 +270,16 @@ void main() {
     );
 
     expect(find.text('Harmonisation : Nain'), findsOneWidget);
-    expect(find.byType(InfoBanner), findsNothing);
+    expect(find.byType(SheetNote), findsNothing);
 
     await tester.tap(find.text('Lance-marteau nain'));
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Prérequis à vérifier avec votre MJ : Nain.'),
+      find.widgetWithText(
+        SheetNote,
+        'Prérequis à vérifier avec votre MJ : Nain.',
+      ),
       findsOneWidget,
     );
   });

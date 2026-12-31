@@ -9,7 +9,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/info_banner.dart';
+import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_icon_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
@@ -83,6 +85,10 @@ class _SharedCharacterViewScreenState
   final CharacterInventoryTabController _inventoryController =
       CharacterInventoryTabController();
 
+  /// De même pour l'onglet Sorts.
+  final CharacterSpellsTabController _spellsController =
+      CharacterSpellsTabController();
+
   void _goBack() {
     if (context.canPop()) {
       context.pop();
@@ -130,19 +136,28 @@ class _SharedCharacterViewScreenState
                 const CharacterInventoryHeaderTitle(),
               _ => null,
             },
-            flushTrailing: _tab == CharacterDetailTab.inventory,
-            // Lecture seule : la loupe du Sac seule, aucun « + ». Rien quand
-            // l'écran d'erreur remplace une fiche encore en mémoire.
-            trailing:
-                _tab == CharacterDetailTab.inventory &&
-                    !sharedAsync.hasError &&
-                    (currentDetail?.inventory.isNotEmpty ?? false)
-                ? CharacterInventoryHeaderActions(
-                    controller: _inventoryController,
-                    showSearch: true,
-                    showAdd: false,
-                  )
-                : null,
+            flushTrailing:
+                _tab == CharacterDetailTab.inventory ||
+                _tab == CharacterDetailTab.spells,
+            // Lecture seule : la loupe du Sac et des Sorts, aucun « + ». Rien
+            // quand l'écran d'erreur remplace une fiche encore en mémoire.
+            trailing: switch (_tab) {
+              _ when currentDetail == null || sharedAsync.hasError => null,
+              CharacterDetailTab.inventory
+                  when currentDetail.inventory.isNotEmpty =>
+                CharacterInventoryHeaderActions(
+                  controller: _inventoryController,
+                  showSearch: true,
+                  showAdd: false,
+                ),
+              CharacterDetailTab.spells when currentDetail.spells.isNotEmpty =>
+                WoodHeaderIconButton(
+                  glyph: SheetGlyph.search,
+                  tooltip: l10n.characterDetailSearchTooltip,
+                  onPressed: _spellsController.openSearch,
+                ),
+              _ => null,
+            },
           ),
           // Bandeau d'info (ticket Project #7 #361) — fixe (pas dans le
           // corps défilant), au-dessus de la liste de cartes de l'onglet
@@ -276,6 +291,7 @@ class _SharedCharacterViewScreenState
         onCastSpell: (spell, slot) {},
         onTogglePrepared: (spell) {},
         actionsDisabled: true,
+        controller: _spellsController,
       ),
       CharacterDetailTab.inventory => CharacterInventoryTabBody(
         detail: detail,

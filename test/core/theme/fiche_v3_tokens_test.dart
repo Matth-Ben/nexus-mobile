@@ -43,11 +43,19 @@ void main() {
       expect(AppSpacing.blockGap, AppSpacing.sm);
       expect(AppSpacing.blockGap, 10);
       expect(AppSpacing.pagePadding, const EdgeInsets.fromLTRB(16, 12, 16, 0));
+      // Bouton de dé flottant : 56, à 16 du bas, et 16 au-dessus de lui.
+      expect(AppSpacing.pageBottom, 88);
     });
 
     test('écarts entre tuiles de stat et entre puces', () {
       expect(AppSpacing.statTileGap, 8); // V3Perso:32
       expect(AppSpacing.chipGap, 5); // V3AptSuite:181
+    });
+
+    test('marges d\'une fenêtre (V3SheetPV:295)', () {
+      expect(AppSpacing.sheetTop, 8);
+      expect(AppSpacing.sheetSide, 18);
+      expect(AppSpacing.sheetBottom, 24);
     });
   });
 
@@ -57,6 +65,8 @@ void main() {
         'rowDivider': (AppColors.rowDivider, 0xFFE6D9B6),
         'placeholder': (AppColors.placeholder, 0xFFA08862),
         'accentBlueDark': (AppColors.accentBlueDark, 0xFF33526E),
+        'sheetBarrier': (AppColors.sheetBarrier, 0x8C140C06), // V3SheetPV:294
+        'sheetShadow': (AppColors.sheetShadow, 0x59000000), // V3SheetPV:295
         'diceTileBg': (AppColors.diceTileBg, 0xFF24150A),
         'diceFrameDeep': (AppColors.diceFrameDeep, 0xFF170C05),
         'diceFrameCenter': (AppColors.diceFrameCenter, 0xFF3A2212),
@@ -140,6 +150,7 @@ void main() {
     const c2b1a10 = Color(0xFF2B1A10);
     const c8a5a34 = Color(0xFF8A5A34);
     const c6b4226 = Color(0xFF6B4226);
+    const c4a3120 = Color(0xFF4A3120);
     // `line-height:normal` des planches : métriques `hhea` de Work Sans.
     const normal = 1.173;
     final specs = <_Spec>[
@@ -183,7 +194,38 @@ void main() {
         normal,
         c8a5a34,
       ),
+      // V3Apt:46, :47, :176
+      ('skillAbility', AppTypography.skillAbility, 9, w7, 0, 10 / 9, c8a5a34),
+      ('skillBonus', AppTypography.skillBonus, 13, w8, 0, normal, c2b1a10),
+      ('tagRowLabel', AppTypography.tagRowLabel, 10.5, w7, 0, normal, c6b4226),
       // V3Apt:36
+      (
+        'spellSlotLevel',
+        AppTypography.spellSlotLevel,
+        11,
+        w7,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      (
+        'preparedCount',
+        AppTypography.preparedCount,
+        12,
+        w8,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      (
+        'preparedStatus',
+        AppTypography.preparedStatus,
+        10.5,
+        w6,
+        0,
+        normal,
+        c8a5a34,
+      ),
       ('searchInput', AppTypography.searchInput, 12, w4, 0, normal, c2b1a10),
       // V3Equip:119-120
       (
@@ -298,6 +340,59 @@ void main() {
         normal,
         c8a5a34,
       ),
+      // V3SheetRepos:307, :308, :314 ; V3SheetPV:310
+      ('sheetBody', AppTypography.sheetBody, 12, w4, 0, 1.5, c4a3120),
+      ('sheetHint', AppTypography.sheetHint, 11, w4, 0, normal, c8a5a34),
+      (
+        'infoTileLabel',
+        AppTypography.infoTileLabel,
+        8.5,
+        w7,
+        0.3,
+        normal,
+        c6b4226,
+      ),
+      (
+        'infoTileValue',
+        AppTypography.infoTileValue,
+        12.5,
+        w7,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      ('amountValue', AppTypography.amountValue, 30, w8, 0, normal, c2b1a10),
+      // V3SheetEtats:305, V3DeLibre:339
+      (
+        'sheetRowDetail',
+        AppTypography.sheetRowDetail,
+        10.5,
+        w4,
+        0,
+        1.35,
+        c8a5a34,
+      ),
+      (
+        'compactStepperValue',
+        AppTypography.compactStepperValue,
+        18,
+        w8,
+        0,
+        1,
+        c2b1a10,
+      ),
+      // Sans équivalent sur les planches.
+      (
+        'sheetGroupTitle',
+        AppTypography.sheetGroupTitle,
+        11,
+        w7,
+        0,
+        normal,
+        c8a5a34,
+      ),
+      ('sheetNote', AppTypography.sheetNote, 11, w4, 0, 1.35, c2b1a10),
+      ('dieResult', AppTypography.dieResult, 13, w7, 0, normal, c2b1a10),
       ('quickAmount', AppTypography.quickAmount, 11.5, w8, 0, normal, c2b1a10),
       ('previewLine', AppTypography.previewLine, 12.5, w4, 0, normal, c2b1a10),
       ('menuItem', AppTypography.menuItem, 13, w7, 0, normal, c2b1a10),

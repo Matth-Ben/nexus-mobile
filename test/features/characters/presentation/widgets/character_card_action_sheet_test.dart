@@ -11,7 +11,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/features/character_creation/data/character_edit_repository.dart';
 import 'package:personnages/features/character_creation/domain/character_edit_snapshot.dart';
@@ -45,6 +44,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_card_action_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 const _character = CharacterSummary(
   id: '42',
@@ -800,7 +801,7 @@ void main() {
         await openSheet(tester, character: attuned);
         await tester.tap(find.text('Marquer comme mort'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(DestructiveButton));
+        await tester.tap(destructiveSheetButton());
         await tester.pumpAndSettle();
         expect(fakeRepository.setDeadCallCount, 1);
         expect(fakeRepository.lastSetDeadValue, isTrue);
@@ -856,7 +857,7 @@ void main() {
 
       await tester.tap(find.text('Supprimer le personnage'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.deleteCallCount, 1);
@@ -871,7 +872,7 @@ void main() {
 
         await tester.tap(find.text('Supprimer le personnage'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
 
         expect(
@@ -887,7 +888,7 @@ void main() {
 
       await tester.tap(find.text('Supprimer le personnage'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(

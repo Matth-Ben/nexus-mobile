@@ -9,10 +9,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_racial_trait.dart';
 import 'package:personnages/features/characters/presentation/widgets/racial_trait_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 Future<void> _pumpPanel(
   WidgetTester tester, {
@@ -109,7 +111,7 @@ void main() {
       await _pumpPanel(tester, trait: _limitedTrait);
 
       expect(find.textContaining('Utilisations'), findsNothing);
-      expect(find.byType(PrimaryButton), findsNothing);
+      expect(primarySheetButton(), findsNothing);
     },
   );
 
@@ -128,7 +130,7 @@ void main() {
       expect(find.text('Utilisations'), findsOneWidget);
       expect(find.text('1 / 1 · repos long'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+      await tester.tap(primarySheetButton('UTILISER'));
       await tester.pumpAndSettle();
 
       expect(used, isTrue);
@@ -145,7 +147,7 @@ void main() {
         isUsable: true,
       );
 
-      final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final button = tester.widget<SheetButton>(primarySheetButton());
       expect(button.onPressed, isNull);
     },
   );
@@ -161,7 +163,7 @@ void main() {
         canUse: false,
       );
 
-      final button = tester.widget<PrimaryButton>(find.byType(PrimaryButton));
+      final button = tester.widget<SheetButton>(primarySheetButton());
       expect(button.onPressed, isNull);
     },
   );

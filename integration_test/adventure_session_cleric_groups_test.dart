@@ -395,16 +395,18 @@ void main() {
     // (RAW : mod SAG +3 + niveau 2 = 5). Les sorts de domaine (Bénédiction,
     // Soins) ne comptent pas dans ce quota. L'assistant de montée de niveau
     // ne propose aucune préparation (le joueur choisit lui-même) : on attend
-    // donc "4 / 5, Encore 1 sort à préparer", puis on prépare un sort non
+    // donc "4 / 5 · encore 1 à choisir", puis on prépare un sort non
     // préparé et non de domaine ("Mot de guérison") et on exige 5 / 5.
     // Comportement observé conforme à la règle (formule SAG + niveau dans
     // `PreparedSpellsLimit.limitFor`, domaine exclu par
     // `_countsTowardPreparedLimit`).
-    if (find.text('4 / 5').evaluate().isEmpty ||
-        find.textContaining('Encore 1 sort à préparer').evaluate().isEmpty) {
+    // Nombre et statut dans un même texte enrichi.
+    Finder quota(String text) => find.textContaining(text, findRichText: true);
+    if (quota('4 / 5').evaluate().isEmpty ||
+        quota('encore 1 à choisir').evaluate().isEmpty) {
       fail(
-        'ECART 5f : quota "SORTS PRÉPARÉS" attendu "4 / 5" + "Encore 1 sort à '
-        'préparer" juste après la montée de niveau 2. Texte visible : '
+        'ECART 5f : quota "SORTS PRÉPARÉS" attendu "4 / 5" + "encore 1 à '
+        'choisir" juste après la montée de niveau 2. Texte visible : '
         '${visibleTexts()}',
       );
     }
@@ -418,11 +420,11 @@ void main() {
     await pumpUntilSettled(tester, attempts: 6);
     // Le compteur est en tête de liste : la liste paresseuse l'a retiré de
     // l'arbre après le défilement jusqu'à "Mot de guérison".
-    for (var i = 0; i < 6 && find.text('5 / 5').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 6 && quota('5 / 5').evaluate().isEmpty; i++) {
       await tester.drag(find.byType(ListView).first, const Offset(0, 600));
       await pumpUntilSettled(tester, attempts: 2);
     }
-    if (find.text('5 / 5').evaluate().isEmpty) {
+    if (quota('5 / 5').evaluate().isEmpty) {
       fail(
         'ECART 5f : quota "SORTS PRÉPARÉS" attendu "5 / 5" après avoir '
         'préparé "Mot de guérison". Texte visible : ${visibleTexts()}',
@@ -542,8 +544,8 @@ void main() {
       lootItemName,
     );
     await tester.pump();
-    // `PrimaryButton` met TOUJOURS son libellé en majuscules (voir
-    // `core/widgets/primary_button.dart`), même piège que "VALEUR MOYENNE"
+    // `SheetButton` met TOUJOURS son libellé en majuscules (voir
+    // `core/widgets/sheet_button.dart`), même piège que "VALEUR MOYENNE"
     // plus haut.
     await tapText(tester, 'AJOUTER');
     await pumpUntilSettled(tester, attempts: 6);
@@ -622,7 +624,7 @@ void main() {
     await tester.pump();
     await tester.enterText(find.byType(TextFormField).last, sessionNote);
     await tester.pump();
-    // `PrimaryButton` affiche son libellé en majuscules.
+    // `SheetButton` affiche son libellé en majuscules.
     await tapText(tester, 'ENREGISTRER');
     await pumpUntilSettled(tester, attempts: 6);
     observe(
@@ -685,7 +687,7 @@ void main() {
 }
 
 /// Remonte la liste de l'onglet actif en tête : la liste est paresseuse, une
-/// carte placée en haut (ex. "EMPLACEMENTS DE SORTS") n'est plus construite
+/// carte placée en haut (ex. "EMPLACEMENTS") n'est plus construite
 /// après un défilement vers le bas (lancer d'un sort, préparation...).
 Future<void> _scrollToTop(WidgetTester tester) async {
   for (var i = 0; i < 3; i++) {

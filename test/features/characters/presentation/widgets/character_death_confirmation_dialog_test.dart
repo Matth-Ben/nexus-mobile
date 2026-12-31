@@ -4,9 +4,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_death_confirmation_dialog.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 void main() {
   bool? result;
@@ -54,7 +55,7 @@ void main() {
       find.text('Son harmonisation à Anneau de protection sera rompue.'),
       findsOneWidget,
     );
-    await tester.tap(find.byType(DestructiveButton));
+    await tester.tap(destructiveSheetButton());
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });

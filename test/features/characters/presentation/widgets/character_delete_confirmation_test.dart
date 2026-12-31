@@ -132,7 +132,7 @@ void main() {
 
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Confirmé'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
       (tester) async {
         await _openMultiple(tester, count: 4);
 
-        expect(find.text('Supprimer (4)'), findsOneWidget);
+        expect(find.text('SUPPRIMER (4)'), findsOneWidget);
       },
     );
 
@@ -200,7 +200,7 @@ void main() {
 
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer (2)'));
+      await tester.tap(find.text('SUPPRIMER (2)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Confirmé'), findsOneWidget);
@@ -220,18 +220,16 @@ void main() {
 
       expect(find.text('Delete Halltesse Ambrelune?'), findsOneWidget);
       expect(find.textContaining('This action is permanent'), findsOneWidget);
-      // `SecondaryButton` met son libellé en majuscules à l'affichage
-      // (`core/widgets/secondary_button.dart`), contrairement à
-      // `DestructiveButton` (variant par défaut non `filled`).
+      // `SheetButton` met son libellé en majuscules à l'affichage.
       expect(find.text('CANCEL'), findsOneWidget);
-      expect(find.text('Delete'), findsOneWidget);
+      expect(find.text('DELETE'), findsOneWidget);
     });
 
     testWidgets('dialogue pluriel en anglais', (tester) async {
       await _openMultiple(tester, count: 4, locale: const Locale('en'));
 
       expect(find.text('Delete these 4 characters?'), findsOneWidget);
-      expect(find.text('Delete (4)'), findsOneWidget);
+      expect(find.text('DELETE (4)'), findsOneWidget);
     });
   });
 }

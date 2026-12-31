@@ -307,12 +307,9 @@ class _PrepareSpellsSheetContentState
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: _SpellSearchField(controller: _searchController),
               ),
-              // Une seule classe qui prépare : rendu historique inchangé
-              // (un seul compteur, décompte local [_preparedCount]).
-              // Plusieurs classes : un compteur par classe, décompte local
-              // par classe ([_preparedCountForClass]) — remplace l'ancien
-              // masquage total, même principe que `SpellPreparationCard`.
-              if (widget.classLimits.length == 1)
+              // Décomptes locaux : [_preparedCount] si une seule classe
+              // prépare, sinon un par classe ([_preparedCountForClass]).
+              if (widget.classLimits.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
@@ -321,31 +318,15 @@ class _PrepareSpellsSheetContentState
                     AppSpacing.md,
                   ),
                   child: PreparedSpellsCounter(
-                    count: _preparedCount,
-                    limit: widget.classLimits.single.limit,
-                  ),
-                )
-              else if (widget.classLimits.length > 1)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                  ),
-                  child: Column(
-                    children: [
-                      for (final classLimit in widget.classLimits) ...[
-                        PreparedSpellsCounter(
-                          count: _preparedCountForClass(classLimit.classId),
+                    counts: [
+                      for (final classLimit in widget.classLimits)
+                        (
+                          className: classLimit.className,
+                          count: widget.classLimits.length == 1
+                              ? _preparedCount
+                              : _preparedCountForClass(classLimit.classId),
                           limit: classLimit.limit,
-                          label: l10n.prepareSpellsSheetClassLabel(
-                            classLimit.className.toUpperCase(),
-                          ),
                         ),
-                        if (classLimit != widget.classLimits.last)
-                          const SizedBox(height: AppSpacing.md),
-                      ],
                     ],
                   ),
                 ),

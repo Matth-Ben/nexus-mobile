@@ -261,7 +261,7 @@ void main() {
     expect(find.text('Supprimer cette note ?'), findsOneWidget);
     expect(find.text('Cette action est définitive.'), findsOneWidget);
 
-    await tester.tap(find.text('Supprimer').last);
+    await tester.tap(find.text('SUPPRIMER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.deleteCallCount, 1);
@@ -282,7 +282,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Supprimer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Supprimer').last);
+      await tester.tap(find.text('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(

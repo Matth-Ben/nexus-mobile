@@ -8,10 +8,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/custom_item_form_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 CustomItemFormResult? _result;
 
@@ -81,10 +83,10 @@ Future<void> _openAdvanced(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Finder get _addButton => find.widgetWithText(PrimaryButton, 'AJOUTER');
+Finder get _addButton => primarySheetButton('AJOUTER');
 
 bool _addEnabled(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(_addButton).onPressed != null;
+    tester.widget<SheetButton>(_addButton).onPressed != null;
 
 String _acText(WidgetTester tester) => tester
     .widget<TextField>(
@@ -475,17 +477,24 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.takeException(), isNull);
 
-            // Pied en colonne.
+            // Pied en rangée à toute police : deux libellés courts (spec du
+            // #417, § 2.4).
             final add = locale.languageCode == 'fr' ? 'AJOUTER' : 'ADD';
             final cancel = locale.languageCode == 'fr' ? 'ANNULER' : 'CANCEL';
-            final addBox = tester.getRect(
-              find.widgetWithText(PrimaryButton, add),
-            );
-            expect(addBox.top, lessThan(tester.getRect(find.text(cancel)).top));
+            final addBox = tester.getRect(primarySheetButton(add));
+            final cancelBox = tester.getRect(secondarySheetButton(cancel));
+            expect(addBox.top, cancelBox.top);
+            expect(addBox.size, cancelBox.size);
+            expect(addBox.left - cancelBox.right, moreOrLessEquals(10));
             expect(addBox.right, lessThanOrEqualTo(320));
 
-            for (final text in tester.widgetList<Text>(find.byType(Text))) {
-              final size = text.style?.fontSize;
+            // Aucun texte sous 11 px, sauf les boutons V3 (8,5 : décision Q1).
+            for (final element in find.byType(Text).evaluate()) {
+              if (element.findAncestorWidgetOfExactType<SheetButton>() !=
+                  null) {
+                continue;
+              }
+              final size = (element.widget as Text).style?.fontSize;
               if (size != null) expect(size, greaterThanOrEqualTo(11));
             }
           });

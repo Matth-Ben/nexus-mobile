@@ -13,8 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
@@ -22,6 +21,8 @@ import 'package:personnages/features/auth/presentation/providers/auth_providers.
 import 'package:personnages/features/profile/presentation/widgets/edit_display_name_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final Completer<void> gate = Completer<void>();
@@ -180,7 +181,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), '  Nouveau nom  ');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(repository.updateDisplayNameCallCount, 1);
@@ -199,7 +200,7 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField), '   ');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(repository.lastDisplayName, isNull);
@@ -212,16 +213,14 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.gateUpdateDisplayName = true;
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pump();
 
-      final primaryButton = tester.widget<PrimaryButton>(
-        find.byType(PrimaryButton),
-      );
+      final primaryButton = tester.widget<SheetButton>(primarySheetButton());
       expect(primaryButton.isLoading, isTrue);
 
-      final secondaryButton = tester.widget<SecondaryButton>(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
+      final secondaryButton = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
       );
       expect(secondaryButton.onPressed, isNull);
 
@@ -244,7 +243,7 @@ void main() {
         'Nom pas encore enregistré.',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -279,7 +278,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'En cours de saisie.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -300,7 +299,7 @@ void main() {
     final repository = await _pumpSheet(tester);
     repository.errorToThrow = Exception('boom');
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(
@@ -316,7 +315,7 @@ void main() {
       final repository = await _pumpSheet(tester);
       repository.gateUpdateDisplayName = true;
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pump();
 
       await tester.binding.handlePopRoute();
@@ -363,7 +362,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'New name');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'SAVE'));
+      await tester.tap(primarySheetButton('SAVE'));
       await tester.pumpAndSettle();
 
       expect(find.text('Nickname updated.'), findsOneWidget);

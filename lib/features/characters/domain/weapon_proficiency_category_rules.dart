@@ -11,7 +11,7 @@ import 'pact_weapon_rules.dart';
 /// `weapon_properties.weapon_category`), `items`/`weapon_properties` PORTE
 /// désormais cette donnée structurée. `ProficiencyTokenResolver.resolveWeapon`
 /// (panneau "Infos" ouvert depuis une chip de
-/// `CharacterWeaponProficienciesCard`) l'utilise directement
+/// `CharacterProficienciesCard`) l'utilise directement
 /// (`ProficiencyCatalogWeapon.weaponCategory`) et n'appelle plus cette
 /// classe.
 ///

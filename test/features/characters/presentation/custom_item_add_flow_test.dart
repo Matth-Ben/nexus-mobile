@@ -5,13 +5,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/domain/inventory_catalog_item.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/add_item_flow.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class _Repo implements CharacterRepository {
   @override
@@ -61,7 +62,7 @@ Future<void> _open(
 Future<void> _addNamed(WidgetTester tester, String name) async {
   await tester.enterText(find.byKey(const Key('customItemNameField')), name);
   await tester.pump();
-  await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+  await tester.tap(primarySheetButton('AJOUTER'));
   await tester.pumpAndSettle();
 }
 

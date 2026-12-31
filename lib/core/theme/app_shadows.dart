@@ -39,4 +39,19 @@ abstract final class AppShadows {
   /// `0 2px 0 #3e2415` (`FicheV2.dc.html.html:78` et `:84`). Même couleur que
   /// [AppColors.woodDark].
   static final List<BoxShadow> levelAndHpPill = hardPop(AppColors.woodDark);
+
+  /// Fenêtre de la Fiche V3 (ticket Project #7 #417, `V3SheetPV.dc.html:295`,
+  /// `0 -1px 0 #3e2415, 0 -12px 30px rgba(0,0,0,0.35)`) : filet sombre net
+  /// par-dessus une ombre diffuse. Flutter peint la première en dessous.
+  ///
+  /// Un flou CSS de 30 a un écart-type de 15, soit un `blurRadius` de 25
+  /// (`Shadow.convertRadiusToSigma`).
+  static final List<BoxShadow> sheet = [
+    const BoxShadow(
+      color: AppColors.sheetShadow,
+      offset: Offset(0, -12),
+      blurRadius: 25,
+    ),
+    ...hardPop(AppColors.woodDark, offsetY: -1),
+  ];
 }

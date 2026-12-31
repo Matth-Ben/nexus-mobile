@@ -7,9 +7,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/pixel_icon.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/selection_checkbox.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/condition_type.dart';
@@ -169,9 +169,13 @@ class _ConditionsSheetState extends State<ConditionsSheet> {
                 ),
                 Expanded(
                   child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: AppSpacing.xs,
+                    // Rien en bas : `SheetFooter` porte l'écart avec les
+                    // boutons.
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.xs,
+                      AppSpacing.lg,
+                      0,
                     ),
                     itemCount: ordered.length,
                     separatorBuilder: (_, _) =>
@@ -321,24 +325,26 @@ class _Footer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.sm,
+        0,
         AppSpacing.lg,
-        AppSpacing.md,
+        AppSpacing.lg,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PrimaryButton(
-            label: l10n.conditionsSheetSaveButton,
-            isLoading: isSaving,
-            onPressed: canSave ? onSave : null,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          SecondaryButton(
-            label: l10n.conditionsSheetCancelButton,
-            surface: SecondaryButtonSurface.parchment,
-            onPressed: isSaving ? null : onCancel,
+          SheetFooter(
+            left: SheetButton(
+              label: l10n.conditionsSheetCancelButton,
+              role: SheetButtonRole.secondary,
+              onPressed: onCancel,
+            ),
+            right: SheetButton(
+              label: l10n.conditionsSheetSaveButton,
+              role: SheetButtonRole.primary,
+              isLoading: isSaving,
+              onPressed: canSave ? onSave : null,
+            ),
           ),
           if (canClear)
             Align(

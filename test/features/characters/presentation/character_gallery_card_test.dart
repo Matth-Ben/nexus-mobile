@@ -571,7 +571,7 @@ void main() {
 
     expect(find.text('Retirer cette photo ?'), findsOneWidget);
 
-    await tester.tap(find.text('Retirer').last);
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
 
     expect(fakeRepository.removeGalleryPhotoCallCount, 1);
@@ -605,7 +605,7 @@ void main() {
 
       expect(find.text('Remove this photo?'), findsOneWidget);
 
-      await tester.tap(find.text('Remove').last);
+      await tester.tap(find.text('REMOVE'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.removeGalleryPhotoCallCount, 1);

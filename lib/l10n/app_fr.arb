@@ -1353,7 +1353,7 @@
   },
   "characterListSearchClearTooltip": "Effacer",
   "@characterListSearchClearTooltip": {
-    "description": "`tooltip` du bouton \"×\" qui vide le champ de recherche."
+    "description": "`tooltip` du bouton \"×\" qui vide le champ de recherche (liste des personnages, onglet Aptitudes), et lien sous « Aucune compétence pour… »."
   },
   "characterListFilterButtonLabel": "Filtrer et trier les personnages",
   "@characterListFilterButtonLabel": {
@@ -2037,11 +2037,7 @@
   },
   "characterSkillsCardMasteredLegend": "maîtrisée",
   "@characterSkillsCardMasteredLegend": {
-    "description": "Légende \"● maîtrisée\" en tête de `CharacterSkillsCard`."
-  },
-  "characterSkillsCardD20Chip": "D20",
-  "@characterSkillsCardD20Chip": {
-    "description": "Texte de la puce \"D20\" en bout de ligne de compétence — notation de dé, identique dans les deux langues."
+    "description": "Légende \"● maîtrisée\" en tête de `CharacterSkillsCard`, aussi lue après le nom d'une compétence maîtrisée par un lecteur d'écran."
   },
 
   "characterAppearanceCardTitle": "APPARENCE PHYSIQUE",
@@ -2087,11 +2083,11 @@
   },
   "characterSkillsTabBodySearchHint": "Rechercher une compétence",
   "@characterSkillsTabBodySearchHint": {
-    "description": "`hintText` du champ de recherche \"LES 18 COMPÉTENCES\" de l'onglet \"Aptitudes\" (`_SkillSearchField`)."
+    "description": "`hintText` du champ de recherche \"LES 18 COMPÉTENCES\" de l'onglet \"Aptitudes\"."
   },
   "characterSkillsTabBodyNoMatchMessage": "Aucune compétence pour « {query} ».",
   "@characterSkillsTabBodyNoMatchMessage": {
-    "description": "Message de `_NoSkillMatchState` quand la recherche ne donne aucun résultat.",
+    "description": "Message à la place de la carte \"LES 18 COMPÉTENCES\" quand la recherche ne donne aucun résultat.",
     "placeholders": {
       "query": {
         "type": "String"
@@ -2126,7 +2122,7 @@
 
   "hpAdjustmentSheetTitle": "Ajuster les PV",
   "@hpAdjustmentSheetTitle": {
-    "description": "Titre de `hp_adjustment_sheet.dart` (bouton crayon du bandeau PV)."
+    "description": "Titre de `hp_adjustment_sheet.dart`, affiché en majuscules par `SheetWindow`."
   },
   "hpAdjustmentSheetDamageOption": "Dégâts",
   "@hpAdjustmentSheetDamageOption": {
@@ -2196,7 +2192,7 @@
 
   "restSheetTitle": "Repos",
   "@restSheetTitle": {
-    "description": "Titre de `rest_sheet.dart` (lien \"Prendre un repos\")."
+    "description": "Titre de `rest_sheet.dart`, affiché en majuscules par `SheetWindow`."
   },
   "restSheetCurrentHpLabel": "PV actuels : {currentHp} / {maxHp}",
   "@restSheetCurrentHpLabel": {
@@ -2246,22 +2242,50 @@
   "@restSheetKeepListHelper": {
     "description": "Texte d'aide affiché quand \"Garder ma liste\" est sélectionné dans `rest_sheet.dart::_PreparedSpellsChoice`."
   },
-  "restSheetLongHelpText": "Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.",
+  "restSheetLongHelpText": "Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes.",
   "@restSheetLongHelpText": {
-    "description": "Texte d'aide du repos long dans `rest_sheet.dart::_RestHelpBlock`."
+    "description": "Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage qui a des emplacements de sorts. « Toutes les aptitudes » couvre les sorts innés, dons et traits raciaux ; dés de vie et PV temporaires sont dans des tuiles."
   },
-  "restSheetAfterRestHpLabel": "PV après repos : {maxHp} / {maxHp}",
-  "@restSheetAfterRestHpLabel": {
-    "description": "Ligne \"PV après repos\" du repos long dans `rest_sheet.dart::_RestHelpBlock` — `maxHp` répété volontairement (le repos long restaure toujours au maximum).",
+  "restSheetLongHelpTextWithoutSpellSlots": "Restaure les PV au maximum et recharge toutes les aptitudes.",
+  "@restSheetLongHelpTextWithoutSpellSlots": {
+    "description": "Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage sans emplacement de sorts."
+  },
+  "restSheetAfterRestHpTileLabel": "PV après repos",
+  "@restSheetAfterRestHpTileLabel": {
+    "description": "Libellé de la tuile des PV une fois le repos appliqué (« 38 / 38 »), court et long, dans `rest_sheet.dart`. Affiché en majuscules."
+  },
+  "restSheetSpellSlotsTileLabel": "Emplacements",
+  "@restSheetSpellSlotsTileLabel": {
+    "description": "Libellé de la tuile des emplacements de sorts du repos long dans `rest_sheet.dart`. Affiché en majuscules, place courte."
+  },
+  "restSheetSpellSlotsTileValue": "Tous récupérés",
+  "@restSheetSpellSlotsTileValue": {
+    "description": "Valeur de la tuile `restSheetSpellSlotsTileLabel`."
+  },
+  "restSheetHitDiceSectionTitle": "Dés de vie",
+  "@restSheetHitDiceSectionTitle": {
+    "description": "Dans `rest_sheet.dart` : titre de la section des dés de vie et libellé de la tuile des dés récupérés au repos long. Affiché en majuscules."
+  },
+  "restSheetHitDiceTileValue": "{count, plural, =0{0 récupéré} =1{1 récupéré} other{{count} récupérés}}",
+  "@restSheetHitDiceTileValue": {
+    "description": "Valeur de la tuile des dés de vie récupérés au repos long dans `rest_sheet.dart`.",
     "placeholders": {
-      "maxHp": {
+      "count": {
         "type": "int"
       }
     }
   },
+  "restSheetTemporaryHpTileLabel": "PV temporaires",
+  "@restSheetTemporaryHpTileLabel": {
+    "description": "Libellé de la tuile des PV temporaires du repos long dans `rest_sheet.dart`, affichée seulement s'il y en a. Affiché en majuscules."
+  },
+  "restSheetTemporaryHpTileValue": "Retirés",
+  "@restSheetTemporaryHpTileValue": {
+    "description": "Valeur de la tuile `restSheetTemporaryHpTileLabel`."
+  },
   "restSheetHitDiceAvailableLabel": "Dés de vie disponibles : {remaining}/{total} (d{hitDie})",
   "@restSheetHitDiceAvailableLabel": {
-    "description": "Ligne d'état des dés de vie du repos court mono-classe dans `rest_sheet.dart::_ShortRestHitDiceBlock`.",
+    "description": "Sous-titre de la carte d'une classe au repos court, dans `rest_sheet_hit_dice.dart`.",
     "placeholders": {
       "remaining": {
         "type": "int"
@@ -2276,46 +2300,40 @@
   },
   "restSheetDiceToSpendLabel": "Dés à dépenser",
   "@restSheetDiceToSpendLabel": {
-    "description": "Libellé \"Dés à dépenser\" du stepper de `rest_sheet.dart` (mono-classe et multiclasse)."
+    "description": "Libellé des compteurs de dés du repos court dans `rest_sheet_hit_dice.dart` : titre de la carte avec une seule classe, à droite du titre de section avec plusieurs."
   },
   "restSheetNoHitDiceAvailable": "Aucun dé de vie disponible. Le repos court reste gratuit — aucune action supplémentaire requise.",
   "@restSheetNoHitDiceAvailable": {
-    "description": "Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet.dart::_ShortRestHitDiceBlock`."
+    "description": "Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet_hit_dice.dart`."
   },
   "restSheetRollMethodOption": "Lancer les dés",
   "@restSheetRollMethodOption": {
-    "description": "Segment \"Lancer les dés\" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`."
+    "description": "Segment \"Lancer les dés\" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`."
   },
   "restSheetAverageMethodOption": "Valeur moyenne",
   "@restSheetAverageMethodOption": {
-    "description": "Segment \"Valeur moyenne\" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`."
+    "description": "Segment \"Valeur moyenne\" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`."
   },
   "restSheetRerollLink": "Relancer les dés",
   "@restSheetRerollLink": {
-    "description": "Lien \"Relancer les dés\" de `rest_sheet.dart`, affiché en méthode \"Lancer les dés\"."
+    "description": "Lien \"Relancer les dés\" de `rest_sheet_hit_dice.dart`, affiché en méthode \"Lancer les dés\"."
   },
   "restSheetAverageFormulaHint": "(moitié du dé arrondie au supérieur, +1, par dé)",
   "@restSheetAverageFormulaHint": {
-    "description": "Rappel de la formule de valeur moyenne, affiché en méthode \"Valeur moyenne\" dans `rest_sheet.dart`."
+    "description": "Rappel de la formule de valeur moyenne, affiché en méthode \"Valeur moyenne\" dans `rest_sheet_hit_dice.dart`."
   },
   "restSheetAlreadyMaxHpMessage": "PV déjà au maximum : ce repos ne restaurera aucun PV supplémentaire.",
   "@restSheetAlreadyMaxHpMessage": {
-    "description": "`InfoBanner` affichée quand les PV sont déjà au maximum lors d'un repos court, dans `rest_sheet.dart`."
+    "description": "`SheetNote` affichée quand des dés sont dépensés alors que les PV sont déjà au maximum, dans `rest_sheet_hit_dice.dart`."
   },
-  "restSheetHpRestoredTitle": "PV restaurés",
-  "@restSheetHpRestoredTitle": {
-    "description": "Titre de la `GainRow` \"PV restaurés\" du repos court dans `rest_sheet.dart`."
+  "restSheetHpRestoredTileLabel": "PV restaurés",
+  "@restSheetHpRestoredTileLabel": {
+    "description": "Libellé de la tuile des PV regagnés au repos court dans `rest_sheet.dart`. Affiché en majuscules."
   },
-  "restSheetHpRestoredSubtitle": "{currentHp} → {newHp} (+{gain})",
-  "@restSheetHpRestoredSubtitle": {
-    "description": "Sous-titre de la `GainRow` \"PV restaurés\" du repos court dans `rest_sheet.dart`.",
+  "restSheetHpRestoredTileValue": "{gain, plural, =0{Aucun} other{+{gain}}}",
+  "@restSheetHpRestoredTileValue": {
+    "description": "Valeur de la tuile `restSheetHpRestoredTileLabel` : PV réellement regagnés, plafonnés au maximum.",
     "placeholders": {
-      "currentHp": {
-        "type": "int"
-      },
-      "newHp": {
-        "type": "int"
-      },
       "gain": {
         "type": "int"
       }
@@ -2323,28 +2341,10 @@
   },
   "restSheetPoolRolledLabel": "{className} (d{hitDie})",
   "@restSheetPoolRolledLabel": {
-    "description": "En-tête du bloc de jet par classe, repos court multiclassé, dans `rest_sheet.dart::_MulticlassShortRestHitDiceBlock`.",
+    "description": "Classe et son dé, dans `rest_sheet_hit_dice.dart` : au-dessus de ses résultats au repos court multiclassé, titre de sa carte dans la répartition du repos long.",
     "placeholders": {
       "className": {
         "type": "String"
-      },
-      "hitDie": {
-        "type": "int"
-      }
-    }
-  },
-  "restSheetPoolStatusLabel": "{className} — dés de vie disponibles : {available}/{total} (d{hitDie})",
-  "@restSheetPoolStatusLabel": {
-    "description": "Ligne d'état des dés de vie d'UN pool, repos court multiclassé, dans `rest_sheet.dart::_PoolSpendRow`.",
-    "placeholders": {
-      "className": {
-        "type": "String"
-      },
-      "available": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
       },
       "hitDie": {
         "type": "int"
@@ -2353,23 +2353,17 @@
   },
   "restSheetRecoveredAllocationTitle": "Dés de vie récupérés : {count} — répartissez-les entre vos classes",
   "@restSheetRecoveredAllocationTitle": {
-    "description": "Titre de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet.dart::_LongRestRecoveryChoice`.",
+    "description": "Consigne de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet_hit_dice.dart`.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "restSheetRecoveredPoolLabel": "{className} (d{hitDie}) — {spent} dépensé(s)",
-  "@restSheetRecoveredPoolLabel": {
-    "description": "Ligne d'UN pool de la répartition des dés de vie récupérés, dans `rest_sheet.dart::_LongRestRecoveryChoice`.",
+  "restSheetSpentDiceLabel": "{spent} dépensé(s)",
+  "@restSheetSpentDiceLabel": {
+    "description": "Sous-titre de la carte d'une classe dans la répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.",
     "placeholders": {
-      "className": {
-        "type": "String"
-      },
-      "hitDie": {
-        "type": "int"
-      },
       "spent": {
         "type": "int"
       }
@@ -2377,7 +2371,7 @@
   },
   "restSheetRemainingToAllocateLabel": "Reste à répartir : {remaining}",
   "@restSheetRemainingToAllocateLabel": {
-    "description": "Ligne \"Reste à répartir\" de `rest_sheet.dart::_LongRestRecoveryChoice`.",
+    "description": "À droite du titre de la section, répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.",
     "placeholders": {
       "remaining": {
         "type": "int"
@@ -3493,21 +3487,29 @@
   "@characterRaceChoicesCardToolLabel": {
     "description": "Libellé d'une entrée d'outil de race à choix, carte `CharacterRaceChoicesCard`."
   },
-  "characterArmorProficienciesCardTitle": "MAÎTRISES D'ARMURES",
-  "@characterArmorProficienciesCardTitle": {
-    "description": "Titre de `CharacterArmorProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardTitle": "MAÎTRISES",
+  "@characterProficienciesCardTitle": {
+    "description": "Titre de `CharacterProficienciesCard`, volet \"Compétences\"."
   },
-  "characterWeaponProficienciesCardTitle": "MAÎTRISES D'ARMES",
-  "@characterWeaponProficienciesCardTitle": {
-    "description": "Titre de `CharacterWeaponProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardArmorLabel": "Armures",
+  "@characterProficienciesCardArmorLabel": {
+    "description": "Libellé de la ligne des maîtrises d'armures de `CharacterProficienciesCard`. Colonne étroite : un mot court."
   },
-  "characterToolProficienciesCardTitle": "MAÎTRISES D'OUTILS",
-  "@characterToolProficienciesCardTitle": {
-    "description": "Titre de `CharacterToolProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardWeaponsLabel": "Armes",
+  "@characterProficienciesCardWeaponsLabel": {
+    "description": "Libellé de la ligne des maîtrises d'armes de `CharacterProficienciesCard`. Colonne étroite : un mot court."
+  },
+  "characterProficienciesCardToolsLabel": "Outils",
+  "@characterProficienciesCardToolsLabel": {
+    "description": "Libellé de la ligne des maîtrises d'outils de `CharacterProficienciesCard`. Colonne étroite : un mot court."
   },
   "characterLanguagesCardTitle": "LANGUES CONNUES",
   "@characterLanguagesCardTitle": {
-    "description": "Titre de `CharacterLanguagesCard`, onglet \"Compétences\"."
+    "description": "Titre de `CharacterLanguagesCard`, volet \"Compétences\"."
+  },
+  "characterLanguagesCardSpokenLabel": "Parlées",
+  "@characterLanguagesCardSpokenLabel": {
+    "description": "Libellé de la seule ligne de `CharacterLanguagesCard` (langues parlées). Colonne étroite : un mot court."
   },
   "characterInvocationsCardTitle": "INVOCATIONS CONNUES",
   "@characterInvocationsCardTitle": {
@@ -3831,11 +3833,11 @@
   },
   "characterInventoryTabBodyNoFilterMatchMessage": "Aucun objet dans cette catégorie.",
   "@characterInventoryTabBodyNoFilterMatchMessage": {
-    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`)."
+    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`SheetMessageCard`)."
   },
   "characterInventoryTabBodyShowAllButton": "Tout afficher",
   "@characterInventoryTabBodyShowAllButton": {
-    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout »."
+    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`SheetMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout »."
   },
   "characterInventoryTabBodyEquippedSectionTitle": "ÉQUIPÉ",
   "@characterInventoryTabBodyEquippedSectionTitle": {
@@ -3847,11 +3849,11 @@
   },
   "characterInventoryTabBodyEmptyTitle": "Inventaire vide",
   "@characterInventoryTabBodyEmptyTitle": {
-    "description": "Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire."
+    "description": "Titre de l'état vide de l'onglet Sac (`SheetMessageCard`), aucun objet du tout dans l'inventaire."
   },
   "characterInventoryTabBodyEmptyMessage": "Aucun objet dans cet inventaire pour l'instant.",
   "@characterInventoryTabBodyEmptyMessage": {
-    "description": "Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`)."
+    "description": "Sous-titre de l'état vide de l'onglet Sac (`SheetMessageCard`)."
   },
   "characterInventoryTabBodySectionCount": "{count, plural, =1{1 objet} other{{count} objets}}",
   "@characterInventoryTabBodySectionCount": {
@@ -4708,19 +4710,6 @@
   "@currencyConversionSheetApplyButton": {
     "description": "Bouton primaire de validation de la conversion."
   },
-  "characterSpellsSectionTitle": "SORTS",
-  "@characterSpellsSectionTitle": {
-    "description": "Titre \"SORTS\" affiché au-dessus du bloc \"Magie de pacte\" dans `CharacterSpellsSection` (uniquement visible si le personnage a de la magie de pacte, voir `hasPact`)."
-  },
-  "characterSpellsSectionPactLabel": "Magie de pacte — Niveau {level}",
-  "@characterSpellsSectionPactLabel": {
-    "description": "Libellé de `_PactSlotBanner`, à côté de l'icône de flamme.",
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
   "characterSpellsSectionPactSlotsSemanticLabel": "Emplacements de pacte : {remaining} restants sur {total} (niveau {level})",
   "@characterSpellsSectionPactSlotsSemanticLabel": {
     "description": "`Semantics.label` de `SpellSlotDots` pour un emplacement de pacte (`slot.isPact`).",
@@ -4750,7 +4739,7 @@
   },
   "characterSpellsSectionSlotLevelSemanticLabel": "Niveau {level} : {remaining} sur {total} emplacements disponibles",
   "@characterSpellsSectionSlotLevelSemanticLabel": {
-    "description": "`Semantics.label` d'une ligne d'emplacements d'un niveau (carte des emplacements, compteur du titre de groupe de sorts).",
+    "description": "`Semantics.label` d'un niveau de la carte des emplacements.",
     "placeholders": {
       "level": {
         "type": "int"
@@ -4763,22 +4752,13 @@
       }
     }
   },
-  "characterSpellsSectionGrantBadgeSemanticLabel": "Toujours préparé, accordé par : {sourceLabel}",
-  "@characterSpellsSectionGrantBadgeSemanticLabel": {
-    "description": "`Semantics.label` de `_GrantBadge` — `sourceLabel` reste `SpellGrantSource.label` (domain, non traduit, voir le registre de dette technique).",
-    "placeholders": {
-      "sourceLabel": {
-        "type": "String"
-      }
-    }
-  },
-  "characterSpellsSectionInnateBadgeLabel": "INNÉ",
+  "characterSpellsSectionInnateBadgeLabel": "Inné",
   "@characterSpellsSectionInnateBadgeLabel": {
-    "description": "Libellé de la pastille `_RowBadge` d'un sort inné (`_InnateUsage`)."
+    "description": "Badge d'un sort inné dont la race n'est pas connue (import, ancien cache) ; sinon le badge porte le nom de la race."
   },
   "characterSpellsSectionInnateExhaustedLabel": "Épuisé",
   "@characterSpellsSectionInnateExhaustedLabel": {
-    "description": "Texte affiché à la place de la pastille pleine quand l'usage inné est épuisé (`_InnateUsage`)."
+    "description": "Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`)."
   },
   "characterSpellsSectionInnateAvailableSemanticLabel": "Sort inné, sans emplacement, {remaining, plural, =1{1 utilisation restante} other{{remaining} utilisations restantes}} sur {max}, repos long",
   "@characterSpellsSectionInnateAvailableSemanticLabel": {
@@ -4796,10 +4776,6 @@
   "@characterSpellsSectionInnateExhaustedSemanticLabel": {
     "description": "`Semantics.label` de `_InnateUsage` une fois l'usage épuisé."
   },
-  "characterSpellsTabBodyLimitedUseFeaturesCardTitle": "INVOCATIONS & APTITUDES À USAGE LIMITÉ",
-  "@characterSpellsTabBodyLimitedUseFeaturesCardTitle": {
-    "description": "Titre de `CharacterClassFeaturesCard` en pied de cet onglet (D142, registre de dette technique : point du titre littéral refermé par ce lot)."
-  },
   "characterSpellsTabBodySearchHint": "Rechercher un sort",
   "@characterSpellsTabBodySearchHint": {
     "description": "`hintText` du champ de recherche de l'onglet \"Sorts\"."
@@ -4808,21 +4784,25 @@
   "@characterSpellsTabBodySearchClearTooltip": {
     "description": "Tooltip du bouton d'effacement du champ de recherche de l'onglet \"Sorts\"."
   },
+  "characterSpellsTabBodySearchCloseTooltip": "Fermer la recherche",
+  "@characterSpellsTabBodySearchCloseTooltip": {
+    "description": "Tooltip de la croix du champ de recherche de l'onglet \"Sorts\" quand il est vide : ferme le champ et retire les filtres."
+  },
   "characterSpellsTabBodyNoMatchAllLabel": "Aucun sort",
   "@characterSpellsTabBodyNoMatchAllLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.all`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.all`."
   },
   "characterSpellsTabBodyNoMatchPreparedLabel": "Aucun sort préparé",
   "@characterSpellsTabBodyNoMatchPreparedLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.prepared`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.prepared`."
   },
   "characterSpellsTabBodyNoMatchUnpreparedLabel": "Aucun sort non préparé",
   "@characterSpellsTabBodyNoMatchUnpreparedLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.unprepared`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.unprepared`."
   },
   "characterSpellsTabBodyNoMatchMessageEmpty": "{kind}.",
   "@characterSpellsTabBodyNoMatchMessageEmpty": {
-    "description": "Message de `_NoMatchState` quand la recherche est vide (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchAllLabel`).",
+    "description": "Message quand le filtre de préparation ne laisse aucun sort (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchPreparedLabel`).",
     "placeholders": {
       "kind": {
         "type": "String"
@@ -4831,7 +4811,7 @@
   },
   "characterSpellsTabBodyNoMatchMessageQuery": "{kind} pour « {query} ».",
   "@characterSpellsTabBodyNoMatchMessageQuery": {
-    "description": "Message de `_NoMatchState` quand la recherche en cours ne donne aucun résultat.",
+    "description": "Message quand la recherche en cours ne donne aucun résultat.",
     "placeholders": {
       "kind": {
         "type": "String"
@@ -4841,25 +4821,21 @@
       }
     }
   },
-  "characterSpellsTabBodyEmptyStateTitle": "AUCUN SORT",
+  "characterSpellsTabBodyEmptyStateTitle": "Aucun sort",
   "@characterSpellsTabBodyEmptyStateTitle": {
-    "description": "Titre de `_EmptySpellsState` (aucun sort du tout sur la fiche)."
+    "description": "Titre de la carte d'un lanceur sans aucun sort sur sa fiche."
   },
   "characterSpellsTabBodyEmptyStateBody": "Aucun sort sur cette fiche pour l'instant. Pour les classes qui lancent des sorts, ils se choisissent depuis l'assistant de création ou à la montée de niveau.",
   "@characterSpellsTabBodyEmptyStateBody": {
-    "description": "Sous-titre de `_EmptySpellsState`."
+    "description": "Texte de la carte d'un lanceur sans aucun sort sur sa fiche."
   },
   "characterSpellsTabBodyNonCasterMessage": "Ce personnage ne lance pas de sorts.",
   "@characterSpellsTabBodyNonCasterMessage": {
-    "description": "Message de `_NonCasterEmptyState` (classe sans emplacements de sorts)."
+    "description": "Message de l'onglet \"Sorts\" d'un personnage qui ne lance pas de sorts."
   },
-  "characterSpellsTabBodyResourcesTitle": "RESSOURCES",
-  "@characterSpellsTabBodyResourcesTitle": {
-    "description": "Titre de la carte des aptitudes à usage limité quand le personnage ne lance pas de sorts."
-  },
-  "characterSpellsTabBodySlotsCardTitle": "EMPLACEMENTS DE SORTS",
+  "characterSpellsTabBodySlotsCardTitle": "EMPLACEMENTS",
   "@characterSpellsTabBodySlotsCardTitle": {
-    "description": "Titre de la carte listant les emplacements de sorts de chaque niveau disponible."
+    "description": "Titre de la carte des emplacements de sorts, en tête de sa première rangée."
   },
   "characterSpellsTabBodySlotsLevelLabel": "Niveau {level}",
   "@characterSpellsTabBodySlotsLevelLabel": {
@@ -4869,6 +4845,110 @@
         "type": "int"
       }
     }
+  },
+  "characterSpellsStatAttackLabel": "ATTAQUE",
+  "@characterSpellsStatAttackLabel": {
+    "description": "Libellé de la tuile « bonus d'attaque des sorts » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatAttackSemantics": "Attaque : {value}",
+  "@characterSpellsStatAttackSemantics": {
+    "description": "Libellé lecteur d'écran de la tuile ATTAQUE (`value` : bonus signé).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsStatSaveDcLabel": "DD DE SAUVEGARDE",
+  "@characterSpellsStatSaveDcLabel": {
+    "description": "Libellé de la tuile « DD de sauvegarde des sorts » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatSaveDcSemantics": "DD de sauvegarde : {value}",
+  "@characterSpellsStatSaveDcSemantics": {
+    "description": "Libellé lecteur d'écran de la tuile DD DE SAUVEGARDE.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsStatAbilityLabel": "CARACTÉRISTIQUE",
+  "@characterSpellsStatAbilityLabel": {
+    "description": "Libellé de la tuile « caractéristique d'incantation » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatAbilitySemantics": "Caractéristique : {ability}",
+  "@characterSpellsStatAbilitySemantics": {
+    "description": "Libellé lecteur d'écran de la tuile CARACTÉRISTIQUE (`ability` : nom complet, ex. « Intelligence »).",
+    "placeholders": {
+      "ability": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsSlotLevelShortLabel": "Niv. {level}",
+  "@characterSpellsSlotLevelShortLabel": {
+    "description": "Niveau d'emplacements dans la carte EMPLACEMENTS, devant ses points.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsSlotPactShortLabel": "Pacte niv. {level}",
+  "@characterSpellsSlotPactShortLabel": {
+    "description": "Emplacements de pacte (Occultiste) dans la carte EMPLACEMENTS, devant leurs points.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsCantripsMeta": "toujours prêts",
+  "@characterSpellsCantripsMeta": {
+    "description": "À droite du titre du groupe « Sorts mineurs »."
+  },
+  "characterSpellsSlotTotalMeta": "{count, plural, =1{1 emplacement} other{{count} emplacements}}",
+  "@characterSpellsSlotTotalMeta": {
+    "description": "À droite du titre d'un groupe « Niveau N » : nombre total d'emplacements classiques de ce niveau, dépensés compris.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsMarkerAlwaysReady": "Toujours prêt",
+  "@characterSpellsMarkerAlwaysReady": {
+    "description": "Libellé lecteur d'écran du rond à cadenas d'un sort (sort mineur, accordé par une sous-classe, inné, ou d'une classe à sorts connus)."
+  },
+  "characterSpellsMarkerPrepared": "Préparé",
+  "@characterSpellsMarkerPrepared": {
+    "description": "Libellé lecteur d'écran du rond doré d'un sort préparé."
+  },
+  "characterSpellsMarkerUnprepared": "Non préparé",
+  "@characterSpellsMarkerUnprepared": {
+    "description": "Libellé lecteur d'écran du rond pointillé d'un sort à préparer."
+  },
+  "characterSpellsPrepareAction": "Préparer {spellName}",
+  "@characterSpellsPrepareAction": {
+    "description": "Bouton du rond pointillé d'un sort : le prépare.",
+    "placeholders": {
+      "spellName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsUnprepareAction": "Ne plus préparer {spellName}",
+  "@characterSpellsUnprepareAction": {
+    "description": "Bouton du rond doré d'un sort : ne le prépare plus.",
+    "placeholders": {
+      "spellName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsRitualSubtitle": "rituel",
+  "@characterSpellsRitualSubtitle": {
+    "description": "Mention d'un sort rituel dans le sous-titre de sa ligne (« Divination · action · rituel »)."
   },
   "spellActionSheetTitle": "Lancer {spellName}",
   "@spellActionSheetTitle": {
@@ -5028,7 +5108,7 @@
   },
   "spellPreparationCardTitle": "PRÉPARATION DES SORTS",
   "@spellPreparationCardTitle": {
-    "description": "Titre de `SpellPreparationCard`, réutilisé tel quel pour le titre de `showSpellPreparationInfoSheet` (même texte)."
+    "description": "Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`)."
   },
   "spellPreparationCardInfoTooltip": "Comment fonctionne la préparation des sorts ?",
   "@spellPreparationCardInfoTooltip": {
@@ -5036,7 +5116,7 @@
   },
   "spellPreparationCardClassLabel": "SORTS PRÉPARÉS — {className}",
   "@spellPreparationCardClassLabel": {
-    "description": "Libellé de `PreparedSpellsCounter` pour une classe donnée, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.",
+    "description": "Base du `Semantics.label` du décompte d'une classe donnée, quand le personnage a plusieurs classes qui préparent (`PreparedSpellsCounter`).",
     "placeholders": {
       "className": {
         "type": "String"
@@ -5045,24 +5125,24 @@
   },
   "spellPreparationCardDefaultLabel": "SORTS PRÉPARÉS",
   "@spellPreparationCardDefaultLabel": {
-    "description": "Libellé par défaut de `PreparedSpellsCounter` (rendu mono-classe historique)."
+    "description": "Titre de `PreparedSpellsCounter`, et base du `Semantics.label` de son décompte quand une seule classe prépare."
   },
-  "spellPreparationCardOverLimitStatus": "Limite dépassée de {overBy}",
+  "spellPreparationCardOverLimitStatus": "limite dépassée de {overBy}",
   "@spellPreparationCardOverLimitStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count > limit`.",
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count > limit`, à la suite du décompte (« 7 / 6 · limite dépassée de 1 »).",
     "placeholders": {
       "overBy": {
         "type": "int"
       }
     }
   },
-  "spellPreparationCardLimitReachedStatus": "Limite atteinte",
+  "spellPreparationCardLimitReachedStatus": "limite atteinte",
   "@spellPreparationCardLimitReachedStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count == limit`."
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count == limit`, à la suite du décompte."
   },
-  "spellPreparationCardRemainingToPrepareStatus": "{remaining, plural, =1{Encore 1 sort à préparer} other{Encore {remaining} sorts à préparer}}",
+  "spellPreparationCardRemainingToPrepareStatus": "encore {remaining} à choisir",
   "@spellPreparationCardRemainingToPrepareStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count < limit`.",
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count < limit`, à la suite du décompte (« 4 / 6 · encore 2 à choisir »).",
     "placeholders": {
       "remaining": {
         "type": "int"
@@ -5092,7 +5172,7 @@
   "@spellPreparationCardInfoEntryPrepareTitle": {
     "description": "Titre de la première entrée de `showSpellPreparationInfoSheet`."
   },
-  "spellPreparationCardInfoEntryPrepareBody": "Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, grisés, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».",
+  "spellPreparationCardInfoEntryPrepareBody": "Seuls les sorts préparés peuvent être lancés. Dans la liste, un rond doré marque un sort préparé, un rond pointillé un sort qui ne l'est pas. Touchez ce rond pour préparer le sort ou annuler sa préparation.",
   "@spellPreparationCardInfoEntryPrepareBody": {
     "description": "Corps de la première entrée de `showSpellPreparationInfoSheet`."
   },
@@ -5154,15 +5234,6 @@
   "prepareSpellsSheetTitle": "PRÉPARER MES SORTS",
   "@prepareSpellsSheetTitle": {
     "description": "Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`)."
-  },
-  "prepareSpellsSheetClassLabel": "SORTS PRÉPARÉS — {className}",
-  "@prepareSpellsSheetClassLabel": {
-    "description": "Libellé de `PreparedSpellsCounter` pour une classe donnée dans `showPrepareSpellsSheet`, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.",
-    "placeholders": {
-      "className": {
-        "type": "String"
-      }
-    }
   },
   "prepareSpellsSheetSearchHint": "Rechercher un sort",
   "@prepareSpellsSheetSearchHint": {
@@ -6065,13 +6136,9 @@
   "@characterSpellsSectionConcentrationSemanticLabel": {
     "description": "Libellé lecteur d'écran de la pastille « C » d'un sort à concentration."
   },
-  "spellSlotCorrectionOpenButton": "Corriger",
-  "@spellSlotCorrectionOpenButton": {
-    "description": "Bouton de l'en-tête de la carte Emplacements qui ouvre la feuille de correction manuelle."
-  },
   "spellSlotCorrectionSheetTitle": "Corriger les emplacements",
   "@spellSlotCorrectionSheetTitle": {
-    "description": "Titre de la feuille de correction des emplacements."
+    "description": "Titre de la feuille de correction des emplacements, et infobulle du crayon qui l'ouvre."
   },
   "spellSlotCorrectionHintRecover": "Pour une Récupération arcanique, une Perle de pouvoir ou la magie de pacte.",
   "@spellSlotCorrectionHintRecover": {
@@ -7844,10 +7911,6 @@
   "@updateBannerCompactSemantics": {
     "description": "Sémantique (bouton unique) de la forme compacte de `UpdateSuggestedBanner`."
   },
-  "characterSpellsSectionRitualBadgeLabel": "R",
-  "@characterSpellsSectionRitualBadgeLabel": {"description": "Lettre de la pastille « R » d'un sort rituel sur la ligne de sort."},
-  "characterSpellsSectionRitualSemanticLabel": "Rituel",
-  "@characterSpellsSectionRitualSemanticLabel": {"description": "Libellé lecteur d'écran de la pastille « R » (sort rituel)."},
   "spellInfoPanelRitualLabel": "Rituel",
   "@spellInfoPanelRitualLabel": {"description": "Libellé de la ligne « Rituel » du panneau « Infos » d'un sort."},
   "spellInfoPanelRitualValue": "Oui · +10 min d'incantation",
@@ -7965,23 +8028,29 @@
   "hpAdjustmentSheetQuickAmountLabel": "Montant {amount}",
   "@hpAdjustmentSheetQuickAmountLabel": {"description": "Libellé sémantique d'une puce de montant rapide de la feuille PV : un appui remplace le montant saisi.", "placeholders": {"amount": {"type": "int"}}},
   "hpAdjustmentSheetPreviewEmpty": "Saisissez un montant",
-  "@hpAdjustmentSheetPreviewEmpty": {"description": "Aperçu de la feuille PV quand le montant vaut 0."},
-  "hpAdjustmentSheetPreviewChange": "{from} PV → {to} PV",
-  "@hpAdjustmentSheetPreviewChange": {"description": "Aperçu principal de la feuille PV (dégâts ou soins qui changent les PV actuels).", "placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewEmpty": {"description": "Aperçu de la feuille PV quand le montant vaut 0, suivi de « · Max 9999 »."},
+  "hpAdjustmentSheetPreviewHpBefore": "{hp} PV",
+  "@hpAdjustmentSheetPreviewHpBefore": {"description": "Aperçu de la feuille PV, partie « départ » : PV actuels, suivis du résultat (`hpAdjustmentSheetPreviewHpAfter`) dans une autre couleur.", "placeholders": {"hp": {"type": "int"}}},
+  "hpAdjustmentSheetPreviewHpAfter": "→ {hp} PV",
+  "@hpAdjustmentSheetPreviewHpAfter": {"description": "Aperçu de la feuille PV, partie « résultat » : PV après les dégâts ou les soins.", "placeholders": {"hp": {"type": "int"}}},
+  "hpAdjustmentSheetPreviewTempLostFirst": "{count, plural, =1{le PV temporaire part d'abord} other{les {count} PV temporaires partent d'abord}}",
+  "@hpAdjustmentSheetPreviewTempLostFirst": {"description": "Aperçu de la feuille PV, note après « · » : les dégâts emportent tous les PV temporaires puis des PV. Un lecteur d'écran lit à la place `hpAdjustmentSheetPreviewTempAbsorbed`, plus complet.", "placeholders": {"count": {"type": "int"}}},
   "hpAdjustmentSheetPreviewUnchanged": "{hp} PV (inchangés)",
-  "@hpAdjustmentSheetPreviewUnchanged": {"description": "Aperçu principal de la feuille PV quand des dégâts sont entièrement absorbés par les PV temporaires.", "placeholders": {"hp": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewUnchanged": {"description": "Aperçu de la feuille PV quand des dégâts ne changent pas les PV (absorbés par les PV temporaires, ou déjà à 0).", "placeholders": {"hp": {"type": "int"}}},
   "hpAdjustmentSheetPreviewAlreadyMax": "{hp} PV (déjà au maximum)",
-  "@hpAdjustmentSheetPreviewAlreadyMax": {"description": "Aperçu principal de la feuille PV : soins alors que les PV sont déjà au maximum.", "placeholders": {"hp": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewAlreadyMax": {"description": "Aperçu de la feuille PV : soins alors que les PV sont déjà au maximum.", "placeholders": {"hp": {"type": "int"}}},
   "hpAdjustmentSheetPreviewTempAbsorbed": "{absorbed, plural, =1{1 PV temporaire absorbé} other{{absorbed} PV temporaires absorbés}} ({from} → {to})",
-  "@hpAdjustmentSheetPreviewTempAbsorbed": {"description": "Aperçu secondaire de la feuille PV : PV temporaires consommés par des dégâts.", "placeholders": {"absorbed": {"type": "int"}, "from": {"type": "int"}, "to": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewTempAbsorbed": {"description": "Aperçu de la feuille PV, note après « · » : PV temporaires consommés par des dégâts entièrement absorbés. Lu aussi par un lecteur d'écran dès que des PV temporaires sont consommés.", "placeholders": {"absorbed": {"type": "int"}, "from": {"type": "int"}, "to": {"type": "int"}}},
   "hpAdjustmentSheetPreviewMaxReached": "Maximum atteint ({max})",
-  "@hpAdjustmentSheetPreviewMaxReached": {"description": "Aperçu secondaire de la feuille PV : soins plafonnés au maximum de PV.", "placeholders": {"max": {"type": "int"}}},
-  "hpAdjustmentSheetPreviewTempChange": "PV temporaires : {from} → {to}",
-  "@hpAdjustmentSheetPreviewTempChange": {"description": "Aperçu principal de la feuille PV en mode PV temporaires quand le nouveau montant remplace l'actuel.", "placeholders": {"from": {"type": "int"}, "to": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewMaxReached": {"description": "Aperçu de la feuille PV, note après « · » : soins plafonnés au maximum de PV.", "placeholders": {"max": {"type": "int"}}},
+  "hpAdjustmentSheetPreviewTempBefore": "PV temporaires : {temp}",
+  "@hpAdjustmentSheetPreviewTempBefore": {"description": "Aperçu de la feuille PV en mode PV temporaires, partie « départ » : PV temporaires actuels, suivis du résultat (`hpAdjustmentSheetPreviewTempAfter`) dans une autre couleur.", "placeholders": {"temp": {"type": "int"}}},
+  "hpAdjustmentSheetPreviewTempAfter": "→ {temp}",
+  "@hpAdjustmentSheetPreviewTempAfter": {"description": "Aperçu de la feuille PV en mode PV temporaires, partie « résultat » : le nouveau montant remplace l'actuel.", "placeholders": {"temp": {"type": "int"}}},
   "hpAdjustmentSheetPreviewTempUnchanged": "PV temporaires : {temp} (inchangés)",
-  "@hpAdjustmentSheetPreviewTempUnchanged": {"description": "Aperçu principal de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.", "placeholders": {"temp": {"type": "int"}}},
+  "@hpAdjustmentSheetPreviewTempUnchanged": {"description": "Aperçu de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.", "placeholders": {"temp": {"type": "int"}}},
   "hpAdjustmentSheetPreviewTempNoStack": "Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.",
-  "@hpAdjustmentSheetPreviewTempNoStack": {"description": "Aperçu secondaire de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels)."},
+  "@hpAdjustmentSheetPreviewTempNoStack": {"description": "Seconde ligne de l'aperçu de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels)."},
   "hpAdjustmentSheetPreviewSemantics": "Aperçu : {current} points de vie, deviendront {next}",
   "@hpAdjustmentSheetPreviewSemantics": {"description": "Libellé sémantique de l'aperçu de la feuille PV quand les PV actuels changent.", "placeholders": {"current": {"type": "int"}, "next": {"type": "int"}}},
   "hpAdjustmentSheetPreviewTempSemantics": "Aperçu : {current} points de vie temporaires, deviendront {next}",
@@ -7993,7 +8062,7 @@
   "freeDiceRollSheetRangeSemantics": "Résultat entre {min} et {max}",
   "@freeDiceRollSheetRangeSemantics": {"description": "Libellé sémantique de la ligne d'aperçu du lancer libre.", "placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
   "restSheetShortHelpText": "Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.",
-  "@restSheetShortHelpText": {"description": "Texte d'aide du repos court (`rest_sheet.dart::_RestHelpBlock`), sous la bascule, quand au moins un pool de dés de vie est connu."},
+  "@restSheetShortHelpText": {"description": "Texte d'aide du repos court (`rest_sheet.dart`), sous la bascule, quand au moins un pool de dés de vie est connu."},
   "restSheetShortHelpTextWithoutHitDice": "Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court.",
   "@restSheetShortHelpTextWithoutHitDice": {"description": "Texte d'aide du repos court quand aucun pool de dés de vie n'est connu (aucune dépense possible : la phrase sur les dés de vie est retirée pour rester vraie)."},
   "restSheetShortHelpPactSuffix": "Vos emplacements de magie de pacte sont aussi rechargés.",

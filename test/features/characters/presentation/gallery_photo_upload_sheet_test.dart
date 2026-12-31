@@ -17,8 +17,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
@@ -46,6 +44,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/gallery_photo_upload_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   int addGalleryPhotoCallCount = 0;
@@ -488,7 +488,7 @@ void main() {
     expect(find.text('URL de la photo'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'pas une url');
-    await tester.tap(find.widgetWithText(PrimaryButton, 'SUIVANT'));
+    await tester.tap(primarySheetButton('SUIVANT'));
     await tester.pumpAndSettle();
 
     expect(find.text('URL invalide.'), findsOneWidget);
@@ -502,7 +502,7 @@ void main() {
 
       await tester.tap(find.text('Utiliser une URL'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+      await tester.tap(secondarySheetButton('ANNULER'));
       await tester.pumpAndSettle();
 
       expect(find.text('URL de la photo'), findsNothing);
@@ -530,7 +530,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), 'pas une url');
-      await tester.tap(find.widgetWithText(PrimaryButton, 'NEXT'));
+      await tester.tap(primarySheetButton('NEXT'));
       await tester.pumpAndSettle();
 
       // `PortraitUrlFetchFailure.message` vient de `data/portrait_url_fetcher
@@ -538,7 +538,7 @@ void main() {
       // anglais — voir D147 du registre de dette technique.
       expect(find.text('URL invalide.'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(SecondaryButton, 'CANCEL'));
+      await tester.tap(secondarySheetButton('CANCEL'));
       await tester.pumpAndSettle();
 
       expect(find.text('Photo URL'), findsNothing);

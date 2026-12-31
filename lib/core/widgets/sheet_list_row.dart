@@ -9,21 +9,26 @@ import 'sheet_glyph.dart';
 import 'sheet_split_row.dart';
 import 'tap_target_extender.dart';
 
-/// Action propre à la tuile de tête d'une [SheetListRow] (détail d'une arme
-/// dont la ligne lance l'attaque, décision de Matthias du 30/12/2026, ticket
-/// Project #7 #416).
+/// Action propre à la tête d'une [SheetListRow] : tuile d'une arme dont la
+/// ligne lance l'attaque (décision de Matthias du 30/12/2026, ticket Project
+/// #7 #416), rond de préparation d'un sort (décision du 31/12/2026, #417).
 ///
 /// [tooltip] (« Détails : Marteau de guerre ») nomme le bouton pour un lecteur
 /// d'écran et s'affiche à l'appui long. [key] est posée sur la zone de tap.
+///
+/// [enabled] à `false` : écriture en cours. La tête s'atténue et la zone ne
+/// répond plus, sans laisser passer le toucher à la ligne.
 class SheetRowLeadingAction {
   const SheetRowLeadingAction({
     required this.tooltip,
     required this.onTap,
+    this.enabled = true,
     this.key,
   });
 
   final String tooltip;
   final VoidCallback onTap;
+  final bool enabled;
   final Key? key;
 }
 
@@ -83,8 +88,8 @@ class SheetListRow extends StatelessWidget {
        ),
        assert(leading is! SheetRowMarker, 'un rond se passe dans marker'),
        assert(
-         leadingAction == null || leading != null,
-         'leadingAction demande une tuile leading',
+         leadingAction == null || leading != null || marker != null,
+         'leadingAction demande une tuile leading ou un rond marker',
        ),
        _compact = false;
 
@@ -121,6 +126,9 @@ class SheetListRow extends StatelessWidget {
   /// s'ajoutent, soit 44 de large.
   static const Size _leadingTapSize = Size(49, 44);
 
+  /// De même pour un rond de statut et son écart (35×36) : 9 dp à gauche.
+  static const Size _markerTapSize = Size(53, 44);
+
   final String title;
 
   /// Mini-badge collé au titre (`SheetBadge.concentration`,
@@ -140,8 +148,8 @@ class SheetListRow extends StatelessWidget {
   /// Tuile d'icône en tête ([SheetRowIconTile]).
   final Widget? leading;
 
-  /// Rend [leading] cliquable à part de la ligne. Zone de 44 de large sous un
-  /// `TapTargetHost` (`SheetCard`), 39 sinon.
+  /// Rend [leading] ou [marker] cliquable à part de la ligne. Zone de 44 de
+  /// large sous un `TapTargetHost` (`SheetCard`), 39 ou 35 sinon.
   final SheetRowLeadingAction? leadingAction;
 
   /// Rond en tête ([SheetRowMarker], enveloppé ou non) : padding vertical de
@@ -334,7 +342,17 @@ class SheetListRow extends StatelessWidget {
           SheetAutoStackAside(
             child: _RowHead(
               action: leadingAction,
-              padding: insets.copyWith(right: gap),
+              tapSize: marker == null ? _leadingTapSize : _markerTapSize,
+              // Un rond qui agit : 1 de plus en haut et en bas, sa zone fait
+              // toute la hauteur de la ligne (36).
+              padding: leadingAction != null && marker != null && !stacked
+                  ? EdgeInsets.fromLTRB(
+                      0,
+                      insets.top + 1,
+                      gap,
+                      insets.bottom + 1,
+                    )
+                  : insets.copyWith(right: gap),
               child: head,
             ),
           ),
@@ -362,8 +380,8 @@ class SheetListRow extends StatelessWidget {
           SheetAutoStackAside(
             child: Padding(
               padding: insets.copyWith(left: chevronGap),
-              child: const Icon(
-                Icons.chevron_right,
+              child: const SheetGlyphIcon(
+                SheetGlyph.chevron,
                 size: 12,
                 color: AppColors.textMuted,
               ),
@@ -380,11 +398,15 @@ class SheetListRow extends StatelessWidget {
 class _RowHead extends StatelessWidget {
   const _RowHead({
     required this.action,
+    required this.tapSize,
     required this.padding,
     required this.child,
   });
 
+  static const double _disabledOpacity = 0.6;
+
   final SheetRowLeadingAction? action;
+  final Size tapSize;
   final EdgeInsets padding;
   final Widget child;
 
@@ -394,24 +416,37 @@ class _RowHead extends StatelessWidget {
     final head = Padding(padding: padding, child: child);
     if (action == null) return head;
     return TapTargetExtender(
-      minSize: SheetListRow._leadingTapSize,
+      minSize: tapSize,
       child: Semantics(
         container: true,
         button: true,
+        enabled: action.enabled,
         child: Tooltip(
           message: action.tooltip,
           child: Stack(
             children: [
-              head,
+              if (action.enabled)
+                head
+              else
+                Opacity(opacity: _disabledOpacity, child: head),
               Positioned.fill(
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    key: action.key,
-                    borderRadius: BorderRadius.circular(AppRadius.tile),
-                    onTap: action.onTap,
-                  ),
-                ),
+                child: action.enabled
+                    ? Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          key: action.key,
+                          borderRadius: BorderRadius.circular(AppRadius.tile),
+                          onTap: action.onTap,
+                        ),
+                      )
+                    // Prend le toucher et n'en fait rien : sinon il ouvrirait
+                    // la ligne.
+                    : GestureDetector(
+                        key: action.key,
+                        behavior: HitTestBehavior.opaque,
+                        excludeFromSemantics: true,
+                        onTap: () {},
+                      ),
               ),
             ],
           ),
@@ -545,12 +580,12 @@ enum _SheetRowMarkerKind { minorSpell, level, gold, teal, dashed }
 /// - [SheetRowMarker.level] : 22, [AppColors.accentBlue], bordure 1,5
 ///   [AppColors.accentBlueDark], texte 10/800 [AppColors.textOnWood] ;
 /// - [SheetRowMarker.gold] : 26, [AppColors.primaryButtonGradient], bordure
-///   1,5 [AppColors.woodLight], icône 13 [AppColors.woodDark] ;
+///   1,5 [AppColors.woodLight], glyphe 13 [AppColors.woodDark] ;
 /// - [SheetRowMarker.teal] : 26, [AppColors.activeSlotBadgeBackground],
-///   bordure 1,5 [AppColors.accentTeal], icône 12
+///   bordure 1,5 [AppColors.accentTeal], glyphe 12
 ///   [AppColors.activeSlotBadgeText] ;
-/// - [SheetRowMarker.dashed] : 26, sans fond, bordure 1,5 pointillée
-///   [AppColors.placeholder].
+/// - [SheetRowMarker.dashed] : 26, sans fond, bordure 1,5 de 18 tirets de 3 et
+///   glyphe 13 [AppColors.placeholder].
 ///
 /// Le texte brut (« M », « 1 ») n'est jamais lu par un lecteur d'écran :
 /// [semanticsLabel] dit ce que le rond signifie (« Sort mineur », « Niveau
@@ -560,36 +595,36 @@ class SheetRowMarker extends StatelessWidget {
     String this.label, {
     this.semanticsLabel,
     super.key,
-  }) : icon = null,
+  }) : glyph = null,
        _kind = _SheetRowMarkerKind.minorSpell;
 
   const SheetRowMarker.level(
     String this.label, {
     this.semanticsLabel,
     super.key,
-  }) : icon = null,
+  }) : glyph = null,
        _kind = _SheetRowMarkerKind.level;
 
   const SheetRowMarker.gold(
-    IconData this.icon, {
+    SheetGlyph this.glyph, {
     this.semanticsLabel,
     super.key,
   }) : label = null,
        _kind = _SheetRowMarkerKind.gold;
 
   const SheetRowMarker.teal(
-    IconData this.icon, {
+    SheetGlyph this.glyph, {
     this.semanticsLabel,
     super.key,
   }) : label = null,
        _kind = _SheetRowMarkerKind.teal;
 
-  const SheetRowMarker.dashed({this.icon, this.semanticsLabel, super.key})
+  const SheetRowMarker.dashed({this.glyph, this.semanticsLabel, super.key})
     : label = null,
       _kind = _SheetRowMarkerKind.dashed;
 
   final String? label;
-  final IconData? icon;
+  final SheetGlyph? glyph;
   final String? semanticsLabel;
   final _SheetRowMarkerKind _kind;
 
@@ -641,7 +676,7 @@ class SheetRowMarker extends StatelessWidget {
     };
 
     final label = this.label;
-    final icon = this.icon;
+    final glyph = this.glyph;
     final Widget? content = label != null
         ? FittedBox(
             fit: BoxFit.scaleDown,
@@ -653,9 +688,9 @@ class SheetRowMarker extends StatelessWidget {
                   : AppTypography.markerMinorSpell,
             ),
           )
-        : icon != null
-        ? Icon(
-            icon,
+        : glyph != null
+        ? SheetGlyphIcon(
+            glyph,
             size: _kind == _SheetRowMarkerKind.teal ? 12 : 13,
             color: foreground,
           )
@@ -664,9 +699,19 @@ class SheetRowMarker extends StatelessWidget {
     if (_kind == _SheetRowMarkerKind.dashed) {
       return SizedBox.square(
         dimension: diameter,
-        child: CustomPaint(
-          painter: DashedBorderPainter(color: border, shape: BoxShape.circle),
-          child: Center(child: content),
+        // Trait centré sur son tracé : la moitié de son épaisseur le garde dans
+        // le rond, comme la bordure des autres variantes.
+        child: Padding(
+          padding: const EdgeInsets.all(0.75),
+          child: CustomPaint(
+            painter: DashedBorderPainter(
+              color: border,
+              shape: BoxShape.circle,
+              dashLength: 3,
+              dashCount: 18,
+            ),
+            child: Center(child: content),
+          ),
         ),
       );
     }

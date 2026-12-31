@@ -17,6 +17,7 @@ import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/sheet_sub_card.dart';
 
 import 'display_scale_helpers.dart';
+import '../../support/sheet_glyph_finders.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) {
   return tester.pumpWidget(
@@ -214,7 +215,7 @@ void main() {
         '(V3Sorts.dc.html:80, :88)', (tester) async {
       Future<double> gapTo(Widget row, Finder before) async {
         await _pump(tester, row);
-        return tester.getRect(find.byIcon(Icons.chevron_right)).left -
+        return tester.getRect(findSheetGlyph(SheetGlyph.chevron)).left -
             tester.getRect(before).right;
       }
 
@@ -446,9 +447,11 @@ void main() {
       expect(style.fontSize, 12.5);
       expect(style.fontWeight, FontWeight.w500);
       final badge = tester.getRect(find.byType(SheetBadge));
-      final chevron = tester.getRect(find.byIcon(Icons.chevron_right));
+      final chevron = tester.getRect(findSheetGlyph(SheetGlyph.chevron));
       expect(chevron.left - badge.right, 8);
-      final icon = tester.widget<Icon>(find.byIcon(Icons.chevron_right));
+      final icon = tester.widget<SheetGlyphIcon>(
+        findSheetGlyph(SheetGlyph.chevron),
+      );
       expect(icon.size, 12);
       expect(icon.color, AppColors.textMuted);
     });
@@ -588,9 +591,9 @@ void main() {
         tester,
         const Row(
           children: [
-            SheetRowMarker.gold(Icons.bookmark),
-            SheetRowMarker.teal(Icons.lock),
-            SheetRowMarker.dashed(icon: Icons.bookmark_border),
+            SheetRowMarker.gold(SheetGlyph.bookmark),
+            SheetRowMarker.teal(SheetGlyph.lock),
+            SheetRowMarker.dashed(glyph: SheetGlyph.bookmarkOutline),
           ],
         ),
       );
@@ -610,7 +613,11 @@ void main() {
                   .widget<CustomPaint>(
                     find.descendant(
                       of: dashed,
-                      matching: find.byType(CustomPaint),
+                      matching: find.byWidgetPredicate(
+                        (widget) =>
+                            widget is CustomPaint &&
+                            widget.painter is DashedBorderPainter,
+                      ),
                     ),
                   )
                   .painter!
@@ -618,13 +625,17 @@ void main() {
       expect(painter.color, AppColors.placeholder);
       expect(painter.strokeWidth, 1.5);
       expect(painter.shape, BoxShape.circle);
+      expect((painter.dashLength, painter.dashCount), (3, 18));
 
-      for (final (icon, size, color) in [
-        (Icons.bookmark, 13.0, AppColors.woodDark),
-        (Icons.lock, 12.0, AppColors.activeSlotBadgeText),
-        (Icons.bookmark_border, 13.0, AppColors.placeholder),
-      ]) {
-        final widget = tester.widget<Icon>(find.byIcon(icon));
+      for (final (index, (glyph, size, color)) in [
+        (SheetGlyph.bookmark, 13.0, AppColors.woodDark),
+        (SheetGlyph.lock, 12.0, AppColors.activeSlotBadgeText),
+        (SheetGlyph.bookmarkOutline, 13.0, AppColors.placeholder),
+      ].indexed) {
+        final widget = tester.widget<SheetGlyphIcon>(
+          find.byType(SheetGlyphIcon).at(index),
+        );
+        expect(widget.glyph, glyph);
         expect(widget.size, size);
         expect(widget.color, color);
       }
@@ -636,8 +647,8 @@ void main() {
         const Row(
           children: [
             SheetRowMarker.level('1'),
-            SheetRowMarker.gold(Icons.check),
-            SheetRowMarker.teal(Icons.check),
+            SheetRowMarker.gold(SheetGlyph.bookmark),
+            SheetRowMarker.teal(SheetGlyph.lock),
             SheetRowMarker.dashed(),
           ],
         ),
@@ -750,6 +761,68 @@ void main() {
           )
           .bottom,
     );
+  });
+
+  group('SheetSubCard(wraps: true) (ticket Project #7 #417)', () {
+    const trailing = SizedBox(key: Key('trailing'), width: 124, height: 44);
+    Rect trailingRect(WidgetTester tester) =>
+        tester.getRect(find.byKey(const Key('trailing')));
+    void expectWhole(WidgetTester tester, String text) => expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          )
+          .didExceedMaxLines,
+      isFalse,
+      reason: text,
+    );
+
+    testWidgets('texte sur plusieurs lignes sans ellipse, trailing à 10', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const SheetSubCard(
+          title: _longTitle,
+          subtitle: _longSubtitle,
+          wraps: true,
+          trailing: trailing,
+        ),
+      );
+      expectWhole(tester, _longTitle);
+      expectWhole(tester, _longSubtitle);
+      final texts = tester.getRect(
+        find
+            .ancestor(
+              of: find.text(_longTitle),
+              matching: find.byType(Expanded),
+            )
+            .first,
+      );
+      expect(trailingRect(tester).left - texts.right, 10);
+    });
+
+    testWidgets('×1,5 : trailing 6 sous le texte, calé à gauche', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(
+        tester,
+        const SheetSubCard(
+          title: 'Guerrier',
+          subtitle: 'Sous-titre',
+          wraps: true,
+          trailing: trailing,
+        ),
+      );
+      final subtitle = tester.getRect(find.text('Sous-titre'));
+      expect(trailingRect(tester).left, subtitle.left);
+      expect(trailingRect(tester).top - subtitle.bottom, closeTo(6, 0.01));
+    });
   });
 
   // Dans un `ListView`, deux éléments à la suite, comme dans une carte : sans
@@ -938,6 +1011,88 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    SheetListRow markerRow(List<String> taps, {bool enabled = true}) =>
+        SheetListRow(
+          title: 'Soins',
+          subtitle: 'Évocation · action · contact',
+          marker: const SheetRowMarker.gold(SheetGlyph.bookmark),
+          leadingAction: SheetRowLeadingAction(
+            key: const ValueKey('toggle'),
+            tooltip: 'Ne plus préparer Soins',
+            enabled: enabled,
+            onTap: () => taps.add('rond'),
+          ),
+          showChevron: true,
+          onTap: () => taps.add('ligne'),
+        );
+
+    testWidgets('rond de statut : son action sur toute la hauteur de la ligne, '
+        'sa largeur et ses écarts', (tester) async {
+      final taps = <String>[];
+      await pumpRow(tester, markerRow(taps), 1);
+      final marker = tester.getRect(find.byType(SheetRowMarker));
+      final row = tester.getRect(find.byType(SheetListRow));
+      expect(marker.size, const Size(26, 26));
+      expect(row.height, 37);
+      for (final point in [
+        marker.center,
+        Offset(marker.left - 8, marker.center.dy),
+        Offset(marker.right + 8, marker.center.dy),
+        Offset(marker.center.dx, row.top + 0.5),
+        Offset(marker.center.dx, row.bottom - 1.5),
+      ]) {
+        await tester.tapAt(point);
+      }
+      expect(taps, List.filled(5, 'rond'));
+      taps.clear();
+      await tester.tap(find.text('Soins'));
+      expect(taps, ['ligne']);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('enabled à false : tête à 0,6, bouton inactif, toucher sans '
+        'effet, même sur la ligne', (tester) async {
+      final handle = tester.ensureSemantics();
+      final taps = <String>[];
+      await pumpRow(tester, markerRow(taps), 1);
+      final toggle = find.byTooltip('Ne plus préparer Soins');
+      expect(
+        tester.getSemantics(toggle),
+        isSemantics(
+          tooltip: 'Ne plus préparer Soins',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      Finder dimmed() => find.ancestor(
+        of: find.byType(SheetRowMarker),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 0.6,
+        ),
+      );
+      expect(dimmed(), findsNothing);
+
+      await pumpRow(tester, markerRow(taps, enabled: false), 1);
+      expect(dimmed(), findsOneWidget);
+      expect(
+        tester.getSemantics(toggle),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      await tester.tapAt(tester.getCenter(find.byType(SheetRowMarker)));
+      expect(taps, isEmpty);
+      await tester.tap(find.text('Soins'));
+      expect(taps, ['ligne']);
+      await tester.pumpAndSettle();
+      handle.dispose();
+    });
+
     for (final scale in [1.5, 2.0, 3.0]) {
       testWidgets('x$scale, mode empilé : textes entiers sans ellipse, tuile '
           'fixe en haut, action de la tuile conservée', (tester) async {
@@ -1120,7 +1275,7 @@ void main() {
       final badgeRect = tester.getRect(find.byType(SheetBadge));
       final titleRect = tester.getRect(find.text(long));
       expect(badgeRect.left - titleRect.right, closeTo(8, 1));
-      final chevron = tester.getRect(find.byIcon(Icons.chevron_right));
+      final chevron = tester.getRect(findSheetGlyph(SheetGlyph.chevron));
       expect(chevron.left - badgeRect.right, 8);
     });
   });

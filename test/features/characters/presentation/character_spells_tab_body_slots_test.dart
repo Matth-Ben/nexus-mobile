@@ -1,11 +1,14 @@
-// Tests de widget de l'onglet "Sorts" (décisions du 09/11/2026, F15/P14 et
-// P11) : carte "Emplacements de sorts" listant chaque niveau disponible,
-// et état "sans sorts" d'un non-lanceur avec ses ressources.
+// Tests de widget de l'onglet « Sorts » (décisions du 09/11/2026, F15/P14 et
+// P11, habillage du ticket #417) : carte EMPLACEMENTS listant chaque niveau
+// disponible, total d'emplacements à droite du titre de chaque niveau, et
+// onglet d'un non-lanceur.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -82,7 +85,6 @@ Future<void> _pump(
             detail: detail,
             onCastSpell: (_, _) {},
             onTogglePrepared: (_) {},
-            onUseFeature: (_) {},
           ),
         ),
       ),
@@ -93,7 +95,7 @@ Future<void> _pump(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  group('carte "Emplacements de sorts"', () {
+  group('carte EMPLACEMENTS', () {
     testWidgets('Magicien niveau 3 sans sort de niveau 2 : lignes niveaux 1 '
         'et 2 (pas de 3)', (tester) async {
       await _pump(
@@ -108,11 +110,13 @@ void main() {
         ),
       );
 
-      expect(find.text('EMPLACEMENTS DE SORTS'), findsOneWidget);
-      // « Niveau 1 » : ligne de la carte + titre du groupe du sort connu.
-      expect(find.text('Niveau 1'), findsNWidgets(2));
-      expect(find.text('Niveau 2'), findsOneWidget);
-      expect(find.text('Niveau 3'), findsNothing);
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
+      expect(find.text('Niv. 1'), findsOneWidget);
+      expect(find.text('Niv. 2'), findsOneWidget);
+      expect(find.text('Niv. 3'), findsNothing);
+      // Aucun sort de niveau 2 : pas de carte vide.
+      expect(find.text('NIVEAU 1'), findsOneWidget);
+      expect(find.text('NIVEAU 2'), findsNothing);
       expect(find.byType(SpellSlotDots), findsNWidgets(2));
     });
 
@@ -126,8 +130,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Niveau 1'), findsNWidgets(2));
-      expect(find.text('Niveau 2'), findsNothing);
+      expect(find.text('Niv. 1'), findsOneWidget);
+      expect(find.text('Niv. 2'), findsNothing);
       expect(find.byType(SpellSlotDots), findsOneWidget);
     });
 
@@ -146,7 +150,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Niveau 2'), findsNothing);
+      expect(find.text('Niv. 2'), findsNothing);
     });
 
     testWidgets('multiclasse : la table combinée fournie est affichée telle '
@@ -164,14 +168,14 @@ void main() {
         ),
       );
 
-      expect(find.text('Niveau 1'), findsNWidgets(2));
-      expect(find.text('Niveau 2'), findsOneWidget);
-      expect(find.text('Niveau 3'), findsOneWidget);
+      expect(find.text('Niv. 1'), findsOneWidget);
+      expect(find.text('Niv. 2'), findsOneWidget);
+      expect(find.text('Niv. 3'), findsOneWidget);
       expect(find.byType(SpellSlotDots), findsNWidgets(3));
     });
 
-    testWidgets('Occultiste : pacte séparé, pas de ligne de niveau classique '
-        'pour le pacte', (tester) async {
+    testWidgets('Occultiste : le pacte seul dans la carte, points sarcelle, '
+        'aucun total à droite du titre de niveau', (tester) async {
       await _pump(
         tester,
         _detail(
@@ -186,9 +190,14 @@ void main() {
         ),
       );
 
-      expect(find.text('EMPLACEMENTS DE SORTS'), findsNothing);
-      expect(find.text('Magie de pacte — Niveau 2'), findsOneWidget);
-      expect(find.byType(SpellSlotDots), findsOneWidget);
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
+      expect(find.text('Pacte niv. 2'), findsOneWidget);
+      expect(find.textContaining('Niv. '), findsNothing);
+      expect(
+        tester.widget<SpellSlotDots>(find.byType(SpellSlotDots)).filledColor,
+        AppColors.accentTeal,
+      );
+      expect(find.textContaining('emplacements'), findsNothing);
     });
 
     testWidgets('9 niveaux, 320 px et texte x2 : aucun débordement', (
@@ -229,8 +238,8 @@ void main() {
         ),
       );
 
-      expect(find.text('AUCUN SORT'), findsOneWidget);
-      expect(find.text('Niveau 1'), findsOneWidget);
+      expect(find.text('Aucun sort'), findsOneWidget);
+      expect(find.text('Niv. 1'), findsOneWidget);
     });
   });
 
@@ -244,30 +253,20 @@ void main() {
       restType: 'repos_long',
     );
 
-    testWidgets('Barbare : message simple puis ressources', (tester) async {
+    testWidgets('Barbare : message seul, ses aptitudes sont dans Apt.', (
+      tester,
+    ) async {
       await _pump(
         tester,
         _detail(classes: [_class('Barbare', 1)], classFeatures: const [rage]),
       );
 
-      const message = 'Ce personnage ne lance pas de sorts.';
-      expect(find.text(message), findsOneWidget);
-      expect(find.textContaining('archétype'), findsNothing);
-      expect(find.text('RESSOURCES'), findsOneWidget);
-      expect(find.text('Rage'), findsOneWidget);
-      // Message court d'abord, puis la carte de ressources.
-      expect(
-        tester.getTopLeft(find.text(message)).dy,
-        lessThan(tester.getTopLeft(find.text('RESSOURCES')).dy),
-      );
-      expect(find.text('AUCUN SORT'), findsNothing);
-    });
-
-    testWidgets('Barbare sans aptitude limitée : message seul', (tester) async {
-      await _pump(tester, _detail(classes: [_class('Barbare', 1)]));
-
       expect(find.text('Ce personnage ne lance pas de sorts.'), findsOneWidget);
+      expect(find.textContaining('archétype'), findsNothing);
+      expect(find.byType(SheetCard), findsOneWidget);
       expect(find.text('RESSOURCES'), findsNothing);
+      expect(find.text('Rage'), findsNothing);
+      expect(find.text('Aucun sort'), findsNothing);
     });
 
     testWidgets('Guerrier niveau 3 Chevalier occulte (emplacements, aucun '
@@ -281,14 +280,14 @@ void main() {
         ),
       );
 
-      expect(find.text('AUCUN SORT'), findsOneWidget);
+      expect(find.text('Aucun sort'), findsOneWidget);
       expect(find.text('Ce personnage ne lance pas de sorts.'), findsNothing);
-      expect(find.text('Niveau 1'), findsOneWidget);
+      expect(find.text('Niv. 1'), findsOneWidget);
       expect(find.text('RESSOURCES'), findsNothing);
     });
   });
 
-  group('compteur restants/total du titre de groupe', () {
+  group('total d\'emplacements à droite du titre de niveau', () {
     CharacterDetail detailWith(int used) => _detail(
       classes: [_class('Magicien', 3)],
       spells: const [_cantrip, _level1Spell],
@@ -298,18 +297,17 @@ void main() {
       ],
     );
 
-    testWidgets('présent pour un niveau avec emplacements, sans pastilles '
-        'en double', (tester) async {
+    testWidgets('présent pour un niveau avec emplacements, sans points en '
+        'double', (tester) async {
       await _pump(tester, detailWith(1));
 
-      expect(find.text('2/3'), findsOneWidget);
-      // Les pastilles ne vivent que dans la carte : une par niveau.
+      expect(find.text('3 emplacements'), findsOneWidget);
+      expect(find.text('toujours prêts'), findsOneWidget);
+      // Les points ne vivent que dans la carte : une série par niveau.
       expect(find.byType(SpellSlotDots), findsNWidgets(2));
     });
 
-    testWidgets("absent quand le niveau du groupe n'a pas d'emplacement", (
-      tester,
-    ) async {
+    testWidgets("absent quand le niveau n'a pas d'emplacement", (tester) async {
       await _pump(
         tester,
         _detail(
@@ -319,18 +317,38 @@ void main() {
         ),
       );
 
-      expect(find.textContaining(RegExp(r'\d/\d')), findsNothing);
+      expect(find.textContaining('emplacement'), findsNothing);
     });
 
-    testWidgets("mis à jour après consommation d'un emplacement", (
-      tester,
-    ) async {
+    testWidgets("un seul emplacement : au singulier", (tester) async {
+      await _pump(
+        tester,
+        _detail(
+          classes: [_class('Magicien', 1)],
+          spells: const [_level1Spell],
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 1, used: 0)],
+        ),
+      );
+      expect(find.text('1 emplacement'), findsOneWidget);
+    });
+
+    testWidgets("c'est le total : il ne change pas quand on en dépense un, les "
+        'points si', (tester) async {
+      final handle = tester.ensureSemantics();
       await _pump(tester, detailWith(1));
-      expect(find.text('2/3'), findsOneWidget);
+      expect(find.text('3 emplacements'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
+        findsOneWidget,
+      );
 
       await _pump(tester, detailWith(2));
-      expect(find.text('1/3'), findsOneWidget);
-      expect(find.text('2/3'), findsNothing);
+      expect(find.text('3 emplacements'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Niveau 1 : 1 sur 3 emplacements disponibles'),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
 
     testWidgets('surclassement : un sort de niveau 1 lancé avec un '
@@ -363,38 +381,28 @@ void main() {
       String label(int level, int remaining, int total) =>
           'Niveau $level : $remaining sur $total emplacements disponibles';
 
-      // Compteur texte du titre de groupe + annonce sémantique (ligne de la
-      // carte et compteur du groupe : deux occurrences par niveau).
       await _pump(tester, detailWith(0));
-      expect(find.text('4/4'), findsOneWidget);
-      expect(find.text('3/3'), findsOneWidget);
-      expect(find.bySemanticsLabel(label(3, 3, 3)), findsNWidgets(2));
+      expect(find.bySemanticsLabel(label(3, 3, 3)), findsOneWidget);
 
       await _pump(tester, detailWith(1));
-      expect(find.text('4/4'), findsOneWidget);
-      expect(find.text('2/3'), findsOneWidget);
-      expect(find.text('3/3'), findsNothing);
-      expect(find.bySemanticsLabel(label(1, 4, 4)), findsNWidgets(2));
-      expect(find.bySemanticsLabel(label(3, 2, 3)), findsNWidgets(2));
+      expect(find.bySemanticsLabel(label(1, 4, 4)), findsOneWidget);
+      expect(find.bySemanticsLabel(label(3, 2, 3)), findsOneWidget);
       handle.dispose();
     });
 
-    testWidgets('sémantique : une annonce par ligne et pour le compteur', (
-      tester,
-    ) async {
+    testWidgets('sémantique : une annonce par niveau', (tester) async {
       final handle = tester.ensureSemantics();
       await _pump(tester, detailWith(1));
 
-      // Carte (ligne niveau 1) + compteur du groupe niveau 1.
       expect(
         find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('Niveau 2 : 2 sur 2 emplacements disponibles'),
         findsOneWidget,
       );
-      // Pastilles exclues de l'arbre sémantique de la carte.
+      // Points exclus de l'arbre sémantique de la carte.
       expect(
         find.bySemanticsLabel('Emplacements de sorts : 2 restants sur 3'),
         findsNothing,
@@ -402,7 +410,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('titre de carte long à 320 px et texte x2 : sans exception', (
+    testWidgets('titre de carte à 320 px et texte x2 : sans exception', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(320, 800);
@@ -411,7 +419,7 @@ void main() {
 
       await _pump(tester, detailWith(1), textScale: 2);
 
-      expect(find.text('EMPLACEMENTS DE SORTS'), findsOneWidget);
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -431,7 +439,7 @@ void main() {
       ),
     );
 
-    expect(find.text('AUCUN SORT'), findsOneWidget);
+    expect(find.text('Aucun sort'), findsOneWidget);
     expect(find.text('Ce personnage ne lance pas de sorts.'), findsNothing);
   });
 }

@@ -4,8 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/currency_conversion.dart';
 import '../../domain/currency_kind.dart';
@@ -234,24 +234,17 @@ class _CurrencyConversionSheetContentState
                 const SizedBox(height: AppSpacing.sm),
                 _Preview(conversion: conversion, from: _from, to: _to),
               ],
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.currencyConversionSheetCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: l10n.currencyConversionSheetApplyButton,
-                      onPressed: conversion.isValid ? _apply : null,
-                    ),
-                  ),
-                ],
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.currencyConversionSheetCancelButton,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                right: SheetButton(
+                  label: l10n.currencyConversionSheetApplyButton,
+                  role: SheetButtonRole.primary,
+                  onPressed: conversion.isValid ? _apply : null,
+                ),
               ),
             ],
           ),

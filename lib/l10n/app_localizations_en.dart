@@ -1636,9 +1636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterSkillsCardMasteredLegend => 'proficient';
 
   @override
-  String get characterSkillsCardD20Chip => 'D20';
-
-  @override
   String get characterAppearanceCardTitle => 'PHYSICAL APPEARANCE';
 
   @override
@@ -1782,12 +1779,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restores all your HP, removes temporary HP, recovers half of your hit dice (at least 1) and recharges your spell slots, innate spells, and limited-use class features, feats and racial traits.';
+      'Restores HP to maximum, resets spell slots and recharges all features.';
 
   @override
-  String restSheetAfterRestHpLabel(int maxHp) {
-    return 'HP after rest: $maxHp / $maxHp';
+  String get restSheetLongHelpTextWithoutSpellSlots =>
+      'Restores HP to maximum and recharges all features.';
+
+  @override
+  String get restSheetAfterRestHpTileLabel => 'HP after rest';
+
+  @override
+  String get restSheetSpellSlotsTileLabel => 'Spell slots';
+
+  @override
+  String get restSheetSpellSlotsTileValue => 'All recovered';
+
+  @override
+  String get restSheetHitDiceSectionTitle => 'Hit dice';
+
+  @override
+  String restSheetHitDiceTileValue(int count) {
+    return '$count recovered';
   }
+
+  @override
+  String get restSheetTemporaryHpTileLabel => 'Temporary HP';
+
+  @override
+  String get restSheetTemporaryHpTileValue => 'Removed';
 
   @override
   String restSheetHitDiceAvailableLabel(int remaining, int total, int hitDie) {
@@ -1819,11 +1838,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'HP already at maximum: this rest won\'t restore any additional HP.';
 
   @override
-  String get restSheetHpRestoredTitle => 'HP restored';
+  String get restSheetHpRestoredTileLabel => 'HP restored';
 
   @override
-  String restSheetHpRestoredSubtitle(int currentHp, int newHp, int gain) {
-    return '$currentHp → $newHp (+$gain)';
+  String restSheetHpRestoredTileValue(int gain) {
+    String _temp0 = intl.Intl.pluralLogic(
+      gain,
+      locale: localeName,
+      other: '+$gain',
+      zero: 'None',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1832,23 +1857,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String restSheetPoolStatusLabel(
-    String className,
-    int available,
-    int total,
-    int hitDie,
-  ) {
-    return '$className — hit dice available: $available/$total (d$hitDie)';
-  }
-
-  @override
   String restSheetRecoveredAllocationTitle(int count) {
     return 'Hit dice recovered: $count — distribute them among your classes';
   }
 
   @override
-  String restSheetRecoveredPoolLabel(String className, int hitDie, int spent) {
-    return '$className (d$hitDie) — $spent spent';
+  String restSheetSpentDiceLabel(int spent) {
+    return '$spent spent';
   }
 
   @override
@@ -2606,16 +2621,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterRaceChoicesCardToolLabel => 'Tool';
 
   @override
-  String get characterArmorProficienciesCardTitle => 'ARMOR PROFICIENCIES';
+  String get characterProficienciesCardTitle => 'PROFICIENCIES';
 
   @override
-  String get characterWeaponProficienciesCardTitle => 'WEAPON PROFICIENCIES';
+  String get characterProficienciesCardArmorLabel => 'Armor';
 
   @override
-  String get characterToolProficienciesCardTitle => 'TOOL PROFICIENCIES';
+  String get characterProficienciesCardWeaponsLabel => 'Weapons';
+
+  @override
+  String get characterProficienciesCardToolsLabel => 'Tools';
 
   @override
   String get characterLanguagesCardTitle => 'KNOWN LANGUAGES';
+
+  @override
+  String get characterLanguagesCardSpokenLabel => 'Spoken';
 
   @override
   String get characterInvocationsCardTitle => 'KNOWN INVOCATIONS';
@@ -3488,14 +3509,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyConversionSheetApplyButton => 'Exchange';
 
   @override
-  String get characterSpellsSectionTitle => 'SPELLS';
-
-  @override
-  String characterSpellsSectionPactLabel(int level) {
-    return 'Pact magic — Level $level';
-  }
-
-  @override
   String characterSpellsSectionPactSlotsSemanticLabel(
     int remaining,
     int total,
@@ -3519,12 +3532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String characterSpellsSectionGrantBadgeSemanticLabel(String sourceLabel) {
-    return 'Always prepared, granted by: $sourceLabel';
-  }
-
-  @override
-  String get characterSpellsSectionInnateBadgeLabel => 'INNATE';
+  String get characterSpellsSectionInnateBadgeLabel => 'Innate';
 
   @override
   String get characterSpellsSectionInnateExhaustedLabel => 'Spent';
@@ -3548,14 +3556,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Innate spell, spent, available after a long rest';
 
   @override
-  String get characterSpellsTabBodyLimitedUseFeaturesCardTitle =>
-      'INVOCATIONS & LIMITED-USE FEATURES';
-
-  @override
   String get characterSpellsTabBodySearchHint => 'Search for a spell';
 
   @override
   String get characterSpellsTabBodySearchClearTooltip => 'Clear';
+
+  @override
+  String get characterSpellsTabBodySearchCloseTooltip => 'Close search';
 
   @override
   String get characterSpellsTabBodyNoMatchAllLabel => 'No spell';
@@ -3578,7 +3585,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterSpellsTabBodyEmptyStateTitle => 'NO SPELLS';
+  String get characterSpellsTabBodyEmptyStateTitle => 'No spells';
 
   @override
   String get characterSpellsTabBodyEmptyStateBody =>
@@ -3589,15 +3596,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'This character doesn\'t cast spells.';
 
   @override
-  String get characterSpellsTabBodyResourcesTitle => 'RESOURCES';
-
-  @override
-  String get characterSpellsTabBodySlotsCardTitle => 'SPELL SLOTS';
+  String get characterSpellsTabBodySlotsCardTitle => 'SLOTS';
 
   @override
   String characterSpellsTabBodySlotsLevelLabel(int level) {
     return 'Level $level';
   }
+
+  @override
+  String get characterSpellsStatAttackLabel => 'ATTACK';
+
+  @override
+  String characterSpellsStatAttackSemantics(String value) {
+    return 'Attack: $value';
+  }
+
+  @override
+  String get characterSpellsStatSaveDcLabel => 'SAVE DC';
+
+  @override
+  String characterSpellsStatSaveDcSemantics(int value) {
+    return 'Save DC: $value';
+  }
+
+  @override
+  String get characterSpellsStatAbilityLabel => 'ABILITY';
+
+  @override
+  String characterSpellsStatAbilitySemantics(String ability) {
+    return 'Ability: $ability';
+  }
+
+  @override
+  String characterSpellsSlotLevelShortLabel(int level) {
+    return 'Lvl. $level';
+  }
+
+  @override
+  String characterSpellsSlotPactShortLabel(int level) {
+    return 'Pact lvl. $level';
+  }
+
+  @override
+  String get characterSpellsCantripsMeta => 'always ready';
+
+  @override
+  String characterSpellsSlotTotalMeta(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots',
+      one: '1 slot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get characterSpellsMarkerAlwaysReady => 'Always ready';
+
+  @override
+  String get characterSpellsMarkerPrepared => 'Prepared';
+
+  @override
+  String get characterSpellsMarkerUnprepared => 'Not prepared';
+
+  @override
+  String characterSpellsPrepareAction(String spellName) {
+    return 'Prepare $spellName';
+  }
+
+  @override
+  String characterSpellsUnprepareAction(String spellName) {
+    return 'Stop preparing $spellName';
+  }
+
+  @override
+  String get characterSpellsRitualSubtitle => 'ritual';
 
   @override
   String spellActionSheetTitle(String spellName) {
@@ -3714,21 +3788,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spellPreparationCardOverLimitStatus(int overBy) {
-    return 'Limit exceeded by $overBy';
+    return 'over the limit by $overBy';
   }
 
   @override
-  String get spellPreparationCardLimitReachedStatus => 'Limit reached';
+  String get spellPreparationCardLimitReachedStatus => 'limit reached';
 
   @override
   String spellPreparationCardRemainingToPrepareStatus(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: '$remaining more spells to prepare',
-      one: '1 more spell to prepare',
-    );
-    return '$_temp0';
+    return '$remaining left to choose';
   }
 
   @override
@@ -3748,7 +3816,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spellPreparationCardInfoEntryPrepareBody =>
-      'Only prepared spells can be cast. Unprepared spells stay in the list, greyed out, after the prepared spells. Tap a spell, then “Prepare this spell” or “Stop preparing”.';
+      'Only prepared spells can be cast. In the list, a gold circle marks a prepared spell, a dashed circle one that isn\'t. Tap this circle to prepare the spell or stop preparing it.';
 
   @override
   String get spellPreparationCardInfoEntryHowManyTitle => 'How many spells?';
@@ -3794,11 +3862,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prepareSpellsSheetTitle => 'PREPARE MY SPELLS';
-
-  @override
-  String prepareSpellsSheetClassLabel(String className) {
-    return 'PREPARED SPELLS — $className';
-  }
 
   @override
   String get prepareSpellsSheetSearchHint => 'Search for a spell';
@@ -4514,9 +4577,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterSpellsSectionConcentrationSemanticLabel =>
       'Concentration';
-
-  @override
-  String get spellSlotCorrectionOpenButton => 'Correct';
 
   @override
   String get spellSlotCorrectionSheetTitle => 'Correct spell slots';
@@ -5867,12 +5927,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'New version available. Open the update page.';
 
   @override
-  String get characterSpellsSectionRitualBadgeLabel => 'R';
-
-  @override
-  String get characterSpellsSectionRitualSemanticLabel => 'Ritual';
-
-  @override
   String get spellInfoPanelRitualLabel => 'Ritual';
 
   @override
@@ -6082,8 +6136,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hpAdjustmentSheetPreviewEmpty => 'Enter an amount';
 
   @override
-  String hpAdjustmentSheetPreviewChange(int from, int to) {
-    return '$from HP → $to HP';
+  String hpAdjustmentSheetPreviewHpBefore(int hp) {
+    return '$hp HP';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewHpAfter(int hp) {
+    return '→ $hp HP';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempLostFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'the $count temporary HP go first',
+      one: 'the temporary HP goes first',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6113,8 +6183,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
-    return 'Temporary HP: $from → $to';
+  String hpAdjustmentSheetPreviewTempBefore(int temp) {
+    return 'Temporary HP: $temp';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAfter(int temp) {
+    return '→ $temp';
   }
 
   @override

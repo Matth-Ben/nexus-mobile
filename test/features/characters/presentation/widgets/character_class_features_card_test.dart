@@ -218,21 +218,6 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('[title] surchargé reste affiché tel quel, sans repli sur le '
-      'titre par défaut', (tester) async {
-    await _pump(
-      tester,
-      const CharacterClassFeaturesCard(
-        features: [],
-        onUseFeature: _noop,
-        title: 'INVOCATIONS & APTITUDES À USAGE LIMITÉ',
-      ),
-    );
-
-    expect(find.text('INVOCATIONS & APTITUDES À USAGE LIMITÉ'), findsOneWidget);
-    expect(find.text('APTITUDES DE CLASSE'), findsNothing);
-  });
-
   group('locale anglaise', () {
     // Même rationale que les autres lots du chantier "traduction de l'app"
     // Phase B : vérifie qu'un texte anglais s'affiche réellement.

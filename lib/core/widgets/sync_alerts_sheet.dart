@@ -14,7 +14,7 @@ import '../sync/sync_clock_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
-import 'secondary_button.dart';
+import 'sheet_button.dart';
 import 'sheet_header_bar.dart';
 import 'undo_snack_bar.dart';
 
@@ -199,9 +199,9 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
           ),
           const SizedBox(height: AppSpacing.sm),
           if (alerts.length >= 2) ...[
-            SecondaryButton(
+            SheetButton(
               label: l10n.syncAlertsDismissAll,
-              surface: SecondaryButtonSurface.parchment,
+              role: SheetButtonRole.secondary,
               onPressed: () => unawaited(_dismissAll(alerts)),
             ),
             const SizedBox(height: AppSpacing.sm),

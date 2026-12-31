@@ -25,6 +25,7 @@ des tickets (voir `CLAUDE.md`, décision du 28/12/2026).
 | Q9 | Bouclier dans « Armes équipées » | **Planche** : la ligne « Bouclier · Main secondaire · +2 CA » apparaît |
 | Q10 | Sorts non préparés grisés | **Planche** : pas de grisage, le statut est porté par la pastille pointillée |
 | Q6 | Traits raciaux à utilisations limitées en cartes « Utiliser » | À valider avec `regles-dnd` dans le ticket Apt. Aptitudes (donnée et règle) |
+| Q14 | Boutons des dialogues centrés (confirmations), ajoutée le 30/12/2026 (#417) | **Boutons V3** (T8) partout, le reste du dialogue (fond, titre, texte) ne change pas ; aucune planche V3 ne montre ce type de fenêtre |
 
 ## Gravité par écran
 
@@ -163,6 +164,50 @@ image. À traiter par le ticket indiqué.
 T7), carte « Armes équipées » de Perso (part du #420, Q9), barre « Arme secondaire » d'Équip. (part du #424). Reste dans
 ces tickets : #417 le sélecteur segmenté, les boutons de pied et les filtres de Sorts ; #420 tout sauf les armes ; #424 tout
 sauf la barre secondaire.
+
+**Fait par le #417 (30/12/2026)** : T6, T7 et T8 dans toutes les fenêtres basses et toutes les confirmations centrées
+(Q14). Composants à réutiliser dans les tickets suivants : `SheetSegmentedControl`, `SheetButton`, `SheetFooter` (dans
+`lib/core/widgets/`), plus `SheetDialog` (cadre de tous les dialogues centrés) et `FooterScrollView` (contenu défilant,
+boutons fixes tant qu'il reste 96 dp au contenu, sinon tout défile). `test/core/widgets/sheet_footer_guard_test.dart`
+échoue si une fenêtre reprend les anciens boutons ou si un dialogue est recomposé à la main. Les pages pleines gardent
+le gabarit de leurs propres planches. Les sélecteurs et boutons sur fond sombre (dé, lancer libre) restent au #429 et au
+#430 ; les composants ont déjà leur variante sombre.
+
+Relevé pendant le #417, pour le #418 : dans « Filtrer les sorts », le contenu est centré et commence à 43 dp du bord
+alors que les boutons sont à 22 (`spell_filter_sheet.dart:85`, colonne extérieure sans `CrossAxisAlignment.stretch`).
+Clavier ouvert, la barre de titre de « Nom affiché » monte sous la barre d'état en 320×568 dès ×1,5, et en 360×640 à ×3.
+En 320×568 : à ×3, le titre d'une confirmation est coupé au milieu des mots (« Abando / nner ») ; à partir de ×2, les
+trois boutons de « Objet du butin » défilent avec le contenu sans que rien ne le signale.
+
+**Nouvelle passe écran par écran (31/12/2026, demande de Matthias pendant le #417)** : toutes les planches V3 (hors
+compagnons) rendues en image et comparées à l'app sur l'émulateur. Les contrôles T6, T7 et T8 sont aux cotes des planches ;
+les écarts visibles viennent du reste des écrans. Ceux-ci n'étaient prévus nulle part :
+
+- **#420** : pictogrammes des six caractéristiques (icônes Material dans l'app, tracés propres dans `V3Perso`, surtout INT,
+  SAG et DEX) ; icône du bouton « Histoire » (livre ouvert au lieu d'une page).
+- **#419, barres système** : sur les planches, le bois va jusqu'en haut de l'écran et le contenu jusqu'en bas. Dans l'app sur
+  Android, la barre d'état est une bande plus foncée aux icônes noires presque illisibles, et une bande noire reste sous la
+  barre d'onglets et sous les fenêtres (aucun `SystemUiOverlayStyle` dans `lib/`).
+- **#419, bouton flottant du dé** : environ 55 dp de large au lieu de 50, il cache le bouton de jet de « Tromperie » à 390.
+- **#418, fenêtres ouvertes depuis Sorts** encore dans l'ancien cadre : note du ⓘ (`spell_preparation_card.dart`), filtre
+  (`spell_filter_sheet.dart`), correction des emplacements (`spell_slot_correction_sheet.dart`), « Infos » d'un sort
+  (`spell_info_panel.dart`, avec le #427).
+- **#424** : bouton ⓘ absent de l'en-tête d'Équip. ; pictogrammes des cercles « ARME PRINC. » et « ARMURE » différents de
+  ceux du Sac, déjà refaits (`item_glyphs.dart`).
+- **#428, États** : la planche montre un point de couleur, une description courte et un trait entre les lignes ; l'app montre
+  un grand pictogramme, une description longue et une carte par état.
+- **#428, Aide** : le texte parle d'une barre d'onglets « Aptitudes, Sorts, Sac et Histoire » et des tuiles « VIT. » et
+  « INSP. », qui n'existent plus sous ces noms ; à réécrire d'après `V3SheetAide`.
+- **#428, Repos** : la planche tutoie (« Tes sorts préparés »), l'app vouvoie (« Vos sorts préparés ») ; dépend de D136.
+
+**Avancé dans le #417 (31/12/2026, demande de Matthias)** : volet Apt. › Compétences (tout le #421), onglet Sorts (tout le
+#423, avec ses états vides et la loupe de la vue partagée), contenu des fenêtres « Ajuster les PV » et « Repos » (part du
+#428). Le cadre de fenêtre T1 existe (`showSheetWindow` et `SheetWindow`, `lib/core/widgets/sheet_window.dart`), mais ne
+sert qu'à ces deux fenêtres : le #418 l'applique au reste. Autres composants à réutiliser : `SheetRoundButton`,
+`SheetInfoTile`, `SheetNote`, `SheetMessageCard`, `AbilityGlyph` (pictogrammes des caractéristiques, à reprendre dans le
+#420), `D20Glyph`, `WoodHeaderIconButton`, `SheetSearchField`. Décisions de Matthias du 31/12/2026 : clavier fermé à
+l'ouverture d'« Ajuster les PV » ; carte des aptitudes à usage limité retirée de Sorts ; toucher le rond d'un sort le
+prépare ou annule sa préparation, sans passer par le détail.
 
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.

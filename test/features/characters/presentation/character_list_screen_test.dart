@@ -65,6 +65,8 @@ import 'package:personnages/features/characters/presentation/widgets/character_c
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../support/sheet_button_finders.dart';
+
 class _FakeCharacterRepository implements CharacterRepository {
   int fetchCallCount = 0;
   List<CharacterSummary>? charactersToReturn;
@@ -625,12 +627,14 @@ Finder _filterButton() => find.ancestor(
 
 /// Fait défiler la feuille de filtre jusqu'à [finder] (liste paresseuse : la
 /// section « TRIER PAR » en tête pousse « STATUT » hors de la zone montée).
-Future<void> _scrollFilterSheetTo(WidgetTester tester, Finder finder) =>
-    tester.dragUntilVisible(
-      finder,
-      find.byKey(const Key('characterListFilterOptions')),
-      const Offset(0, -100),
-    );
+Future<void> _scrollFilterSheetTo(WidgetTester tester, Finder finder) async {
+  await tester.dragUntilVisible(
+    finder,
+    find.byKey(const Key('characterListFilterOptions')),
+    const Offset(0, -100),
+  );
+  await tester.pumpAndSettle();
+}
 
 Future<void> _loadFont(String family, String path) async {
   final loader = FontLoader(family)
@@ -2055,7 +2059,7 @@ void main() {
       expect(find.text('Supprimer Halltesse Ambrelune ?'), findsOneWidget);
 
       fakeCharacterRepository.charactersToReturn = [twoCharacters[1]];
-      await tester.tap(find.text('Supprimer'));
+      await tester.tap(destructiveSheetButton('SUPPRIMER'));
       await tester.pumpAndSettle();
 
       expect(fakeCharacterRepository.deleteCharacterCalls, ['1']);
@@ -2112,7 +2116,7 @@ void main() {
 
         await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer (2)'));
+        await tester.tap(find.text('SUPPRIMER (2)'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2141,7 +2145,7 @@ void main() {
 
         await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer (2)'));
+        await tester.tap(find.text('SUPPRIMER (2)'));
         await tester.pumpAndSettle();
 
         expect(
@@ -2196,7 +2200,7 @@ void main() {
 
         await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer (4)'));
+        await tester.tap(find.text('SUPPRIMER (4)'));
         await tester.pumpAndSettle();
 
         // Deux succès ("1" et "2") et deux échecs ("3" et "4") : les deux
@@ -2240,7 +2244,7 @@ void main() {
 
         await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Supprimer (2)'));
+        await tester.tap(find.text('SUPPRIMER (2)'));
         await tester.pumpAndSettle();
 
         expect(find.text('Halltesse Ambrelune'), findsNothing);
@@ -2271,7 +2275,7 @@ void main() {
         await tester.tap(find.text('SUPPRIMER'));
         await tester.pumpAndSettle();
         expect(find.text('Supprimer Halltesse Ambrelune ?'), findsOneWidget);
-        await tester.tap(find.text('Supprimer'));
+        await tester.tap(destructiveSheetButton('SUPPRIMER'));
         // Pas de `pumpAndSettle` ici : une fois la suppression "en cours"
         // (`_isDeletingSelection == true`), `DestructiveButton.isLoading`
         // affiche un `CircularProgressIndicator` qui s'anime indéfiniment

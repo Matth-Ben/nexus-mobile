@@ -15,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
 import 'package:personnages/core/widgets/step_progress_bar.dart';
@@ -51,6 +50,7 @@ import 'package:personnages/features/character_creation/presentation/providers/l
 import 'package:personnages/features/character_creation/presentation/race_step_screen.dart';
 import 'package:personnages/features/character_creation/presentation/widgets/draft_autosave_footer.dart';
 
+import '../../../support/sheet_button_finders.dart';
 import 'creation_scale_checks.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
@@ -1088,11 +1088,7 @@ void main() {
 
         expect(find.text('Abandonner la création ?'), findsOneWidget);
 
-        // `find.byType(DestructiveButton)` plutôt que `find.text('Abandonner')`
-        // : la dialogue de confirmation reste superposée au pied de page qui
-        // porte lui-même le texte "Abandonner" (`DraftAutosaveFooter`), un
-        // simple `find.text` serait donc ambigu (deux candidats).
-        await tester.tap(find.byType(DestructiveButton));
+        await tester.tap(destructiveSheetButton());
         await tester.pumpAndSettle();
 
         expect(readDraft(), const CharacterCreationDraft());

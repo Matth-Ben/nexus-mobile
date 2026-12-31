@@ -47,8 +47,7 @@ abstract final class InnateSpellUsage {
   /// Indépendant des emplacements, à la différence de [hasSlotRoute] : sans
   /// emplacement suffisant, le lancer gratuit 1/repos long reste possible.
   /// Ne dit rien de la préparation PAR LA CLASSE : le sort ne compte pas dans
-  /// sa limite de sorts préparés et garde son libellé « non préparé »
-  /// ([SpellStatusFormatter.preparationLabel]). À ne pas confondre avec
+  /// sa limite de sorts préparés. À ne pas confondre avec
   /// [CharacterSpellEntry.isAlwaysPrepared] (sort accordé par une
   /// sous-classe).
   static bool isKeptPreparedByInnateRoute(CharacterSpellEntry spell) =>
@@ -57,8 +56,7 @@ abstract final class InnateSpellUsage {
   /// `true` si [spell] attend vraiment d'être préparé : « connu, non préparé »
   /// par la classe ([SpellStatusFormatter.isUnprepared]) et pas déjà tenu
   /// préparé par sa route innée ([isKeptPreparedByInnateRoute]). Règle
-  /// commune à l'onglet "Sorts" : ligne atténuée, filtre
-  /// "Préparés"/"Non préparés"
+  /// commune à l'onglet "Sorts" : filtre "Préparés"/"Non préparés"
   /// (`SpellPreparationFilter`) et tri « préparés d'abord »
   /// (`SpellsByLevelGrouper`).
   static bool awaitsPreparation(CharacterSpellEntry spell) =>

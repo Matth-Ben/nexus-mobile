@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -120,7 +121,12 @@ class _SpellSlotCorrectionSheetState
         SheetHeaderBar(title: l10n.spellSlotCorrectionSheetTitle.toUpperCase()),
         Flexible(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -154,13 +160,16 @@ class _SpellSlotCorrectionSheetState
         Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.lg,
-            AppSpacing.sm,
+            0,
             AppSpacing.lg,
             AppSpacing.lg,
           ),
-          child: PrimaryButton(
-            label: l10n.spellSlotCorrectionDoneButton,
-            onPressed: () => Navigator.of(context).pop(),
+          child: SheetFooter(
+            right: SheetButton(
+              label: l10n.spellSlotCorrectionDoneButton,
+              role: SheetButtonRole.primary,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
           ),
         ),
       ],

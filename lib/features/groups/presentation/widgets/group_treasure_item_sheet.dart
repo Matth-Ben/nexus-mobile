@@ -5,9 +5,9 @@ import '../../../../core/network/connectivity_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/footer_scroll_view.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/character_inventory_item.dart';
@@ -157,27 +157,8 @@ class _GroupTreasureItemSheetState
     final item = widget.item;
     final offline = ref.watch(connectivityStatusProvider).isKnownOffline;
     final actionsEnabled = !widget.isBusy && !offline;
-    final stacked = MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.5;
     void pop(GroupTreasureItemAction action) =>
         Navigator.of(context).pop(action);
-
-    final edit = SecondaryButton(
-      key: const Key('groupTreasureItemEditButton'),
-      label: l10n.itemActionSheetEditLabel,
-      icon: Icons.edit,
-      surface: SecondaryButtonSurface.parchment,
-      onPressed: actionsEnabled
-          ? () => pop(GroupTreasureItemAction.edit)
-          : null,
-    );
-    final remove = DestructiveButton(
-      key: const Key('groupTreasureItemRemoveButton'),
-      label: l10n.groupTreasureRemoveButton,
-      icon: Icons.delete_outline,
-      onPressed: actionsEnabled
-          ? () => pop(GroupTreasureItemAction.remove)
-          : null,
-    );
 
     return SafeArea(
       top: false,
@@ -189,77 +170,95 @@ class _GroupTreasureItemSheetState
             children: [
               SheetHeaderBar(title: item.displayName.toUpperCase()),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: ItemInfoBody(
-                    item: _item,
-                    withoutCharacter: true,
-                    // Lien « Fixer un prix » (spec du prix d'un objet
-                    // modifiable, §1.3) : rejoue exactement l'action
-                    // « Modifier » du pied de cette fiche (même routage
-                    // catalogue/personnalisé côté `group_screen.dart
-                    // ::_editTreasureItem`).
-                    onEditPrice: actionsEnabled
-                        ? () => pop(GroupTreasureItemAction.edit)
-                        : null,
-                    priceSetLinkLabel: l10n.groupTreasureItemPriceSetLink,
-                    leadingRows: [
-                      (
-                        label: l10n.groupTreasureItemSourceLabel,
-                        value: item.isCustom
-                            ? l10n.addItemFlowCustomEntryLabel
-                            : l10n.groupTreasureItemSourceCatalog,
-                      ),
-                      (
-                        label: l10n.groupTreasureItemQuantityLabel,
-                        value: l10n.groupTreasureItemQuantityValue(
-                          item.quantity,
-                        ),
-                      ),
-                    ],
-                    descriptionOverride: _descriptionOverride(l10n),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PrimaryButton(
-                      key: const Key('groupTreasureItemClaimButton'),
-                      label: l10n.groupTreasureClaimButton,
-                      onPressed: widget.canClaim && actionsEnabled
-                          ? () => pop(GroupTreasureItemAction.claim)
-                          : null,
+                child: FooterScrollView(
+                  content: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      0,
                     ),
-                    if (!widget.canClaim)
-                      _caption(l10n.groupTreasureClaimNoCharacterCaption),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (stacked) ...[
-                      edit,
-                      const SizedBox(height: AppSpacing.sm),
-                      remove,
-                    ] else
-                      Row(
-                        children: [
-                          Expanded(child: edit),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(child: remove),
-                        ],
-                      ),
-                    if (offline)
-                      Semantics(
-                        liveRegion: true,
-                        child: _caption(l10n.groupTreasureOfflineBanner),
-                      ),
-                  ],
+                    child: ItemInfoBody(
+                      item: _item,
+                      withoutCharacter: true,
+                      // Lien « Fixer un prix » (spec du prix d'un objet
+                      // modifiable, §1.3) : rejoue exactement l'action
+                      // « Modifier » du pied de cette fiche (même routage
+                      // catalogue/personnalisé côté `group_screen.dart
+                      // ::_editTreasureItem`).
+                      onEditPrice: actionsEnabled
+                          ? () => pop(GroupTreasureItemAction.edit)
+                          : null,
+                      priceSetLinkLabel: l10n.groupTreasureItemPriceSetLink,
+                      leadingRows: [
+                        (
+                          label: l10n.groupTreasureItemSourceLabel,
+                          value: item.isCustom
+                              ? l10n.addItemFlowCustomEntryLabel
+                              : l10n.groupTreasureItemSourceCatalog,
+                        ),
+                        (
+                          label: l10n.groupTreasureItemQuantityLabel,
+                          value: l10n.groupTreasureItemQuantityValue(
+                            item.quantity,
+                          ),
+                        ),
+                      ],
+                      descriptionOverride: _descriptionOverride(l10n),
+                    ),
+                  ),
+                  footer: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      0,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SheetFooter(
+                          right: SheetButton(
+                            key: const Key('groupTreasureItemClaimButton'),
+                            label: l10n.groupTreasureClaimButton,
+                            role: SheetButtonRole.primary,
+                            onPressed: widget.canClaim && actionsEnabled
+                                ? () => pop(GroupTreasureItemAction.claim)
+                                : null,
+                          ),
+                        ),
+                        if (!widget.canClaim)
+                          _caption(l10n.groupTreasureClaimNoCharacterCaption),
+                        SheetFooter(
+                          topMargin: SheetFooter.gap,
+                          left: SheetButton(
+                            key: const Key('groupTreasureItemEditButton'),
+                            label: l10n.itemActionSheetEditLabel,
+                            role: SheetButtonRole.secondary,
+                            icon: const Icon(Icons.edit),
+                            onPressed: actionsEnabled
+                                ? () => pop(GroupTreasureItemAction.edit)
+                                : null,
+                          ),
+                          right: SheetButton(
+                            key: const Key('groupTreasureItemRemoveButton'),
+                            label: l10n.groupTreasureRemoveButton,
+                            role: SheetButtonRole.destructive,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: actionsEnabled
+                                ? () => pop(GroupTreasureItemAction.remove)
+                                : null,
+                          ),
+                        ),
+                        if (offline)
+                          Semantics(
+                            liveRegion: true,
+                            child: _caption(l10n.groupTreasureOfflineBanner),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

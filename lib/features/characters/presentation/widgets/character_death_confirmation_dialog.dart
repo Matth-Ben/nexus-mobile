@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Confirmation « Marquer {nom} comme mort ? » (ticket Nexus #379, décision
 /// 3, spec direction-artistique D) : affichée seulement si le personnage a
 /// au moins un objet harmonisé, car la mort rompt toutes ses harmonisations
 /// (`CharacterRepository.setDead`), sans restauration à la résurrection.
-/// Gabarit de `showRemoveInventoryItemConfirmationDialog`.
 ///
 /// [attunedItemNames] : noms des objets harmonisés ; vide (carte de la liste
 /// sans fiche chargée) -> corps sans les noms, à partir de [attunedCount].
@@ -32,56 +32,34 @@ Future<bool?> showCharacterDeathConfirmationDialog(
               attunedItemNames.length,
               attunedItemNames.join(', '),
             );
-      return Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      return SheetDialog(
+        content: [
+          Text(
+            l10n.characterDeathConfirmationTitle(characterName),
+            style: AppTypography.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.characterDeathConfirmationTitle(characterName),
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                body,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.characterDeleteConfirmationCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(false),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: DestructiveButton(
-                      label: l10n.characterCardActionSheetMarkDead,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            body,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: l10n.characterDeleteConfirmationCancelButton,
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: l10n.characterCardActionSheetMarkDead,
+            role: SheetButtonRole.destructive,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       );

@@ -7,8 +7,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/currency_kind.dart';
@@ -167,7 +167,12 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
               SheetHeaderBar(title: l10n.addRewardSheetTitle),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                    0,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -235,27 +240,21 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  0,
                   AppSpacing.lg,
                   AppSpacing.lg,
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SecondaryButton(
-                        label: l10n.addRewardSheetCancelButton,
-                        surface: SecondaryButtonSurface.parchment,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: PrimaryButton(
-                        label: l10n.addRewardSheetApplyButton,
-                        onPressed: _canApply ? _submit : null,
-                      ),
-                    ),
-                  ],
+                child: SheetFooter(
+                  left: SheetButton(
+                    label: l10n.addRewardSheetCancelButton,
+                    role: SheetButtonRole.secondary,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  right: SheetButton(
+                    label: l10n.addRewardSheetApplyButton,
+                    role: SheetButtonRole.primary,
+                    onPressed: _canApply ? _submit : null,
+                  ),
                 ),
               ),
             ],

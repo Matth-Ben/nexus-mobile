@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/presentation/providers/character_detail_provider.dart';
 import 'package:personnages/features/combat/domain/combat_enums.dart';
@@ -12,6 +13,7 @@ import 'package:personnages/features/combat/domain/combat_failure.dart';
 import 'package:personnages/features/combat/domain/combat_snapshot.dart';
 
 import '../../../support/combat_fixtures.dart';
+import '../../../support/sheet_button_finders.dart';
 import 'combat_test_harness.dart';
 
 /// Fiche du joueur : Dextérité 16, soit un modificateur d'initiative de +3.
@@ -135,9 +137,8 @@ void main() {
       final h = await open(tester);
       await tester.tap(find.text('Renseigner'));
       await tester.pumpAndSettle();
-      PrimaryButton save() => tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'ENREGISTRER'),
-      );
+      SheetButton save() =>
+          tester.widget<SheetButton>(primarySheetButton('ENREGISTRER'));
       expect(save().onPressed, isNull);
       await tester.enterText(field(), '61');
       await tester.pump();

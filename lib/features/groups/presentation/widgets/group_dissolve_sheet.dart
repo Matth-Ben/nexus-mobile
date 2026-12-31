@@ -10,9 +10,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../combat/presentation/providers/combat_providers.dart';
@@ -175,7 +175,12 @@ class _GroupDissolveSheetContentState
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      AppSpacing.lg,
+                      0,
+                    ),
                     child: switch (_step) {
                       _DissolveStep.warning => const _WarningStepBody(),
                       _DissolveStep.confirm => _ConfirmStepBody(
@@ -190,54 +195,31 @@ class _GroupDissolveSheetContentState
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
-                    AppSpacing.sm,
+                    0,
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  child: switch (_step) {
-                    _DissolveStep.warning => Row(
-                      children: [
-                        Expanded(
-                          child: SecondaryButton(
-                            label: l10n.groupDissolveCancel,
-                            surface: SecondaryButtonSurface.parchment,
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: DestructiveButton(
-                            label: l10n.groupDissolveContinue,
-                            onPressed: _goToConfirmStep,
-                          ),
-                        ),
-                      ],
+                  child: SheetFooter(
+                    left: SheetButton(
+                      label: l10n.groupDissolveCancel,
+                      role: SheetButtonRole.secondary,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
-                    _DissolveStep.confirm => Row(
-                      children: [
-                        Expanded(
-                          child: SecondaryButton(
-                            label: l10n.groupDissolveCancel,
-                            surface: SecondaryButtonSurface.parchment,
-                            onPressed: _isDissolving
-                                ? null
-                                : () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: DestructiveButton(
-                            label: _isDissolving
-                                ? l10n.groupDissolveInProgress
-                                : l10n.groupDissolveConfirm,
-                            onPressed: (!_isDissolving && _nameMatches)
-                                ? _confirmDissolve
-                                : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                  },
+                    right: switch (_step) {
+                      _DissolveStep.warning => SheetButton(
+                        label: l10n.groupDissolveContinue,
+                        role: SheetButtonRole.destructive,
+                        onPressed: _goToConfirmStep,
+                      ),
+                      _DissolveStep.confirm => SheetButton(
+                        label: l10n.groupDissolveConfirm,
+                        role: SheetButtonRole.destructive,
+                        isLoading: _isDissolving,
+                        loadingLabel: l10n.groupDissolveInProgress,
+                        onPressed: _nameMatches ? _confirmDissolve : null,
+                      ),
+                    },
+                  ),
                 ),
               ],
             ),

@@ -13,8 +13,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -45,6 +44,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_journal_entry_edit_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 class FakeRepository implements CharacterRepository {
   final Completer<void> gate = Completer<void>();
@@ -490,16 +491,14 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'Note de séance.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pump();
 
-      final primaryButton = tester.widget<PrimaryButton>(
-        find.byType(PrimaryButton),
-      );
+      final primaryButton = tester.widget<SheetButton>(primarySheetButton());
       expect(primaryButton.isLoading, isTrue);
 
-      final secondaryButton = tester.widget<SecondaryButton>(
-        find.widgetWithText(SecondaryButton, 'ANNULER'),
+      final secondaryButton = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
       );
       expect(secondaryButton.onPressed, isNull);
 
@@ -518,7 +517,7 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField), 'Note pas envoyée.');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+    await tester.tap(primarySheetButton('ENREGISTRER'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining("n'a pas pu être enregistrée"), findsOneWidget);
@@ -537,7 +536,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'Note en cours.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -559,7 +558,7 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField), 'Note.');
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'ENREGISTRER'));
+      await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();
 
       expect(
@@ -574,7 +573,7 @@ void main() {
   ) async {
     final repository = await _pumpSheet(tester);
 
-    await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
+    await tester.tap(secondarySheetButton('ANNULER'));
     await tester.pumpAndSettle();
 
     expect(repository.addJournalEntryCallCount, 0);
@@ -629,14 +628,14 @@ void main() {
       expect(find.text('Session note, notable event…'), findsOneWidget);
 
       await tester.enterText(find.byType(TextFormField), 'Loot found.');
-      await tester.tap(find.widgetWithText(SecondaryButton, 'CANCEL'));
+      await tester.tap(secondarySheetButton('CANCEL'));
       await tester.pumpAndSettle();
 
       expect(repository.addJournalEntryCallCount, 0);
 
       final repository2 = await _pumpSheet(tester, locale: const Locale('en'));
       await tester.enterText(find.byType(TextFormField), 'Loot found.');
-      await tester.tap(find.widgetWithText(PrimaryButton, 'SAVE'));
+      await tester.tap(primarySheetButton('SAVE'));
       await tester.pumpAndSettle();
 
       expect(repository2.addJournalEntryCallCount, 1);

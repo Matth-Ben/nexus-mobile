@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
@@ -88,16 +89,17 @@ class _CharacterClassesSheetContent extends StatelessWidget {
             Flexible(
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpacing.lg,
                   AppSpacing.md,
                   AppSpacing.lg,
-                  AppSpacing.sm,
+                  // Avec un bouton, l'écart est celui du [SheetFooter].
+                  onTapLevelUp == null ? AppSpacing.sm * 2 : 0,
                 ),
                 children: [
-                  for (final row in detail.classes) ...[
+                  for (final (index, row) in detail.classes.indexed) ...[
+                    if (index > 0) const SizedBox(height: AppSpacing.sm),
                     _ClassRow(row: row, l10n: l10n),
-                    const SizedBox(height: AppSpacing.sm),
                   ],
                 ],
               ),
@@ -110,12 +112,15 @@ class _CharacterClassesSheetContent extends StatelessWidget {
                   AppSpacing.lg,
                   AppSpacing.lg + MediaQuery.of(context).padding.bottom,
                 ),
-                child: PrimaryButton(
-                  label: l10n.characterVitalsCardLevelUpLink,
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    onTapLevelUp();
-                  },
+                child: SheetFooter(
+                  right: SheetButton(
+                    label: l10n.characterVitalsCardLevelUpLink,
+                    role: SheetButtonRole.primary,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      onTapLevelUp();
+                    },
+                  ),
                 ),
               ),
           ],

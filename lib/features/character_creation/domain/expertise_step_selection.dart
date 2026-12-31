@@ -19,7 +19,7 @@
 /// l'appelant (`presentation/class_choice_step_screen.dart`) de ne jamais
 /// l'exposer/l'écrire pour un brouillon dont `edition` vaut `'2024'`. Les
 /// outils n'ayant aucun bonus chiffré modélisé dans cette app (voir
-/// `CharacterToolProficienciesCard`), cette substitution reste purement
+/// `CharacterProficienciesCard`), cette substitution reste purement
 /// descriptive côté persistance (`character_class_options.chosen_value`) :
 /// aucun calcul de bonus n'en découle, contrairement aux 2 compétences (qui,
 /// elles, passent réellement `character_skill_proficiencies.proficiency` à

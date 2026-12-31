@@ -11,15 +11,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
-import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/presentation/widgets/prepare_spells_sheet.dart';
+import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 /// Construit un [ClassPreparedSpells] de test — [preparedCount] est
 /// toujours ignoré par la sheet (elle recalcule le décompte localement,
@@ -68,6 +70,9 @@ const _granted = CharacterSpellEntry(
   grantSource: SpellGrantSource.domain,
   isPersisted: false,
 );
+
+/// Décompte lu dans un texte enrichi qui porte aussi le statut.
+Finder _count(String text) => find.textContaining(text, findRichText: true);
 
 void main() {
   List<CharacterSpellEntry> toggled = [];
@@ -301,14 +306,14 @@ void main() {
         classLimits: [_classLimit('Clerc', 2)],
       );
 
-      expect(find.text('SORTS PRÉPARÉS'), findsOneWidget);
-      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('SORTS\u00A0PRÉPARÉS'), findsOneWidget);
+      expect(_count('1 / 2'), findsOneWidget);
 
       await tester.tap(find.text('Soins'));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 / 2'), findsOneWidget);
-      expect(find.text('Limite atteinte'), findsOneWidget);
+      expect(_count('2 / 2'), findsOneWidget);
+      expect(_count('limite atteinte'), findsOneWidget);
     },
   );
 
@@ -317,7 +322,7 @@ void main() {
   ) async {
     await pumpSheet(tester, spells: const [_prepared, _unprepared]);
 
-    expect(find.text('SORTS PRÉPARÉS'), findsNothing);
+    expect(find.byType(PreparedSpellsCounter), findsNothing);
   });
 
   group(
@@ -353,10 +358,10 @@ void main() {
           classLimits: classLimits,
         );
 
-        expect(find.text('SORTS PRÉPARÉS — CLERC'), findsOneWidget);
-        expect(find.text('0 / 2'), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS — PALADIN'), findsOneWidget);
-        expect(find.text('0 / 1'), findsOneWidget);
+        expect(find.text('Clerc'), findsOneWidget);
+        expect(_count('0 / 2'), findsOneWidget);
+        expect(find.text('Paladin'), findsOneWidget);
+        expect(_count('0 / 1'), findsOneWidget);
       });
 
       testWidgets(
@@ -371,8 +376,8 @@ void main() {
           await tester.tap(find.text('Bénédiction'));
           await tester.pumpAndSettle();
 
-          expect(find.text('1 / 2'), findsOneWidget);
-          expect(find.text('0 / 1'), findsOneWidget);
+          expect(_count('1 / 2'), findsOneWidget);
+          expect(_count('0 / 1'), findsOneWidget);
         },
       );
 
@@ -468,9 +473,7 @@ void main() {
     const slots = [CharacterSpellSlot(level: 1, total: 2, used: 0)];
 
     bool castEnabled(WidgetTester tester) =>
-        tester
-            .widget<PrimaryButton>(find.widgetWithText(PrimaryButton, 'LANCER'))
-            .onPressed !=
+        tester.widget<SheetButton>(primarySheetButton('LANCER')).onPressed !=
         null;
 
     Future<void> openInfo(WidgetTester tester) async {
@@ -596,12 +599,12 @@ void main() {
         classLimits: [_classLimit('Clerc', 4)],
       );
 
-      expect(find.text('1 / 4'), findsOneWidget);
+      expect(_count('1 / 4'), findsOneWidget);
 
       await tester.tap(find.text('Soins'));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 / 4'), findsOneWidget);
+      expect(_count('2 / 4'), findsOneWidget);
       expect(toggled.map((spell) => spell.name), ['Soins']);
     });
 
@@ -709,7 +712,7 @@ void main() {
         classLimits: [_classLimit('Clerc', 4)],
       );
 
-      expect(find.text('1 / 4'), findsOneWidget);
+      expect(_count('1 / 4'), findsOneWidget);
     });
 
     testWidgets('introuvable par la recherche', (tester) async {
@@ -764,8 +767,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        // `SecondaryButton` affiche son libellé en majuscules.
-        find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)'),
+        // `SheetButton` affiche son libellé en majuscules.
+        secondarySheetButton('LANCER (SORT INNÉ)'),
         findsOneWidget,
       );
       // L'usage inné dépensé (1) est bien reporté lui aussi.
@@ -793,10 +796,7 @@ void main() {
       // reconstruction (sans le correctif, le repli par défaut du
       // constructeur de `CharacterSpellEntry`, basé sur `status ==
       // SpellStatus.innate`, l'aurait mis à `false`).
-      expect(
-        find.widgetWithText(SecondaryButton, 'LANCER (SORT INNÉ)'),
-        findsOneWidget,
-      );
+      expect(secondarySheetButton('LANCER (SORT INNÉ)'), findsOneWidget);
       expect(
         find.text(SpellCastBlockReason.innateUseSpent.message),
         findsOneWidget,
@@ -819,7 +819,7 @@ void main() {
 
       expect(find.text('PREPARE MY SPELLS'), findsOneWidget);
       expect(find.text('Search for a spell'), findsOneWidget);
-      expect(find.text('PREPARED SPELLS'), findsOneWidget);
+      expect(find.text('PREPARED\u00A0SPELLS'), findsOneWidget);
       expect(find.byTooltip('Description of Bénédiction'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'zzzzz');

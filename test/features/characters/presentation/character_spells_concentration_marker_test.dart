@@ -19,6 +19,8 @@ import 'package:personnages/features/characters/presentation/widgets/character_s
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../support/spell_row_finders.dart';
+
 const _marker = Key('spellConcentrationMarker');
 const _hint = Key('spellConcentrationHint');
 
@@ -195,20 +197,19 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('ordre : après le nom, avant la pastille d\'octroi', (
+    testWidgets('juste après le nom ; l\'octroi est dans le sous-titre', (
       tester,
     ) async {
       await _pump(tester, [_grantedConc]);
 
       final name = tester.getRect(find.text('Sanctuaire'));
       final marker = tester.getRect(find.byKey(_marker));
-      final grant = tester.getRect(find.text('DOMAINE'));
-      expect(marker.left, greaterThan(name.left));
-      expect(marker.right, lessThanOrEqualTo(grant.left));
+      expect(marker.left - name.right, inInclusiveRange(3, 5));
+      expect(spellSubtitle(tester, 'Sanctuaire'), 'Abjuration · domaine');
     });
 
-    testWidgets('x2,0 sur 360 dp : seconde ligne, aucune exception, mot '
-        'entier, polices pixel >= 11 px', (tester) async {
+    testWidgets('x2,0 sur 360 dp : marqueur dans l\'écran, sans exception ni '
+        'mot coupé', (tester) async {
       await _pump(
         tester,
         [_grantedConc, _blessing, _plain],
@@ -218,36 +219,20 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(_marker), findsNWidgets(2));
-      final name = tester.getRect(find.text('Bénédiction'));
-      final markers = tester.widgetList(find.byKey(_marker)).length;
-      expect(markers, 2);
-      // Le marqueur de « Bénédiction » passe sous le nom.
-      final blessingMarker = tester.getRect(find.byKey(_marker).at(1));
-      expect(blessingMarker.top, greaterThanOrEqualTo(name.bottom - 1));
-      // « C » tient sur une seule ligne et dans l'écran.
-      expect(blessingMarker.right, lessThanOrEqualTo(360));
-      for (final richText in tester.widgetList<RichText>(
-        find.byType(RichText),
-      )) {
-        final style = richText.text.style;
-        if (style?.fontFamily?.contains('PressStart2P') ?? false) {
-          expect(style!.fontSize, greaterThanOrEqualTo(11));
-        }
+      for (var i = 0; i < 2; i++) {
+        expect(
+          tester.getRect(find.byKey(_marker).at(i)).right,
+          lessThanOrEqualTo(360),
+        );
       }
-      // Pastille d'octroi non coupée en plein mot (une seule ligne). Comparée
-      // à sa propre largeur naturelle : le « C » n'a plus la même taille
-      // (mini-badge, ticket #416).
-      final grant = tester.renderObject<RenderParagraph>(
-        find.descendant(
-          of: find.text('DOMAINE'),
-          matching: find.byType(RichText),
-        ),
-      );
-      expect(grant.didExceedMaxLines, isFalse);
-      expect(
-        grant.size.width,
-        closeTo(grant.getMaxIntrinsicWidth(double.infinity), 0.01),
-      );
+      for (final name in ['Sanctuaire', 'Bénédiction']) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.text(name));
+        expect(paragraph.didExceedMaxLines, isFalse);
+        expect(
+          paragraph.size.width,
+          closeTo(paragraph.getMaxIntrinsicWidth(double.infinity), 0.01),
+        );
+      }
     });
   });
 

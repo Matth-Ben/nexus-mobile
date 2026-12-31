@@ -10,6 +10,9 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
+import '../../../core/widgets/sheet_button.dart';
+import '../../../core/widgets/sheet_dialog.dart';
+import '../../../core/widgets/sheet_footer.dart';
 import '../../../core/widgets/sheet_header_bar.dart';
 import '../../character_creation/domain/ability_score_definitions.dart';
 import '../../character_creation/domain/character_creation_failure.dart';
@@ -328,81 +331,34 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
   Future<bool?> _showUnresolvedFieldsDialog(BuildContext context) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: AppColors.parchmentCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: const BorderSide(
-            color: AppColors.woodLight,
-            width: AppBorders.card,
+      builder: (context) => SheetDialog(
+        content: [
+          DisplayText(
+            'CHAMPS NON RÉSOLUS',
+            style: AppTypography.display(fontSize: 12),
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DisplayText(
-                'CHAMPS NON RÉSOLUS',
-                style: AppTypography.display(fontSize: 12),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Certains éléments importés n\'ont pas pu être reconnus '
-                'automatiquement. Ils seront enregistrés comme non '
-                'catalogués et resteront corrigibles plus tard depuis la '
-                'fiche du personnage.',
-                style: AppTypography.body(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              // Côte à côte quand chaque demi-largeur peut contenir le mot le
-              // plus long de son libellé à taille de base (mesuré, plus la
-              // marge interne des boutons) ; sinon empilés, pour ne jamais
-              // couper « CONTINUER » en plein mot.
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final back = SecondaryButton(
-                    label: 'Retourner corriger',
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  );
-                  final next = PrimaryButton(
-                    label: 'Continuer',
-                    onPressed: () => Navigator.of(context).pop(true),
-                  );
-                  final halfWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
-                  final needed =
-                      [
-                        for (final w in ['RETOURNER', 'CONTINUER'])
-                          _displayWordWidth(w),
-                      ].reduce((a, b) => a > b ? a : b) +
-                      2 * AppSpacing.sm +
-                      // Bordure et filet intérieurs des boutons.
-                      8;
-                  if (halfWidth < needed) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        back,
-                        const SizedBox(height: AppSpacing.sm),
-                        next,
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: back),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(child: next),
-                    ],
-                  );
-                },
-              ),
-            ],
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'Certains éléments importés n\'ont pas pu être reconnus '
+            'automatiquement. Ils seront enregistrés comme non '
+            'catalogués et resteront corrigibles plus tard depuis la '
+            'fiche du personnage.',
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+        footer: SheetFooter(
+          left: SheetButton(
+            label: 'Retourner corriger',
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          right: SheetButton(
+            label: 'Continuer',
+            role: SheetButtonRole.primary,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ),
       ),
@@ -1765,7 +1721,12 @@ class _GroupCorrectionSheet extends StatelessWidget {
             Flexible(
               child: ListView.separated(
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  0,
+                ),
                 itemCount: entries.length,
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: AppSpacing.sm),
@@ -1819,9 +1780,12 @@ class _GroupCorrectionSheet extends StatelessWidget {
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
-              child: SecondaryButton(
-                label: 'Tout garder comme éléments personnalisés',
-                onPressed: () => Navigator.of(context).pop(),
+              child: SheetFooter(
+                right: SheetButton(
+                  label: 'Tout garder comme éléments personnalisés',
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
               ),
             ),
           ],
@@ -1962,8 +1926,9 @@ class _CorrectionBottomSheetState extends State<_CorrectionBottomSheet> {
                       Row(
                         children: [
                           Expanded(
-                            child: SecondaryButton(
+                            child: SheetButton(
                               label: 'Garder comme élément personnalisé',
+                              role: SheetButtonRole.secondary,
                               onPressed: _selectKeepAsIs,
                             ),
                           ),
@@ -1976,10 +1941,12 @@ class _CorrectionBottomSheetState extends State<_CorrectionBottomSheet> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      PrimaryButton(
-                        label: 'Confirmer',
-                        onPressed: canConfirm ? _confirm : null,
+                      SheetFooter(
+                        right: SheetButton(
+                          label: 'Confirmer',
+                          role: SheetButtonRole.primary,
+                          onPressed: canConfirm ? _confirm : null,
+                        ),
                       ),
                     ],
                   ),
@@ -2225,22 +2192,4 @@ class _NetworkErrorState extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Largeur du mot [word] en police pixel à la taille de base des libellés de
-/// [PrimaryButton]/[SecondaryButton] ([PrimaryButton.labelFontSize], x1,0).
-/// Elle ne suit plus [AppTypography.minDisplayFontSize], abaissé à 6,5 par
-/// la décision Q1 du 28/12/2026 (ticket Project #7 #415) : la mesure doit
-/// rester celle des boutons réellement affichés.
-double _displayWordWidth(String word) {
-  final painter = TextPainter(
-    text: TextSpan(
-      text: word,
-      style: AppTypography.display(fontSize: PrimaryButton.labelFontSize),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  final width = painter.width;
-  painter.dispose();
-  return width;
 }

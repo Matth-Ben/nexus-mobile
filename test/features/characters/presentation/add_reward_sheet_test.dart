@@ -10,7 +10,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
@@ -38,6 +38,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/add_reward_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 Map<CurrencyKind, int>? lastCurrencyDeltas;
 List<RewardItemDraft>? lastItems;
@@ -482,8 +484,8 @@ void main() {
       'objet', (tester) async {
     await _pumpSheet(tester);
 
-    final button = tester.widget<PrimaryButton>(
-      find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
+    final button = tester.widget<SheetButton>(
+      primarySheetButton('AJOUTER LA RÉCOMPENSE'),
     );
     expect(button.onPressed, isNull);
   });
@@ -497,9 +499,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '50');
     await tester.pump();
 
-    await tester.tap(
-      find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-    );
+    await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
     await tester.pumpAndSettle();
 
     expect(lastCurrencyDeltas, {CurrencyKind.gold: 50});
@@ -527,13 +527,13 @@ void main() {
         'Amulette de famille',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Amulette de famille × 1'), findsOneWidget);
 
-      final button = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
+      final button = tester.widget<SheetButton>(
+        primarySheetButton('AJOUTER LA RÉCOMPENSE'),
       );
       expect(button.onPressed, isNotNull);
 
@@ -543,8 +543,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Amulette de famille × 1'), findsNothing);
-      final buttonAfterRemoval = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
+      final buttonAfterRemoval = tester.widget<SheetButton>(
+        primarySheetButton('AJOUTER LA RÉCOMPENSE'),
       );
       expect(buttonAfterRemoval.onPressed, isNull);
     },
@@ -567,12 +567,10 @@ void main() {
       'Amulette',
     );
     await tester.pump();
-    await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+    await tester.tap(primarySheetButton('AJOUTER'));
     await tester.pumpAndSettle();
 
-    await tester.tap(
-      find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-    );
+    await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
     await tester.pumpAndSettle();
 
     expect(lastCurrencyDeltas, isEmpty);
@@ -631,12 +629,10 @@ void main() {
         'Une relique familiale.',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-      );
+      await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
       await tester.pumpAndSettle();
 
       expect(lastItems, hasLength(1));
@@ -696,14 +692,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Dague'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(PrimaryButton, 'AJOUTER'));
+      await tester.tap(primarySheetButton('AJOUTER'));
       await tester.pumpAndSettle();
 
       expect(find.text('Dague × 1'), findsOneWidget);
 
-      await tester.tap(
-        find.widgetWithText(PrimaryButton, 'AJOUTER LA RÉCOMPENSE'),
-      );
+      await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
       await tester.pumpAndSettle();
 
       expect(lastCurrencyDeltas, isEmpty);

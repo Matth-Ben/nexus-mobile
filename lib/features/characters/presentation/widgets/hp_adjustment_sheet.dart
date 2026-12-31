@@ -1,12 +1,16 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/hp_adjustment.dart';
 
@@ -22,10 +26,8 @@ Future<void> showHpAdjustmentSheet(
   required HpState state,
   required ValueChanged<HpState> onApply,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (context) =>
         _HpAdjustmentSheetContent(state: state, onApply: onApply),
   );
@@ -109,153 +111,141 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.hpAdjustmentSheetTitle,
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+    return SheetWindow(
+      title: l10n.hpAdjustmentSheetTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetSegmentedControl<_HpAdjustmentMode>(
+            options: [
+              SegmentedToggleOption(
+                value: _HpAdjustmentMode.damage,
+                label: l10n.hpAdjustmentSheetDamageOption,
               ),
-              const SizedBox(height: AppSpacing.md),
-              SegmentedToggle<_HpAdjustmentMode>(
-                options: [
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.damage,
-                    label: l10n.hpAdjustmentSheetDamageOption,
-                  ),
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.heal,
-                    label: l10n.hpAdjustmentSheetHealOption,
-                  ),
-                  SegmentedToggleOption(
-                    value: _HpAdjustmentMode.temporary,
-                    label: l10n.hpAdjustmentSheetTemporaryOption,
-                  ),
-                ],
-                value: _mode,
-                onChanged: (mode) => setState(() => _mode = mode),
+              SegmentedToggleOption(
+                value: _HpAdjustmentMode.heal,
+                label: l10n.hpAdjustmentSheetHealOption,
               ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    NumericAmountStepper(
-                      value: _amount,
-                      max: _maxAmount,
-                      autofocus: true,
-                      fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
-                      decrementLabel: l10n.numericAmountDecreaseLabel,
-                      incrementLabel: l10n.numericAmountIncreaseLabel,
-                      onChanged: (value) => setState(() => _amount = value),
-                    ),
-                    _AmountHint(l10n.numericAmountMaxHint(_maxAmount)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Semantics(
-                container: true,
-                label: l10n.hpAdjustmentSheetQuickAmountsLabel,
-                // `Center` : la colonne parente est calée à gauche
-                // (`crossAxisAlignment.start`), `WrapAlignment.center` seul
-                // ne centrerait que les lignes à l'intérieur du Wrap.
-                child: Center(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final amount in _quickAmounts)
-                        _QuickAmountChip(
-                          key: Key('hpQuickAmount$amount'),
-                          amount: amount,
-                          selected: amount == _amount,
-                          onTap: () => setState(() => _amount = amount),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              Center(
-                child: _HpAdjustmentPreview(
-                  mode: _mode,
-                  amount: _amount,
-                  before: widget.state,
-                  after: _preview,
-                ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.hpAdjustmentSheetCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: switch (_mode) {
-                        _HpAdjustmentMode.damage =>
-                          l10n.hpAdjustmentSheetDamageApplyButton,
-                        _HpAdjustmentMode.heal =>
-                          l10n.hpAdjustmentSheetHealApplyButton,
-                        _HpAdjustmentMode.temporary =>
-                          l10n.hpAdjustmentSheetTemporaryApplyButton,
-                      },
-                      onPressed: _canApply ? _apply : null,
-                    ),
-                  ),
-                ],
+              SegmentedToggleOption(
+                value: _HpAdjustmentMode.temporary,
+                label: l10n.hpAdjustmentSheetTemporaryOption,
               ),
             ],
+            value: _mode,
+            onChanged: (mode) => setState(() => _mode = mode),
           ),
+          const SizedBox(height: AppSpacing.md),
+          Center(
+            child: NumericAmountStepper.sheet(
+              value: _amount,
+              max: _maxAmount,
+              fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
+              decrementLabel: l10n.numericAmountDecreaseLabel,
+              incrementLabel: l10n.numericAmountIncreaseLabel,
+              onChanged: (value) => setState(() => _amount = value),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _QuickAmounts(
+            amounts: _quickAmounts,
+            selected: _amount,
+            onSelected: (amount) => setState(() => _amount = amount),
+          ),
+          const SizedBox(height: 14),
+          _HpAdjustmentPreview(
+            mode: _mode,
+            amount: _amount,
+            maxAmount: _maxAmount,
+            before: widget.state,
+            after: _preview,
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.hpAdjustmentSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: switch (_mode) {
+            _HpAdjustmentMode.damage => l10n.hpAdjustmentSheetDamageApplyButton,
+            _HpAdjustmentMode.heal => l10n.hpAdjustmentSheetHealApplyButton,
+            _HpAdjustmentMode.temporary =>
+              l10n.hpAdjustmentSheetTemporaryApplyButton,
+          },
+          role: SheetButtonRole.primary,
+          onPressed: _canApply ? _apply : null,
         ),
       ),
     );
   }
 }
 
-/// Aide sous le champ de montant (borne saisissable), `text.muted` 11 px.
-class _AmountHint extends StatelessWidget {
-  const _AmountHint(this.text);
+/// Montants rapides (`V3SheetPV.dc.html:313`) : une seule rangée à parts
+/// égales, quelles que soient la largeur et la taille de police.
+class _QuickAmounts extends StatelessWidget {
+  const _QuickAmounts({
+    required this.amounts,
+    required this.selected,
+    required this.onSelected,
+  });
 
-  final String text;
+  static const double _gap = 8;
+  static const double _minHeight = 30;
+  static const double _verticalPadding = 4;
+  static const double _borderWidth = 1.5;
+
+  final List<int> amounts;
+
+  /// Montant saisi, présent ou non dans [amounts].
+  final int selected;
+
+  final ValueChanged<int> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: AppTypography.body(fontSize: 11, color: AppColors.textMuted),
+    // Hauteur commune, calculée : un chiffre réduit pour tenir en largeur
+    // n'abaisse pas son bouton.
+    final style = AppTypography.quickAmount;
+    final textHeight =
+        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
+    final height = math.max(
+      _minHeight,
+      textHeight + 2 * (_verticalPadding + _borderWidth),
+    );
+    return Semantics(
+      container: true,
+      label: AppLocalizations.of(context)!.hpAdjustmentSheetQuickAmountsLabel,
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: _gap,
+          children: [
+            for (final amount in amounts)
+              Expanded(
+                child: TapTargetExtender(
+                  child: _QuickAmountChip(
+                    key: Key('hpQuickAmount$amount'),
+                    amount: amount,
+                    selected: amount == selected,
+                    onTap: () => onSelected(amount),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Puce de montant rapide (1/5/8/10/20) — nouveau composant, tokens
-/// existants seulement (spec visuelle direction-artistique, ticket Project
-/// #7 #378), PAS la pilule : fond `parchment.card-alt`, bordure `wood.light`
-/// 2 px, `radius.sm`, au moins 44×44 ; bordure `gold-end` 3 px quand elle
-/// est égale au montant courant (même patron que `_DiceTypeTile` du lancer
-/// libre), et `selected` sémantique.
+/// Un montant de [_QuickAmounts] (`V3SheetPV.dc.html:313`) : fond
+/// [AppColors.parchmentBg], bordure 1,5 [AppColors.dividerMuted]. Choisi, quand
+/// il est égal au montant saisi : dégradé doré, bordure [AppColors.woodLight],
+/// sans ombre.
 class _QuickAmountChip extends StatelessWidget {
   const _QuickAmountChip({
     required this.amount,
@@ -268,11 +258,10 @@ class _QuickAmountChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const double _minSize = 44;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final radius = BorderRadius.circular(AppRadius.tile);
     return Semantics(
       container: true,
       button: true,
@@ -281,31 +270,29 @@ class _QuickAmountChip extends StatelessWidget {
       onTap: onTap,
       excludeSemantics: true,
       child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          child: Container(
-            constraints: const BoxConstraints(
-              minWidth: _minSize,
-              minHeight: _minSize,
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: selected ? null : AppColors.parchmentBg,
+            gradient: selected ? AppColors.primaryButtonGradient : null,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? AppColors.woodLight : AppColors.dividerMuted,
+              width: _QuickAmounts._borderWidth,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCardAlt,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: selected ? AppColors.goldEnd : AppColors.woodLight,
-                width: selected ? AppBorders.cardEmphasis : AppBorders.card,
-              ),
-            ),
-            child: Text(
-              '$amount',
-              style: AppTypography.body(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '$amount',
+                  style: AppTypography.quickAmount.copyWith(
+                    color: AppColors.woodDark,
+                  ),
+                ),
               ),
             ),
           ),
@@ -315,137 +302,158 @@ class _QuickAmountChip extends StatelessWidget {
   }
 }
 
-/// Aperçu en direct du résultat (ticket Project #7 #378) : centré, sans
-/// boîte ; ligne principale (body 18 w800) et éventuelle ligne secondaire
-/// (body 13 `textSecondary`). Calculé par l'appelant via
-/// [HpAdjustmentCalculator] ([before] -> [after]), jamais recalculé ici.
-/// Pas de `liveRegion` (spec) : un libellé sémantique unique « Aperçu :
-/// … ».
+/// Aperçu en direct du résultat (`V3SheetPV.dc.html:314`) : un paragraphe
+/// centré, « départ → résultat · notes », jamais coupé. Calculé par l'appelant
+/// via [HpAdjustmentCalculator] ([before] -> [after]), jamais recalculé ici.
+///
+/// Pas de `liveRegion` : un libellé sémantique unique « Aperçu : … », dont le
+/// détail des PV temporaires est plus complet que le texte affiché.
 class _HpAdjustmentPreview extends StatelessWidget {
   const _HpAdjustmentPreview({
     required this.mode,
     required this.amount,
+    required this.maxAmount,
     required this.before,
     required this.after,
   });
 
+  static const String _noteSeparator = ' · ';
+
   final _HpAdjustmentMode mode;
   final int amount;
+  final int maxAmount;
   final HpState before;
   final HpState after;
+
+  Color get _resultColor => switch (mode) {
+    _HpAdjustmentMode.damage => AppColors.accentBrick,
+    _HpAdjustmentMode.heal => AppColors.hpHealthyEnd,
+    _HpAdjustmentMode.temporary => AppColors.accentBlueDark,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final maxHint = l10n.numericAmountMaxHint(maxAmount);
     if (amount <= 0) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Text(
-          l10n.hpAdjustmentSheetPreviewEmpty,
-          key: const Key('hpAdjustmentPreviewPrimary'),
-          textAlign: TextAlign.center,
-          style: AppTypography.body(fontSize: 13, color: AppColors.textMuted),
-        ),
-      );
+      return _buildLine(notes: [l10n.hpAdjustmentSheetPreviewEmpty, maxHint]);
     }
 
-    final String primary;
-    String? secondary;
+    final String start;
+    String? result;
+    final notes = <String>[];
+    // Seconde phrase lue, et affichée sous l'aperçu si [explanation] l'est.
+    String? detail;
+    String? explanation;
     String? semantics;
     switch (mode) {
       case _HpAdjustmentMode.damage:
         final absorbed = before.temporaryHp - after.temporaryHp;
-        if (after.currentHp == before.currentHp) {
-          primary = l10n.hpAdjustmentSheetPreviewUnchanged(before.currentHp);
-        } else {
-          primary = l10n.hpAdjustmentSheetPreviewChange(
-            before.currentHp,
-            after.currentHp,
-          );
-          semantics = l10n.hpAdjustmentSheetPreviewSemantics(
-            before.currentHp,
-            after.currentHp,
-          );
-        }
         if (absorbed > 0) {
-          secondary = l10n.hpAdjustmentSheetPreviewTempAbsorbed(
+          detail = l10n.hpAdjustmentSheetPreviewTempAbsorbed(
             absorbed,
             before.temporaryHp,
             after.temporaryHp,
           );
         }
-      case _HpAdjustmentMode.heal:
-        if (before.currentHp >= before.maxHp) {
-          primary = l10n.hpAdjustmentSheetPreviewAlreadyMax(before.currentHp);
+        if (after.currentHp == before.currentHp) {
+          start = l10n.hpAdjustmentSheetPreviewUnchanged(before.currentHp);
+          if (detail != null) notes.add(detail);
         } else {
-          primary = l10n.hpAdjustmentSheetPreviewChange(
+          start = l10n.hpAdjustmentSheetPreviewHpBefore(before.currentHp);
+          result = l10n.hpAdjustmentSheetPreviewHpAfter(after.currentHp);
+          semantics = l10n.hpAdjustmentSheetPreviewSemantics(
             before.currentHp,
             after.currentHp,
           );
+          if (absorbed > 0) {
+            notes.add(l10n.hpAdjustmentSheetPreviewTempLostFirst(absorbed));
+          }
+        }
+      case _HpAdjustmentMode.heal:
+        if (before.currentHp >= before.maxHp) {
+          start = l10n.hpAdjustmentSheetPreviewAlreadyMax(before.currentHp);
+        } else {
+          start = l10n.hpAdjustmentSheetPreviewHpBefore(before.currentHp);
+          result = l10n.hpAdjustmentSheetPreviewHpAfter(after.currentHp);
           semantics = l10n.hpAdjustmentSheetPreviewSemantics(
             before.currentHp,
             after.currentHp,
           );
           // Plafonné : le calculateur a rendu moins que le montant saisi.
           if (after.currentHp - before.currentHp < amount) {
-            secondary = l10n.hpAdjustmentSheetPreviewMaxReached(before.maxHp);
+            detail = l10n.hpAdjustmentSheetPreviewMaxReached(before.maxHp);
+            notes.add(detail);
           }
         }
       case _HpAdjustmentMode.temporary:
         if (after.temporaryHp != before.temporaryHp) {
-          primary = l10n.hpAdjustmentSheetPreviewTempChange(
-            before.temporaryHp,
-            after.temporaryHp,
-          );
+          start = l10n.hpAdjustmentSheetPreviewTempBefore(before.temporaryHp);
+          result = l10n.hpAdjustmentSheetPreviewTempAfter(after.temporaryHp);
           semantics = l10n.hpAdjustmentSheetPreviewTempSemantics(
             before.temporaryHp,
             after.temporaryHp,
           );
         } else {
-          primary = l10n.hpAdjustmentSheetPreviewTempUnchanged(
+          start = l10n.hpAdjustmentSheetPreviewTempUnchanged(
             before.temporaryHp,
           );
-          secondary = l10n.hpAdjustmentSheetPreviewTempNoStack;
+          explanation = l10n.hpAdjustmentSheetPreviewTempNoStack;
+          detail = explanation;
         }
     }
-    final label =
-        semantics ?? l10n.hpAdjustmentSheetPreviewSemanticsGeneric(primary);
+    if (amount >= maxAmount) notes.add(maxHint);
 
+    final label =
+        semantics ?? l10n.hpAdjustmentSheetPreviewSemanticsGeneric(start);
     return Semantics(
       container: true,
-      label: secondary == null ? label : '$label. $secondary',
+      label: detail == null ? label : '$label. $detail',
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          _buildLine(start: start, result: result, notes: notes),
+          if (explanation != null)
             Text(
-              primary,
-              key: const Key('hpAdjustmentPreviewPrimary'),
+              explanation,
+              key: const Key('hpAdjustmentPreviewSecondary'),
               textAlign: TextAlign.center,
-              style: AppTypography.body(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.sheetHint,
             ),
-            if (secondary != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(
-                  secondary,
-                  key: const Key('hpAdjustmentPreviewSecondary'),
-                  textAlign: TextAlign.center,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
+
+  Widget _buildLine({
+    required List<String> notes,
+    String? start,
+    String? result,
+  }) => Text.rich(
+    key: const Key('hpAdjustmentPreviewPrimary'),
+    textAlign: TextAlign.center,
+    style: AppTypography.previewLine,
+    TextSpan(
+      children: [
+        if (start != null)
+          TextSpan(
+            text: start,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        if (result != null)
+          TextSpan(
+            text: ' $result',
+            style: TextStyle(color: _resultColor, fontWeight: FontWeight.w800),
+          ),
+        if (notes.isNotEmpty)
+          TextSpan(
+            text: [if (start != null) '', ...notes].join(_noteSeparator),
+            style: const TextStyle(color: AppColors.textMuted),
+          ),
+      ],
+    ),
+  );
 }

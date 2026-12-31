@@ -5,10 +5,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_journal_entry.dart';
@@ -226,64 +227,36 @@ class _JournalEntryActionSheetContent extends StatelessWidget {
   }
 }
 
-/// Dialogue de confirmation "Supprimer cette note ?" — calque de
-/// `item_action_sheet.dart::showRemoveInventoryItemConfirmationDialog`.
+/// Dialogue de confirmation "Supprimer cette note ?".
 Future<bool?> showRemoveJournalEntryConfirmationDialog(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          l10n.characterJournalCardRemoveConfirmationTitle,
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.characterJournalCardRemoveConfirmationTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.characterJournalCardRemoveConfirmationMessage,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label:
-                        l10n.characterJournalCardRemoveConfirmationCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: l10n
-                        .characterJournalCardRemoveConfirmationConfirmButton,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          l10n.characterJournalCardRemoveConfirmationMessage,
+          style: AppTypography.body(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.characterJournalCardRemoveConfirmationCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: l10n.characterJournalCardRemoveConfirmationConfirmButton,
+          role: SheetButtonRole.destructive,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

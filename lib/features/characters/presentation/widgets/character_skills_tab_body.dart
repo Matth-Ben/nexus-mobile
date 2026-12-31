@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/sheet_message_card.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/character_detail.dart';
@@ -12,23 +15,30 @@ import '../../domain/proficiency_token_resolver.dart';
 import '../../domain/racial_spell_badge_resolver.dart';
 import '../../domain/skill_bonus_calculator.dart';
 import '../../domain/skill_name_filter.dart';
-import 'character_armor_proficiencies_card.dart';
 import 'character_class_features_card.dart';
 import 'character_feats_card.dart';
 import 'character_invocations_card.dart';
 import 'character_languages_card.dart';
+import 'character_proficiencies_card.dart';
 import 'character_race_choices_card.dart';
 import 'character_racial_traits_card.dart';
 import 'character_skills_card.dart';
-import 'character_tool_proficiencies_card.dart';
-import 'character_weapon_proficiencies_card.dart';
 import 'class_feature_action_sheet.dart';
 import 'proficiency_detail_panel.dart';
 
-/// Les 2 vues du `SegmentedToggle` en tête de l'onglet Apt. (ticket Project
-/// #7 #371, "Fiche V3") — voir la documentation de classe de
+/// Les 2 vues du `SheetSegmentedControl` en tête de l'onglet Apt. (ticket
+/// Project #7 #371, "Fiche V3") — voir la documentation de classe de
 /// [CharacterSkillsTabBody].
 enum _SkillsSubTab { skills, abilities }
+
+/// Marges des listes des 2 vues (`V3Apt.dc.html:28`) : la zone de tap du
+/// sélecteur prend une part de l'écart qui les en sépare.
+const _listPadding = EdgeInsets.fromLTRB(
+  AppSpacing.pageSide,
+  AppSpacing.blockGap - SheetSegmentedControl.tapOverflow,
+  AppSpacing.pageSide,
+  AppSpacing.pageBottom,
+);
 
 /// Permet à `character_detail_screen.dart` (icône loupe du bandeau bois) de
 /// demander l'affichage + le focus du champ de recherche "LES 18
@@ -66,8 +76,9 @@ class CharacterSkillsSearchController {
     if (identical(_target, target)) _target = null;
   }
 
-  /// Affiche le segment "Compétences" (s'il ne l'est pas déjà) puis
-  /// programme le focus du champ de recherche au frame suivant. Ne fait
+  /// Affiche le segment "Compétences" (s'il ne l'est pas déjà), puis au frame
+  /// suivant remonte sa liste en haut et donne le focus au champ de recherche,
+  /// qui défile avec elle. Ne fait
   /// rien si aucun [CharacterSkillsTabBody] n'est actuellement monté avec ce
   /// contrôleur (défensif : ne devrait pas arriver, l'icône qui appelle
   /// cette méthode n'est affichée que quand cet onglet l'est déjà).
@@ -89,15 +100,14 @@ abstract class _CharacterSkillsSearchControllerTarget {
 /// Les sorts (aptitudes/emplacements) ont leur propre onglet "Sorts" — voir
 /// `character_spells_tab_body.dart` — depuis la scission de cet onglet en 2.
 ///
-/// **Scindé en 2 sous-onglets par un `SegmentedToggle`** (ticket Project #7
-/// #371, "Fiche V3") — bascule directe (les 2 groupes de cartes existaient
+/// **Scindé en 2 sous-onglets par un `SheetSegmentedControl`** (ticket Project
+/// #7 #371, "Fiche V3") — bascule directe (les 2 groupes de cartes existaient
 /// déjà côte à côte dans ce fichier, simple répartition, aucune carte
 /// réécrite) :
 /// - "Compétences" ([_SkillsSubTab.skills], segment par défaut — comportement
 ///   historique de cet écran avant ce chantier, et destination de l'icône
 ///   loupe du bandeau bois, voir [CharacterSkillsSearchController]) : les 18
-///   compétences (+ recherche), maîtrises armures/armes/outils, langues
-///   connues.
+///   compétences (+ recherche), maîtrises, langues connues (`V3Apt.dc.html`).
 /// - "Aptitudes" ([_SkillsSubTab.abilities]) : aptitudes de classe, choix de
 ///   race, traits raciaux, dons, invocations connues — tout ce qui relève de
 ///   la classe/race/dons du personnage plutôt que du jet de dé pur. Choix
@@ -144,10 +154,9 @@ abstract class _CharacterSkillsSearchControllerTarget {
 /// "Sort(s) : {nom}") — voir sa documentation de classe.
 ///
 /// `StatefulWidget` (depuis l'ajout du champ de recherche filtrant "LES 18
-/// COMPÉTENCES", recettage du 13/09) : même patron que
-/// `character_spells_tab_body.dart::_SpellSearchField`, confort d'affichage
-/// purement local à l'onglet, rien à persister (y compris le segment
-/// sélectionné : toujours "Compétences" à l'ouverture de la fiche).
+/// COMPÉTENCES", recettage du 13/09) : confort d'affichage purement local à
+/// l'onglet, rien à persister (y compris le segment sélectionné : toujours
+/// "Compétences" à l'ouverture de la fiche).
 class CharacterSkillsTabBody extends StatefulWidget {
   const CharacterSkillsTabBody({
     required this.detail,
@@ -217,6 +226,7 @@ class CharacterSkillsTabBody extends StatefulWidget {
 class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
     implements _CharacterSkillsSearchControllerTarget {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _skillsScrollController = ScrollController();
   FocusNode? _ownedFocusNode;
   _SkillsSubTab _subTab = _SkillsSubTab.skills;
 
@@ -226,25 +236,34 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
   void initState() {
     super.initState();
     if (widget.searchFocusNode == null) _ownedFocusNode = FocusNode();
-    _searchController.addListener(_handleSearchChanged);
     widget.searchController?._attach(this);
   }
 
-  void _handleSearchChanged() {
-    if (mounted) setState(() {});
-  }
-
   /// Voir [CharacterSkillsSearchController.requestFocus] — bascule
-  /// d'abord sur le segment "Compétences" (pour que le champ existe dans
-  /// l'arbre), puis programme le focus au frame suivant (la reconstruction
-  /// déclenchée par ce `setState` n'a pas encore eu lieu à cet instant).
+  /// d'abord sur le segment "Compétences" (un champ masqué ne peut pas prendre
+  /// le focus), puis attend le frame suivant (la reconstruction déclenchée par
+  /// ce `setState` n'a pas encore eu lieu à cet instant).
   @override
   void _requestSearchFocus() {
     setState(() => _subTab = _SkillsSubTab.skills);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusNode.requestFocus();
+      if (!mounted) return;
+      if (_skillsScrollController.hasClients) {
+        unawaited(
+          _skillsScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          ),
+        );
+      }
+      // Liste paresseuse : défilé trop loin, le champ n'est plus construit. Le
+      // focus est alors pris à sa construction, pendant la remontée.
+      _focusNode.requestFocus();
     });
   }
+
+  void _clearSearch() => setState(_searchController.clear);
 
   @override
   void didUpdateWidget(CharacterSkillsTabBody oldWidget) {
@@ -257,8 +276,8 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
 
   @override
   void dispose() {
-    _searchController.removeListener(_handleSearchChanged);
     _searchController.dispose();
+    _skillsScrollController.dispose();
     widget.searchController?._detach(this);
     _ownedFocusNode?.dispose();
     super.dispose();
@@ -269,26 +288,31 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
     final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.lg,
-            AppSpacing.lg,
-            0,
-          ),
-          child: SegmentedToggle<_SkillsSubTab>(
-            value: _subTab,
-            options: [
-              SegmentedToggleOption(
-                value: _SkillsSubTab.skills,
-                label: l10n.characterSkillsTabBodySegmentSkills,
-              ),
-              SegmentedToggleOption(
-                value: _SkillsSubTab.abilities,
-                label: l10n.characterSkillsTabBodySegmentAbilities,
-              ),
-            ],
-            onChanged: (value) => setState(() => _subTab = value),
+        // Hôte limité au sélecteur : autour de tout l'onglet, les listes, qui
+        // captent les touchers pour défiler, garderaient le bas de sa zone de
+        // tap.
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageSide,
+              AppSpacing.pageTop,
+              AppSpacing.pageSide,
+              SheetSegmentedControl.tapOverflow,
+            ),
+            child: SheetSegmentedControl<_SkillsSubTab>(
+              value: _subTab,
+              options: [
+                SegmentedToggleOption(
+                  value: _SkillsSubTab.skills,
+                  label: l10n.characterSkillsTabBodySegmentSkills,
+                ),
+                SegmentedToggleOption(
+                  value: _SkillsSubTab.abilities,
+                  label: l10n.characterSkillsTabBodySegmentAbilities,
+                ),
+              ],
+              onChanged: (value) => setState(() => _subTab = value),
+            ),
           ),
         ),
         Expanded(
@@ -311,6 +335,9 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
                 detail: widget.detail,
                 searchController: _searchController,
                 focusNode: _focusNode,
+                scrollController: _skillsScrollController,
+                onSearchChanged: (_) => setState(() {}),
+                onClearSearch: _clearSearch,
               ),
               _AbilitiesSubTabBody(
                 detail: widget.detail,
@@ -329,74 +356,96 @@ class _CharacterSkillsTabBodyState extends State<CharacterSkillsTabBody>
   }
 }
 
-/// Vue "Compétences" : les 18 compétences (+ recherche), maîtrises armures/
-/// armes/outils, langues connues — comportement inchangé depuis la scission
-/// (ticket Project #7 #371), simple extraction de ce qui était déjà dans
-/// [CharacterSkillsTabBody] avant ce chantier.
+/// Vue "Compétences" (`V3Apt.dc.html:33-198`, ticket Project #7 #417) : champ de
+/// recherche permanent, qui défile avec la page, les 18 compétences, maîtrises,
+/// langues connues. La recherche ne filtre que la carte des compétences, seule
+/// remplacée par un message quand rien ne correspond.
 class _SkillsSubTabBody extends StatelessWidget {
   const _SkillsSubTabBody({
     required this.detail,
     required this.searchController,
     required this.focusNode,
+    required this.scrollController,
+    required this.onSearchChanged,
+    required this.onClearSearch,
   });
 
   final CharacterDetail detail;
   final TextEditingController searchController;
   final FocusNode focusNode;
+  final ScrollController scrollController;
+  final ValueChanged<String> onSearchChanged;
+  final VoidCallback onClearSearch;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final proficiencyBonus = ProficiencyBonusRules.forTotalLevel(
       detail.totalLevel,
     );
+    final query = searchController.text.trim();
     final skillResults = SkillNameFilter.apply(
       results: SkillBonusCalculator.computeAll(
         skills: detail.skills,
         abilityScores: detail.abilityScores,
         proficiencyBonus: proficiencyBonus,
       ),
-      query: searchController.text,
+      query: query,
     );
+    void openDetail(String token, ProficiencyTokenKind kind) =>
+        showProficiencyDetailPanel(
+          context,
+          token: token,
+          kind: kind,
+          edition: detail.edition,
+        );
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      controller: scrollController,
+      padding: _listPadding.copyWith(top: 0),
       children: [
-        _SkillSearchField(controller: searchController, focusNode: focusNode),
-        const SizedBox(height: AppSpacing.sm),
-        if (skillResults.isEmpty && searchController.text.trim().isNotEmpty)
-          _NoSkillMatchState(query: searchController.text.trim())
+        // Hôte, écarts compris : la croix du champ, plus basse que 44, prend sa
+        // zone de tap au-dessus et au-dessous de lui.
+        TapTargetHost(
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: _listPadding.top,
+              bottom: AppSpacing.blockGap,
+            ),
+            child: SheetSearchField(
+              controller: searchController,
+              focusNode: focusNode,
+              hintText: l10n.characterSkillsTabBodySearchHint,
+              clearTooltip: l10n.characterListSearchClearTooltip,
+              onChanged: onSearchChanged,
+            ),
+          ),
+        ),
+        if (skillResults.isEmpty && query.isNotEmpty)
+          SheetMessageCard(
+            message: l10n.characterSkillsTabBodyNoMatchMessage(query),
+            linkKey: const Key('skillsSearchClear'),
+            linkLabel: l10n.characterListSearchClearTooltip,
+            onTapLink: onClearSearch,
+          )
         else
           CharacterSkillsCard(results: skillResults),
-        if (detail.armorProficiencyNames.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterArmorProficienciesCard(
-            names: detail.armorProficiencyNames,
-            onTapToken: (token) => showProficiencyDetailPanel(
-              context,
-              token: token,
-              kind: ProficiencyTokenKind.armor,
-              edition: detail.edition,
-            ),
+        if (detail.armorProficiencyNames.isNotEmpty ||
+            detail.weaponProficiencyNames.isNotEmpty ||
+            detail.toolProficiencyNames.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.blockGap),
+          CharacterProficienciesCard(
+            armorNames: detail.armorProficiencyNames,
+            weaponNames: detail.weaponProficiencyNames,
+            toolNames: detail.toolProficiencyNames,
+            onTapArmor: (token) =>
+                openDetail(token, ProficiencyTokenKind.armor),
+            onTapWeapon: (token) =>
+                openDetail(token, ProficiencyTokenKind.weapon),
           ),
-        ],
-        if (detail.weaponProficiencyNames.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterWeaponProficienciesCard(
-            names: detail.weaponProficiencyNames,
-            onTapToken: (token) => showProficiencyDetailPanel(
-              context,
-              token: token,
-              kind: ProficiencyTokenKind.weapon,
-              edition: detail.edition,
-            ),
-          ),
-        ],
-        if (detail.toolProficiencyNames.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterToolProficienciesCard(names: detail.toolProficiencyNames),
         ],
         if (detail.knownLanguageNames.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.blockGap),
           CharacterLanguagesCard(names: detail.knownLanguageNames),
         ],
       ],
@@ -432,7 +481,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: _listPadding,
       children: [
         if (detail.classFeatures.isNotEmpty) ...[
           CharacterClassFeaturesCard(
@@ -443,7 +492,7 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             onOpenInfusionManagement: onOpenInfusionManagement,
             actionsDisabled: actionsDisabled,
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.blockGap),
         ],
         if (detail.racialTraits.isNotEmpty) ...[
           CharacterRacialTraitsCard(
@@ -457,11 +506,11 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             onUseTrait: onUseTrait,
             actionsDisabled: actionsDisabled,
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.blockGap),
         ],
         if (CharacterRaceChoicesCard.hasContent(detail)) ...[
           CharacterRaceChoicesCard(detail: detail),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.blockGap),
         ],
         if (detail.feats.isNotEmpty) ...[
           CharacterFeatsCard(
@@ -469,76 +518,11 @@ class _AbilitiesSubTabBody extends StatelessWidget {
             onUseFeat: onUseFeat,
             actionsDisabled: actionsDisabled,
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.blockGap),
         ],
         if (detail.knownInvocationNames.isNotEmpty)
           CharacterInvocationsCard(names: detail.knownInvocationNames),
       ],
-    );
-  }
-}
-
-/// Champ "Rechercher une compétence" — même gabarit que
-/// `character_spells_tab_body.dart::_SpellSearchField` (habillage porté par
-/// `AppTheme.light.inputDecorationTheme`), ne filtre que
-/// [CharacterSkillsCard] ("LES 18 COMPÉTENCES"), pas les autres cartes de cet
-/// onglet (spec de la tâche).
-class _SkillSearchField extends StatelessWidget {
-  const _SkillSearchField({required this.controller, required this.focusNode});
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      style: AppTypography.body(color: AppColors.textPrimary),
-      decoration: InputDecoration(
-        hintText: l10n.characterSkillsTabBodySearchHint,
-        prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: l10n.characterListSearchClearTooltip,
-                icon: const Icon(Icons.close, color: AppColors.textMuted),
-                onPressed: controller.clear,
-              ),
-      ),
-    );
-  }
-}
-
-/// État "recherche sans résultat" de la carte "LES 18 COMPÉTENCES" — même
-/// agencement compact que
-/// `character_spells_tab_body.dart::_NoMatchState`, mais ne remplace
-/// que cette carte (les autres cartes de l'onglet restent affichées).
-class _NoSkillMatchState extends StatelessWidget {
-  const _NoSkillMatchState({required this.query});
-
-  final String query;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.search_off, size: 40, color: AppColors.textMuted),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              AppLocalizations.of(context)!
-                  .characterSkillsTabBodyNoMatchMessage(query),
-              textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

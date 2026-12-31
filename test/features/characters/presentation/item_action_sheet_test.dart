@@ -9,7 +9,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/alert_banner.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/features/characters/domain/attunement_prerequisites.dart';
 import 'package:personnages/features/characters/domain/attunement_rules.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -19,6 +18,7 @@ import 'package:personnages/features/characters/presentation/widgets/item_info_p
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/attunement_fixtures.dart';
+import '../../../support/sheet_button_finders.dart';
 
 const _customItem = CharacterInventoryItem(
   id: 'inv-custom',
@@ -309,7 +309,7 @@ void main() {
 
       await tester.tap(find.text('Retirer'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Retirer'));
+      await tester.tap(find.text('RETIRER'));
       await tester.pumpAndSettle();
 
       expect(removeCalls, [_sword]);
@@ -659,7 +659,7 @@ void main() {
       expect(find.text('DESCRIPTION'), findsOneWidget);
       expect(find.text('Une lame affûtée.'), findsOneWidget);
 
-      expect(find.byType(PrimaryButton), findsNothing);
+      expect(primarySheetButton(), findsNothing);
     });
 
     testWidgets(
@@ -673,7 +673,7 @@ void main() {
 
         expect(find.text('Set'), findsOneWidget);
         expect(find.text('Set principal'), findsOneWidget);
-        expect(find.byType(PrimaryButton), findsNothing);
+        expect(primarySheetButton(), findsNothing);
       },
     );
 
@@ -693,7 +693,7 @@ void main() {
       expect(find.text('Non'), findsOneWidget);
 
       // Déjà équipée -> le footer propose "Déséquiper".
-      expect(find.widgetWithText(PrimaryButton, 'DÉSÉQUIPER'), findsOneWidget);
+      expect(primarySheetButton('DÉSÉQUIPER'), findsOneWidget);
     });
 
     testWidgets('un objet magique : rareté affichée, jamais en doré (texte '
@@ -709,7 +709,7 @@ void main() {
       expect(find.text('Rare'), findsOneWidget);
       expect(find.text("S'harmoniser pendant un repos"), findsOneWidget);
       // Ni consommable ni équipable -> aucun bouton en pied.
-      expect(find.byType(PrimaryButton), findsNothing);
+      expect(primarySheetButton(), findsNothing);
 
       await tester.tap(find.text("S'harmoniser pendant un repos"));
       await tester.pumpAndSettle();
@@ -771,7 +771,7 @@ void main() {
         await tester.tap(find.text('Infos'));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+        await tester.tap(primarySheetButton('UTILISER'));
         await tester.pumpAndSettle();
 
         expect(useCalls, [_potion]);
@@ -845,7 +845,7 @@ void main() {
         expect(find.text('AMULETTE DE VITALITÉ'), findsOneWidget);
         expect(find.text('Rareté'), findsOneWidget);
         expect(find.text("S'harmoniser pendant un repos"), findsNothing);
-        expect(find.byType(PrimaryButton), findsNothing);
+        expect(primarySheetButton(), findsNothing);
       },
     );
   });
@@ -938,7 +938,7 @@ void main() {
         expect(find.text('Dex bonus'), findsOneWidget);
         expect(find.text('Stealth disadvantage'), findsOneWidget);
         expect(find.text('No'), findsOneWidget);
-        expect(find.widgetWithText(PrimaryButton, 'UNEQUIP'), findsOneWidget);
+        expect(primarySheetButton('UNEQUIP'), findsOneWidget);
       },
     );
 
@@ -985,7 +985,7 @@ void main() {
       await tester.tap(find.text('Info'));
       await tester.pumpAndSettle();
 
-      expect(find.widgetWithText(PrimaryButton, 'USE'), findsOneWidget);
+      expect(primarySheetButton('USE'), findsOneWidget);
     });
   });
 }

@@ -14,8 +14,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
 import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/undo_snack_bar.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_icon_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
 import '../../xml_export/presentation/character_xml_export_action.dart';
@@ -162,15 +164,14 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   final FocusNode _skillsSearchFocusNode = FocusNode();
 
   /// Bascule le segment "Compétences" (s'il ne l'est pas déjà, ticket
-  /// Project #7 #371) avant de déléguer le focus à
+  /// Project #7 #371) et remonte sa liste avant de déléguer le focus à
   /// [_skillsSearchFocusNode] — voir `CharacterSkillsSearchController`.
   final CharacterSkillsSearchController _skillsSearchController =
       CharacterSkillsSearchController();
 
-  /// Focus programmatique du champ "Rechercher un sort" de l'onglet "Sorts"
-  /// (icône loupe du bandeau bois, recettage direction-artistique du
-  /// 13/09) — voir `CharacterSpellsTabBody.searchFocusNode`.
-  final FocusNode _spellsSearchFocusNode = FocusNode();
+  /// Relie la loupe de l'en-tête à l'onglet Sorts.
+  final CharacterSpellsTabController _spellsController =
+      CharacterSpellsTabController();
 
   /// Relie la loupe et le « + » de l'en-tête à l'onglet Sac.
   final CharacterInventoryTabController _inventoryController =
@@ -198,7 +199,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     // lancer.
     _dismissUndoSnackBar();
     _skillsSearchFocusNode.dispose();
-    _spellsSearchFocusNode.dispose();
     super.dispose();
   }
 
@@ -2108,6 +2108,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       hasPactMagic: detail.classes.any(
         (row) => row.className == CharacterClass.warlock.frenchName,
       ),
+      temporaryHp: effective.temporaryHp,
+      hasSpellSlots:
+          detail.spellSlots.any((slot) => slot.total > 0) ||
+          (detail.pactSpellSlot?.total ?? 0) > 0,
       attunement: AttunementRules.restOptionsOf(effective),
       initialAttunementItemId: attuneItemId,
       onApply: (result) => _applyRestFromSheet(detail, result),
@@ -2928,12 +2932,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
-  /// Bascule `character_spells.status` ('connu' ↔ 'préparé') — lien
-  /// "Préparer ce sort"/"Ne plus préparer" du panneau "Infos"
-  /// (`spell_info_panel.dart`), voir `domain/spell_status_formatter.dart`.
-  /// Même contrat que [_toggleDead]/[_toggleArchived] (jamais mis en file
-  /// d'attente hors-ligne), mais sur `character_spells` (identifié par
-  /// [CharacterSpellEntry.id], le `spells.id`) plutôt que `characters`.
+  /// Bascule `character_spells.status` ('connu' ↔ 'préparé') — rond d'une
+  /// ligne de l'onglet « Sorts », lien "Préparer ce sort"/"Ne plus préparer"
+  /// du panneau "Infos" (`spell_info_panel.dart`) et cases de
+  /// `showPrepareSpellsSheet`, voir `domain/spell_status_formatter.dart`. Se
+  /// termine une fois la fiche relue, ou à l'échec.
   Future<void> _toggleSpellPrepared(CharacterSpellEntry spell) async {
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
@@ -2947,11 +2950,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             prepared: spell.status != SpellStatus.prepared,
           );
       if (!mounted) return;
-      ref.invalidate(characterDetailProvider(widget.characterId));
       // T5a : hors ligne, le réglage est mis en file (état effectif relu).
       if (outcome == WriteOutcome.queued) {
         _showSnackBar(_offlineQueuedMessage(l10n));
       }
+      await _refreshCharacterDetail();
     } on CharacterFailure catch (failure) {
       _showSnackBar(failure.localizedWith(l10n));
     } catch (_) {
@@ -3534,7 +3537,15 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                 const CharacterInventoryHeaderTitle(),
               _ => null,
             },
-            flushTrailing: _tab == CharacterDetailTab.inventory,
+            // Onglets dont les boutons portent leurs marges
+            // (`WoodHeaderIconButton`).
+            flushTrailing: switch (_tab) {
+              CharacterDetailTab.skills ||
+              CharacterDetailTab.spells ||
+              CharacterDetailTab.inventory => true,
+              CharacterDetailTab.character ||
+              CharacterDetailTab.equipment => false,
+            },
             trailing: currentDetail == null
                 ? null
                 : switch (_tab) {
@@ -3642,40 +3653,31 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                         ),
                       ],
                     ),
-                    CharacterDetailTab.skills => SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        tooltip: l10n.characterDetailSearchTooltip,
-                        onPressed: () => _skillsSearchController.requestFocus(),
-                        icon: const Icon(
-                          Icons.search,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
-                    ),
-                    CharacterDetailTab.spells => SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        tooltip: l10n.characterDetailSearchTooltip,
-                        onPressed: () => _spellsSearchFocusNode.requestFocus(),
-                        icon: const Icon(
-                          Icons.search,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
-                    ),
                     // Rechargement en échec : la dernière fiche est encore en
-                    // mémoire, mais l'écran d'erreur remplace le Sac.
-                    CharacterDetailTab.inventory =>
-                      detailAsync.hasError
+                    // mémoire, mais l'écran d'erreur remplace l'onglet.
+                    CharacterDetailTab.skills ||
+                    CharacterDetailTab.spells ||
+                    CharacterDetailTab.inventory when detailAsync.hasError =>
+                      null,
+                    CharacterDetailTab.skills => WoodHeaderIconButton(
+                      glyph: SheetGlyph.search,
+                      tooltip: l10n.characterDetailSearchTooltip,
+                      onPressed: _skillsSearchController.requestFocus,
+                    ),
+                    CharacterDetailTab.spells =>
+                      currentDetail.spells.isEmpty
                           ? null
-                          : CharacterInventoryHeaderActions(
-                              controller: _inventoryController,
-                              showSearch: currentDetail.inventory.isNotEmpty,
-                              addEnabled: !_isWritingInventory,
+                          : WoodHeaderIconButton(
+                              glyph: SheetGlyph.search,
+                              tooltip: l10n.characterDetailSearchTooltip,
+                              onPressed: _spellsController.openSearch,
                             ),
+                    CharacterDetailTab.inventory =>
+                      CharacterInventoryHeaderActions(
+                        controller: _inventoryController,
+                        showSearch: currentDetail.inventory.isNotEmpty,
+                        addEnabled: !_isWritingInventory,
+                      ),
                     // Aucune icône sur l'onglet "Équip." (ticket Project #7
                     // #368, chantier "Fiche V3") : écran provisoire minimal,
                     // voir `character_equipment_tab_body.dart` — rien à
@@ -3765,13 +3767,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onCastSpell: (spell, slot) =>
             _castSpell(_effectiveDetail(detail), spell, slot),
         onTogglePrepared: _toggleSpellPrepared,
-        onUseFeature: (feature) =>
-            _useClassFeature(_effectiveDetail(detail), feature),
         onCorrectSlots: _openSlotCorrection,
         onChooseRacialSpellcastingAbility: () =>
             _chooseRacialSpellcastingAbility(detail),
         actionsDisabled: _isApplyingRest || _isCastingSpell || _isUsingFeature,
-        searchFocusNode: _spellsSearchFocusNode,
+        controller: _spellsController,
       ),
       CharacterDetailTab.inventory => CharacterInventoryTabBody(
         detail: detail,

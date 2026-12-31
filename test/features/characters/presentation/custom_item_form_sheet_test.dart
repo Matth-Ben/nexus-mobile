@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
@@ -16,6 +16,8 @@ import 'package:personnages/features/characters/domain/custom_item_edit_rules.da
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/custom_item_form_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 CustomItemFormResult? _result;
 
@@ -97,10 +99,10 @@ Future<void> _pickDamageType(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Finder get _addButton => find.widgetWithText(PrimaryButton, 'AJOUTER');
+Finder get _addButton => primarySheetButton('AJOUTER');
 
 bool _addEnabled(WidgetTester tester) =>
-    tester.widget<PrimaryButton>(_addButton).onPressed != null;
+    tester.widget<SheetButton>(_addButton).onPressed != null;
 
 Finder get _increment => find.byWidgetPredicate(
   (widget) => widget is Icon && widget.semanticLabel == 'Augmenter',
@@ -1006,7 +1008,7 @@ void main() {
     for (final locale in [const Locale('fr'), const Locale('en')]) {
       for (final scale in [2.0, 3.0]) {
         testWidgets('${locale.languageCode} x$scale : étape 1 et formulaire '
-            'Arme complet sans débordement, pied en colonne', (tester) async {
+            'Arme complet sans débordement, pied en rangée', (tester) async {
           await _open(
             tester,
             attunedCount: 3,
@@ -1068,20 +1070,23 @@ void main() {
             findsOneWidget,
           );
 
-          // Pied en colonne : « Ajouter » au-dessus de « Annuler ».
+          // Les deux libellés, courts, tiennent en rangée à toute police
+          // (spec du #417, § 2.4) : « Ajouter » à droite.
           final add = locale.languageCode == 'fr' ? 'AJOUTER' : 'ADD';
           final cancel = locale.languageCode == 'fr' ? 'ANNULER' : 'CANCEL';
-          final addBox = tester.getRect(
-            find.widgetWithText(PrimaryButton, add),
-          );
-          final cancelBox = tester.getRect(find.text(cancel));
-          expect(addBox.top, lessThan(cancelBox.top));
-          expect(addBox.left, lessThanOrEqualTo(cancelBox.left));
+          final addBox = tester.getRect(primarySheetButton(add));
+          final cancelBox = tester.getRect(secondarySheetButton(cancel));
+          expect(addBox.top, cancelBox.top);
+          expect(addBox.size, cancelBox.size);
+          expect(addBox.left - cancelBox.right, moreOrLessEquals(10));
           expect(addBox.right, lessThanOrEqualTo(320));
 
-          // Aucun texte sous 11 px.
-          for (final text in tester.widgetList<Text>(find.byType(Text))) {
-            final size = text.style?.fontSize;
+          // Aucun texte sous 11 px, sauf les boutons V3 (8,5 : décision Q1).
+          for (final element in find.byType(Text).evaluate()) {
+            if (element.findAncestorWidgetOfExactType<SheetButton>() != null) {
+              continue;
+            }
+            final size = (element.widget as Text).style?.fontSize;
             if (size != null) expect(size, greaterThanOrEqualTo(11));
           }
         });

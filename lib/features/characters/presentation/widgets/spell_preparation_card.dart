@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/segmented_toggle.dart';
+import '../../../../core/widgets/pill_filter_chips.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_split_row.dart';
 import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/prepared_spells_limit.dart';
 import '../../domain/spell_preparation_filter.dart';
 
-/// Carte "PRÉPARATION DES SORTS" en tête de l'onglet "Sorts"
-/// (`character_spells_tab_body.dart`), affichée dès qu'au moins un sort du
-/// personnage se prépare — demande utilisateur du 06/10/2026 : regroupe la
-/// note d'explication (icône ⓘ, voir [showSpellPreparationInfoSheet]), le(s)
-/// compteur(s) "SORTS PRÉPARÉS X / Y" ([PreparedSpellsCounter], un par
-/// classe qui prépare depuis le chantier de blocage RAW du 13/10/2026 — voir
-/// [classLimits]) et la bascule de filtre "Tous"/"Préparés"/"Non préparés".
+/// Carte « SORTS PRÉPARÉS » de l'onglet « Sorts » (`V3Sorts.dc.html:52-60`,
+/// ticket Project #7 #417) : décompte et jauge de chaque classe qui prépare
+/// ([PreparedSpellsCounter]), puis les pastilles de filtre « Tous »,
+/// « Préparés » et « Non préparés ». Le ⓘ, hors planche, ouvre la note
+/// [showSpellPreparationInfoSheet].
+///
+/// À ne pas monter si [classLimits] est vide (aucune classe ne prépare).
 class SpellPreparationCard extends StatelessWidget {
   const SpellPreparationCard({
     required this.filter,
@@ -27,67 +28,53 @@ class SpellPreparationCard extends StatelessWidget {
     super.key,
   });
 
+  /// Écart entre la dernière jauge et les pastilles (`margin-bottom:8px`).
+  static const double _filterGap = 8;
+
   final SpellPreparationFilter filter;
   final ValueChanged<SpellPreparationFilter> onFilterChanged;
 
   /// Décompte et limite par classe qui prépare (`CharacterDetail
   /// .preparedSpellsByClass`, voir
-  /// `domain/prepared_spells_limit.dart::PreparedSpellsLimit.limitsByClass`) :
-  /// liste vide masque tout compteur (aucune classe ne prépare) ; un seul
-  /// élément affiche EXACTEMENT le rendu historique mono-classe (un seul
-  /// [PreparedSpellsCounter], libellé inchangé) ; plusieurs éléments
-  /// affichent un [PreparedSpellsCounter] par classe, avec son nom en
-  /// libellé — remplace l'ancien masquage total dès que plusieurs classes
-  /// préparaient (demande de Matthias du 09/10/2026, précisée le 10/10).
-  /// Reste un simple indicateur ici : n'empêche jamais de préparer un sort
-  /// au-delà par lui-même (le blocage réel vit côté écriture,
+  /// `domain/prepared_spells_limit.dart::PreparedSpellsLimit.limitsByClass`).
+  ///
+  /// Simple indicateur : n'empêche jamais de préparer un sort au-delà par
+  /// lui-même (le blocage réel vit côté écriture,
   /// `CharacterRepository.setSpellPrepared`, et côté sélection dans
   /// `prepare_spells_sheet.dart`).
   final List<ClassPreparedSpells> classLimits;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     return SheetCard(
-      title: l10n.spellPreparationCardTitle,
       padding: SheetCardPadding.loose,
-      trailing: _InfoButton(
-        tooltip: l10n.spellPreparationCardInfoTooltip,
-        onTap: () =>
-            showSpellPreparationInfoSheet(context, classLimits: classLimits),
-      ),
-      // Plus de `Padding(right: md - xs)` interne : il compensait l'ancien
-      // padding asymétrique de la carte (droite 4, pour l'`IconButton`) ;
-      // la `SheetCard` a désormais 12 de chaque côté (ticket Project #7 #416).
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: _filterGap,
         children: [
-          // Une seule classe qui prépare : rendu historique
-          // inchangé (un seul compteur, libellé générique). Plusieurs
-          // classes : un compteur par classe, avec son nom en libellé
-          // — remplace l'ancien masquage total, voir la doc de
-          // [classLimits].
-          if (classLimits.length == 1) ...[
-            PreparedSpellsCounter(
-              count: classLimits.single.preparedCount,
-              limit: classLimits.single.limit,
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ] else if (classLimits.length > 1)
-            for (final classLimit in classLimits) ...[
-              PreparedSpellsCounter(
-                count: classLimit.preparedCount,
-                limit: classLimit.limit,
-                label: l10n.spellPreparationCardClassLabel(
-                  classLimit.className.toUpperCase(),
+          PreparedSpellsCounter(
+            counts: [
+              for (final classLimit in classLimits)
+                (
+                  className: classLimit.className,
+                  count: classLimit.preparedCount,
+                  limit: classLimit.limit,
                 ),
-              ),
-              const SizedBox(height: AppSpacing.md),
             ],
-          SegmentedToggle<SpellPreparationFilter>(
+            onTapInfo: () => showSpellPreparationInfoSheet(
+              context,
+              classLimits: classLimits,
+            ),
+          ),
+          PillFilterChips<SpellPreparationFilter>(
             options: [
               for (final option in SpellPreparationFilter.values)
-                SegmentedToggleOption(value: option, label: option.label),
+                PillFilterChipOption(
+                  key: ValueKey('spellPreparationFilterChip-${option.name}'),
+                  value: option,
+                  label: option.label,
+                ),
             ],
             value: filter,
             onChanged: onFilterChanged,
@@ -98,10 +85,8 @@ class SpellPreparationCard extends StatelessWidget {
   }
 }
 
-/// Icône ⓘ de l'en-tête de [SpellPreparationCard] : 16 dp, zone de tap de
-/// 44×44 par [TapTargetExtender] (patron de `SheetCardLink`). Un `IconButton`
-/// imposerait 48 dp de haut à l'en-tête, donc un grand vide sous le titre
-/// (ticket Project #7 #416).
+/// ⓘ à côté du titre « SORTS PRÉPARÉS » : 12 dp, zone de tap de 44×44 par
+/// [TapTargetExtender].
 class _InfoButton extends StatelessWidget {
   const _InfoButton({required this.tooltip, required this.onTap});
 
@@ -124,8 +109,8 @@ class _InfoButton extends StatelessWidget {
               customBorder: const CircleBorder(),
               child: const Icon(
                 Icons.info_outline_rounded,
-                size: 16,
-                color: AppColors.accentTeal,
+                size: 12,
+                color: AppColors.textMuted,
               ),
             ),
           ),
@@ -135,120 +120,223 @@ class _InfoButton extends StatelessWidget {
   }
 }
 
-/// Compteur "SORTS PRÉPARÉS X / Y" (classes qui préparent leurs sorts) :
-/// libellé + décompte, jauge de remplissage, puis une phrase d'état ("Encore
-/// N sort(s) à préparer"/"Limite atteinte"/"Limite dépassée de N"). Au-delà
-/// de la limite, décompte, jauge et phrase passent en
-/// [AppColors.accentBrick] : aucun blocage, simple signal.
+/// Sorts préparés et limite d'une classe.
+typedef PreparedSpellsCount = ({String className, int count, int limit});
+
+/// Décompte des sorts préparés (`V3Sorts.dc.html:54-58`, ticket Project #7
+/// #417) : « SORTS PRÉPARÉS », « 4 / 6 · encore 2 à choisir » et une jauge.
+/// Avec plusieurs classes qui préparent, le titre reste seul, puis chaque classe
+/// a son nom, son décompte et sa jauge : leurs limites ne s'additionnent pas.
+///
+/// Au-delà de la limite, décompte et jauge passent en [AppColors.accentBrick] :
+/// un signal, pas un blocage.
+///
+/// Partagé entre [SpellPreparationCard] et `showPrepareSpellsSheet`.
 class PreparedSpellsCounter extends StatelessWidget {
   const PreparedSpellsCounter({
-    required this.count,
-    required this.limit,
-    this.label,
+    required this.counts,
+    this.onTapInfo,
     super.key,
   });
 
-  final int count;
-  final int limit;
+  /// Une classe par élément, jamais vide.
+  final List<PreparedSpellsCount> counts;
 
-  /// Libellé affiché au-dessus du décompte — `null` retombe sur
-  /// `l10n.spellPreparationCardDefaultLabel` (rendu mono-classe historique,
-  /// strictement inchangé). Un personnage multiclassé avec plusieurs classes
-  /// qui préparent (voir `SpellPreparationCard.classLimits`) fournit un
-  /// libellé par classe (ex. `l10n.spellPreparationCardClassLabel('CLERC')`)
-  /// pour distinguer les compteurs empilés.
-  final String? label;
+  /// Ouvre la note d'explication ; `null` : pas de ⓘ.
+  final VoidCallback? onTapInfo;
+
+  /// Sous la rangée du titre (`margin-bottom:6px`).
+  static const double _headerGap = 6;
+
+  /// Entre le nom d'une classe et sa jauge.
+  static const double _gaugeGap = 4;
+  static const double _classGap = 8;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final resolvedLabel = label ?? l10n.spellPreparationCardDefaultLabel;
-    final over = count > limit;
-    final remaining = limit - count;
-    final status = over
-        ? l10n.spellPreparationCardOverLimitStatus(-remaining)
-        : remaining == 0
-        ? l10n.spellPreparationCardLimitReachedStatus
-        : l10n.spellPreparationCardRemainingToPrepareStatus(remaining);
-    final accent = over ? AppColors.accentBrick : AppColors.textSecondary;
-
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label:
-          l10n.spellPreparationCardCounterSemanticLabel(
-            resolvedLabel,
-            count,
-            limit,
-          ) +
-          (over ? l10n.spellPreparationCardCounterOverLimitSuffix : ''),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (counts case [final only]) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: _headerGap,
         children: [
-          // `Wrap` (V3-1) : à grande taille de police, le compteur passe sur sa
-          // propre ligne au lieu de comprimer le libellé ; sinon, libellé à
-          // gauche et compteur à droite comme avant.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.sm,
+          _CountRow(
+            start: _heading(context, l10n, alone: false),
+            count: only,
+            label: l10n.spellPreparationCardDefaultLabel,
+          ),
+          _PreparedGauge(only),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _heading(context, l10n, alone: true),
+        for (final (index, count) in counts.indexed) ...[
+          SizedBox(height: index == 0 ? _headerGap : _classGap),
+          _CountRow(
+            start: ExcludeSemantics(
+              child: Text(count.className, style: AppTypography.nameTag),
+            ),
+            count: count,
+            label: l10n.spellPreparationCardClassLabel(
+              count.className.toUpperCase(),
+            ),
+          ),
+          const SizedBox(height: _gaugeGap),
+          _PreparedGauge(count),
+        ],
+      ],
+    );
+  }
+
+  /// Signet, titre et ⓘ. [alone] à `false` : le décompte de la même rangée est
+  /// lu avec le titre, qui se tait.
+  Widget _heading(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required bool alone,
+  }) {
+    final onTapInfo = this.onTapInfo;
+    final label = l10n.spellPreparationCardDefaultLabel;
+    // Insécable tant qu'il tient en entier sur la carte : c'est le décompte qui
+    // passe dessous quand la place manque, pas le titre qui se coupe en deux.
+    final title = Text(
+      AppTypography.isStackedText(context)
+          ? label
+          : label.replaceAll(' ', '\u00A0'),
+      style: AppTypography.cardTitle,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SheetGlyphIcon(
+          SheetGlyph.bookmark,
+          size: 12,
+          color: AppColors.goldEnd,
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: alone
+              ? Semantics(container: true, header: true, child: title)
+              : ExcludeSemantics(child: title),
+        ),
+        if (onTapInfo != null) ...[
+          const SizedBox(width: 5),
+          _InfoButton(
+            tooltip: l10n.spellPreparationCardInfoTooltip,
+            onTap: onTapInfo,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// [start] à gauche, décompte et statut calés à droite, ou dessous s'ils ne
+/// tiennent pas : jamais d'ellipse sur un nombre.
+class _CountRow extends StatelessWidget {
+  const _CountRow({
+    required this.start,
+    required this.count,
+    required this.label,
+  });
+
+  final Widget start;
+  final PreparedSpellsCount count;
+
+  /// Ce que le décompte compte, pour un lecteur d'écran.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final (className: _, count: prepared, :limit) = count;
+    final over = prepared > limit;
+    final status = over
+        ? l10n.spellPreparationCardOverLimitStatus(prepared - limit)
+        : prepared == limit
+        ? l10n.spellPreparationCardLimitReachedStatus
+        : l10n.spellPreparationCardRemainingToPrepareStatus(limit - prepared);
+    return SheetSplitRow(
+      wrapGap: 2,
+      start: start,
+      end: Semantics(
+        container: true,
+        excludeSemantics: true,
+        label:
+            l10n.spellPreparationCardCounterSemanticLabel(
+              label,
+              prepared,
+              limit,
+            ) +
+            (over ? l10n.spellPreparationCardCounterOverLimitSuffix : ''),
+        child: Text.rich(
+          TextSpan(
+            text: '$prepared / $limit',
+            style: AppTypography.preparedCount.copyWith(
+              color: over ? AppColors.accentBrick : null,
+            ),
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.bookmark, size: 14, color: accent),
-                  const SizedBox(width: AppSpacing.xs),
-                  Flexible(
-                    child: DisplayText(
-                      resolvedLabel,
-                      style: AppTypography.display(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '$count / $limit',
-                style: AppTypography.body(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: over ? AppColors.accentBrick : AppColors.textPrimary,
-                ),
+              TextSpan(
+                text: ' · $status',
+                style: over
+                    ? AppTypography.preparedStatus.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accentBrick,
+                      )
+                    : AppTypography.preparedStatus,
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Container(
-            height: 8,
-            decoration: BoxDecoration(
-              color: AppColors.gaugeTrack,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(color: AppColors.gaugeTrackBorder, width: 1),
-            ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: limit <= 0 ? 1 : (count / limit).clamp(0, 1),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: over ? AppColors.accentBrick : null,
-                  gradient: over ? null : AppColors.primaryButtonGradient,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-              ),
-            ),
+          textAlign: TextAlign.end,
+        ),
+      ),
+    );
+  }
+}
+
+/// Jauge des sorts préparés (`V3Sorts.dc.html:58`) : 7 de haut, dégradé doré de
+/// gauche à droite, pleine en [AppColors.accentBrick] au-delà de la limite.
+class _PreparedGauge extends StatelessWidget {
+  const _PreparedGauge(this.count);
+
+  final PreparedSpellsCount count;
+
+  static final BorderRadius _radius = BorderRadius.circular(4);
+
+  @override
+  Widget build(BuildContext context) {
+    final (className: _, count: prepared, :limit) = count;
+    final over = prepared > limit;
+    return Container(
+      height: 7,
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(1),
+      decoration: BoxDecoration(
+        color: AppColors.gaugeTrack,
+        borderRadius: _radius,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: _radius,
+        border: Border.all(color: AppColors.woodLight),
+      ),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: limit <= 0 ? 1 : (prepared / limit).clamp(0, 1),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: over ? AppColors.accentBrick : null,
+            gradient: over
+                ? null
+                : const LinearGradient(
+                    colors: [AppColors.goldStart, AppColors.goldEnd],
+                  ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            status,
-            style: AppTypography.body(
-              fontSize: 11,
-              fontWeight: over ? FontWeight.w700 : FontWeight.w400,
-              color: over ? AppColors.accentBrick : AppColors.textMuted,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

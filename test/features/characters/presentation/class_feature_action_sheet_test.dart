@@ -4,10 +4,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/presentation/widgets/class_feature_action_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_button_finders.dart';
 
 const _rage = CharacterClassFeature(
   id: 1,
@@ -123,7 +125,7 @@ void main() {
     expect(find.text('DESCRIPTION'), findsOneWidget);
     expect(find.text('Entrez dans une rage destructrice.'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+    await tester.tap(primarySheetButton('UTILISER'));
     await tester.pumpAndSettle();
 
     expect(useCalls, [_rage]);
@@ -137,9 +139,7 @@ void main() {
       await tester.tap(find.text('Infos'));
       await tester.pumpAndSettle();
 
-      final button = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'UTILISER'),
-      );
+      final button = tester.widget<SheetButton>(primarySheetButton('UTILISER'));
       expect(button.onPressed, isNull);
     },
   );

@@ -7,8 +7,8 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 
 /// Pastille "icône de dé + notation" (ex. icône à 8 faces + "1d8") affichée à
-/// côté du nom d'un sort (`CharacterSpellsSection::_SpellRow`) ou d'un objet
-/// d'inventaire (`CharacterInventoryItemCard`) quand un dé de dégâts a pu
+/// côté du nom d'un sort (`PrepareSpellsSheet`) ou d'un objet d'inventaire
+/// (`CharacterInventoryItemCard`) quand un dé de dégâts a pu
 /// être détecté — voir `SpellDamageDiceExtractor`/`DiceNotationParser`
 /// (`features/characters/domain/`).
 ///

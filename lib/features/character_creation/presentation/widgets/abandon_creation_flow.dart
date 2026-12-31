@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/destructive_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_dialog.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../providers/character_creation_draft_provider.dart';
 import '../providers/character_creation_return_route_provider.dart';
 import '../providers/character_edit_session_provider.dart';
@@ -55,75 +56,43 @@ Future<void> abandonCharacterCreation(
   context.go(returnRoute ?? '/characters');
 }
 
-/// Dialogue de confirmation "Abandonner la création ?" — calque de
-/// `groups/presentation/widgets/group_confirmation_dialog.dart`
-/// (`showGroupConfirmationDialog`), dupliqué ici plutôt qu'importé
-/// cross-feature (même principe de duplication systématique que le reste de
-/// ce dépôt, voir `RaceRowMapper`) : un seul usage ici, pas besoin de la
-/// généricité titre/message/libellé de la version "Groupe". Retourne `true`
-/// si le joueur confirme, `false`/`null` sinon.
+/// Dialogue de confirmation "Abandonner la création ?". Retourne `true` si le
+/// joueur confirme, `false`/`null` sinon.
 Future<bool?> showAbandonCreationConfirmationDialog(
   BuildContext context, {
   bool editing = false,
 }) {
   return showDialog<bool>(
     context: context,
-    builder: (context) => Dialog(
-      backgroundColor: AppColors.parchmentCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        side: const BorderSide(
-          color: AppColors.woodLight,
-          width: AppBorders.card,
+    builder: (context) => SheetDialog(
+      content: [
+        Text(
+          editing ? 'Annuler les modifications ?' : 'Abandonner la création ?',
+          style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              editing
-                  ? 'Annuler les modifications ?'
-                  : 'Abandonner la création ?',
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              editing
-                  ? "Le personnage reste tel qu'il était : rien de ce qui a "
-                        'été changé dans cet assistant ne sera enregistré.'
-                  : 'Les choix déjà faits dans ce brouillon seront perdus. '
-                        'Cette action est définitive.',
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: 'Continuer',
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: DestructiveButton(
-                    label: editing ? 'Annuler' : 'Abandonner',
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          editing
+              ? "Le personnage reste tel qu'il était : rien de ce qui a "
+                    'été changé dans cet assistant ne sera enregistré.'
+              : 'Les choix déjà faits dans ce brouillon seront perdus. '
+                    'Cette action est définitive.',
+          style: AppTypography.body(
+            fontSize: 13,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+      footer: SheetFooter(
+        left: SheetButton(
+          label: 'Continuer',
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        right: SheetButton(
+          label: editing ? 'Annuler' : 'Abandonner',
+          role: SheetButtonRole.destructive,
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ),
     ),

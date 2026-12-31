@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import 'sheet_glyph.dart';
+import 'sheet_round_button.dart';
 
 /// "Compteur +/-" du design système
 /// (`docs/cahier-des-charges/10-design-system.md` section 4, "Compteur
@@ -14,6 +16,8 @@ import '../theme/app_typography.dart';
 /// rapides de quantité" — composant partagé (`core/widgets/`) dès sa
 /// première utilisation (étape 4/9 "Caractéristiques") plutôt que propre à
 /// cet écran, pour être réutilisé tel quel dans l'inventaire.
+///
+/// [StepperCounter.compact] : capsule des fenêtres de la Fiche V3.
 class StepperCounter extends StatelessWidget {
   const StepperCounter({
     required this.value,
@@ -22,7 +26,21 @@ class StepperCounter extends StatelessWidget {
     this.decrementLabel = 'Diminuer',
     this.incrementLabel = 'Augmenter',
     super.key,
-  });
+  }) : _isCompact = false;
+
+  /// Capsule de 124×44 (ticket Project #7 #417), version claire de
+  /// `V3DeLibre.dc.html:339` : ronds de 34 aux deux bouts, dont chacun répond
+  /// sur 44×44. En grande police, la valeur grandit dans la place qui reste.
+  const StepperCounter.compact({
+    required this.value,
+    required this.onIncrement,
+    required this.onDecrement,
+    required this.decrementLabel,
+    required this.incrementLabel,
+    super.key,
+  }) : _isCompact = true;
+
+  final bool _isCompact;
 
   /// Valeur affichée au centre.
   final int value;
@@ -42,6 +60,7 @@ class StepperCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (_isCompact) return _buildCompact();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -67,6 +86,43 @@ class StepperCounter extends StatelessWidget {
           semanticLabel: incrementLabel,
         ),
       ],
+    );
+  }
+
+  static const Size _capsuleSize = Size(124, 44);
+
+  Widget _buildCompact() {
+    Widget button(SheetGlyph glyph, String label, VoidCallback? onPressed) =>
+        SheetRoundButton(
+          glyph: glyph,
+          diameter: 34,
+          glyphSize: 13,
+          boxSize: _capsuleSize.height,
+          semanticLabel: label,
+          onPressed: onPressed,
+        );
+    // La bordure est peinte sous les boutons : ils vont jusqu'aux bords.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.parchmentCard,
+        borderRadius: BorderRadius.circular(_capsuleSize.height / 2),
+        border: Border.all(color: AppColors.woodLight, width: 1.5),
+      ),
+      child: SizedBox.fromSize(
+        size: _capsuleSize,
+        child: Row(
+          children: [
+            button(SheetGlyph.minus, decrementLabel, onDecrement),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('$value', style: AppTypography.compactStepperValue),
+              ),
+            ),
+            button(SheetGlyph.plus, incrementLabel, onIncrement),
+          ],
+        ),
+      ),
     );
   }
 }

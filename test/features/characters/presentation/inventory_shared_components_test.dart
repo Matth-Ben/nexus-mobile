@@ -386,7 +386,7 @@ void main() {
     expect(find.text('Retirer Corde du butin ?'), findsOneWidget);
     expect(find.text('Texte du butin.'), findsOneWidget);
     expect(find.text('Cette action est définitive.'), findsNothing);
-    await tester.tap(find.text('Retirer'));
+    await tester.tap(find.text('RETIRER'));
     await tester.pumpAndSettle();
     expect(confirmed, isTrue);
   });

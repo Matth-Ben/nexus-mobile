@@ -6,10 +6,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/presentation/widgets/class_feature_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_button_finders.dart';
 
 const _passiveFeature = CharacterClassFeature(
   id: 1,
@@ -80,7 +82,7 @@ void main() {
       expect(find.text('Passive'), findsOneWidget);
       expect(find.text('DESCRIPTION'), findsOneWidget);
       expect(find.text('Choisissez un type de dégâts.'), findsOneWidget);
-      expect(find.byType(PrimaryButton), findsNothing);
+      expect(primarySheetButton(), findsNothing);
     },
   );
 
@@ -92,7 +94,7 @@ void main() {
 
       expect(find.text('1 / 2 · repos long'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(PrimaryButton, 'UTILISER'));
+      await tester.tap(primarySheetButton('UTILISER'));
       await tester.pumpAndSettle();
 
       expect(useCalls, [_limitedFeature]);
@@ -241,9 +243,7 @@ void main() {
   testWidgets('canUse à faux : bouton "Utiliser" désactivé', (tester) async {
     await pumpPanel(tester, feature: _limitedFeature, canUse: false);
 
-    final button = tester.widget<PrimaryButton>(
-      find.widgetWithText(PrimaryButton, 'UTILISER'),
-    );
+    final button = tester.widget<SheetButton>(primarySheetButton('UTILISER'));
     expect(button.onPressed, isNull);
   });
 
@@ -262,7 +262,7 @@ void main() {
       expect(find.text('Obtained at level 1.'), findsOneWidget);
       expect(find.text('Uses'), findsOneWidget);
       expect(find.text('DESCRIPTION'), findsOneWidget);
-      expect(find.widgetWithText(PrimaryButton, 'USE'), findsOneWidget);
+      expect(primarySheetButton('USE'), findsOneWidget);
     });
 
     testWidgets('"Passive" et description indisponible en anglais', (

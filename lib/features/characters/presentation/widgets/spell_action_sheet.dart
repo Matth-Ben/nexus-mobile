@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/rules/spell_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/footer_scroll_view.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 import '../../domain/character_spell_slot.dart';
@@ -37,7 +40,12 @@ typedef CastSpellCallback = void Function(
 /// d'écriture (optimiste + réseau + message) à l'appelant, même principe que
 /// [CastSpellCallback], voir
 /// `character_detail_screen.dart::_toggleSpellPrepared`.
-typedef ToggleSpellFlagCallback = void Function(CharacterSpellEntry spell);
+///
+/// Le `Future` se termine une fois la fiche à jour, ou à l'échec : le rond de
+/// l'onglet « Sorts » attend jusque-là avant de répondre de nouveau.
+typedef ToggleSpellFlagCallback = FutureOr<void> Function(
+  CharacterSpellEntry spell,
+);
 
 /// Orchestre l'action "Lancer" (bouton en pied du panneau "Infos",
 /// [showSpellInfoPanel] — seul point d'entrée depuis l'onglet "Sorts", voir
@@ -131,6 +139,8 @@ Future<void> castSpellFlow(
     context: context,
     backgroundColor: AppColors.parchmentCard,
     isScrollControlled: true,
+    // Pleine hauteur en très grande police : pas sous la barre d'état.
+    useSafeArea: true,
     builder: (sheetContext) =>
         _SpellSlotChoiceSheetContent(spell: spell, eligible: eligible),
   );
@@ -175,69 +185,68 @@ class _SpellSlotChoiceSheetContentState
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
+        padding: EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.spellActionSheetTitle(widget.spell.name),
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.spellActionSheetSubtitle,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            for (final slot in widget.eligible) ...[
-              _SpellSlotOptionRow(
-                slot: slot,
-                // Identité d'objet, jamais `==`/comparaison de `.level` :
-                // `widget.eligible` est construite une seule fois par
-                // `castSpellFlow` et transmise telle quelle, l'identité reste
-                // stable pendant la durée de vie de cette sheet — seule façon
-                // fiable de distinguer un emplacement de pacte d'un
-                // emplacement classique partageant le même niveau numérique.
-                selected: identical(_selectedSlot, slot),
-                onSelect: () => setState(() => _selectedSlot = slot),
-              ),
-              if (slot != widget.eligible.last)
-                const SizedBox(height: AppSpacing.xs),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Row(
+        child: FooterScrollView(
+          content: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: l10n.spellActionSheetCancelButton,
-                    surface: SecondaryButtonSurface.parchment,
-                    onPressed: () => Navigator.of(context).pop(),
+                Text(
+                  l10n.spellActionSheetTitle(widget.spell.name),
+                  style: AppTypography.body(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: PrimaryButton(
-                    label: l10n.spellActionSheetCastButton,
-                    onPressed: _selectedSlot != null
-                        ? () => Navigator.of(context).pop(_selectedSlot)
-                        : null,
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.spellActionSheetSubtitle,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                for (final slot in widget.eligible) ...[
+                  _SpellSlotOptionRow(
+                    slot: slot,
+                    // Identité d'objet, jamais `==`/comparaison de `.level` :
+                    // `widget.eligible` est construite une seule fois par
+                    // `castSpellFlow` et transmise telle quelle, l'identité reste
+                    // stable pendant la durée de vie de cette sheet — seule façon
+                    // fiable de distinguer un emplacement de pacte d'un
+                    // emplacement classique partageant le même niveau numérique.
+                    selected: identical(_selectedSlot, slot),
+                    onSelect: () => setState(() => _selectedSlot = slot),
+                  ),
+                  if (slot != widget.eligible.last)
+                    const SizedBox(height: AppSpacing.xs),
+                ],
               ],
             ),
-          ],
+          ),
+          footer: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: SheetFooter(
+              left: SheetButton(
+                label: l10n.spellActionSheetCancelButton,
+                role: SheetButtonRole.secondary,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              right: SheetButton(
+                label: l10n.spellActionSheetCastButton,
+                role: SheetButtonRole.primary,
+                onPressed: _selectedSlot != null
+                    ? () => Navigator.of(context).pop(_selectedSlot)
+                    : null,
+              ),
+            ),
+          ),
         ),
       ),
     );

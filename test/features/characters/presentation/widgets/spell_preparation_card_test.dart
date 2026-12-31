@@ -1,13 +1,11 @@
-// Tests de widget de la carte "PRÉPARATION DES SORTS"
-// (`presentation/widgets/spell_preparation_card.dart`), en tête de l'onglet
-// "Sorts" — couvre le rendu mono-classe historique, le rendu par classe
-// introduit par le chantier de blocage RAW du 13/10/2026
-// (`PreparedSpellsLimit.limitsByClass`), et la note d'aide ouverte par
-// l'icône ⓘ. Aucun test de ce fichier n'existait avant ce renfort QA.
+// Tests de widget de la carte « SORTS PRÉPARÉS »
+// (`presentation/widgets/spell_preparation_card.dart`, ticket #417) de l'onglet
+// « Sorts » : décompte et jauge d'une classe ou de plusieurs
+// (`PreparedSpellsLimit.limitsByClass`), et note d'aide ouverte par l'icône ⓘ.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/sheet_card.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
@@ -25,10 +23,21 @@ ClassPreparedSpells _classLimit(
   preparedCount: preparedCount,
 );
 
+/// Le titre est insécable : c'est le décompte qui passe dessous.
+const _title = 'SORTS\u00A0PRÉPARÉS';
+
+/// Décompte et statut, dans un seul texte enrichi.
+Finder _count(String text) => find.text(text, findRichText: true);
+
+/// Remplissage de chaque jauge, de haut en bas.
+List<FractionallySizedBox> _gauges(WidgetTester tester) => tester
+    .widgetList<FractionallySizedBox>(find.byType(FractionallySizedBox))
+    .toList();
+
 void main() {
   Future<void> pumpCard(
     WidgetTester tester, {
-    List<ClassPreparedSpells> classLimits = const [],
+    required List<ClassPreparedSpells> classLimits,
     Locale locale = const Locale('fr'),
   }) async {
     await tester.pumpWidget(
@@ -48,101 +57,97 @@ void main() {
   }
 
   group('SpellPreparationCard', () {
-    testWidgets('aucune classe qui prépare : aucun compteur affiché', (
-      tester,
-    ) async {
-      await pumpCard(tester);
-
-      expect(find.byType(PreparedSpellsCounter), findsNothing);
-    });
-
-    testWidgets(
-      'une seule classe : un seul compteur, libellé générique inchangé',
-      (tester) async {
-        await pumpCard(
-          tester,
-          classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 3)],
-        );
-
-        expect(find.byType(PreparedSpellsCounter), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS'), findsOneWidget);
-        expect(find.text('3 / 5'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'deux classes qui préparent : un compteur par classe, libellé avec '
-      'le nom de la classe',
-      (tester) async {
-        await pumpCard(
-          tester,
-          classLimits: [
-            _classLimit('Clerc', limit: 5, preparedCount: 5, classId: 10),
-            _classLimit('Paladin', limit: 3, preparedCount: 1, classId: 20),
-          ],
-        );
-
-        expect(find.byType(PreparedSpellsCounter), findsNWidgets(2));
-        expect(find.text('SORTS PRÉPARÉS — CLERC'), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS — PALADIN'), findsOneWidget);
-        expect(find.text('5 / 5'), findsOneWidget);
-        expect(find.text('1 / 3'), findsOneWidget);
-        // Clerc est à sa limite : la phrase d'état bascule sur "Limite
-        // atteinte", jamais un décompte négatif.
-        expect(find.text('Limite atteinte'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'trois classes qui préparent (Clerc/Druide/Paladin) : un compteur '
-      'par classe, générique au-delà de deux classes',
-      (tester) async {
-        await pumpCard(
-          tester,
-          classLimits: [
-            _classLimit('Clerc', limit: 5, preparedCount: 2, classId: 10),
-            _classLimit('Druide', limit: 4, preparedCount: 1, classId: 20),
-            _classLimit('Paladin', limit: 2, preparedCount: 3, classId: 30),
-          ],
-        );
-
-        expect(find.byType(PreparedSpellsCounter), findsNWidgets(3));
-        expect(find.text('SORTS PRÉPARÉS — CLERC'), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS — DRUIDE'), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS — PALADIN'), findsOneWidget);
-        // Paladin dépasse sa limite (3 préparés / 2) : signal de
-        // dépassement, jamais de blocage ici (indicatif, voir la doc de
-        // `SpellPreparationCard.classLimits`).
-        expect(find.text('Limite dépassée de 1'), findsOneWidget);
-      },
-    );
-
-    testWidgets('phrase d\'état "Encore à préparer" : singulier (1 restant)', (
-      tester,
-    ) async {
+    testWidgets('une seule classe : titre, décompte calé à droite et jauge '
+        'sur une rangée', (tester) async {
+      final handle = tester.ensureSemantics();
       await pumpCard(
         tester,
-        classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 4)],
+        classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 3)],
       );
 
-      expect(find.text('Encore 1 sort à préparer'), findsOneWidget);
+      expect(find.text(_title), findsOneWidget);
+      expect(find.text('Clerc'), findsNothing);
+      expect(_count('3 / 5 · encore 2 à choisir'), findsOneWidget);
+      expect(_gauges(tester).single.widthFactor, 0.6);
+      expect(
+        find.bySemanticsLabel(RegExp('SORTS PRÉPARÉS.*3.*5')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('plusieurs classes : un titre, puis nom, décompte et jauge de '
+        'chacune, sans additionner les limites', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpCard(
+        tester,
+        classLimits: [
+          _classLimit('Clerc', limit: 5, preparedCount: 5, classId: 10),
+          _classLimit('Druide', limit: 4, preparedCount: 1, classId: 20),
+          _classLimit('Paladin', limit: 2, preparedCount: 3, classId: 30),
+        ],
+      );
+
+      expect(find.byType(PreparedSpellsCounter), findsOneWidget);
+      expect(find.text(_title), findsOneWidget);
+      for (final (name, count) in [
+        ('Clerc', '5 / 5 · limite atteinte'),
+        ('Druide', '1 / 4 · encore 3 à choisir'),
+        // Dépassement : un signal, jamais un blocage (voir la doc de
+        // `SpellPreparationCard.classLimits`).
+        ('Paladin', '3 / 2 · limite dépassée de 1'),
+      ]) {
+        expect(find.text(name), findsOneWidget);
+        expect(_count(count), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp('PRÉPARÉS — ${name.toUpperCase()}')),
+          findsOneWidget,
+          reason: name,
+        );
+      }
+      expect(
+        [for (final gauge in _gauges(tester)) gauge.widthFactor],
+        [1, 0.25, 1],
+      );
+      handle.dispose();
+    });
+
+    testWidgets('limite dépassée : décompte, statut et jauge en brique', (
+      tester,
+    ) async {
+      Color? gaugeColor() =>
+          ((_gauges(tester).single.child! as DecoratedBox).decoration
+                  as BoxDecoration)
+              .color;
+      TextSpan count(String text) =>
+          (tester.widget<RichText>(_count(text)).text as TextSpan)
+                  .children!
+                  .single
+              as TextSpan;
+
+      await pumpCard(
+        tester,
+        classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 5)],
+      );
+      expect(gaugeColor(), isNull);
+      expect(
+        count('5 / 5 · limite atteinte').style?.color,
+        AppColors.textPrimary,
+      );
+
+      await pumpCard(
+        tester,
+        classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 6)],
+      );
+      expect(gaugeColor(), AppColors.accentBrick);
+      final over = count('6 / 5 · limite dépassée de 1');
+      expect(over.style?.color, AppColors.accentBrick);
+      expect(over.children!.single.style?.color, AppColors.accentBrick);
     });
 
     testWidgets(
-      'phrase d\'état "Encore à préparer" : pluriel (plusieurs restants)',
-      (tester) async {
-        await pumpCard(
-          tester,
-          classLimits: [_classLimit('Clerc', limit: 5, preparedCount: 2)],
-        );
-
-        expect(find.text('Encore 3 sorts à préparer'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'icône ⓘ de 16 : n\'agrandit pas l\'en-tête, garde sa bulle d\'aide et '
-      'son rôle de bouton, tap jusqu\'à 10 dp autour (ticket #416)',
+      'icône ⓘ de 12 : garde sa bulle d\'aide et son rôle de bouton, tap '
+      'autour d\'elle',
       (tester) async {
         final handle = tester.ensureSemantics();
         await pumpCard(
@@ -151,9 +156,7 @@ void main() {
         );
 
         final icon = find.byIcon(Icons.info_outline_rounded);
-        expect(tester.getSize(icon), const Size(16, 16));
-        final header = tester.getSize(find.byType(SheetCardHeader));
-        expect(header.height, 16 + SheetCardHeader.bottomGap);
+        expect(tester.getSize(icon), const Size(12, 12));
 
         const tooltip = 'Comment fonctionne la préparation des sorts ?';
         expect(find.byTooltip(tooltip), findsOneWidget);
@@ -162,7 +165,7 @@ void main() {
           isSemantics(tooltip: tooltip, isButton: true, hasTapAction: true),
         );
 
-        await tester.tapAt(tester.getRect(icon).topCenter - const Offset(0, 6));
+        await tester.tapAt(tester.getRect(icon).topCenter - const Offset(0, 8));
         await tester.pumpAndSettle();
         expect(find.byType(BottomSheet), findsOneWidget);
         handle.dispose();
@@ -186,6 +189,15 @@ void main() {
           find.textContaining('Votre limite actuelle : 5.'),
           findsOneWidget,
         );
+        // Aucun sort n'est grisé dans la liste (ticket Project #7 #417).
+        expect(find.textContaining('grisé'), findsNothing);
+        expect(
+          find.textContaining(
+            'Touchez ce rond pour préparer le sort ou annuler sa préparation.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Préparer ce sort'), findsNothing);
         // Bug trouvé par qa-testeur (13/10/2026) : l'Artificier était cité
         // dans les deux phrases, à la fois comme lanceur complet ET comme
         // demi-lanceur — faux et contredit `PreparedSpellsLimit.limitFor`
@@ -233,8 +245,8 @@ void main() {
           locale: const Locale('en'),
         );
 
-        expect(find.text('PREPARED SPELLS'), findsOneWidget);
-        expect(find.text('3 / 5'), findsOneWidget);
+        expect(find.text('PREPARED\u00A0SPELLS'), findsOneWidget);
+        expect(_count('3 / 5 · 2 left to choose'), findsOneWidget);
 
         await tester.tap(find.byIcon(Icons.info_outline_rounded));
         await tester.pumpAndSettle();
@@ -244,8 +256,7 @@ void main() {
       });
 
       testWidgets(
-        'plusieurs classes : libellé par classe et phrase de dépassement '
-        'en anglais',
+        'plusieurs classes : décompte par classe et dépassement en anglais',
         (tester) async {
           await pumpCard(
             tester,
@@ -257,10 +268,9 @@ void main() {
             locale: const Locale('en'),
           );
 
-          expect(find.text('PREPARED SPELLS — CLERC'), findsOneWidget);
-          expect(find.text('PREPARED SPELLS — DRUIDE'), findsOneWidget);
-          expect(find.text('PREPARED SPELLS — PALADIN'), findsOneWidget);
-          expect(find.text('Limit exceeded by 1'), findsOneWidget);
+          expect(_count('2 / 5 · 3 left to choose'), findsOneWidget);
+          expect(_count('1 / 4 · 3 left to choose'), findsOneWidget);
+          expect(_count('3 / 2 · over the limit by 1'), findsOneWidget);
         },
       );
     });

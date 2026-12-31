@@ -7,8 +7,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/data_export_providers.dart';
@@ -144,7 +144,12 @@ class _ExportDataSheetContentState
                     // l'espace laissé par le `ConstrainedBox` ci-dessus.
                     child: SingleChildScrollView(
                       child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg,
+                          AppSpacing.lg,
+                          AppSpacing.lg,
+                          0,
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,26 +177,18 @@ class _ExportDataSheetContentState
                       AppSpacing.lg,
                       AppSpacing.lg,
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: SecondaryButton(
-                            label: l10n.profileExportDataCancel,
-                            surface: SecondaryButtonSurface.parchment,
-                            onPressed: _isGenerating
-                                ? null
-                                : () => Navigator.of(context).pop(),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: PrimaryButton(
-                            label: l10n.profileExportDataGenerate,
-                            isLoading: _isGenerating,
-                            onPressed: _generate,
-                          ),
-                        ),
-                      ],
+                    child: SheetFooter(
+                      left: SheetButton(
+                        label: l10n.profileExportDataCancel,
+                        role: SheetButtonRole.secondary,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      right: SheetButton(
+                        label: l10n.profileExportDataGenerate,
+                        role: SheetButtonRole.primary,
+                        isLoading: _isGenerating,
+                        onPressed: _generate,
+                      ),
                     ),
                   ),
                 ],

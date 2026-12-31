@@ -5,8 +5,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/currency_kind.dart';
@@ -172,24 +172,17 @@ class _ItemPriceOverrideSheetContentState
                 value: _currency,
                 onChanged: (value) => setState(() => _currency = value),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SecondaryButton(
-                      label: l10n.currencyAdjustmentSheetCancelButton,
-                      surface: SecondaryButtonSurface.parchment,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: PrimaryButton(
-                      label: l10n.itemPriceOverrideSaveButton,
-                      onPressed: _save,
-                    ),
-                  ),
-                ],
+              SheetFooter(
+                left: SheetButton(
+                  label: l10n.currencyAdjustmentSheetCancelButton,
+                  role: SheetButtonRole.secondary,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                right: SheetButton(
+                  label: l10n.itemPriceOverrideSaveButton,
+                  role: SheetButtonRole.primary,
+                  onPressed: _save,
+                ),
               ),
               if (_hasExistingOverride) ...[
                 const SizedBox(height: AppSpacing.sm),
