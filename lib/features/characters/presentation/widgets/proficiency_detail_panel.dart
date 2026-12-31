@@ -6,7 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
 import '../../../../core/widgets/error_retry_state.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_notation_parser.dart';

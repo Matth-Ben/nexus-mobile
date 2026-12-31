@@ -23,7 +23,7 @@ import '../theme/app_spacing.dart';
 /// usage identique — [size] paramétrable — sur
 /// `features/profile/presentation/profile_edit_screen.dart`, recettage
 /// direction-artistique du 13/09/2026 "Profil — Modifier le profil") :
-/// même seuil d'extraction que `MenuTile`/`SheetActionRow` (dupliquer
+/// même seuil d'extraction que `MenuTile` (dupliquer
 /// jusqu'à 2 usages, extraire au 2e quand il s'agit du même composant à
 /// l'identique plutôt que d'une simple ressemblance visuelle).
 class ProfileAvatar extends StatelessWidget {

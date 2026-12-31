@@ -1644,8 +1644,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(handled, 1);
-      // La ligne et l'en-tête de la feuille.
-      expect(find.text('Anneau de protection'), findsNWidgets(2));
+      // La ligne, puis le titre de la feuille.
+      expect(find.text('Anneau de protection'), findsOneWidget);
+      expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
       expect(find.text('Retirer'), findsOneWidget);
     });
 
@@ -1698,13 +1699,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(handled, 1);
-      // L'en-tête de la feuille seul : la ligne reste masquée.
-      expect(find.text('Anneau de protection'), findsOneWidget);
+      // Le titre de la feuille seul : la ligne reste masquée.
+      expect(find.text('Anneau de protection'), findsNothing);
+      expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
       expect(find.text('Retirer'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Anneau de protection'), findsNothing);
+      expect(find.text('ANNEAU DE PROTECTION'), findsNothing);
       expect(find.byType(CharacterInventoryItemRow), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
     });

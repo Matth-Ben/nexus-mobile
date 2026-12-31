@@ -7,7 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/modified_badge.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';

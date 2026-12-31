@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/weapon_slot_picker_sheet.dart';
@@ -138,16 +138,13 @@ void main() {
   });
 
   group('D24 : texte agrandi sur petit écran (320×568)', () {
-    // Hauteur réelle occupée par la sheet (du haut de sa barre de tête —
-    // toujours son premier élément — au bas de l'écran, où une bottom sheet
-    // est toujours ancrée, contenu court ou non).
+    // Hauteur réelle occupée par la sheet, ancrée en bas de l'écran.
     double sheetHeight(WidgetTester tester, double screenHeight) =>
-        screenHeight - tester.getRect(find.byType(SheetHeaderBar)).top;
+        screenHeight - tester.getRect(find.byType(SheetWindow)).top;
 
     testWidgets(
       'contenu court : la hauteur de la sheet suit son contenu, pas la '
-      'hauteur de l\'écran (`ConstrainedBox(maxHeight: 90 %)` n\'étire pas '
-      'un contenu court jusqu\'à son plafond)',
+      'hauteur de l\'écran',
       (tester) async {
         await _open(tester, screenSize: const Size(320, 568));
         final heightOnSmallScreen = sheetHeight(tester, 568);

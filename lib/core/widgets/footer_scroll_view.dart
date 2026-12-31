@@ -11,7 +11,8 @@ import '../theme/app_spacing.dart';
 /// Le pied reste fixe tant qu'il laisse au moins [minVisibleContent] au contenu,
 /// ou que tout tient sans défiler. En dessous (clavier ouvert, très grande
 /// police), contenu et pied défilent ensemble, depuis le haut : un pied fixe ne
-/// laisserait rien à lire, ou sortirait de l'écran.
+/// laisserait rien à lire, ou sortirait de l'écran. Une barre de défilement
+/// signale alors que les boutons sont plus bas (ticket Project #7 #418).
 ///
 /// La structure est la même dans les deux cas : un champ garde sa saisie et son
 /// focus quand l'ouverture du clavier fait passer de l'un à l'autre.
@@ -30,14 +31,15 @@ class FooterScrollView extends StatelessWidget {
   final Widget content;
   final Widget footer;
 
-  /// Barre visible dans la marge de droite dès que le contenu dépasse. Les
-  /// fenêtres basses n'en montrent pas.
+  /// Barre aussi sous un pied fixe, dès que le contenu dépasse. Les fenêtres
+  /// basses n'en montrent pas.
   final bool showScrollbar;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => _ScrollArea(
-      showScrollbar: showScrollbar,
+      // Rien à défiler ici, donc aucune barre, tant que le pied est fixe.
+      showScrollbar: true,
       child: _FooterLayout(
         viewport: constraints,
         content: _ScrollArea(showScrollbar: showScrollbar, child: content),

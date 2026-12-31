@@ -563,7 +563,7 @@ void main() {
     (tester) async {
       await openSheet(tester);
 
-      expect(find.text('Halltesse Ambrelune'), findsOneWidget);
+      expect(find.text('HALLTESSE AMBRELUNE'), findsOneWidget);
       expect(find.text('Elfe · Magicienne · Niv. 5'), findsOneWidget);
 
       final labels = [

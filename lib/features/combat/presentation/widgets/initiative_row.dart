@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/compact_action_button.dart';
 import '../../../../core/widgets/dashed_border_painter.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/combat_enums.dart';
 import '../../domain/combat_participant.dart';
@@ -490,7 +491,7 @@ class InitiativeRow extends StatelessWidget {
       entries: [
         if (onEditInitiative != null)
           CombatMenuEntry(
-            icon: Icons.edit_outlined,
+            glyph: SheetGlyph.pencil,
             label: editLabel ?? l10n.combatMenuEditInitiative,
             onTap: onEditInitiative!,
           ),
@@ -505,6 +506,7 @@ class InitiativeRow extends StatelessWidget {
           ),
         if (onRemove != null)
           CombatMenuEntry(
+            glyph: SheetGlyph.trash,
             label: l10n.combatMenuRemove,
             destructive: true,
             onTap: onRemove!,

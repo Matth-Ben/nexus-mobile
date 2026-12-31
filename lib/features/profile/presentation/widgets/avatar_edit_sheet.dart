@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -39,9 +40,8 @@ Future<void> showAvatarEditSheet(
   required WidgetRef ref,
   required String? avatarUrl,
 }) async {
-  final action = await showModalBottomSheet<_AvatarEditAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
+  final action = await showSheetWindow<_AvatarEditAction>(
+    context,
     builder: (sheetContext) =>
         _AvatarEditSheetContent(hasAvatar: avatarUrl != null),
   );
@@ -108,30 +108,27 @@ class _AvatarEditSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return SheetWindow(
+      title: l10n.profileAvatarEditSheetTitle,
+      content: SheetMenu(
         children: [
-          SheetActionRow(
-            icon: Icons.photo_camera_outlined,
+          SheetMenuRow(
+            glyph: SheetGlyph.camera,
             label: l10n.profileAvatarEditTakePhoto,
             onTap: () => Navigator.of(context).pop(_AvatarEditAction.camera),
           ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.image_outlined,
+          SheetMenuRow(
+            glyph: SheetGlyph.picture,
             label: l10n.profileAvatarEditChooseGallery,
             onTap: () => Navigator.of(context).pop(_AvatarEditAction.gallery),
           ),
-          if (hasAvatar) ...[
-            const SheetActionDivider(),
-            SheetActionRow(
-              icon: Icons.delete_outline,
+          if (hasAvatar)
+            SheetMenuRow(
+              glyph: SheetGlyph.trash,
               label: l10n.profileAvatarEditRemovePhoto,
-              color: AppColors.accentBrick,
+              destructive: true,
               onTap: () => Navigator.of(context).pop(_AvatarEditAction.remove),
             ),
-          ],
         ],
       ),
     );

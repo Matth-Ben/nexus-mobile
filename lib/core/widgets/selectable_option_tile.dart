@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 
 /// Ligne de liste sélectionnable à choix exclusif, combinant les composants
 /// "Case à cocher / élément de liste sélectionnable" et "Bouton radio" de
 /// `docs/cahier-des-charges/10-design-system.md` section 4 : fond
-/// `parchment.card`, bordure `wood.light` normale à l'état non sélectionné,
+/// [TileSurface], bordure `wood.light` normale à l'état non sélectionné,
 /// bordure `gold-end` mise en avant à l'état sélectionné, bouton radio à
 /// droite.
 ///
@@ -94,7 +95,7 @@ class SelectableOptionTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
+              color: TileSurface.of(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
                 color: selected ? AppColors.goldEnd : AppColors.woodLight,

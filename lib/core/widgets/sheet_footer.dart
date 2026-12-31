@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
 import 'sheet_button.dart';
+import 'sheet_control_surface.dart';
+import 'tap_target_extender.dart';
 
 /// Pied d'une fenêtre de la Fiche V3 (T8 de `docs/audit-maquettes-fiche-v3.md`,
 /// ticket Project #7 #417, `V3SheetPV.dc.html:316`) : la seule rangée de
@@ -20,6 +23,9 @@ import 'sheet_button.dart';
 ///   s'empilent, [right] en haut.
 /// - Pendant le chargement de l'un, l'autre est désactivé.
 ///
+/// Étages facultatifs (ticket Project #7 #418), à [gap] l'un de l'autre :
+/// [message] au-dessus des boutons, [caption] dessous, puis [secondRow].
+///
 /// Porte sa marge haute : elle remplace l'espacement qui précédait le pied.
 ///
 /// Contient un `LayoutBuilder` : ne pas placer sous un `IntrinsicHeight`.
@@ -27,11 +33,15 @@ class SheetFooter extends StatelessWidget {
   const SheetFooter({
     required this.right,
     this.left,
+    this.message,
+    this.caption,
+    this.secondRow,
     this.topMargin = 14,
     super.key,
   });
 
-  /// Écart entre les deux boutons, en rangée comme empilés.
+  /// Écart entre les deux boutons, en rangée comme empilés, et entre les étages
+  /// du pied.
   static const double gap = AppSpacing.sm;
 
   static const int _maxLinesInRow = 2;
@@ -39,22 +49,63 @@ class SheetFooter extends StatelessWidget {
   final SheetButton right;
   final SheetButton? left;
 
+  /// Bandeau d'erreur, ou ce qui manque pour valider. À l'appelant de
+  /// l'annoncer.
+  final Widget? message;
+
+  /// Légende ([AppTypography.sheetHint], centrée) ou [SheetFooterLink].
+  final Widget? caption;
+
+  /// Autre rangée de boutons, avec sa propre [caption].
+  final SheetFooter? secondRow;
+
   /// 14 sous le contenu ; [gap] sous un autre pied (fenêtre à trois actions).
   final double topMargin;
 
   @override
   Widget build(BuildContext context) {
-    final left = this.left;
+    final message = this.message;
+    final caption = this.caption;
+    final secondRow = this.secondRow;
+    final buttons = _buildButtons(context);
     return Padding(
       padding: EdgeInsets.only(top: topMargin),
-      child: left == null
-          ? right
-          : _buildPair(
-              context,
-              left: right.isLoading ? left.blocked() : left,
-              right: left.isLoading ? right.blocked() : right,
+      child: message == null && caption == null && secondRow == null
+          ? buttons
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: gap,
+              children: [
+                ?message,
+                buttons,
+                ?caption,
+                ?secondRow?._withoutMargin(),
+              ],
             ),
     );
+  }
+
+  /// Cette rangée, dans une colonne qui pose déjà l'écart.
+  SheetFooter _withoutMargin() => SheetFooter(
+    key: key,
+    right: right,
+    left: left,
+    message: message,
+    caption: caption,
+    secondRow: secondRow,
+    topMargin: 0,
+  );
+
+  Widget _buildButtons(BuildContext context) {
+    final left = this.left;
+    return left == null
+        ? right
+        : _buildPair(
+            context,
+            left: right.isLoading ? left.blocked() : left,
+            right: left.isLoading ? right.blocked() : right,
+          );
   }
 
   Widget _buildPair(
@@ -128,5 +179,73 @@ class SheetFooter extends StatelessWidget {
     final height = painter.height;
     painter.dispose();
     return fits ? SheetButton.heightFor(height) : null;
+  }
+}
+
+/// Lien sous les boutons d'une fenêtre ([SheetFooter.caption]) : « Tout
+/// décocher », « Retirer la surcharge » (ticket Project #7 #418, sans
+/// équivalent sur les planches). Texte 13/700 [AppColors.textSecondary],
+/// centré. Zone de toucher de 44 de haut, sans déplacer le texte.
+///
+/// [onPressed] nul : estompé et inerte.
+class SheetFooterLink extends StatelessWidget {
+  const SheetFooterLink({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    super.key,
+  });
+
+  static const double _iconSize = 14;
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Center(
+      heightFactor: 1,
+      child: TapTargetExtender(
+        enabled: enabled,
+        child: Semantics(
+          container: true,
+          button: true,
+          enabled: enabled,
+          child: Opacity(
+            opacity: enabled ? 1 : SheetControlSurface.disabledOpacity,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onPressed,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.xs,
+                  children: [
+                    if (icon != null)
+                      Icon(
+                        icon,
+                        size: _iconSize,
+                        color: AppColors.textSecondary,
+                      ),
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: AppTypography.menuItem.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

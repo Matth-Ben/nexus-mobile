@@ -492,6 +492,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           ),
         if (canEnd)
           CombatMenuEntry(
+            icon: Icons.flag_outlined,
             label: l10n.combatEnd,
             destructive: true,
             onTap: () => _confirmEnd(snapshot.combat.round),
@@ -544,7 +545,10 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
       backgroundColor: AppColors.parchmentBg,
       body: Column(
         children: [
-          WoodBackHeader(title: l10n.combatScreenTitle, onBack: _goBack),
+          WoodBackHeader(
+            title: l10n.combatScreenTitle.toUpperCase(),
+            onBack: _goBack,
+          ),
           Expanded(child: _body(context, l10n, state, detailAsync)),
         ],
       ),

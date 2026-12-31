@@ -171,7 +171,7 @@ void main() {
     ) async {
       await pumpSheet(tester, item: _customItem);
 
-      expect(find.text('Petit sac de sable'), findsOneWidget);
+      expect(find.text('PETIT SAC DE SABLE'), findsOneWidget);
       expect(find.text('Objet personnalisé · x1'), findsOneWidget);
       expect(find.text('Infos'), findsOneWidget);
       expect(find.text('Utiliser'), findsNothing);

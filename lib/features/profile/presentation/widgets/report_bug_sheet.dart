@@ -12,10 +12,12 @@ import '../../../../core/widgets/compact_action_button.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bug_report/domain/bug_report_failure.dart';
 import '../../../bug_report/domain/bug_report_screenshot.dart';
@@ -219,9 +221,8 @@ class _ReportBugSheetContentState
     final l10n = AppLocalizations.of(context)!;
     setState(() => _captureErrorMessage = null);
 
-    final source = await showModalBottomSheet<BugReportScreenshotSource>(
-      context: context,
-      backgroundColor: AppColors.parchmentCard,
+    final source = await showSheetWindow<BugReportScreenshotSource>(
+      context,
       builder: (sheetContext) => const _CaptureSourceSheetContent(),
     );
     if (source == null || !mounted) return;
@@ -588,19 +589,18 @@ class _CaptureSourceSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return SheetWindow(
+      title: l10n.profileReportBugCaptureSheetTitle,
+      content: SheetMenu(
         children: [
-          SheetActionRow(
-            icon: Icons.image_outlined,
+          SheetMenuRow(
+            glyph: SheetGlyph.picture,
             label: l10n.profileReportBugChooseGallery,
             onTap: () =>
                 Navigator.of(context).pop(BugReportScreenshotSource.gallery),
           ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.photo_camera_outlined,
+          SheetMenuRow(
+            glyph: SheetGlyph.camera,
             label: l10n.profileReportBugTakePhoto,
             onTap: () =>
                 Navigator.of(context).pop(BugReportScreenshotSource.camera),

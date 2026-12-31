@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/menu_tile.dart';
 import 'package:personnages/core/widgets/settings_list_card.dart';
-import 'package:personnages/core/widgets/sheet_action_row.dart';
+import 'package:personnages/core/widgets/sheet_action_divider.dart';
 
 Widget _wrap(Widget child) {
   return MaterialApp(home: Scaffold(body: child));

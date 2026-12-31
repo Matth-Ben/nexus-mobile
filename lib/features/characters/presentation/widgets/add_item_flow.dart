@@ -10,11 +10,14 @@ import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/error_retry_state.dart';
 import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -120,9 +123,8 @@ Future<AddItemEntryChoice?> showAddItemEntrySheet(
   BuildContext context, {
   bool offerReward = false,
 }) {
-  return showModalBottomSheet<AddItemEntryChoice>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
+  return showSheetWindow<AddItemEntryChoice>(
+    context,
     builder: (sheetContext) =>
         _AddItemEntrySheetContent(offerReward: offerReward),
   );
@@ -302,29 +304,26 @@ class _AddItemEntrySheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return SheetWindow(
+      title: l10n.addItemFlowCatalogTitleSingle,
+      content: SheetMenu(
         children: [
-          SheetActionRow(
-            icon: Icons.search,
+          SheetMenuRow(
+            glyph: SheetGlyph.search,
             label: l10n.addItemFlowCatalogEntryLabel,
             onTap: () => Navigator.of(context).pop(AddItemEntryChoice.catalog),
           ),
-          const SheetActionDivider(),
-          SheetActionRow(
+          SheetMenuRow(
             icon: Icons.edit_note,
             label: l10n.addItemFlowCustomEntryLabel,
             onTap: () => Navigator.of(context).pop(AddItemEntryChoice.custom),
           ),
-          if (offerReward) ...[
-            const SheetActionDivider(),
-            SheetActionRow(
+          if (offerReward)
+            SheetMenuRow(
               icon: Icons.card_giftcard,
               label: l10n.addItemFlowRewardEntryLabel,
               onTap: () => Navigator.of(context).pop(AddItemEntryChoice.reward),
             ),
-          ],
         ],
       ),
     );
@@ -475,7 +474,7 @@ class _ItemCatalogPickerContentState
               SheetHeaderBar(
                 title: widget.multiSelect
                     ? l10n.addItemFlowCatalogTitleMulti
-                    : l10n.addItemFlowCatalogTitleSingle,
+                    : l10n.addItemFlowCatalogTitleSingle.toUpperCase(),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(

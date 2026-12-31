@@ -6,10 +6,12 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
 import '../../domain/attunement_rules.dart';
@@ -98,13 +100,12 @@ bool isEquippableItem(CharacterInventoryItem item) => item.isCustom
               item.acBonus != null);
 
 /// Ouvre la sheet "Actions d'objet" (tap sur une carte de l'onglet
-/// "Inventaire", `character_inventory_item_card.dart`) — même gabarit A que
-/// `spell_action_sheet.dart`/`class_feature_action_sheet.dart` : "Infos"
-/// (ouvre [showItemInfoPanel]) toujours affichée, "Utiliser"
+/// "Inventaire", `character_inventory_item_card.dart`) — même modèle
+/// ([SheetWindow] et [SheetMenu]) que `class_feature_action_sheet.dart` :
+/// "Infos" (ouvre [showItemInfoPanel]) toujours affichée, "Utiliser"
 /// ([CharacterInventoryItem.consumable]) et "Équiper"/"Déséquiper"
 /// (catégorie ∈ [equippableInventoryCategories]) affichées selon les
-/// conditions de la spec, puis "Retirer" (toujours, séparée par un
-/// [SheetActionDivider], couleur `accentBrick`).
+/// conditions de la spec, puis "Retirer" (toujours, en dernier, destructive).
 ///
 /// Cas particulier d'une arme (`category == 'arme'`) : "Équiper"/
 /// "Déséquiper" ne bascule jamais directement — équiper une arme requiert de
@@ -124,7 +125,7 @@ bool isEquippableItem(CharacterInventoryItem item) => item.isCustom
 ///
 /// Harmonisation (ticket Nexus #379, spec B), pour un objet qui la requiert
 /// ([AttunementItemStatus.attunable], infusion comprise) : ligne de prérequis
-/// sous le sous-titre, puis « S'harmoniser pendant un repos » (éligible),
+/// en tête du contenu, puis « S'harmoniser pendant un repos » (éligible),
 /// la même action désactivée avec sa raison (plafond, doublon, prérequis), ou
 /// « Rompre l'harmonisation » (harmonisé, valide ou non) ; bandeau d'alerte
 /// pour une harmonisation invalide. On ne s'harmonise jamais directement
@@ -148,10 +149,8 @@ Future<void> showItemActionSheet(
   EditCustomInventoryItemCallback? onEditCustomItem,
   EditInventoryItemPriceCallback? onEditItemPrice,
 }) async {
-  final action = await showModalBottomSheet<_ItemSheetAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  final action = await showSheetWindow<_ItemSheetAction>(
+    context,
     builder: (sheetContext) => _ItemActionSheetContent(
       item: item,
       attunement: attunement,
@@ -265,8 +264,8 @@ class _ItemActionSheetContent extends StatelessWidget {
   /// d'un objet personnalisé, qui couvre déjà le prix).
   final bool canEditPrice;
 
-  /// Armure/bouclier non maîtrisé (P10/F16) : pastille dans l'en-tête et
-  /// bannière informative au-dessus de « Équiper »/« Déséquiper ».
+  /// Armure/bouclier non maîtrisé (P10/F16) : pastille et bannière
+  /// informative au-dessus des actions.
   final bool notProficient;
 
   @override
@@ -284,165 +283,140 @@ class _ItemActionSheetContent extends StatelessWidget {
       item.quantity,
     );
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // `Wrap` : la pastille descend sous le nom plutôt que de l'écraser
-            // (police très agrandie).
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  item.name,
-                  style: AppTypography.body(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
+    return SheetWindow(
+      title: item.name,
+      subtitle: subtitle,
+      subtitleSemanticsLabel: notProficient
+          ? '$subtitle, ${l10n.characterInventoryItemCardNotProficientSemantics}'
+          : null,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          if (notProficient)
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: NotProficientBadge(),
+            ),
+          if (attunable)
+            _AttunementLine(text: attunementLineText(l10n, attunement)),
+          if (attunement.invalid)
+            AlertBanner(
+              message: l10n.attunementInvalidBanner(
+                attunementStatusPrerequisiteText(l10n, attunement) ??
+                    l10n.attunementPrerequisiteOther,
+              ),
+            ),
+          if (notProficient)
+            InfoBanner(
+              icon: Icons.warning_amber_rounded,
+              message: ArmorProficiencyRules.isShield(item)
+                  ? l10n.inventoryNotProficientShieldBanner
+                  : l10n.inventoryNotProficientArmorBanner,
+            ),
+          SheetMenu(
+            children: [
+              SheetMenuRow(
+                icon: Icons.info_outline,
+                label: l10n.itemActionSheetInfoLabel,
+                onTap: () => Navigator.of(context).pop(_ItemSheetAction.info),
+              ),
+              if (usable)
+                SheetMenuRow(
+                  icon: Icons.check_circle_outline,
+                  label: l10n.itemActionSheetUseLabel,
+                  onTap: () => Navigator.of(context).pop(_ItemSheetAction.use),
+                ),
+              if (isWeapon) ...[
+                SheetMenuRow(
+                  icon: Icons.checkroom_outlined,
+                  label: item.equipped
+                      ? l10n.itemActionSheetChangeSetLabel
+                      : l10n.itemActionSheetEquipLabel,
+                  onTap: () =>
+                      Navigator.of(context).pop(_ItemSheetAction.equipWeapon),
+                ),
+                if (item.equipped)
+                  SheetMenuRow(
+                    icon: Icons.remove_circle_outline,
+                    label: l10n.itemActionSheetUnequipLabel,
+                    onTap: () =>
+                        Navigator.of(context)
+                            .pop(_ItemSheetAction.toggleEquipped),
                   ),
-                ),
-                if (notProficient) const NotProficientBadge(),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              semanticsLabel: notProficient
-                  ? '$subtitle, '
-                        '${l10n.characterInventoryItemCardNotProficientSemantics}'
-                  : null,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            if (attunable) ...[
-              const SizedBox(height: 2),
-              _AttunementLine(text: attunementLineText(l10n, attunement)),
-            ],
-            if (attunement.invalid) ...[
-              const SizedBox(height: AppSpacing.sm),
-              AlertBanner(
-                message: l10n.attunementInvalidBanner(
-                  attunementStatusPrerequisiteText(l10n, attunement) ??
-                      l10n.attunementPrerequisiteOther,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFE0D2AB)),
-            SheetActionRow(
-              icon: Icons.info_outline,
-              label: l10n.itemActionSheetInfoLabel,
-              onTap: () => Navigator.of(context).pop(_ItemSheetAction.info),
-            ),
-            if (usable)
-              SheetActionRow(
-                icon: Icons.check_circle_outline,
-                label: l10n.itemActionSheetUseLabel,
-                onTap: () => Navigator.of(context).pop(_ItemSheetAction.use),
-              ),
-            if (notProficient) ...[
-              const SizedBox(height: AppSpacing.sm),
-              InfoBanner(
-                icon: Icons.warning_amber_rounded,
-                message: ArmorProficiencyRules.isShield(item)
-                    ? l10n.inventoryNotProficientShieldBanner
-                    : l10n.inventoryNotProficientArmorBanner,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            if (isWeapon) ...[
-              SheetActionRow(
-                icon: Icons.checkroom_outlined,
-                label: item.equipped
-                    ? l10n.itemActionSheetChangeSetLabel
-                    : l10n.itemActionSheetEquipLabel,
-                onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.equipWeapon),
-              ),
-              if (item.equipped)
-                SheetActionRow(
-                  icon: Icons.remove_circle_outline,
-                  label: l10n.itemActionSheetUnequipLabel,
+              ] else if (equippable)
+                SheetMenuRow(
+                  icon: Icons.checkroom_outlined,
+                  label: item.equipped
+                      ? l10n.itemActionSheetUnequipLabel
+                      : l10n.itemActionSheetEquipLabel,
                   onTap: () =>
                       Navigator.of(context)
                           .pop(_ItemSheetAction.toggleEquipped),
                 ),
-            ] else if (equippable)
-              SheetActionRow(
-                icon: Icons.checkroom_outlined,
-                label: item.equipped
-                    ? l10n.itemActionSheetUnequipLabel
-                    : l10n.itemActionSheetEquipLabel,
-                onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.toggleEquipped),
+              // Ticket Nexus #379 (R2) : tout objet harmonisé peut être rompu,
+              // même s'il n'est plus harmonisable (infusion retirée ailleurs).
+              if (item.isAttuned)
+                SheetMenuRow(
+                  icon: Icons.link_off,
+                  label: l10n.attunementEndLabel,
+                  onTap: () =>
+                      Navigator.of(context).pop(_ItemSheetAction.endAttunement),
+                )
+              else if (attunable)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SheetMenuRow(
+                      icon: Icons.bedtime_outlined,
+                      label: l10n.attunementDuringRestLabel,
+                      enabled: attunement.eligible,
+                      trailingText: attunementBlockTrailingText(
+                        l10n,
+                        attunement,
+                      ),
+                      onTap: () =>
+                          Navigator.of(context)
+                              .pop(_ItemSheetAction.attuneDuringRest),
+                    ),
+                    if (attunementBlockExplanation(l10n, attunement)
+                        case final explanation?)
+                      AttunementBlockExplanation(text: explanation),
+                  ],
+                ),
+              if (editMode != null)
+                SheetMenuRow(
+                  glyph: SheetGlyph.pencil,
+                  label: editMode == CustomItemEditMode.enrich
+                      ? l10n.itemActionSheetEnrichLabel
+                      : l10n.itemActionSheetEditLabel,
+                  onTap: () =>
+                      Navigator.of(context).pop(_ItemSheetAction.editCustom),
+                )
+              else if (canEditPrice)
+                SheetMenuRow(
+                  glyph: SheetGlyph.pencil,
+                  label: l10n.itemActionSheetEditLabel,
+                  onTap: () =>
+                      Navigator.of(context).pop(_ItemSheetAction.editPrice),
+                ),
+              SheetMenuRow(
+                glyph: SheetGlyph.trash,
+                label: l10n.itemActionSheetRemoveLabel,
+                destructive: true,
+                onTap: () => Navigator.of(context).pop(_ItemSheetAction.remove),
               ),
-            // Ticket Nexus #379 (R2) : tout objet harmonisé peut être rompu,
-            // même s'il n'est plus harmonisable (infusion retirée ailleurs).
-            if (item.isAttuned)
-              SheetActionRow(
-                icon: Icons.link_off,
-                label: l10n.attunementEndLabel,
-                onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.endAttunement),
-              )
-            else if (attunable) ...[
-              SheetActionRow(
-                icon: Icons.bedtime_outlined,
-                label: l10n.attunementDuringRestLabel,
-                enabled: attunement.eligible,
-                trailingText: attunementBlockTrailingText(l10n, attunement),
-                onTap: () =>
-                    Navigator.of(context)
-                        .pop(_ItemSheetAction.attuneDuringRest),
-              ),
-              if (attunementBlockExplanation(l10n, attunement)
-                  case final explanation?)
-                AttunementBlockExplanation(text: explanation),
             ],
-            if (editMode != null)
-              SheetActionRow(
-                icon: Icons.edit,
-                label: editMode == CustomItemEditMode.enrich
-                    ? l10n.itemActionSheetEnrichLabel
-                    : l10n.itemActionSheetEditLabel,
-                onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.editCustom),
-              )
-            else if (canEditPrice)
-              SheetActionRow(
-                icon: Icons.edit,
-                label: l10n.itemActionSheetEditLabel,
-                onTap: () =>
-                    Navigator.of(context).pop(_ItemSheetAction.editPrice),
-              ),
-            const SheetActionDivider(),
-            SheetActionRow(
-              icon: Icons.delete_outline,
-              label: l10n.itemActionSheetRemoveLabel,
-              color: AppColors.accentBrick,
-              onTap: () => Navigator.of(context).pop(_ItemSheetAction.remove),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Ligne B1 (ticket Nexus #379) : prérequis d'harmonisation sous le
-/// sous-titre de la feuille d'action.
+/// Ligne B1 (ticket Nexus #379) : prérequis d'harmonisation en tête de la
+/// feuille d'action.
 class _AttunementLine extends StatelessWidget {
   const _AttunementLine({required this.text});
 
@@ -461,8 +435,7 @@ class _AttunementLine extends StatelessWidget {
         Flexible(
           child: Text(
             text,
-            style: AppTypography.body(
-              fontSize: 12,
+            style: AppTypography.sheetHint.copyWith(
               color: AppColors.textSecondary,
             ),
           ),
@@ -484,16 +457,14 @@ class AttunementBlockExplanation extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(
-        left: AppSpacing.lg + 20 + AppSpacing.md,
-        right: AppSpacing.lg,
-        bottom: AppSpacing.xs,
+        left: SheetMenuRow.labelInset,
+        bottom: AppSpacing.sm,
       ),
       child: Semantics(
         liveRegion: true,
         child: Text(
           text,
-          style: AppTypography.body(
-            fontSize: 12,
+          style: AppTypography.sheetHint.copyWith(
             color: AppColors.textSecondary,
           ),
         ),

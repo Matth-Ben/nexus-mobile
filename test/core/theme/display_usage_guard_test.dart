@@ -68,7 +68,7 @@ const List<String> _bodyOnlyComponents = [
 /// Motif des noms de fichiers de [_bodyOnlyComponents].
 /// Découpé sur `_` : `dice_type_badge.dart`, `pill_filter_chips.dart`,
 /// `stat_tile.dart` ou `sheet_list_row.dart` correspondent,
-/// `discard_dialog.dart`, `backcard.dart` ou `sheet_action_row.dart` non.
+/// `discard_dialog.dart`, `backcard.dart` ou `sheet_action_divider.dart` non.
 /// Tuiles et lignes de liste depuis le ticket Project #7 #416 (T10 : la
 /// police pixel n'y a pas sa place non plus).
 final _bodyOnlyFileName = RegExp(

@@ -10,7 +10,7 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/menu_tile.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/profile_avatar.dart';
-import '../../../core/widgets/sheet_action_row.dart';
+import '../../../core/widgets/sheet_action_divider.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_failure.dart';

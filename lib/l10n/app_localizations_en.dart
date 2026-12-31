@@ -831,6 +831,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t prepare the image. Please try again.';
 
   @override
+  String get profileAvatarEditSheetTitle => 'Avatar';
+
+  @override
   String get profileAvatarEditTakePhoto => 'Take a photo';
 
   @override
@@ -1075,6 +1078,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileReportBugSend => 'Send';
+
+  @override
+  String get profileReportBugCaptureSheetTitle => 'Screenshot';
 
   @override
   String get profileReportBugChooseGallery => 'Choose from gallery';
@@ -2823,16 +2829,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pactWeaponPickerSheetNoResultsMessage => 'No weapon found.';
 
   @override
-  String get weaponSlotPickerSheetTitle => 'CHOOSE A SET';
+  String get weaponSlotPickerSheetTitle => 'Choose a set';
 
   @override
   String get weaponSlotPickerSheetEmptyLabel => 'Empty';
 
   @override
-  String get magicalTinkeringItemPickerSheetTitle => 'CHOOSE AN ITEM';
+  String get magicalTinkeringItemPickerSheetTitle => 'Choose an item';
 
   @override
-  String get infusionManagementSheetTitle => 'MANAGE MY INFUSIONS';
+  String get infusionManagementSheetTitle => 'Manage my infusions';
 
   @override
   String infusionManagementSheetCapLabel(int activeCount, int cap) {
@@ -2852,7 +2858,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infusionManagementSheetUnassignedLabel => 'Unassigned';
 
   @override
-  String get infusionItemPickerSheetTitle => 'CHOOSE AN ITEM';
+  String get infusionItemPickerSheetTitle => 'Choose an item';
 
   @override
   String get infusionItemPickerSheetEmptyMessage =>
@@ -3153,7 +3159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowRewardEntryLabel => 'Reward';
 
   @override
-  String get addItemFlowCatalogTitleSingle => 'ADD AN ITEM';
+  String get addItemFlowCatalogTitleSingle => 'Add an item';
 
   @override
   String get addItemFlowCatalogTitleMulti => 'ADD ITEMS';
@@ -4011,6 +4017,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterJournalCardAddButtonLabel => 'Add a note';
 
   @override
+  String get characterJournalEntryActionSheetTitle => 'Journal note';
+
+  @override
   String get characterJournalCardEditAction => 'Edit';
 
   @override
@@ -4066,6 +4075,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterGalleryCardTitle => 'GALLERY';
 
   @override
+  String get galleryPhotoUploadSheetTitle => 'Add a photo';
+
+  @override
   String get galleryPhotoUploadSheetCameraAction => 'Take a photo';
 
   @override
@@ -4117,6 +4129,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get galleryPhotoViewerScreenRemoveConfirmationConfirmButton =>
       'Remove';
+
+  @override
+  String get portraitUploadSheetTitle => 'Portrait';
 
   @override
   String get portraitUploadSheetCameraAction => 'Take a photo';
@@ -6743,6 +6758,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get groupNoteEntryActionSheetTitle => 'Note';
+
+  @override
+  String get abandonCreationContinueButton => 'Continue';
+
+  @override
+  String get abandonCreationDiscardButton => 'Discard';
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat in progress · round $round';
   }
@@ -6764,7 +6788,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get combatScreenTitle => 'COMBAT';
+  String get combatScreenTitle => 'Combat';
 
   @override
   String combatRound(int round) {

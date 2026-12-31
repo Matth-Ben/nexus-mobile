@@ -1514,6 +1514,12 @@ abstract class AppLocalizations {
   /// **'Impossible de préparer l\'image. Réessayez.'**
   String get profileAvatarCropPrepareImageError;
 
+  /// Titre du menu `showAvatarEditSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avatar'**
+  String get profileAvatarEditSheetTitle;
+
   /// Libellé de la ligne "Prendre une photo" de la sheet `widgets/avatar_edit_sheet.dart`.
   ///
   /// In fr, this message translates to:
@@ -1945,6 +1951,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Envoyer'**
   String get profileReportBugSend;
+
+  /// Titre du menu de choix de la capture jointe à un signalement (`report_bug_sheet.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Capture d\'écran'**
+  String get profileReportBugCaptureSheetTitle;
 
   /// Libellé de la ligne "Choisir dans la galerie" de la sheet de source de capture de `widgets/report_bug_sheet.dart`.
   ///
@@ -4673,7 +4685,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showWeaponSlotPickerSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN SET'**
+  /// **'Choisir un set'**
   String get weaponSlotPickerSheetTitle;
 
   /// Texte affiché en fin de ligne pour un set sans arme équipée, `showWeaponSlotPickerSheet`.
@@ -4685,13 +4697,13 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action "Utiliser" de "Bricolage magique", ticket Project #7 #374).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN OBJET'**
+  /// **'Choisir un objet'**
   String get magicalTinkeringItemPickerSheetTitle;
 
   /// Titre de la sheet "Gérer mes infusions" (Artificier, ligne "Infusion d'objets" de la carte "Aptitudes de classe", ticket Project #7 #375, lève D93).
   ///
   /// In fr, this message translates to:
-  /// **'GÉRER MES INFUSIONS'**
+  /// **'Gérer mes infusions'**
   String get infusionManagementSheetTitle;
 
   /// Plafond affiché en tête de la sheet "Gérer mes infusions" (ticket Project #7 #375) : nombre d'objets portant actuellement une infusion active / plafond RAW par niveau d'Artificier (`domain/infused_items_cap.dart`).
@@ -4718,10 +4730,10 @@ abstract class AppLocalizations {
   /// **'Non assignée'**
   String get infusionManagementSheetUnassignedLabel;
 
-  /// Titre de la feuille "CHOISIR UN OBJET" de la sheet "Gérer mes infusions" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte).
+  /// Titre de la feuille "Choisir un objet" de la sheet "Gérer mes infusions" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN OBJET'**
+  /// **'Choisir un objet'**
   String get infusionItemPickerSheetTitle;
 
   /// Message affiché quand l'inventaire ne contient aucun objet non magique à infuser (ticket Project #7 #375) — même texte que `magicalTinkeringItemPickerSheetEmptyMessage`, clé dédiée.
@@ -5135,10 +5147,10 @@ abstract class AppLocalizations {
   /// **'Récompense'**
   String get addItemFlowRewardEntryLabel;
 
-  /// Titre de la sheet "Depuis le catalogue" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`).
+  /// Titre du menu `showAddItemEntrySheet` et de la sheet "Depuis le catalogue" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`).
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UN OBJET'**
+  /// **'Ajouter un objet'**
   String get addItemFlowCatalogTitleSingle;
 
   /// Titre de la sheet "Depuis le catalogue" en sélection multiple (`_ItemCatalogPickerContent`, `multiSelect: true`).
@@ -6527,6 +6539,12 @@ abstract class AppLocalizations {
   /// **'Ajouter une note'**
   String get characterJournalCardAddButtonLabel;
 
+  /// Titre du menu d'une note du journal (`character_journal_card.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Note du journal'**
+  String get characterJournalEntryActionSheetTitle;
+
   /// Ligne "Modifier" de la sheet d'actions ouverte au tap sur une entrée de journal.
   ///
   /// In fr, this message translates to:
@@ -6629,6 +6647,12 @@ abstract class AppLocalizations {
   /// **'GALERIE'**
   String get characterGalleryCardTitle;
 
+  /// Titre du menu `showAddGalleryPhotoSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une photo'**
+  String get galleryPhotoUploadSheetTitle;
+
   /// Ligne "Prendre une photo" du bottom sheet "Ajouter une photo".
   ///
   /// In fr, this message translates to:
@@ -6724,6 +6748,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retirer'**
   String get galleryPhotoViewerScreenRemoveConfirmationConfirmButton;
+
+  /// Titre du menu `portrait_upload_sheet.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portrait'**
+  String get portraitUploadSheetTitle;
 
   /// Ligne "Prendre une photo" du bottom sheet "changer le portrait".
   ///
@@ -10678,6 +10708,24 @@ abstract class AppLocalizations {
     int level,
   );
 
+  /// Titre du menu d'une note de groupe (`group_notes_tab_body.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Note'**
+  String get groupNoteEntryActionSheetTitle;
+
+  /// Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : rester dans l'assistant.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get abandonCreationContinueButton;
+
+  /// Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : tout perdre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abandonner'**
+  String get abandonCreationDiscardButton;
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:
@@ -10708,10 +10756,10 @@ abstract class AppLocalizations {
   /// **'Hors ligne · état de {time}'**
   String combatBannerOffline(String time);
 
-  /// Titre de l'écran Combat (en-tête bois).
+  /// Titre de l'écran Combat (en-tête bois) et de son menu d'actions.
   ///
   /// In fr, this message translates to:
-  /// **'COMBAT'**
+  /// **'Combat'**
   String get combatScreenTitle;
 
   /// Ligne 1 de l'en-tête du combat.

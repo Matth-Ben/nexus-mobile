@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 import 'amount_input.dart';
 import 'sheet_control_surface.dart';
 import 'sheet_glyph.dart';
@@ -336,7 +337,7 @@ class _RepeatButtonState extends State<_RepeatButton> {
   static const double _glyphSize = 16;
 
   /// État "pressé" sobre (tap ou appui long en cours) : fond
-  /// `parchment.card`, bordure `wood.medium`.
+  /// [TileSurface], bordure `wood.medium`.
   bool _pressed = false;
 
   void _setPressed(bool value) {
@@ -387,7 +388,7 @@ class _RepeatButtonState extends State<_RepeatButton> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: pressed
-                              ? AppColors.parchmentCard
+                              ? TileSurface.of(context)
                               : AppColors.parchmentCardAlt,
                           borderRadius: BorderRadius.circular(AppRadius.sm),
                           border: Border.all(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 import 'selection_checkbox.dart';
 
 /// Ligne de liste sélectionnable à choix multiple, composant "Case à cocher
@@ -10,7 +11,7 @@ import 'selection_checkbox.dart';
 /// `docs/cahier-des-charges/10-design-system.md` section 4 : case 18×18px
 /// (`radius.sm`), bordure 1.5px `wood.light` non cochée ; cochée : fond
 /// `gold-end`, bordure `wood.dark`, coche blanche. La ligne entière prend un
-/// fond `parchment.card` (non cochée) ou une bordure `gold-end` mise en
+/// fond [TileSurface] (non cochée) ou une bordure `gold-end` mise en
 /// avant (cochée).
 ///
 /// Distinct de [SelectableOptionTile] (choix exclusif, bouton radio) :
@@ -156,7 +157,7 @@ class CheckableOptionTile extends StatelessWidget {
               vertical: AppSpacing.sm,
             ),
             decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
+              color: TileSurface.of(context),
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: Border.all(
                 color: checked ? AppColors.goldEnd : AppColors.woodLight,

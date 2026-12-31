@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/character_detail.dart';
@@ -23,7 +22,7 @@ import 'infusion_item_picker_sheet.dart';
 /// ligne "Infusion d'objets" — carte "Aptitudes de classe", ticket Project
 /// #7 #375, lève D93) : liste des infusions connues, assignation à un objet
 /// d'inventaire précis via [showInfusionItemPickerSheet] (empilée
-/// par-dessus), plafond RAW d'objets infusés simultanément affiché en tête.
+/// par-dessus), plafond RAW d'objets infusés simultanément en sous-titre.
 /// Spec direction-artistique du 22/12/2026.
 ///
 /// [character] fournit l'état INITIAL (déjà chargé par l'écran appelant,
@@ -42,10 +41,8 @@ Future<void> showInfusionManagementSheet(
   BuildContext context, {
   required CharacterDetail character,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentBg,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => _InfusionManagementSheetContent(
       characterId: character.id,
       initialCharacter: character,
@@ -183,88 +180,40 @@ class _InfusionManagementSheetContentState
         ref.watch(characterDetailProvider(widget.characterId)).value ??
         widget.initialCharacter;
     final state = detail.infusedItemsState;
-    final knownInfusions = state.knownInfusions;
 
-    return SafeArea(
-      child: ConstrainedBox(
-        // Même garde-fou que les autres sheets "liste" pour le texte
-        // agrandi (`10-design-system.md` section 7).
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    return SheetWindow(
+      title: l10n.infusionManagementSheetTitle,
+      subtitle: l10n.infusionManagementSheetCapLabel(
+        state.activeCount,
+        state.cap,
+      ),
+      subtitleSemanticsLabel: l10n.infusionManagementSheetCapSemanticLabel(
+        state.activeCount,
+        state.cap,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          Text(
+            l10n.infusionManagementSheetRawReminder,
+            style: AppTypography.sheetHint,
+          ),
+          SheetMenu(
             children: [
-              SheetHeaderBar(title: l10n.infusionManagementSheetTitle),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Semantics(
-                      label: l10n.infusionManagementSheetCapSemanticLabel(
-                        state.activeCount,
-                        state.cap,
-                      ),
-                      container: true,
-                      excludeSemantics: true,
-                      child: Text(
-                        l10n.infusionManagementSheetCapLabel(
-                          state.activeCount,
-                          state.cap,
-                        ),
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      l10n.infusionManagementSheetRawReminder,
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (knownInfusions.isEmpty)
-                const SizedBox(height: AppSpacing.lg)
-              else
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final infusion in knownInfusions) ...[
-                          _InfusionRow(
-                            infusion: infusion,
-                            inventory: detail.inventory,
-                            busy:
-                                _pendingCharacterClassOptionId ==
-                                infusion.characterClassOptionId,
-                            onTap: () => _assign(detail, infusion),
-                          ),
-                          if (infusion != knownInfusions.last)
-                            const SheetActionDivider(),
-                        ],
-                      ],
-                    ),
-                  ),
+              for (final infusion in state.knownInfusions)
+                _InfusionRow(
+                  infusion: infusion,
+                  inventory: detail.inventory,
+                  busy:
+                      _pendingCharacterClassOptionId ==
+                      infusion.characterClassOptionId,
+                  onTap: () => _assign(detail, infusion),
                 ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }
@@ -302,7 +251,7 @@ class _InfusionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final assignedItem = _assignedItem();
-    return SheetActionRow(
+    return SheetMenuRow(
       icon: assignedItem?.category != null
           ? InventoryCategoryRules.iconFor(assignedItem!.category!)
           : Icons.auto_fix_high_outlined,

@@ -539,7 +539,7 @@ final _dialogs = <_Window>[
     'Annuler les modifications',
     (context, _) =>
         showAbandonCreationConfirmationDialog(context, editing: true),
-    const [(left: 'CONTINUER', right: 'ANNULER')],
+    const [(left: 'CONTINUER', right: 'ABANDONNER')],
     isDialog: true,
   ),
   _Window(

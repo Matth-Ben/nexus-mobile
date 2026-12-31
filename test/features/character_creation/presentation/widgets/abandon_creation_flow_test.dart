@@ -16,6 +16,7 @@ import 'package:personnages/features/character_creation/domain/character_creatio
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_return_route_provider.dart';
 import 'package:personnages/features/character_creation/presentation/widgets/abandon_creation_flow.dart';
+import 'package:personnages/l10n/app_localizations.dart';
 
 Future<ProviderContainer> _pumpAbandonButton(WidgetTester tester) async {
   final container = ProviderContainer();
@@ -59,7 +60,12 @@ Future<ProviderContainer> _pumpAbandonButton(WidgetTester tester) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: router),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        routerConfig: router,
+      ),
     ),
   );
   return container;

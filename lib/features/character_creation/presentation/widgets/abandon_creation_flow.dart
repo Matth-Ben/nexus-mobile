@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../providers/character_creation_draft_provider.dart';
 import '../providers/character_creation_return_route_provider.dart';
 import '../providers/character_edit_session_provider.dart';
@@ -62,6 +63,7 @@ Future<bool?> showAbandonCreationConfirmationDialog(
   BuildContext context, {
   bool editing = false,
 }) {
+  final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
     builder: (context) => SheetDialog(
@@ -85,12 +87,12 @@ Future<bool?> showAbandonCreationConfirmationDialog(
       ],
       footer: SheetFooter(
         left: SheetButton(
-          label: 'Continuer',
+          label: l10n.abandonCreationContinueButton,
           role: SheetButtonRole.secondary,
           onPressed: () => Navigator.of(context).pop(false),
         ),
         right: SheetButton(
-          label: editing ? 'Annuler' : 'Abandonner',
+          label: l10n.abandonCreationDiscardButton,
           role: SheetButtonRole.destructive,
           onPressed: () => Navigator.of(context).pop(true),
         ),

@@ -5,11 +5,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_journal_entry.dart';
@@ -106,9 +108,8 @@ class CharacterJournalCard extends ConsumerWidget {
     CharacterJournalEntry entry,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final action = await showModalBottomSheet<_JournalEntryAction>(
-      context: context,
-      backgroundColor: AppColors.parchmentCard,
+    final action = await showSheetWindow<_JournalEntryAction>(
+      context,
       builder: (sheetContext) => _JournalEntryActionSheetContent(l10n: l10n),
     );
     if (action == null || !context.mounted) return;
@@ -204,27 +205,24 @@ class _JournalEntryActionSheetContent extends StatelessWidget {
   final AppLocalizations l10n;
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SheetActionRow(
-            icon: Icons.edit_outlined,
-            label: l10n.characterJournalCardEditAction,
-            onTap: () => Navigator.of(context).pop(_JournalEntryAction.edit),
-          ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.delete_outline,
-            label: l10n.characterJournalCardRemoveAction,
-            color: AppColors.accentBrick,
-            onTap: () => Navigator.of(context).pop(_JournalEntryAction.remove),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetWindow(
+    title: l10n.characterJournalEntryActionSheetTitle,
+    content: SheetMenu(
+      children: [
+        SheetMenuRow(
+          glyph: SheetGlyph.pencil,
+          label: l10n.characterJournalCardEditAction,
+          onTap: () => Navigator.of(context).pop(_JournalEntryAction.edit),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.trash,
+          label: l10n.characterJournalCardRemoveAction,
+          destructive: true,
+          onTap: () => Navigator.of(context).pop(_JournalEntryAction.remove),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Dialogue de confirmation "Supprimer cette note ?".

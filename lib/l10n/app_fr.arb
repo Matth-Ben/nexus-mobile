@@ -980,6 +980,10 @@
     "description": "Message de l'`AuthFailure` levée quand `RenderRepaintBoundary.toImage().toByteData()` renvoie `null` dans `widgets/avatar_crop_screen.dart`."
   },
 
+  "profileAvatarEditSheetTitle": "Avatar",
+  "@profileAvatarEditSheetTitle": {
+    "description": "Titre du menu `showAvatarEditSheet`."
+  },
   "profileAvatarEditTakePhoto": "Prendre une photo",
   "@profileAvatarEditTakePhoto": {
     "description": "Libellé de la ligne \"Prendre une photo\" de la sheet `widgets/avatar_edit_sheet.dart`."
@@ -1279,6 +1283,10 @@
   "profileReportBugSend": "Envoyer",
   "@profileReportBugSend": {
     "description": "Bouton de soumission de la sheet `widgets/report_bug_sheet.dart`."
+  },
+  "profileReportBugCaptureSheetTitle": "Capture d'écran",
+  "@profileReportBugCaptureSheetTitle": {
+    "description": "Titre du menu de choix de la capture jointe à un signalement (`report_bug_sheet.dart`)."
   },
   "profileReportBugChooseGallery": "Choisir dans la galerie",
   "@profileReportBugChooseGallery": {
@@ -3750,7 +3758,7 @@
   "@pactWeaponPickerSheetNoResultsMessage": {
     "description": "Message affiché quand la recherche ne trouve aucune arme, `showPactWeaponPickerSheet`."
   },
-  "weaponSlotPickerSheetTitle": "CHOISIR UN SET",
+  "weaponSlotPickerSheetTitle": "Choisir un set",
   "@weaponSlotPickerSheetTitle": {
     "description": "Titre de la feuille `showWeaponSlotPickerSheet`."
   },
@@ -3758,11 +3766,11 @@
   "@weaponSlotPickerSheetEmptyLabel": {
     "description": "Texte affiché en fin de ligne pour un set sans arme équipée, `showWeaponSlotPickerSheet`."
   },
-  "magicalTinkeringItemPickerSheetTitle": "CHOISIR UN OBJET",
+  "magicalTinkeringItemPickerSheetTitle": "Choisir un objet",
   "@magicalTinkeringItemPickerSheetTitle": {
     "description": "Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action \"Utiliser\" de \"Bricolage magique\", ticket Project #7 #374)."
   },
-  "infusionManagementSheetTitle": "GÉRER MES INFUSIONS",
+  "infusionManagementSheetTitle": "Gérer mes infusions",
   "@infusionManagementSheetTitle": {
     "description": "Titre de la sheet \"Gérer mes infusions\" (Artificier, ligne \"Infusion d'objets\" de la carte \"Aptitudes de classe\", ticket Project #7 #375, lève D93)."
   },
@@ -3798,9 +3806,9 @@
   "@infusionManagementSheetUnassignedLabel": {
     "description": "`trailingText` d'une ligne d'infusion connue sans objet assigné (ticket Project #7 #375)."
   },
-  "infusionItemPickerSheetTitle": "CHOISIR UN OBJET",
+  "infusionItemPickerSheetTitle": "Choisir un objet",
   "@infusionItemPickerSheetTitle": {
-    "description": "Titre de la feuille \"CHOISIR UN OBJET\" de la sheet \"Gérer mes infusions\" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte)."
+    "description": "Titre de la feuille \"Choisir un objet\" de la sheet \"Gérer mes infusions\" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte)."
   },
   "infusionItemPickerSheetEmptyMessage": "Aucun objet non magique dans l'inventaire.",
   "@infusionItemPickerSheetEmptyMessage": {
@@ -4200,9 +4208,9 @@
   "@addItemFlowRewardEntryLabel": {
     "description": "Troisième option, propre au « + » de l'onglet Sac, de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."
   },
-  "addItemFlowCatalogTitleSingle": "AJOUTER UN OBJET",
+  "addItemFlowCatalogTitleSingle": "Ajouter un objet",
   "@addItemFlowCatalogTitleSingle": {
-    "description": "Titre de la sheet \"Depuis le catalogue\" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`)."
+    "description": "Titre du menu `showAddItemEntrySheet` et de la sheet \"Depuis le catalogue\" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`)."
   },
   "addItemFlowCatalogTitleMulti": "AJOUTER DES OBJETS",
   "@addItemFlowCatalogTitleMulti": {
@@ -5424,6 +5432,10 @@
   "@characterJournalCardAddButtonLabel": {
     "description": "`DashedAddTile` de `CharacterJournalCard`, absente en lecture seule (`actionsDisabled`)."
   },
+  "characterJournalEntryActionSheetTitle": "Note du journal",
+  "@characterJournalEntryActionSheetTitle": {
+    "description": "Titre du menu d'une note du journal (`character_journal_card.dart`)."
+  },
   "characterJournalCardEditAction": "Modifier",
   "@characterJournalCardEditAction": {
     "description": "Ligne \"Modifier\" de la sheet d'actions ouverte au tap sur une entrée de journal."
@@ -5492,6 +5504,10 @@
   "@characterGalleryCardTitle": {
     "description": "Titre de la carte \"Galerie\" de l'onglet \"Histoire\"."
   },
+  "galleryPhotoUploadSheetTitle": "Ajouter une photo",
+  "@galleryPhotoUploadSheetTitle": {
+    "description": "Titre du menu `showAddGalleryPhotoSheet`."
+  },
   "galleryPhotoUploadSheetCameraAction": "Prendre une photo",
   "@galleryPhotoUploadSheetCameraAction": {
     "description": "Ligne \"Prendre une photo\" du bottom sheet \"Ajouter une photo\"."
@@ -5555,6 +5571,10 @@
   "galleryPhotoViewerScreenRemoveConfirmationConfirmButton": "Retirer",
   "@galleryPhotoViewerScreenRemoveConfirmationConfirmButton": {
     "description": "`DestructiveButton` \"Retirer\" de `showRemoveGalleryPhotoConfirmationDialog`."
+  },
+  "portraitUploadSheetTitle": "Portrait",
+  "@portraitUploadSheetTitle": {
+    "description": "Titre du menu `portrait_upload_sheet.dart`."
   },
   "portraitUploadSheetCameraAction": "Prendre une photo",
   "@portraitUploadSheetCameraAction": {
@@ -8299,6 +8319,18 @@
   "@lineageStepSpellcastingAbilityTitle": {"description": "Titre du choix de caractéristique d'incantation (Int/Sag/Cha) sous les lignées à sorts innés, écran « Lignée » de la création (Tieffelin 2024)."},
   "levelUpScreenRacialInnateSpellCastAtLevelSubtitle": "{spell} (lancé comme un sort de niveau {level})",
   "@levelUpScreenRacialInnateSpellCastAtLevelSubtitle": {"description": "Sous-titre de la ligne « Sort inné racial » du récapitulatif de montée de niveau pour un sort lancé à un niveau supérieur (Représailles infernales du Tieffelin 2014).", "placeholders": {"spell": {"type": "String"}, "level": {"type": "int"}}},
+  "groupNoteEntryActionSheetTitle": "Note",
+  "@groupNoteEntryActionSheetTitle": {
+    "description": "Titre du menu d'une note de groupe (`group_notes_tab_body.dart`)."
+  },
+  "abandonCreationContinueButton": "Continuer",
+  "@abandonCreationContinueButton": {
+    "description": "Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : rester dans l'assistant."
+  },
+  "abandonCreationDiscardButton": "Abandonner",
+  "@abandonCreationDiscardButton": {
+    "description": "Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : tout perdre."
+  },
   "combatBannerTitle": "Combat en cours · round {round}",
   "@combatBannerTitle": {"description": "Bandeau du combat, ligne 1.", "placeholders": {"round": {"type": "int"}}},
   "combatBannerTurn": "Tour de {name} · Ouvrir le combat",
@@ -8309,8 +8341,8 @@
   "@combatBannerAwaitingMaster": {"description": "Bandeau du combat, ligne 2 quand le MJ est absent."},
   "combatBannerOffline": "Hors ligne · état de {time}",
   "@combatBannerOffline": {"description": "Bandeau du combat hors ligne.", "placeholders": {"time": {"type": "String"}}},
-  "combatScreenTitle": "COMBAT",
-  "@combatScreenTitle": {"description": "Titre de l'écran Combat (en-tête bois)."},
+  "combatScreenTitle": "Combat",
+  "@combatScreenTitle": {"description": "Titre de l'écran Combat (en-tête bois) et de son menu d'actions."},
   "combatRound": "Round {round}",
   "@combatRound": {"description": "Ligne 1 de l'en-tête du combat.", "placeholders": {"round": {"type": "int"}}},
   "combatTurnOf": "Tour de {name}",

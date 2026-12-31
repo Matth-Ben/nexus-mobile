@@ -13,7 +13,7 @@ import '../../../../core/widgets/pixel_icon.dart';
 import '../../../../core/widgets/pixel_icons/die_result_pixel_icons.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';

@@ -4,9 +4,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 
 import 'display_scale_helpers.dart';
 
@@ -288,4 +290,143 @@ void main() {
     expect(right.role, SheetButtonRole.primary);
     expect(find.byIcon(Icons.casino), findsOneWidget);
   });
+
+  group('étages (ticket Project #7 #418, § 1.7 de la spec)', () {
+    SheetFooter staged({VoidCallback? onLink}) => SheetFooter(
+      message: const Text('Il manque un nom', key: Key('message')),
+      left: _secondary('Annuler'),
+      right: _primary('Enregistrer'),
+      caption: const Text('Légende', key: Key('légende')),
+      secondRow: SheetFooter(
+        right: SheetButton(
+          key: const Key('second'),
+          label: 'Retirer',
+          role: SheetButtonRole.destructive,
+          onPressed: () {},
+        ),
+        caption: SheetFooterLink(
+          label: 'Tout décocher',
+          onPressed: onLink ?? () {},
+        ),
+      ),
+    );
+
+    for (final width in [390.0, 320.0]) {
+      for (final scale in [1.0, 1.5, 3.0]) {
+        testWidgets('${width.toInt()}, ×$scale : 14 sous le contenu, puis 10 '
+            'entre message, boutons, légende, seconde rangée et lien', (
+          tester,
+        ) async {
+          await _pump(tester, staged(), width: width, scale: scale);
+          expect(tester.takeException(), isNull);
+
+          final content = tester.getRect(find.byKey(_content));
+          final message = tester.getRect(find.byKey(const Key('message')));
+          final buttons = tester
+              .getRect(_left)
+              .expandToInclude(tester.getRect(_right));
+          final caption = tester.getRect(find.byKey(const Key('légende')));
+          final second = tester.getRect(find.byKey(const Key('second')));
+          final link = tester.getRect(find.byType(SheetFooterLink));
+          expect(message.top - content.bottom, 14);
+          expect(buttons.top - message.bottom, closeTo(10, 0.01));
+          expect(caption.top - buttons.bottom, closeTo(10, 0.01));
+          expect(second.top - caption.bottom, closeTo(10, 0.01));
+          expect(link.top - second.bottom, closeTo(10, 0.01));
+          expect(second.width, width - 2 * _side);
+        });
+      }
+    }
+
+    testWidgets('lien : 13/700 textSecondary, centré, zone de toucher de 44 '
+        'sans mordre sur les boutons, lu comme un bouton', (tester) async {
+      final handle = tester.ensureSemantics();
+      var links = 0;
+      await useScaledView(tester, scale: 1, width: 390);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: TapTargetHost(
+              child: Padding(
+                padding: const EdgeInsets.all(_side),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SheetFooter(
+                    right: _primary('Enregistrer'),
+                    caption: SheetFooterLink(
+                      label: 'Tout décocher',
+                      icon: Icons.remove_circle_outline,
+                      onPressed: () => links++,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final text = tester.widget<Text>(find.text('Tout décocher')).style!;
+      expect(text.fontSize, 13);
+      expect(text.fontWeight, FontWeight.w700);
+      expect(text.color, AppColors.textSecondary);
+
+      final link = tester.getRect(
+        find.descendant(
+          of: find.byType(SheetFooterLink),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(link.center.dx, 195);
+      expect(link.height, lessThan(24));
+      await tester.tapAt(link.center + const Offset(0, 21));
+      expect(links, 1);
+      // Au-dessus : la zone s'arrête au bouton.
+      await tester.tapAt(tester.getRect(_right).bottomCenter + _justAbove);
+      expect(links, 1);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Tout décocher')),
+        isSemantics(
+          label: 'Tout décocher',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('lien désactivé : estompé et inerte', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        SheetFooter(
+          right: _primary('Enregistrer'),
+          caption: const SheetFooterLink(
+            label: 'Tout décocher',
+            onPressed: null,
+          ),
+        ),
+      );
+      expect(
+        tester
+            .widget<Opacity>(
+              find.descendant(
+                of: find.byType(SheetFooterLink),
+                matching: find.byType(Opacity),
+              ),
+            )
+            .opacity,
+        0.6,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Tout décocher')),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
+      handle.dispose();
+    });
+  });
 }
+
+const _justAbove = Offset(0, -2);
