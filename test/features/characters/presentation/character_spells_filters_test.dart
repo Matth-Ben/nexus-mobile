@@ -384,8 +384,8 @@ void main() {
       expect(find.byIcon(Icons.check), findsNWidgets(2 + 1));
     });
 
-    testWidgets('puce choisie : bord doré, sans changer de largeur (ticket '
-        'Project #7 #418)', (tester) async {
+    testWidgets('puce choisie : bord doré, même marge à droite du texte '
+        '(ticket Project #7 #418)', (tester) async {
       await _pump(tester, _detail());
       await _openSheet(tester);
       const key = ValueKey('spellFilterOption-level-1');

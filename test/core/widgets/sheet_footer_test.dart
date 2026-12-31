@@ -339,15 +339,22 @@ void main() {
       }
     }
 
-    for (final left in [null, _secondary('Annuler')]) {
+    // Sans clé : avec la leur, les boutons seraient gardés quoi que fasse le
+    // pied.
+    SheetButton keyless(String label, SheetButtonRole role) =>
+        SheetButton(label: label, role: role, onPressed: () {});
+    for (final left in [null, keyless('Annuler', SheetButtonRole.secondary)]) {
       testWidgets('${left == null ? 'un bouton' : 'deux boutons'} : gardés '
           'quand un étage apparaît ou disparaît, pour un lecteur d\'écran posé '
           'dessus', (tester) async {
         final handle = tester.ensureSemantics();
-        final right = _primary('Enregistrer');
+        final right = keyless('Enregistrer', SheetButtonRole.primary);
         const message = Text('Il manque un nom');
         const caption = Text('Légende');
-        final buttons = [_right, if (left != null) _left];
+        final buttons = [
+          for (final label in ['ENREGISTRER', if (left != null) 'ANNULER'])
+            find.widgetWithText(SheetButton, label),
+        ];
 
         await _pump(tester, SheetFooter(left: left, right: right));
         final elements = [for (final button in buttons) tester.element(button)];

@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
@@ -579,6 +580,49 @@ void main() {
     await _open(tester, form, size: const Size(320, 568), scale: 3);
     await openKeyboardAndExpectField(tester);
   });
+
+  // Seule fenêtre dont le maximum n'est pas plafonné : c'est le solde.
+  for (final balance in [44444444, 4444444444]) {
+    for (final scale in [1.0, 3.0]) {
+      testWidgets('n° 27, 320×568 à ×$scale : $balance pièces, montant entier '
+          'dans son champ, sans débordement', (tester) async {
+        final form = _Form(
+          27,
+          'Changer des pièces',
+          english: 'Exchange coins',
+          open: (context) => showCurrencyConversionSheet(
+            context,
+            balances: {CurrencyKind.copper: balance},
+            onApply: (_) {},
+          ),
+        );
+        await _open(tester, form, size: const Size(320, 568), scale: scale);
+        await tester.enterText(find.byType(TextField), '$balance');
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final editable = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        expect(editable.textEditingValue.text, '$balance');
+        final value = editable.renderEditable;
+        expect(value.maxScrollExtent, 0);
+        expect(
+          value.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(value.size.width),
+        );
+        expect(
+          value.textScaler.scale(editable.widget.style.fontSize!),
+          greaterThan(20),
+          reason: 'lisible',
+        );
+        final stepper = tester.getRect(find.byType(NumericAmountStepper));
+        final window = tester.getRect(_window);
+        expect(stepper.left, greaterThanOrEqualTo(window.left + 18));
+        expect(stepper.right, lessThanOrEqualTo(window.right - 18));
+      });
+    }
+  }
 
   // Toute la liste correspond à la saisie : elle garde sa longueur.
   for (final (number, text) in [(17, 'Arme'), (30, 'Halle'), (31, 'Sort')]) {

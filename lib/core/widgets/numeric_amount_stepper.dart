@@ -18,8 +18,9 @@ import 'sheet_round_button.dart';
 /// Pour un petit nombre sans saisie : `StepperCounter`.
 ///
 /// Le champ fait 96×56 et sa valeur 30. Il s'élargit avec le nombre de
-/// chiffres. La valeur s'agrandit jusqu'à ×1,5, moins si la place manque, et le
-/// champ avec elle ; les ronds ne grandissent pas.
+/// chiffres, dans la place disponible : au-delà, c'est la valeur qui rétrécit.
+/// Elle s'agrandit jusqu'à ×1,5, moins si la place manque, et le champ avec
+/// elle ; les ronds ne grandissent pas.
 ///
 /// Toucher la valeur ouvre le clavier et la sélectionne : la saisie la
 /// remplace.
@@ -214,14 +215,24 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
 
   Widget _buildField(BuildContext context, {required double maxWidth}) {
     final style = AppTypography.amountValue;
-    final width = _fieldWidth(style, Directionality.of(context));
-    final maxScale = math.min(_maxTextScale, maxWidth / width);
+    final valueWidth = _valueWidth(style, Directionality.of(context));
+    final width = math.max(_minFieldSize.width, valueWidth + 2 * _fieldPadding);
+    final maxScale = math.min(
+      _maxTextScale,
+      width <= maxWidth
+          ? maxWidth / width
+          // Les marges ne rétrécissent pas : elles contiennent le cadre et le
+          // curseur.
+          : (maxWidth - 2 * _fieldPadding) / valueWidth,
+    );
     final fontSize = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: maxScale)
         .scale(style.fontSize!);
-    final size =
-        Size(width, _minFieldSize.height) *
-        math.max(1, fontSize / style.fontSize!);
+    final growth = math.max(1, fontSize / style.fontSize!);
+    final size = Size(
+      math.min(maxWidth, width * growth),
+      _minFieldSize.height * growth,
+    );
     // Le cadre d'un `TextField` suit son texte : ces marges lui donnent la
     // hauteur voulue, valeur au milieu.
     final verticalPadding = (size.height - fontSize * style.height!) / 2;
@@ -273,16 +284,17 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
     );
   }
 
-  /// Largeur du champ à la taille de police ×1. Mesurée sur « 4 », le chiffre le
-  /// plus large de Work Sans : elle ne change qu'avec le nombre de chiffres.
-  double _fieldWidth(TextStyle style, TextDirection textDirection) {
+  /// Largeur de la valeur à la taille de police ×1. Mesurée sur « 4 », le
+  /// chiffre le plus large de Work Sans : elle ne change qu'avec le nombre de
+  /// chiffres.
+  double _valueWidth(TextStyle style, TextDirection textDirection) {
     final painter = TextPainter(
       text: TextSpan(text: '4' * '${widget.value}'.length, style: style),
       textDirection: textDirection,
     )..layout();
-    final width = painter.width + 2 * _fieldPadding;
+    final width = painter.width;
     painter.dispose();
-    return math.max(_minFieldSize.width, width);
+    return width;
   }
 }
 
