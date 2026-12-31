@@ -193,6 +193,15 @@ les écarts visibles viennent du reste des écrans. Ceux-ci n'étaient prévus n
   « INSP. », qui n'existent plus sous ces noms ; à réécrire d'après `V3SheetAide`.
 - **#428, Repos** : la planche tutoie (« Tes sorts préparés »), l'app vouvoie (« Vos sorts préparés ») ; dépend de D136.
 
+**Avancé dans le #417 (31/12/2026, demande de Matthias)** : volet Apt. › Compétences (tout le #421), onglet Sorts (tout le
+#423, avec ses états vides et la loupe de la vue partagée), contenu des fenêtres « Ajuster les PV » et « Repos » (part du
+#428). Le cadre de fenêtre T1 existe (`showSheetWindow` et `SheetWindow`, `lib/core/widgets/sheet_window.dart`), mais ne
+sert qu'à ces deux fenêtres : le #418 l'applique au reste. Autres composants à réutiliser : `SheetRoundButton`,
+`SheetInfoTile`, `SheetNote`, `SheetMessageCard`, `AbilityGlyph` (pictogrammes des caractéristiques, à reprendre dans le
+#420), `D20Glyph`, `WoodHeaderIconButton`, `SheetSearchField`. Décisions de Matthias du 31/12/2026 : clavier fermé à
+l'ouverture d'« Ajuster les PV » ; carte des aptitudes à usage limité retirée de Sorts ; toucher le rond d'un sort le
+prépare ou annule sa préparation, sans passer par le détail.
+
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
 

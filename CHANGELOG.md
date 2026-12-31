@@ -187,8 +187,18 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   long…) et les boutons du bas des fenêtres et des confirmations ont partout le même dessin,
   plus fin. L'action principale est toujours à droite. Avec une grande police, deux boutons qui
   ne tiennent plus côte à côte s'empilent au lieu de rétrécir.
-- Onglet "Sorts" : les filtres "Tous", "Préparés" et "Non préparés" deviennent des pastilles,
-  comme dans le Sac (ticket #417).
+- Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
+  tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
+  par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,
+  et le toucher prépare le sort ou annule sa préparation. La recherche s'ouvre avec la loupe de
+  l'en-tête, y compris dans la vue partagée. Les aptitudes à usage limité ne sont plus répétées
+  dans cet onglet : elles restent dans "Apt.", "Aptitudes" (ticket #417).
+- Onglet "Apt.", volet "Compétences" refait d'après la maquette : les 18 compétences dans une
+  seule carte, avec leur caractéristique, leur bonus et un bouton de jet, puis une carte
+  "MAÎTRISES" (armures, armes, outils) et une carte "LANGUES CONNUES" (ticket #417).
+- Fenêtres "Ajuster les PV" et "Repos" refaites d'après les maquettes. Le clavier ne s'ouvre
+  plus tout seul sur "Ajuster les PV" : toucher le montant l'affiche. "Repos" annonce les PV et
+  les emplacements obtenus avant de valider (ticket #417).
 - Réorganisation de la barre d'onglets de la fiche personnage : l'onglet "Histoire" est
   remplacé par un bouton dédié sur l'onglet "Personnage", et un nouvel onglet "Équipement"
   (contenu à venir) prend sa place dans la barre (Perso/Apt./Sorts/Équip./Sac) — première
