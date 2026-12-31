@@ -20,6 +20,7 @@ import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/sheet_segmented_control.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
@@ -187,8 +188,12 @@ void main() {
 
       expect(_fontSizeOf(tester, 'COMPÉTENCES'), 7.5);
       final track = tester.getRect(_control('COMPÉTENCES'));
-      expect(track, const Rect.fromLTWH(22, 22, 390 - 44, 40));
-      expect(tester.getTopLeft(find.byType(TextField)).dy - track.bottom, 22);
+      // Marges de la page (V3Apt:28, critère 27).
+      expect(track, const Rect.fromLTWH(16, 12, 390 - 32, 40));
+      expect(
+        tester.getTopLeft(find.byType(SheetSearchField)).dy - track.bottom,
+        10,
+      );
       await _expectTapZone(tester, ['COMPÉTENCES', 'APTITUDES']);
     });
 

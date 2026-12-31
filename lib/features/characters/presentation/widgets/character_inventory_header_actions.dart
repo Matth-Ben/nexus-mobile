@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/wood_header_icon_button.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Relie les icônes de l'en-tête bois à l'onglet Sac affiché dessous
@@ -83,58 +84,22 @@ class CharacterInventoryHeaderActions extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showSearch)
-          _HeaderIconButton(
+          WoodHeaderIconButton(
             key: searchKey,
             glyph: SheetGlyph.search,
             tooltip: l10n.characterDetailSearchTooltip,
             // 57 - 44 (zone du « + ») - 9 (demi-glyphe) = 4.
-            glyphRight: showAdd ? 4 : _edgeGlyphRight,
+            glyphRight: showAdd ? 4 : WoodHeaderIconButton.edgeGlyphRight,
             onPressed: controller.openSearch,
           ),
         if (showAdd)
-          _HeaderIconButton(
+          WoodHeaderIconButton(
             key: addKey,
             glyph: SheetGlyph.plus,
             tooltip: l10n.characterInventoryHeaderAddTooltip,
-            glyphRight: _edgeGlyphRight,
             onPressed: addEnabled ? controller.openAddSheet : null,
           ),
       ],
-    );
-  }
-
-  /// Marge droite de la page : centre du glyphe à 16 + 9 = 25.
-  static const double _edgeGlyphRight = 16;
-}
-
-class _HeaderIconButton extends StatelessWidget {
-  const _HeaderIconButton({
-    required this.glyph,
-    required this.tooltip,
-    required this.glyphRight,
-    required this.onPressed,
-    super.key,
-  });
-
-  final SheetGlyph glyph;
-  final String tooltip;
-  final double glyphRight;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: 44,
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        alignment: Alignment.centerRight,
-        padding: EdgeInsets.only(right: glyphRight),
-        icon: Opacity(
-          opacity: onPressed == null ? 0.6 : 1,
-          child: SheetGlyphIcon(glyph, size: 18, color: AppColors.textOnWood),
-        ),
-      ),
     );
   }
 }

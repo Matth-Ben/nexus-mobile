@@ -14,8 +14,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
 import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/undo_snack_bar.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_icon_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
 import '../../xml_export/presentation/character_xml_export_action.dart';
@@ -162,7 +164,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   final FocusNode _skillsSearchFocusNode = FocusNode();
 
   /// Bascule le segment "Compétences" (s'il ne l'est pas déjà, ticket
-  /// Project #7 #371) avant de déléguer le focus à
+  /// Project #7 #371) et remonte sa liste avant de déléguer le focus à
   /// [_skillsSearchFocusNode] — voir `CharacterSkillsSearchController`.
   final CharacterSkillsSearchController _skillsSearchController =
       CharacterSkillsSearchController();
@@ -3538,7 +3540,15 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                 const CharacterInventoryHeaderTitle(),
               _ => null,
             },
-            flushTrailing: _tab == CharacterDetailTab.inventory,
+            // Onglets dont les boutons portent leurs marges
+            // (`WoodHeaderIconButton`).
+            flushTrailing: switch (_tab) {
+              CharacterDetailTab.skills ||
+              CharacterDetailTab.spells ||
+              CharacterDetailTab.inventory => true,
+              CharacterDetailTab.character ||
+              CharacterDetailTab.equipment => false,
+            },
             trailing: currentDetail == null
                 ? null
                 : switch (_tab) {
@@ -3646,29 +3656,15 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                         ),
                       ],
                     ),
-                    CharacterDetailTab.skills => SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        tooltip: l10n.characterDetailSearchTooltip,
-                        onPressed: () => _skillsSearchController.requestFocus(),
-                        icon: const Icon(
-                          Icons.search,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
+                    CharacterDetailTab.skills => WoodHeaderIconButton(
+                      glyph: SheetGlyph.search,
+                      tooltip: l10n.characterDetailSearchTooltip,
+                      onPressed: _skillsSearchController.requestFocus,
                     ),
-                    CharacterDetailTab.spells => SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: IconButton(
-                        tooltip: l10n.characterDetailSearchTooltip,
-                        onPressed: () => _spellsSearchFocusNode.requestFocus(),
-                        icon: const Icon(
-                          Icons.search,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
+                    CharacterDetailTab.spells => WoodHeaderIconButton(
+                      glyph: SheetGlyph.search,
+                      tooltip: l10n.characterDetailSearchTooltip,
+                      onPressed: _spellsSearchFocusNode.requestFocus,
                     ),
                     // Rechargement en échec : la dernière fiche est encore en
                     // mémoire, mais l'écran d'erreur remplace le Sac.

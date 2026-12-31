@@ -60,6 +60,7 @@ const List<String> _bodyOnlyComponents = [
   'lib/core/widgets/sheet_card.dart',
   'lib/core/widgets/sheet_info_tile.dart',
   'lib/core/widgets/sheet_list_row.dart',
+  'lib/core/widgets/sheet_message_card.dart',
   'lib/core/widgets/sheet_sub_card.dart',
   'lib/core/widgets/stat_tile.dart',
 ];
@@ -90,11 +91,6 @@ const Map<String, (int, String)> _pixelInCardOrBadgeExceptions = {
   'lib/features/auth/presentation/login_screen.dart': (
     1,
     'permanente : Connexion.dc.html, titre de carte en pixel 11 (planche)',
-  ),
-  // Onglet Apt., volet Compétences.
-  'lib/features/characters/presentation/widgets/character_skills_card.dart': (
-    2,
-    '#421 (Apt., Compétences : titre et pastille D20)',
   ),
   // Onglet Sorts.
   'lib/features/characters/presentation/widgets/character_spells_tab_body.dart':

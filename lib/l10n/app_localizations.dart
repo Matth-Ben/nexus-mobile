@@ -2042,7 +2042,7 @@ abstract class AppLocalizations {
   /// **'Rechercher un personnage'**
   String get characterListSearchHint;
 
-  /// `tooltip` du bouton "×" qui vide le champ de recherche.
+  /// `tooltip` du bouton "×" qui vide le champ de recherche (liste des personnages, onglet Aptitudes), et lien sous « Aucune compétence pour… ».
   ///
   /// In fr, this message translates to:
   /// **'Effacer'**
@@ -2843,17 +2843,11 @@ abstract class AppLocalizations {
   /// **'LES 18 COMPÉTENCES'**
   String get characterSkillsCardTitle;
 
-  /// Légende "● maîtrisée" en tête de `CharacterSkillsCard`.
+  /// Légende "● maîtrisée" en tête de `CharacterSkillsCard`, aussi lue après le nom d'une compétence maîtrisée par un lecteur d'écran.
   ///
   /// In fr, this message translates to:
   /// **'maîtrisée'**
   String get characterSkillsCardMasteredLegend;
-
-  /// Texte de la puce "D20" en bout de ligne de compétence — notation de dé, identique dans les deux langues.
-  ///
-  /// In fr, this message translates to:
-  /// **'D20'**
-  String get characterSkillsCardD20Chip;
 
   /// Titre de `CharacterAppearanceCard`, déjà en majuscules.
   ///
@@ -2915,13 +2909,13 @@ abstract class AppLocalizations {
   /// **'Aptitudes'**
   String get characterSkillsTabBodySegmentAbilities;
 
-  /// `hintText` du champ de recherche "LES 18 COMPÉTENCES" de l'onglet "Aptitudes" (`_SkillSearchField`).
+  /// `hintText` du champ de recherche "LES 18 COMPÉTENCES" de l'onglet "Aptitudes".
   ///
   /// In fr, this message translates to:
   /// **'Rechercher une compétence'**
   String get characterSkillsTabBodySearchHint;
 
-  /// Message de `_NoSkillMatchState` quand la recherche ne donne aucun résultat.
+  /// Message à la place de la carte "LES 18 COMPÉTENCES" quand la recherche ne donne aucun résultat.
   ///
   /// In fr, this message translates to:
   /// **'Aucune compétence pour « {query} ».'**
@@ -4313,29 +4307,41 @@ abstract class AppLocalizations {
   /// **'Outil'**
   String get characterRaceChoicesCardToolLabel;
 
-  /// Titre de `CharacterArmorProficienciesCard`, onglet "Compétences".
+  /// Titre de `CharacterProficienciesCard`, volet "Compétences".
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'ARMURES'**
-  String get characterArmorProficienciesCardTitle;
+  /// **'MAÎTRISES'**
+  String get characterProficienciesCardTitle;
 
-  /// Titre de `CharacterWeaponProficienciesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'armures de `CharacterProficienciesCard`. Colonne étroite : un mot court.
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'ARMES'**
-  String get characterWeaponProficienciesCardTitle;
+  /// **'Armures'**
+  String get characterProficienciesCardArmorLabel;
 
-  /// Titre de `CharacterToolProficienciesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'armes de `CharacterProficienciesCard`. Colonne étroite : un mot court.
   ///
   /// In fr, this message translates to:
-  /// **'MAÎTRISES D\'OUTILS'**
-  String get characterToolProficienciesCardTitle;
+  /// **'Armes'**
+  String get characterProficienciesCardWeaponsLabel;
 
-  /// Titre de `CharacterLanguagesCard`, onglet "Compétences".
+  /// Libellé de la ligne des maîtrises d'outils de `CharacterProficienciesCard`. Colonne étroite : un mot court.
+  ///
+  /// In fr, this message translates to:
+  /// **'Outils'**
+  String get characterProficienciesCardToolsLabel;
+
+  /// Titre de `CharacterLanguagesCard`, volet "Compétences".
   ///
   /// In fr, this message translates to:
   /// **'LANGUES CONNUES'**
   String get characterLanguagesCardTitle;
+
+  /// Libellé de la seule ligne de `CharacterLanguagesCard` (langues parlées). Colonne étroite : un mot court.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parlées'**
+  String get characterLanguagesCardSpokenLabel;
 
   /// Titre de `CharacterInvocationsCard`, onglet "Compétences".
   ///
@@ -4754,13 +4760,13 @@ abstract class AppLocalizations {
   /// **'RÉCOMPENSE'**
   String get characterInventoryTabBodyRewardButtonLabel;
 
-  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`).
+  /// Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`SheetMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cette catégorie.'**
   String get characterInventoryTabBodyNoFilterMatchMessage;
 
-  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout ».
+  /// Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`SheetMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout ».
   ///
   /// In fr, this message translates to:
   /// **'Tout afficher'**
@@ -4778,13 +4784,13 @@ abstract class AppLocalizations {
   /// **'DANS LE SAC'**
   String get characterInventoryTabBodyBagSectionTitle;
 
-  /// Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire.
+  /// Titre de l'état vide de l'onglet Sac (`SheetMessageCard`), aucun objet du tout dans l'inventaire.
   ///
   /// In fr, this message translates to:
   /// **'Inventaire vide'**
   String get characterInventoryTabBodyEmptyTitle;
 
-  /// Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`).
+  /// Sous-titre de l'état vide de l'onglet Sac (`SheetMessageCard`).
   ///
   /// In fr, this message translates to:
   /// **'Aucun objet dans cet inventaire pour l\'instant.'**

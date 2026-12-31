@@ -43,6 +43,8 @@ void main() {
       expect(AppSpacing.blockGap, AppSpacing.sm);
       expect(AppSpacing.blockGap, 10);
       expect(AppSpacing.pagePadding, const EdgeInsets.fromLTRB(16, 12, 16, 0));
+      // Bouton de dé flottant : 56, à 16 du bas, et 16 au-dessus de lui.
+      expect(AppSpacing.pageBottom, 88);
     });
 
     test('écarts entre tuiles de stat et entre puces', () {
@@ -192,6 +194,10 @@ void main() {
         normal,
         c8a5a34,
       ),
+      // V3Apt:46, :47, :176
+      ('skillAbility', AppTypography.skillAbility, 9, w7, 0, normal, c8a5a34),
+      ('skillBonus', AppTypography.skillBonus, 13, w8, 0, normal, c2b1a10),
+      ('tagRowLabel', AppTypography.tagRowLabel, 10.5, w7, 0, normal, c6b4226),
       // V3Apt:36
       ('searchInput', AppTypography.searchInput, 12, w4, 0, normal, c2b1a10),
       // V3Equip:119-120

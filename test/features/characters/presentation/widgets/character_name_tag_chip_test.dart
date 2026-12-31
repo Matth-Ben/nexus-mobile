@@ -1,13 +1,12 @@
 // Tests de widget du chip `CharacterNameTagChip` — voir sa doc de classe
-// pour le rationale du paramètre `onTap` optionnel (ajouté pour
-// `CharacterWeaponProficienciesCard`/`CharacterArmorProficienciesCard`, sans
-// changer le rendu des usages existants sans `onTap`).
+// pour le paramètre `onTap` optionnel (maîtrises d'armes et d'armures), qui ne
+// change pas le rendu des usages sans `onTap`.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_theme.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_armor_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_name_tag_chip.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_proficiencies_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../../core/widgets/display_scale_helpers.dart';
@@ -81,24 +80,66 @@ void main() {
       }
     });
 
-    testWidgets('dans la carte des armures, un tap à 10 dp au-dessus et '
+    testWidgets('dans la carte des maîtrises, un tap à 10 dp au-dessus et '
         'au-dessous d\'une puce ouvre son détail', (tester) async {
       final opened = <String>[];
       await _pump(
         tester,
-        CharacterArmorProficienciesCard(
-          names: const ['légère', 'intermédiaire', 'boucliers'],
-          onTapToken: opened.add,
+        CharacterProficienciesCard(
+          armorNames: const ['légère', 'intermédiaire', 'boucliers'],
+          weaponNames: const [],
+          toolNames: const [],
+          onTapArmor: opened.add,
+          onTapWeapon: opened.add,
         ),
       );
 
-      for (final name in ['légère', 'intermédiaire', 'boucliers']) {
+      for (final (name, label) in [
+        ('légère', 'Légère'),
+        ('intermédiaire', 'Intermédiaire'),
+        ('boucliers', 'Boucliers'),
+      ]) {
         final chip = tester.getRect(
-          find.widgetWithText(CharacterNameTagChip, name),
+          find.widgetWithText(CharacterNameTagChip, label),
         );
         await tester.tapAt(chip.topCenter - const Offset(0, 10));
         await tester.tapAt(chip.bottomCenter + const Offset(0, 10));
         expect(opened, [name, name]);
+        opened.clear();
+      }
+    });
+
+    testWidgets('entre deux lignes de la carte des maîtrises (13 dp), la puce '
+        'la plus proche s\'ouvre, sans zone morte', (tester) async {
+      final opened = <String>[];
+      await _pump(
+        tester,
+        CharacterProficienciesCard(
+          armorNames: const ['légère'],
+          weaponNames: const ['courantes'],
+          toolNames: const [],
+          onTapArmor: opened.add,
+          onTapWeapon: opened.add,
+        ),
+      );
+      final above = tester.getRect(
+        find.widgetWithText(CharacterNameTagChip, 'Légère'),
+      );
+      final below = tester.getRect(
+        find.widgetWithText(CharacterNameTagChip, 'Courantes'),
+      );
+      expect(below.top - above.bottom, closeTo(13, 0.01));
+      // À égale distance des deux centres, en largeur.
+      final x = (above.center.dx + below.center.dx) / 2;
+
+      for (final (dy, name) in [
+        (1.0, 'légère'),
+        (6.0, 'légère'),
+        (7.0, 'courantes'),
+        (12.0, 'courantes'),
+      ]) {
+        await tester.tapAt(Offset(x, above.bottom + dy));
+        expect(opened, [name], reason: '$dy');
         opened.clear();
       }
     });

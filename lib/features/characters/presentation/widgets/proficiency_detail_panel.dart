@@ -19,9 +19,8 @@ import '../../domain/proficiency_token_title_formatter.dart';
 import '../providers/proficiency_catalog_providers.dart';
 
 /// Ouvre le panneau "Infos" d'un token de maîtrise d'armes/d'armures (chip de
-/// `CharacterWeaponProficienciesCard`/`CharacterArmorProficienciesCard`,
-/// onglet "Compétences") : liste ce que ce token recouvre concrètement dans
-/// le catalogue — voir `ProficiencyTokenResolver` pour la résolution et
+/// `CharacterProficienciesCard`, volet "Compétences") : liste ce que ce token
+/// recouvre concrètement dans le catalogue — voir `ProficiencyTokenResolver` pour la résolution et
 /// `ProficiencyTokenTitleFormatter` pour le titre affiché.
 ///
 /// Même gabarit que `feat_info_panel.dart` : [SheetHeaderBar] + contenu

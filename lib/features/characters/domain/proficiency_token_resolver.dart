@@ -12,8 +12,8 @@ import 'proficiency_token_detail.dart';
 enum ProficiencyTokenKind { weapon, armor }
 
 /// Résout un token brut de maîtrise (voir la doc de classe de
-/// `CharacterWeaponProficienciesCard`) en ce qu'il recouvre concrètement
-/// dans le catalogue — logique pure, aucun accès réseau (voir
+/// `CharacterProficienciesCard`) en ce qu'il recouvre concrètement dans le
+/// catalogue — logique pure, aucun accès réseau (voir
 /// `ProficiencyCatalogRepository` pour le chargement du catalogue).
 ///
 /// Deux formes de token, pour les deux vocabulaires :

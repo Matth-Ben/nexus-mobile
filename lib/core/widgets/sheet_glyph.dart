@@ -38,6 +38,10 @@ enum SheetGlyph {
 
   /// Harmonisation.
   link,
+
+  /// Maîtrises d'armes et langues (`V3Apt.dc.html`, ticket Project #7 #417).
+  sword,
+  scroll,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -360,6 +364,51 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         )
         ..lineTo(12, 17.7),
       1.9,
+    ),
+  ],
+  // M19 4l-10 10 1.5 1.5L20 6z ; M6 12l6 6M4 20l4-4 (V3Apt.dc.html:180)
+  SheetGlyph.sword => [
+    _fill(
+      Path()
+        ..moveTo(19, 4)
+        ..lineTo(9, 14)
+        ..lineTo(10.5, 15.5)
+        ..lineTo(20, 6)
+        ..close(),
+    ),
+    _line(
+      Path()
+        ..moveTo(6, 12)
+        ..lineTo(12, 18)
+        ..moveTo(4, 20)
+        ..lineTo(8, 16),
+      2.2,
+    ),
+  ],
+  // M7 4h11v13a3 3 0 01-3 3H6a2 2 0 01-2-2v-1h10 ; M10 9h5M10 12.5h5
+  // (V3Apt.dc.html:194)
+  SheetGlyph.scroll => [
+    _line(
+      Path()
+        ..moveTo(7, 4)
+        ..lineTo(18, 4)
+        ..lineTo(18, 17)
+        ..arcToPoint(const Offset(15, 20), radius: const Radius.circular(3))
+        ..lineTo(6, 20)
+        ..arcToPoint(const Offset(4, 18), radius: const Radius.circular(2))
+        ..lineTo(4, 17)
+        ..lineTo(14, 17),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+    _line(
+      Path()
+        ..moveTo(10, 9)
+        ..lineTo(15, 9)
+        ..moveTo(10, 12.5)
+        ..lineTo(15, 12.5),
+      1.7,
     ),
   ],
 };

@@ -1636,9 +1636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterSkillsCardMasteredLegend => 'proficient';
 
   @override
-  String get characterSkillsCardD20Chip => 'D20';
-
-  @override
   String get characterAppearanceCardTitle => 'PHYSICAL APPEARANCE';
 
   @override
@@ -2624,16 +2621,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterRaceChoicesCardToolLabel => 'Tool';
 
   @override
-  String get characterArmorProficienciesCardTitle => 'ARMOR PROFICIENCIES';
+  String get characterProficienciesCardTitle => 'PROFICIENCIES';
 
   @override
-  String get characterWeaponProficienciesCardTitle => 'WEAPON PROFICIENCIES';
+  String get characterProficienciesCardArmorLabel => 'Armor';
 
   @override
-  String get characterToolProficienciesCardTitle => 'TOOL PROFICIENCIES';
+  String get characterProficienciesCardWeaponsLabel => 'Weapons';
+
+  @override
+  String get characterProficienciesCardToolsLabel => 'Tools';
 
   @override
   String get characterLanguagesCardTitle => 'KNOWN LANGUAGES';
+
+  @override
+  String get characterLanguagesCardSpokenLabel => 'Spoken';
 
   @override
   String get characterInvocationsCardTitle => 'KNOWN INVOCATIONS';

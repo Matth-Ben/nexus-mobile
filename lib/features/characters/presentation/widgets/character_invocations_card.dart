@@ -5,9 +5,8 @@ import '../../../../core/widgets/sheet_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import 'character_name_tag_chip.dart';
 
-/// Carte compacte "INVOCATIONS CONNUES" de l'onglet "Compétences" — même
-/// gabarit visuel que `CharacterLanguagesCard`/`CharacterToolProficienciesCard`
-/// (même chip `CharacterNameTagChip` partagé). Toujours vide pour un
+/// Carte compacte "INVOCATIONS CONNUES" du volet "Aptitudes" : une puce
+/// `CharacterNameTagChip` par invocation. Toujours vide pour un
 /// personnage non Occultiste — voir `domain/character_detail.dart
 /// ::knownInvocationNames`.
 ///

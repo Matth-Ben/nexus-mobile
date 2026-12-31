@@ -15,13 +15,19 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
+import 'package:personnages/core/widgets/wood_header_icon_button.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
 import 'package:personnages/features/character_sharing/presentation/shared_character_view_screen.dart';
+import 'package:personnages/features/characters/data/proficiency_catalog_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -32,7 +38,10 @@ import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/character_gallery_photo.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/character_journal_entry.dart';
+import 'package:personnages/features/characters/domain/character_skill_row.dart';
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
+import 'package:personnages/features/characters/domain/proficiency_catalog.dart';
+import 'package:personnages/features/characters/presentation/providers/proficiency_catalog_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
@@ -79,6 +88,14 @@ class _FakeCharacterSharingRepository implements CharacterSharingRepository {
       throw UnimplementedError();
 }
 
+class _EmptyProficiencyCatalogRepository
+    implements ProficiencyCatalogRepository {
+  const _EmptyProficiencyCatalogRepository();
+
+  @override
+  Future<ProficiencyCatalog> fetchCatalog() async => const ProficiencyCatalog();
+}
+
 const _baseDetail = CharacterDetail(
   id: 'char-1',
   name: 'Halltesse Ambrelune',
@@ -114,10 +131,11 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Widget buildTestWidget() {
+  Widget buildTestWidget({List<Override> overrides = const []}) {
     return ProviderScope(
       overrides: [
         characterSharingRepositoryProvider.overrideWithValue(fakeRepository),
+        ...overrides,
       ],
       child: MaterialApp.router(
         // `SharedCharacterViewScreen` lit désormais `AppLocalizations
@@ -151,11 +169,14 @@ void main() {
   // caractéristiques, jets de sauvegarde) sont autrement hors du cacheExtent
   // par défaut d'un `ListView` sur 800×600 — même ajustement que
   // `character_detail_screen_test.dart`.
-  Future<void> pumpSharedView(WidgetTester tester) async {
+  Future<void> pumpSharedView(
+    WidgetTester tester, {
+    List<Override> overrides = const [],
+  }) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpWidget(buildTestWidget(overrides: overrides));
   }
 
   testWidgets('affiche un indicateur de chargement pendant la récupération', (
@@ -530,12 +551,68 @@ void main() {
     await tester.tap(find.text('APT.'));
     await tester.pumpAndSettle();
 
-    // "APTITUDES" apparaît 2 fois depuis le `SegmentedToggle`
+    // "APTITUDES" apparaît 2 fois depuis le `SheetSegmentedControl`
     // "Compétences"/"Aptitudes" de cet onglet (ticket Project #7 #371) : le
     // titre `WoodBackHeader` de cet onglet (déjà "APTITUDES" avant ce
     // chantier) ET le libellé (toujours en majuscules) du second segment,
     // non sélectionné par défaut mais déjà dans l'arbre.
     expect(find.text('APTITUDES'), findsNWidgets(2));
+  });
+
+  testWidgets('onglet Apt., volet Compétences : champ de recherche sans loupe '
+      'd\'en-tête, jet actif sur toute la ligne, détail d\'une maîtrise en '
+      'lecture seule (ticket Project #7 #417)', (tester) async {
+    fakeRepository.detailToReturn = _baseDetail.copyWith(
+      skills: const [
+        CharacterSkillRow(
+          id: 1,
+          name: 'Arcanes',
+          abilityId: 'int',
+          proficiency: 'competente',
+        ),
+        CharacterSkillRow(
+          id: 2,
+          name: 'Athlétisme',
+          abilityId: 'str',
+          proficiency: 'aucune',
+        ),
+      ],
+      armorProficiencyNames: const ['légère'],
+    );
+
+    await pumpSharedView(
+      tester,
+      overrides: [
+        proficiencyCatalogRepositoryProvider.overrideWithValue(
+          const _EmptyProficiencyCatalogRepository(),
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('APT.'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Rechercher'), findsNothing);
+    expect(find.byType(WoodHeaderIconButton), findsNothing);
+    expect(find.byType(SheetSearchField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'arc');
+    await tester.pumpAndSettle();
+    expect(find.text('Arcanes'), findsOneWidget);
+    expect(find.text('Athlétisme'), findsNothing);
+
+    // Bout de ligne, sur le bouton d20.
+    final row = tester.getRect(find.byKey(const ValueKey('skillRow-1')));
+    await tester.tapAt(row.centerRight - const Offset(10, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('ARCANES'), findsOneWidget);
+    Navigator.of(tester.element(find.text('ARCANES'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Légère'));
+    await tester.pumpAndSettle();
+    expect(find.text('ARMURES LÉGÈRES'), findsOneWidget);
+    expect(find.byType(PrimaryButton), findsNothing);
+    expect(find.byType(SecondaryButton), findsNothing);
   });
 
   // Sort inné de niveau >= 1 (D08) : pastille et marqueur affichés d'après

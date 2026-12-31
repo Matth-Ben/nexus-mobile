@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../l10n/app_localizations.dart';
-import 'character_name_tag_chip.dart';
+import 'character_name_tag_row.dart';
 
-/// Carte compacte "LANGUES CONNUES" de l'onglet "Compétences" — même gabarit
-/// visuel que `CharacterToolProficienciesCard` (même carte de card, même
-/// chip `CharacterNameTagChip` partagé — voir sa documentation de classe
-/// pour le rationale de ce partage, exception à la convention habituelle de
-/// duplication systématique de ce dépôt).
+/// Carte "LANGUES CONNUES" du volet Compétences (`V3Apt.dc.html:188-197`,
+/// ticket Project #7 #417) : une seule ligne "Parlées", puces non cliquables.
 ///
-/// N'affiche rien tant que [names] est vide — appelant responsable de ne pas
-/// monter cette carte dans ce cas (voir `character_skills_tab_body.dart`).
+/// L'appelant ne monte pas cette carte quand [names] est vide (voir
+/// `character_skills_tab_body.dart`).
 class CharacterLanguagesCard extends StatelessWidget {
   const CharacterLanguagesCard({required this.names, super.key});
 
@@ -23,18 +20,12 @@ class CharacterLanguagesCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return SheetCard(
       title: l10n.characterLanguagesCardTitle,
-      padding: SheetCardPadding.grid,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.chipGap,
-            runSpacing: AppSpacing.chipGap,
-            children: [
-              for (final name in names) CharacterNameTagChip(name: name),
-            ],
-          ),
-        ],
+      padding: SheetCardPadding.tight,
+      child: CharacterNameTagRow(
+        glyph: SheetGlyph.scroll,
+        label: l10n.characterLanguagesCardSpokenLabel,
+        names: names,
+        showDivider: false,
       ),
     );
   }

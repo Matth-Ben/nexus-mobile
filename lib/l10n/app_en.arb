@@ -501,7 +501,6 @@
 
   "characterSkillsCardTitle": "ALL 18 SKILLS",
   "characterSkillsCardMasteredLegend": "proficient",
-  "characterSkillsCardD20Chip": "D20",
 
   "characterAppearanceCardTitle": "PHYSICAL APPEARANCE",
   "characterAppearanceCardSexeLabel": "Sex",
@@ -750,10 +749,12 @@
   "characterRaceChoicesCardTitle": "RACE CHOICES",
   "characterRaceChoicesCardSkillLabel": "Skill",
   "characterRaceChoicesCardToolLabel": "Tool",
-  "characterArmorProficienciesCardTitle": "ARMOR PROFICIENCIES",
-  "characterWeaponProficienciesCardTitle": "WEAPON PROFICIENCIES",
-  "characterToolProficienciesCardTitle": "TOOL PROFICIENCIES",
+  "characterProficienciesCardTitle": "PROFICIENCIES",
+  "characterProficienciesCardArmorLabel": "Armor",
+  "characterProficienciesCardWeaponsLabel": "Weapons",
+  "characterProficienciesCardToolsLabel": "Tools",
   "characterLanguagesCardTitle": "KNOWN LANGUAGES",
+  "characterLanguagesCardSpokenLabel": "Spoken",
   "characterInvocationsCardTitle": "KNOWN INVOCATIONS",
   "characterPactWeaponCardTitle": "PACT WEAPON",
   "characterPactWeaponCardCursedBladeText": "Hexblade: you can use your Charisma instead of Strength or Dexterity for the attack and damage rolls.",

@@ -12,7 +12,8 @@ import 'tap_target_extender.dart';
 /// [AppRadius.card], loupe de 14, texte [AppTypography.searchInput].
 ///
 /// Croix à droite, hors planche : efface le texte, puis ferme le champ s'il
-/// est vide ([onClose]). Sa zone de tap fait 44×44 sous un [TapTargetHost]
+/// est vide ([onClose]). Champ permanent, sans [onClose] : la croix n'est là
+/// que s'il y a du texte. Sa zone de tap fait 44×44 sous un [TapTargetHost]
 /// qui couvre 5 dp au-dessus et au-dessous du champ, 44×30 sinon.
 ///
 /// [controller] et [focusNode] appartiennent à l'appelant ; [onChanged] est
@@ -23,26 +24,32 @@ class SheetSearchField extends StatelessWidget {
     required this.focusNode,
     required this.hintText,
     required this.clearTooltip,
-    required this.closeTooltip,
     required this.onChanged,
-    required this.onClose,
+    this.closeTooltip,
+    this.onClose,
     super.key,
-  });
+  }) : assert(
+         (onClose == null) == (closeTooltip == null),
+         'onClose et closeTooltip vont ensemble',
+       );
 
   /// Hauteur à la taille de police normale (`height:34px`), bordure comprise.
   static const double minHeight = 34;
+
+  /// Marge latérale (`padding:0 10px`), à droite quand il n'y a pas de croix.
+  static const double _sideInset = 10;
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hintText;
   final String clearTooltip;
-  final String closeTooltip;
   final ValueChanged<String> onChanged;
-  final VoidCallback onClose;
+  final String? closeTooltip;
+  final VoidCallback? onClose;
 
   void _clearOrClose() {
     if (controller.text.isEmpty) {
-      onClose();
+      onClose?.call();
       return;
     }
     controller.clear();
@@ -60,7 +67,7 @@ class SheetSearchField extends StatelessWidget {
       excludeFromSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.only(left: AppSpacing.sm),
+        padding: const EdgeInsets.only(left: _sideInset),
         decoration: BoxDecoration(
           color: AppColors.parchmentCard,
           borderRadius: BorderRadius.circular(AppRadius.card),
@@ -103,33 +110,37 @@ class SheetSearchField extends StatelessWidget {
             ),
             ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => TapTargetExtender(
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  child: Tooltip(
-                    message: controller.text.isEmpty
-                        ? closeTooltip
-                        : clearTooltip,
-                    child: Material(
-                      type: MaterialType.transparency,
-                      child: InkWell(
-                        onTap: _clearOrClose,
-                        borderRadius: BorderRadius.circular(AppRadius.card),
-                        child: const SizedBox(
-                          width: 44,
-                          height: inner,
-                          child: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: AppColors.textMuted,
+              builder: (context, _) {
+                final tooltip = controller.text.isEmpty
+                    ? closeTooltip
+                    : clearTooltip;
+                if (tooltip == null) return const SizedBox(width: _sideInset);
+                return TapTargetExtender(
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    child: Tooltip(
+                      message: tooltip,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          onTap: _clearOrClose,
+                          borderRadius: BorderRadius.circular(AppRadius.card),
+                          child: const SizedBox(
+                            width: 44,
+                            height: inner,
+                            child: Icon(
+                              Icons.close,
+                              size: 16,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),

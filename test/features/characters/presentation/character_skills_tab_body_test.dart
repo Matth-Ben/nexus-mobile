@@ -1,11 +1,11 @@
 // Tests de widget du segment "Compétences" de l'onglet Apt. de la fiche
-// personnage, et du `SegmentedToggle` lui-même — voir `docs/cahier-des-
+// personnage, et du `SheetSegmentedControl` lui-même — voir `docs/cahier-des-
 // charges/04-fonctionnalites-app-mobile.md`, section "Onglet Compétences".
 //
 // Restructuré au ticket Project #7 #371 ("Fiche V3", scission de l'onglet
 // Apt. en segments "Compétences"/"Aptitudes") : ce fichier ne couvre plus
 // que le segment "Compétences" (sélectionné par défaut, aucun tap requis) +
-// le mécanisme du `SegmentedToggle` — voir
+// le mécanisme du `SheetSegmentedControl` — voir
 // `character_skills_tab_body_abilities_test.dart` pour le segment
 // "Aptitudes" (classe/race/dons/invocations).
 //
@@ -17,11 +17,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/d20_glyph.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_skill_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_skills_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -88,7 +90,7 @@ Future<void> _pump(
 }
 
 void main() {
-  group('SegmentedToggle "Compétences"/"Aptitudes" (ticket Project #7 #371, '
+  group('Sélecteur "Compétences"/"Aptitudes" (ticket Project #7 #371, '
       '"Fiche V3")', () {
     testWidgets('segment "Compétences" sélectionné par défaut à '
         "l'ouverture de la fiche", (tester) async {
@@ -187,16 +189,14 @@ void main() {
 
     expect(find.text('LES 18 COMPÉTENCES'), findsOneWidget);
     expect(find.text('Acrobaties'), findsOneWidget);
-    expect(find.text('Dex'), findsOneWidget);
+    expect(find.text('DEX'), findsOneWidget);
     // Score dex 16 -> mod +3, niveau total 0 -> proficiencyBonus niveau 1
     // (clampé) = +2, maîtrisée -> +3 + 2 = +5.
     expect(find.text('+5'), findsOneWidget);
   });
 
-  testWidgets('chaque ligne de compétence porte un chip "D20" (recettage '
-      'direction-artistique du 13/09, remplace l\'icône dé) en bout de ligne', (
-    tester,
-  ) async {
+  testWidgets('chaque ligne de compétence porte un bouton d20 en bout de ligne '
+      '(V3Apt:48, remplace la puce de texte « D20 »)', (tester) async {
     await _pump(
       tester,
       _detail(
@@ -211,7 +211,8 @@ void main() {
       ),
     );
 
-    expect(find.text('D20'), findsOneWidget);
+    expect(find.byType(D20Glyph), findsOneWidget);
+    expect(find.text('D20'), findsNothing);
     expect(find.byIcon(Icons.casino_outlined), findsNothing);
   });
 
@@ -219,7 +220,7 @@ void main() {
     'taper une ligne de compétence ouvre le mini lancer de dé virtuel avec '
     'le nom de la compétence et son bonus déjà calculé (docs/'
     'cahier-des-charges/11-fonctionnalites-a-ajouter.md, section "Onglet '
-    'Compétences") — le chip "D20" ne change pas ce comportement, toute la '
+    'Compétences") — le bouton d20 ne change pas ce comportement, toute la '
     'ligne reste tappable',
     (tester) async {
       await _pump(
@@ -339,14 +340,13 @@ void main() {
   );
 
   testWidgets(
-    'les cartes armures/armes/outils/langues n\'apparaissent pas quand '
-    'vides, sur le segment "Compétences"',
+    'les cartes maîtrises et langues n\'apparaissent pas quand vides, sur le '
+    'segment "Compétences"',
     (tester) async {
       await _pump(tester, _detail());
 
-      expect(find.text("MAÎTRISES D'ARMURES"), findsNothing);
-      expect(find.text("MAÎTRISES D'ARMES"), findsNothing);
-      expect(find.text("MAÎTRISES D'OUTILS"), findsNothing);
+      expect(find.text('MAÎTRISES'), findsNothing);
+      expect(find.byType(CharacterProficienciesCard), findsNothing);
       expect(find.text('LANGUES CONNUES'), findsNothing);
     },
   );
@@ -380,7 +380,7 @@ void main() {
     },
   );
 
-  testWidgets('la carte armures affiche les tokens quand non vide', (
+  testWidgets('la carte des maîtrises affiche les armures quand non vides', (
     tester,
   ) async {
     await _pump(
@@ -388,12 +388,13 @@ void main() {
       _detail(armorProficiencyNames: const ['légère', 'boucliers']),
     );
 
-    expect(find.text("MAÎTRISES D'ARMURES"), findsOneWidget);
-    expect(find.text('légère'), findsOneWidget);
-    expect(find.text('boucliers'), findsOneWidget);
+    expect(find.text('MAÎTRISES'), findsOneWidget);
+    expect(find.text('Armures'), findsOneWidget);
+    expect(find.text('Légère'), findsOneWidget);
+    expect(find.text('Boucliers'), findsOneWidget);
   });
 
-  testWidgets('la carte armes affiche les tokens quand non vide', (
+  testWidgets('la carte des maîtrises affiche les armes quand non vides', (
     tester,
   ) async {
     await _pump(
@@ -401,12 +402,13 @@ void main() {
       _detail(weaponProficiencyNames: const ['courantes', 'martiales']),
     );
 
-    expect(find.text("MAÎTRISES D'ARMES"), findsOneWidget);
-    expect(find.text('courantes'), findsOneWidget);
-    expect(find.text('martiales'), findsOneWidget);
+    expect(find.text('MAÎTRISES'), findsOneWidget);
+    expect(find.text('Armes'), findsOneWidget);
+    expect(find.text('Courantes'), findsOneWidget);
+    expect(find.text('Martiales'), findsOneWidget);
   });
 
-  testWidgets('la carte outils affiche les noms quand non vide', (
+  testWidgets('la carte des maîtrises affiche les outils quand non vides', (
     tester,
   ) async {
     await _pump(
@@ -414,7 +416,8 @@ void main() {
       _detail(toolProficiencyNames: const ['Outils de forgeron']),
     );
 
-    expect(find.text("MAÎTRISES D'OUTILS"), findsOneWidget);
+    expect(find.text('MAÎTRISES'), findsOneWidget);
+    expect(find.text('Outils'), findsOneWidget);
     expect(find.text('Outils de forgeron'), findsOneWidget);
   });
 
@@ -428,11 +431,11 @@ void main() {
   });
 
   testWidgets(
-    'les cartes s\'affichent dans l\'ordre Compétences -> Armures -> Armes '
-    '-> Outils -> Langues',
+    'les cartes s\'affichent dans l\'ordre Compétences -> Maîtrises (Armures '
+    '-> Armes -> Outils) -> Langues',
     (tester) async {
       // Viewport agrandi (même technique que
-      // `character_inventory_tab_body_test.dart`) : avec les 4 cartes de ce
+      // `character_inventory_tab_body_test.dart`) : avec les cartes de ce
       // test simultanément non vides, le contenu dépasse la hauteur de test
       // par défaut — `ListView` (SliverList) ne construit que les enfants
       // visibles/dans le cacheExtent, `getTopLeft` échouerait sinon sur les
@@ -457,12 +460,14 @@ void main() {
       );
 
       final skillsY = tester.getTopLeft(find.text('LES 18 COMPÉTENCES')).dy;
-      final armorY = tester.getTopLeft(find.text("MAÎTRISES D'ARMURES")).dy;
-      final weaponY = tester.getTopLeft(find.text("MAÎTRISES D'ARMES")).dy;
-      final toolY = tester.getTopLeft(find.text("MAÎTRISES D'OUTILS")).dy;
+      final proficienciesY = tester.getTopLeft(find.text('MAÎTRISES')).dy;
+      final armorY = tester.getTopLeft(find.text('Armures')).dy;
+      final weaponY = tester.getTopLeft(find.text('Armes')).dy;
+      final toolY = tester.getTopLeft(find.text('Outils')).dy;
       final languageY = tester.getTopLeft(find.text('LANGUES CONNUES')).dy;
 
-      expect(skillsY, lessThan(armorY));
+      expect(skillsY, lessThan(proficienciesY));
+      expect(proficienciesY, lessThan(armorY));
       expect(armorY, lessThan(weaponY));
       expect(weaponY, lessThan(toolY));
       expect(toolY, lessThan(languageY));
@@ -490,7 +495,7 @@ void main() {
       );
 
       expect(find.text('ALL 18 SKILLS'), findsOneWidget);
-      expect(find.text('Dex'), findsOneWidget);
+      expect(find.text('DEX'), findsOneWidget);
       expect(find.text('proficient'), findsOneWidget);
       expect(
         find.widgetWithText(TextField, 'Search for a skill'),

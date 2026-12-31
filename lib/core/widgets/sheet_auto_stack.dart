@@ -11,7 +11,8 @@ import '../theme/app_typography.dart';
 /// - en grande police ([AppTypography.isStackedText]) ;
 /// - ou quand le titre ne tient pas en entier et qu'il lui reste moins de
 ///   [minTitleWidth], agrandi comme la police (ligne chargée de pastilles sur un
-///   petit écran). Au-delà, il s'ellipse.
+///   petit écran). Au-delà, il s'ellipse, sauf avec [keepsTitleWhole] : la ligne
+///   s'empile alors dès que le titre ne tient plus.
 ///
 /// [builder] entoure le titre d'un [SheetAutoStackTitle] et chaque élément qui
 /// partage sa rangée d'un [SheetAutoStackAside], **dans les deux dispositions** :
@@ -24,18 +25,27 @@ import '../theme/app_typography.dart';
 /// disposition est reconstruite, et le widget accepte un parent qui demande des
 /// dimensions intrinsèques (celles de la dernière disposition retenue).
 class SheetAutoStack extends StatelessWidget {
-  const SheetAutoStack({required this.builder, super.key});
+  const SheetAutoStack({
+    required this.builder,
+    this.keepsTitleWhole = false,
+    super.key,
+  });
 
   /// Place minimale d'un titre coupé, à la taille de police ×1.
   static const double minTitleWidth = 80;
 
   final Widget Function(bool stacked) builder;
 
+  /// `true` : jamais d'ellipse, le titre est ce qu'on cherche dans la liste.
+  final bool keepsTitleWhole;
+
   @override
   Widget build(BuildContext context) => AppTypography.isStackedText(context)
       ? builder(true)
       : _WidthStack(
-          minTitleWidth: minTitleWidth * AppTypography.textScaleOf(context),
+          minTitleWidth: keepsTitleWhole
+              ? double.infinity
+              : minTitleWidth * AppTypography.textScaleOf(context),
           builder: builder,
         );
 }

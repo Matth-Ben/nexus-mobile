@@ -50,10 +50,6 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
   /// `HpAdjustmentCalculator`).
   static const int _maxAmount = 9999;
 
-  /// `true` : la fenêtre s'ouvre avec le clavier. `V3SheetPV.dc.html` la montre
-  /// sans ; toucher la valeur l'ouvre.
-  static const bool _opensWithKeyboard = false;
-
   /// Montants rapides (ticket Project #7 #378, spec visuelle
   /// direction-artistique) : un appui REMPLACE le montant saisi (décision de
   /// Matthias du 23/12/2026), jamais une addition.
@@ -144,7 +140,6 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
             child: NumericAmountStepper.sheet(
               value: _amount,
               max: _maxAmount,
-              autofocus: _opensWithKeyboard,
               fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
               decrementLabel: l10n.numericAmountDecreaseLabel,
               incrementLabel: l10n.numericAmountIncreaseLabel,

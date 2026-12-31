@@ -19,7 +19,6 @@ import 'package:personnages/features/characters/domain/prepared_spells_limit.dar
 import 'package:personnages/features/characters/domain/saving_throw_calculator.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_appearance_card.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_armor_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_feats_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_capacity_gauge.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_item_card.dart';
@@ -28,12 +27,11 @@ import 'package:personnages/features/characters/presentation/widgets/character_i
 import 'package:personnages/features/characters/presentation/widgets/character_languages_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_choices_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_race_choices_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_story_tab_body.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_tool_proficiencies_card.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_weapon_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/connection_error_state.dart';
 import 'package:personnages/features/characters/presentation/widgets/level_up_header.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
@@ -139,8 +137,14 @@ void main() {
   // l'absence de débordement, et `_expectNoSplitWordInCard` celle de mot coupé,
   // que `expectDisplayTextSane` ne cherche que dans la police pixel.
   displayScaleMatrix(
-    'carte Outils',
-    () => const CharacterToolProficienciesCard(names: ['Outils de voleur']),
+    'carte Maîtrises',
+    () => CharacterProficienciesCard(
+      armorNames: const ['Armures légères'],
+      weaponNames: const ['Armes courantes'],
+      toolNames: const ['Outils de voleur'],
+      onTapArmor: (_) {},
+      onTapWeapon: (_) {},
+    ),
     minDisplayTexts: 0,
     afterPump: _expectNoSplitWordInCard,
   );
@@ -160,24 +164,6 @@ void main() {
     'carte Dons',
     () => const CharacterFeatsCard(
       feats: [CharacterFeatSummary(name: 'Sentinelle', description: 'Texte')],
-    ),
-    minDisplayTexts: 0,
-    afterPump: _expectNoSplitWordInCard,
-  );
-  displayScaleMatrix(
-    'carte Armures',
-    () => CharacterArmorProficienciesCard(
-      names: const ['Armures légères'],
-      onTapToken: (_) {},
-    ),
-    minDisplayTexts: 0,
-    afterPump: _expectNoSplitWordInCard,
-  );
-  displayScaleMatrix(
-    'carte Armes',
-    () => CharacterWeaponProficienciesCard(
-      names: const ['Armes courantes'],
-      onTapToken: (_) {},
     ),
     minDisplayTexts: 0,
     afterPump: _expectNoSplitWordInCard,

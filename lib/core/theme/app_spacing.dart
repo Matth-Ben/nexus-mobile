@@ -21,6 +21,11 @@ abstract final class AppSpacing {
   /// (`V3Perso.dc.html:31`, `gap:10px`) : alias de [sm].
   static const double blockGap = sm;
 
+  /// Marge basse du contenu défilant d'une page de la Fiche V3 (ticket Project
+  /// #7 #417) : le bouton de dé flottant (56, à 16 du bas) ne couvre jamais la
+  /// dernière ligne.
+  static const double pageBottom = 56 + 2 * pageSide;
+
   /// Écart entre deux tuiles de stat d'une rangée (T5, ticket Project #7
   /// #416) : `V3Perso.dc.html:32` (`display:flex; gap:8px`).
   static const double statTileGap = 8;

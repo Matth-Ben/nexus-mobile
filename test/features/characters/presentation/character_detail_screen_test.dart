@@ -33,7 +33,9 @@ import 'package:personnages/core/widgets/sync_status_banner.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/info_banner.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
+import 'package:personnages/core/widgets/wood_header_icon_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
@@ -2540,6 +2542,51 @@ void main() {
         );
       },
     );
+
+    testWidgets('critère 28 (ticket #417) : loupe de 18 des onglets « Apt. » '
+        'et « Sorts », centre à 25 du bord droit, zone de 44×44, sans icône '
+        '« Infos »', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Bouclier',
+            level: 1,
+            school: 'Abjuration',
+            status: SpellStatus.known,
+          ),
+        ],
+      );
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+
+      for (final tab in ['APT.', 'SORTS']) {
+        await tester.tap(find.text(tab).first);
+        await tester.pumpAndSettle();
+        final header = find.byType(WoodBackHeader);
+        final buttons = find.descendant(
+          of: header,
+          matching: find.byType(WoodHeaderIconButton),
+        );
+        expect(buttons, findsOneWidget, reason: tab);
+        // Retour et loupe, rien d'autre.
+        expect(
+          find.descendant(of: header, matching: find.byType(IconButton)),
+          findsNWidgets(2),
+          reason: tab,
+        );
+        final box = tester.getRect(buttons);
+        expect(box.size, const Size.square(44), reason: tab);
+        expect(box.right, 800, reason: tab);
+        final glyph = find.descendant(
+          of: buttons,
+          matching: find.byType(SheetGlyphIcon),
+        );
+        expect(tester.widget<SheetGlyphIcon>(glyph).glyph, SheetGlyph.search);
+        expect(tester.getSize(glyph), const Size.square(18), reason: tab);
+        expect(800 - tester.getCenter(glyph).dx, 25, reason: tab);
+      }
+    });
 
     testWidgets('icône recherche de l\'onglet "Sorts" donne le focus au champ '
         '"Rechercher un sort" de cet onglet', (tester) async {

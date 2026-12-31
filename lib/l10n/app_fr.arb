@@ -1353,7 +1353,7 @@
   },
   "characterListSearchClearTooltip": "Effacer",
   "@characterListSearchClearTooltip": {
-    "description": "`tooltip` du bouton \"×\" qui vide le champ de recherche."
+    "description": "`tooltip` du bouton \"×\" qui vide le champ de recherche (liste des personnages, onglet Aptitudes), et lien sous « Aucune compétence pour… »."
   },
   "characterListFilterButtonLabel": "Filtrer et trier les personnages",
   "@characterListFilterButtonLabel": {
@@ -2037,11 +2037,7 @@
   },
   "characterSkillsCardMasteredLegend": "maîtrisée",
   "@characterSkillsCardMasteredLegend": {
-    "description": "Légende \"● maîtrisée\" en tête de `CharacterSkillsCard`."
-  },
-  "characterSkillsCardD20Chip": "D20",
-  "@characterSkillsCardD20Chip": {
-    "description": "Texte de la puce \"D20\" en bout de ligne de compétence — notation de dé, identique dans les deux langues."
+    "description": "Légende \"● maîtrisée\" en tête de `CharacterSkillsCard`, aussi lue après le nom d'une compétence maîtrisée par un lecteur d'écran."
   },
 
   "characterAppearanceCardTitle": "APPARENCE PHYSIQUE",
@@ -2087,11 +2083,11 @@
   },
   "characterSkillsTabBodySearchHint": "Rechercher une compétence",
   "@characterSkillsTabBodySearchHint": {
-    "description": "`hintText` du champ de recherche \"LES 18 COMPÉTENCES\" de l'onglet \"Aptitudes\" (`_SkillSearchField`)."
+    "description": "`hintText` du champ de recherche \"LES 18 COMPÉTENCES\" de l'onglet \"Aptitudes\"."
   },
   "characterSkillsTabBodyNoMatchMessage": "Aucune compétence pour « {query} ».",
   "@characterSkillsTabBodyNoMatchMessage": {
-    "description": "Message de `_NoSkillMatchState` quand la recherche ne donne aucun résultat.",
+    "description": "Message à la place de la carte \"LES 18 COMPÉTENCES\" quand la recherche ne donne aucun résultat.",
     "placeholders": {
       "query": {
         "type": "String"
@@ -3491,21 +3487,29 @@
   "@characterRaceChoicesCardToolLabel": {
     "description": "Libellé d'une entrée d'outil de race à choix, carte `CharacterRaceChoicesCard`."
   },
-  "characterArmorProficienciesCardTitle": "MAÎTRISES D'ARMURES",
-  "@characterArmorProficienciesCardTitle": {
-    "description": "Titre de `CharacterArmorProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardTitle": "MAÎTRISES",
+  "@characterProficienciesCardTitle": {
+    "description": "Titre de `CharacterProficienciesCard`, volet \"Compétences\"."
   },
-  "characterWeaponProficienciesCardTitle": "MAÎTRISES D'ARMES",
-  "@characterWeaponProficienciesCardTitle": {
-    "description": "Titre de `CharacterWeaponProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardArmorLabel": "Armures",
+  "@characterProficienciesCardArmorLabel": {
+    "description": "Libellé de la ligne des maîtrises d'armures de `CharacterProficienciesCard`. Colonne étroite : un mot court."
   },
-  "characterToolProficienciesCardTitle": "MAÎTRISES D'OUTILS",
-  "@characterToolProficienciesCardTitle": {
-    "description": "Titre de `CharacterToolProficienciesCard`, onglet \"Compétences\"."
+  "characterProficienciesCardWeaponsLabel": "Armes",
+  "@characterProficienciesCardWeaponsLabel": {
+    "description": "Libellé de la ligne des maîtrises d'armes de `CharacterProficienciesCard`. Colonne étroite : un mot court."
+  },
+  "characterProficienciesCardToolsLabel": "Outils",
+  "@characterProficienciesCardToolsLabel": {
+    "description": "Libellé de la ligne des maîtrises d'outils de `CharacterProficienciesCard`. Colonne étroite : un mot court."
   },
   "characterLanguagesCardTitle": "LANGUES CONNUES",
   "@characterLanguagesCardTitle": {
-    "description": "Titre de `CharacterLanguagesCard`, onglet \"Compétences\"."
+    "description": "Titre de `CharacterLanguagesCard`, volet \"Compétences\"."
+  },
+  "characterLanguagesCardSpokenLabel": "Parlées",
+  "@characterLanguagesCardSpokenLabel": {
+    "description": "Libellé de la seule ligne de `CharacterLanguagesCard` (langues parlées). Colonne étroite : un mot court."
   },
   "characterInvocationsCardTitle": "INVOCATIONS CONNUES",
   "@characterInvocationsCardTitle": {
@@ -3829,11 +3833,11 @@
   },
   "characterInventoryTabBodyNoFilterMatchMessage": "Aucun objet dans cette catégorie.",
   "@characterInventoryTabBodyNoFilterMatchMessage": {
-    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`_InventoryMessageCard`)."
+    "description": "Message affiché quand au moins un objet existe dans l'inventaire mais qu'aucun ne correspond au filtre de catégorie actif (`SheetMessageCard`)."
   },
   "characterInventoryTabBodyShowAllButton": "Tout afficher",
   "@characterInventoryTabBodyShowAllButton": {
-    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`_InventoryMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout »."
+    "description": "Lien sous le message « Aucun objet dans cette catégorie » de l'onglet Sac (`SheetMessageCard`, ticket #377) : remet le filtre de catégorie sur « Tout »."
   },
   "characterInventoryTabBodyEquippedSectionTitle": "ÉQUIPÉ",
   "@characterInventoryTabBodyEquippedSectionTitle": {
@@ -3845,11 +3849,11 @@
   },
   "characterInventoryTabBodyEmptyTitle": "Inventaire vide",
   "@characterInventoryTabBodyEmptyTitle": {
-    "description": "Titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`), aucun objet du tout dans l'inventaire."
+    "description": "Titre de l'état vide de l'onglet Sac (`SheetMessageCard`), aucun objet du tout dans l'inventaire."
   },
   "characterInventoryTabBodyEmptyMessage": "Aucun objet dans cet inventaire pour l'instant.",
   "@characterInventoryTabBodyEmptyMessage": {
-    "description": "Sous-titre de l'état vide de l'onglet Sac (`_InventoryMessageCard`)."
+    "description": "Sous-titre de l'état vide de l'onglet Sac (`SheetMessageCard`)."
   },
   "characterInventoryTabBodySectionCount": "{count, plural, =1{1 objet} other{{count} objets}}",
   "@characterInventoryTabBodySectionCount": {

@@ -28,11 +28,11 @@ import 'package:personnages/features/characters/domain/character_spell_entry.dar
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
 import 'package:personnages/features/characters/domain/saving_throw_calculator.dart';
+import 'package:personnages/features/characters/domain/skill_bonus_calculator.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_adventures_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_appearance_card.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_armor_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_choices_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_features_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipment_radial_hub.dart';
@@ -45,13 +45,13 @@ import 'package:personnages/features/characters/presentation/widgets/character_j
 import 'package:personnages/features/characters/presentation/widgets/character_languages_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_name_tag_chip.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_race_choices_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_racial_traits_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_skills_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_tool_proficiencies_card.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_weapon_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_worn_equipment_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -242,31 +242,48 @@ final _cards = <(String, SheetCardPadding, Widget Function())>[
     () => CharacterWornEquipmentCard(detail: _detail, onTapViewBag: () {}),
   ),
   (
-    'MAÎTRISES D\'ARMURES',
-    SheetCardPadding.grid,
-    () => CharacterArmorProficienciesCard(
-      names: const ['armures légères', 'armures intermédiaires', 'boucliers'],
-      onTapToken: (_) {},
+    'LES 18 COMPÉTENCES', // V3Apt:38
+    SheetCardPadding.tight,
+    () => const CharacterSkillsCard(
+      results: [
+        SkillBonusResult(
+          skillId: 1,
+          name: 'Représentation',
+          abilityId: 'cha',
+          proficiency: 'aucune',
+          bonus: -1,
+        ),
+        SkillBonusResult(
+          skillId: 2,
+          name: 'Perspicacité',
+          abilityId: 'wis',
+          proficiency: 'competente',
+          bonus: 4,
+        ),
+      ],
     ),
   ),
   (
-    'MAÎTRISES D\'ARMES',
-    SheetCardPadding.grid,
-    () => CharacterWeaponProficienciesCard(
-      names: const ['armes courantes', 'arbalètes de poing'],
-      onTapToken: (_) {},
+    'MAÎTRISES', // V3Apt:170
+    SheetCardPadding.tight,
+    () => CharacterProficienciesCard(
+      armorNames: const [
+        'armures légères',
+        'armures intermédiaires',
+        'boucliers',
+      ],
+      weaponNames: const ['armes courantes', 'arbalètes de poing'],
+      toolNames: const [
+        'Outils de voleur',
+        'Un type d’outils d’artisan au choix',
+      ],
+      onTapArmor: (_) {},
+      onTapWeapon: (_) {},
     ),
   ),
   (
-    'MAÎTRISES D\'OUTILS',
-    SheetCardPadding.grid,
-    () => const CharacterToolProficienciesCard(
-      names: ['Outils de voleur', 'Un type d’outils d’artisan au choix'],
-    ),
-  ),
-  (
-    'LANGUES CONNUES',
-    SheetCardPadding.grid,
+    'LANGUES CONNUES', // V3Apt:188
+    SheetCardPadding.tight,
     () => const CharacterLanguagesCard(names: ['Commun', 'Céleste']),
   ),
   (
@@ -703,12 +720,15 @@ void main() {
     final opened = <String>[];
     await _pump(
       tester,
-      CharacterArmorProficienciesCard(
-        names: const ['armures légères', 'boucliers'],
-        onTapToken: opened.add,
+      CharacterProficienciesCard(
+        armorNames: const ['armures légères', 'boucliers'],
+        weaponNames: const [],
+        toolNames: const [],
+        onTapArmor: opened.add,
+        onTapWeapon: (_) {},
       ),
     );
-    for (final name in ['armures légères', 'boucliers']) {
+    for (final name in ['Armures légères', 'Boucliers']) {
       final node = find.semantics.byLabel(RegExp(name));
       expect(node, findsOne);
       expect(

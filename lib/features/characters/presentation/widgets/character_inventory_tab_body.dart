@@ -10,6 +10,7 @@ import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/pill_filter_chips.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_message_card.dart';
 import '../../../../core/widgets/sheet_search_field.dart';
 import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -593,7 +594,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody>
         AppSpacing.pageSide,
         0,
         AppSpacing.pageSide,
-        _bottomPadding,
+        AppSpacing.pageBottom,
       ),
       children: [
         // Hôte commun, écarts compris : les puces de filtre et la croix de la
@@ -614,7 +615,7 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody>
           ),
         ),
         if (isEmpty)
-          _InventoryMessageCard(
+          SheetMessageCard(
             icon: Icons.backpack,
             title: l10n.characterInventoryTabBodyEmptyTitle,
             message: l10n.characterInventoryTabBodyEmptyMessage,
@@ -638,10 +639,6 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody>
       ],
     );
   }
-
-  /// Le bouton de dé flottant (56, à 16 du bas) ne couvre pas la dernière
-  /// ligne.
-  static const double _bottomPadding = 56 + 2 * 16;
 
   Widget _itemsCard({
     required Key key,
@@ -675,13 +672,13 @@ class _CharacterInventoryTabBodyState extends State<CharacterInventoryTabBody>
   /// Des objets existent, mais aucun ne passe la recherche ou le filtre.
   Widget _noMatchCard(AppLocalizations l10n) =>
       InventoryItemNameFilter.isActive(_query)
-      ? _InventoryMessageCard(
+      ? SheetMessageCard(
           message: l10n.characterInventorySearchNoMatch(_query.trim()),
           linkKey: const Key('inventorySearchClear'),
           linkLabel: l10n.characterInventorySearchClear,
           onTapLink: _clearQuery,
         )
-      : _InventoryMessageCard(
+      : SheetMessageCard(
           message: l10n.characterInventoryTabBodyNoFilterMatchMessage,
           linkKey: const Key('inventoryFilterShowAll'),
           linkLabel: l10n.characterInventoryTabBodyShowAllButton,
@@ -822,80 +819,6 @@ class _RewardButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Carte centrée d'un état sans ligne de l'onglet Sac : inventaire vide, ou
-/// filtre ou recherche sans résultat, avec un lien pour en sortir. Même carte
-/// que les objets, sans titre ni police pixel (T10).
-class _InventoryMessageCard extends StatelessWidget {
-  const _InventoryMessageCard({
-    required this.message,
-    this.icon,
-    this.title,
-    this.linkKey,
-    this.linkLabel,
-    this.onTapLink,
-  });
-
-  final String message;
-  final IconData? icon;
-  final String? title;
-  final Key? linkKey;
-  final String? linkLabel;
-  final VoidCallback? onTapLink;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = this.title;
-    final linkLabel = this.linkLabel;
-    return SheetCard(
-      padding: SheetCardPadding.grid,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 4,
-        children: [
-          if (icon != null) Icon(icon, size: 32, color: AppColors.textMuted),
-          if (title != null)
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTypography.rowTitle,
-            ),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: AppTypography.rowSubtitle,
-          ),
-          if (linkLabel != null)
-            // 5 sous le lien : ses 44 de haut tiennent dans la carte.
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: TapTargetExtender(
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      key: linkKey,
-                      onTap: onTapLink,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: Text(
-                        linkLabel,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.cardMeta.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

@@ -335,6 +335,36 @@ abstract final class AppTypography {
     height: workSansNormalLineHeight,
   );
 
+  /// Caractéristique d'une compétence (« DEX ») : 9/700, [AppColors.textMuted]
+  /// (`V3Apt.dc.html:46`, ticket Project #7 #417).
+  static TextStyle get skillAbility => body(
+    fontSize: 9,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Bonus d'une compétence (« +7 ») : 13/800 (`V3Apt.dc.html:47`, ticket
+  /// Project #7 #417 ; le négatif passe en [AppColors.accentBrick] au point
+  /// d'usage).
+  static TextStyle get skillBonus => body(
+    fontSize: 13,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Libellé à gauche d'une rangée de puces (« Armures ») : 10,5/700,
+  /// [AppColors.textSecondary] (`V3Apt.dc.html:176`, ticket Project #7 #417).
+  static TextStyle get tagRowLabel => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
   /// Champ de recherche d'une page : 12/400 (`V3Apt.dc.html:36`, ticket
   /// Project #7 #416). L'invite passe en [AppColors.placeholder].
   static TextStyle get searchInput =>
