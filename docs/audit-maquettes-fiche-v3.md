@@ -179,6 +179,20 @@ Clavier ouvert, la barre de titre de « Nom affiché » monte sous la barre d'é
 En 320×568 : à ×3, le titre d'une confirmation est coupé au milieu des mots (« Abando / nner ») ; à partir de ×2, les
 trois boutons de « Objet du butin » défilent avec le contenu sans que rien ne le signale.
 
+**Nouvelle passe écran par écran (31/12/2026, demande de Matthias pendant le #417)** : toutes les planches V3 (hors
+compagnons) rendues en image et comparées à l'app sur l'émulateur. Les contrôles T6, T7 et T8 sont aux cotes des planches ;
+les écarts visibles viennent du reste des écrans. Ceux-ci n'étaient prévus nulle part :
+
+- **#420** : pictogrammes des six caractéristiques (icônes Material dans l'app, tracés propres dans `V3Perso`, surtout INT,
+  SAG et DEX) ; icône du bouton « Histoire » (livre ouvert au lieu d'une page).
+- **#424** : bouton ⓘ absent de l'en-tête d'Équip. ; pictogrammes des cercles « ARME PRINC. » et « ARMURE » différents de
+  ceux du Sac, déjà refaits (`item_glyphs.dart`).
+- **#428, États** : la planche montre un point de couleur, une description courte et un trait entre les lignes ; l'app montre
+  un grand pictogramme, une description longue et une carte par état.
+- **#428, Aide** : le texte parle d'une barre d'onglets « Aptitudes, Sorts, Sac et Histoire » et des tuiles « VIT. » et
+  « INSP. », qui n'existent plus sous ces noms ; à réécrire d'après `V3SheetAide`.
+- **#428, Repos** : la planche tutoie (« Tes sorts préparés »), l'app vouvoie (« Vos sorts préparés ») ; dépend de D136.
+
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
 
