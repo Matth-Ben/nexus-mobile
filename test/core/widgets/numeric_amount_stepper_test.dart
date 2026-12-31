@@ -52,6 +52,9 @@ class _HostState extends State<_Host> {
   }
 }
 
+TextEditingValue _fieldValue(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.value;
+
 void main() {
   testWidgets('saisie au clavier : 27 -> valeur 27', (tester) async {
     int? last;
@@ -83,6 +86,59 @@ void main() {
     await tester.pumpWidget(_Host(initial: 12, onValue: (v) => last = v));
     await tester.enterText(find.byType(TextField), '');
     expect(last, 0);
+  });
+
+  testWidgets('maximum ramené sous le montant saisi : le champ affiche la '
+      'nouvelle valeur', (tester) async {
+    Future<String> textWith({required int value, required int max}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: NumericAmountStepper(
+                value: value,
+                max: max,
+                decrementLabel: 'Diminuer',
+                incrementLabel: 'Augmenter',
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      return _fieldValue(tester).text;
+    }
+
+    expect(await textWith(value: 500, max: 999999), '500');
+    expect(await textWith(value: 15, max: 15), '15');
+    expect(await textWith(value: 0, max: 0), isEmpty);
+  });
+
+  testWidgets('frappe : curseur gardé au milieu du nombre, zéro en tête '
+      'retiré', (tester) async {
+    int? last;
+    await tester.pumpWidget(
+      _Host(initial: 125, max: 9999, onValue: (v) => last = v),
+    );
+    await tester.showKeyboard(find.byType(TextField));
+    Future<void> type(String text, int offset) async {
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: offset),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await type('1725', 2);
+    expect(last, 1725);
+    expect(_fieldValue(tester).text, '1725');
+    expect(_fieldValue(tester).selection.baseOffset, 2);
+
+    await type('0725', 1);
+    expect(last, 725);
+    expect(_fieldValue(tester).text, '725');
   });
 
   testWidgets('tap sur + / - : un pas de 1, sans dépasser les bornes', (

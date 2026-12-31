@@ -107,7 +107,8 @@ class SheetWindow extends StatelessWidget {
   /// d'un sélecteur en tête du contenu.
   static const double _fixedGap = 8;
 
-  /// Marge sous les boutons, clavier ouvert.
+  /// Marge sous les boutons, clavier ouvert. Davantage sous un lien, voir
+  /// [SheetFooter.roomBelow].
   static const double _keyboardGap = 12;
 
   /// Marge entre les boutons et la zone sûre du bas.
@@ -150,10 +151,11 @@ class SheetWindow extends StatelessWidget {
       AppSpacing.sheetBottom,
       MediaQuery.viewPaddingOf(context).bottom + _safeAreaGap,
     );
+    final keyboardGap = math.max(_keyboardGap, footer?.roomBelow ?? 0);
     // Marge sous les boutons, clavier compris : les boutons ne descendent
     // jamais pendant que le clavier monte.
     final bottomMargin =
-        math.max(restMargin, keyboard + _keyboardGap) - keyboard;
+        math.max(restMargin, keyboard + keyboardGap) - keyboard;
 
     return PopScope(
       canPop: closeEnabled,

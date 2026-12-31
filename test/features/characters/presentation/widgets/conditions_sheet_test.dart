@@ -20,6 +20,7 @@ import 'package:personnages/features/characters/presentation/widgets/conditions_
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../../support/phone_window_checks.dart';
+import '../../../../support/tap_zone.dart';
 
 const _frOrder = [
   'À terre',
@@ -260,9 +261,13 @@ void main() {
         tester.widget<SheetFooterLink>(find.byType(SheetFooterLink)).label,
         'Tout décocher',
       );
-      // Zone de toucher de 44 : 21 sous le milieu du texte.
+      final zone = tapZone(tester, find.byType(SheetFooterLink));
+      expect(zone.height, closeTo(44, 0.25));
       await tester.tapAt(
-        tester.getCenter(find.text('Tout décocher')) + const Offset(0, 21),
+        Offset(
+          tester.getCenter(find.text('Tout décocher')).dx,
+          zone.bottom - 0.5,
+        ),
       );
       await tester.pump();
       expect(find.text('Tout décocher'), findsNothing);

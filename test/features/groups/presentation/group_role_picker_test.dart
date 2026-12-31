@@ -41,6 +41,28 @@ const _characters = [
   ),
 ];
 
+/// Un mort et un archivé, aux noms longs pour la grande police.
+const _outOfPlay = [
+  CharacterSummary(
+    id: '3',
+    name: 'Thorgrimaldus le Terrible',
+    raceName: 'Demi-elfe',
+    className: 'Guerrière',
+    level: 3,
+    currentHp: 0,
+    maxHp: 12,
+    isDead: true,
+  ),
+  CharacterSummary(
+    id: '4',
+    name: 'Aliénor de Hautefort',
+    raceName: 'Demi-orque',
+    className: 'Barbare',
+    level: 12,
+    isArchived: true,
+  ),
+];
+
 const _gameMaster = 'MJ — sans personnage';
 const _roles = [_gameMaster, 'Kaelin', 'Brunhild'];
 
@@ -58,15 +80,26 @@ void main() {
   setUpAll(loadAppFonts);
 
   Future<void> openPicker(WidgetTester tester) async {
-    await tester.tap(find.byIcon(Icons.chevron_right));
+    final chevron = find.byIcon(Icons.chevron_right);
+    await tester.ensureVisible(chevron);
+    await tester.pumpAndSettle();
+    await tester.tap(chevron);
     await tester.pumpAndSettle();
   }
 
-  Future<void> pumpPage(WidgetTester tester, Widget page) async {
-    tester.view
-      ..physicalSize = const Size(390, 844)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  Future<void> pumpPage(
+    WidgetTester tester,
+    Widget page, {
+    List<CharacterSummary> characters = _characters,
+    Size size = const Size(390, 844),
+    double scale = 1,
+  }) async {
+    await useScaledView(
+      tester,
+      scale: scale,
+      width: size.width,
+      height: size.height,
+    );
     await tester.pumpWidget(
       ProviderScope(
         key: UniqueKey(),
@@ -75,7 +108,7 @@ void main() {
             FakeConnectivityChecker(connected: true),
           ),
           currentUserFromTestOverride,
-          charactersProvider.overrideWith((ref) async => _characters),
+          charactersProvider.overrideWith((ref) async => characters),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -207,6 +240,47 @@ void main() {
           }
         }
       });
+
+      // L'arrivée n'affiche que le nom (dette D450).
+      final showsStatus = page is GroupCreateScreen;
+      for (final scale in [1.0, 3.0]) {
+        testWidgets('mort et archivé, 320×568, ×$scale : '
+            '${showsStatus ? 'statut affiché' : 'nom seul'}, choix possible, '
+            'sans débordement', (tester) async {
+          await pumpPage(
+            tester,
+            page,
+            characters: _outOfPlay,
+            size: const Size(320, 568),
+            scale: scale,
+          );
+          expect(tester.takeException(), isNull);
+
+          for (final character in _outOfPlay) {
+            final card = tile(character.name);
+            await tester.ensureVisible(card);
+            await tester.pumpAndSettle();
+            expect(
+              find.descendant(
+                of: card,
+                matching: find.text(character.isDead ? 'MORT' : 'ARCHIVÉ'),
+              ),
+              showsStatus ? findsOneWidget : findsNothing,
+            );
+            final bounds = tester.getRect(card);
+            expect(bounds.left, greaterThanOrEqualTo(AppSpacing.sheetSide));
+            expect(bounds.right, lessThanOrEqualTo(320 - AppSpacing.sheetSide));
+            for (final text in inTile(character.name, Text).evaluate()) {
+              final rect = tester.getRect(find.byWidget(text.widget));
+              expect(bounds.expandToInclude(rect), bounds, reason: '$text');
+            }
+
+            await choose(tester, character.name);
+            expect(drawing(tester, character.name).selected, isTrue);
+            expect(tester.takeException(), isNull);
+          }
+        });
+      }
     });
   }
 

@@ -105,6 +105,49 @@ void main() {
       expect(result, -7);
     });
 
+    testWidgets('vrai lanceur de dé : le total retenu remplace la saisie, puis '
+        'est enregistré', (tester) async {
+      int? result;
+      final announcements = <String>[];
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await showInitiativeSheet(
+              context,
+              participantName: 'Brun',
+              rollModifier: 2,
+              showDexHelp: true,
+              announcer: (_, text) => announcements.add(text),
+            ),
+            child: const Text('go'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.enterText(_initField, '1');
+      await tester.pump();
+
+      await tester.tap(find.text('LANCER UN D20'));
+      await tester.pumpAndSettle();
+      final use = find.byKey(const Key('diceRollUseResult'));
+      final label = tester
+          .widget<Text>(find.descendant(of: use, matching: find.byType(Text)))
+          .data!;
+      final total = int.parse(label.replaceFirst('UTILISER ', ''));
+      expect(total, inInclusiveRange(1 + 2, 20 + 2));
+      await tester.tap(use);
+      await tester.pumpAndSettle();
+
+      expect(use, findsNothing);
+      expect(tester.widget<TextField>(_initField).controller!.text, '$total');
+      expect(announcements, ['Résultat repris : $total']);
+      await tester.tap(find.text('ENREGISTRER'));
+      await tester.pumpAndSettle();
+      expect(result, total);
+    });
+
     testWidgets('hors bornes : erreur + Enregistrer désactivé', (tester) async {
       await _pump(tester, sheet());
       for (final bad in ['61', '-21', '--', '1-']) {

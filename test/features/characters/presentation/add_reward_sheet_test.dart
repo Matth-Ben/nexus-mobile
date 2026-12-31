@@ -581,6 +581,44 @@ void main() {
     expect(lastItems!.single.customEnrichment?.kind, CustomItemKinds.other);
   });
 
+  testWidgets('montant saisi puis objet personnalisé : le montant reste dans '
+      'son champ, les deux sont renvoyés à la validation', (tester) async {
+    await _pumpSheet(tester);
+    // Deuxième champ : PA (`_currencyFieldsOrder`).
+    final silver = find.byType(TextFormField).at(1);
+    await tester.enterText(silver, '12');
+    await tester.pump();
+
+    await tester.tap(find.text('Ajouter un objet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Objet personnalisé'));
+    await tester.pumpAndSettle();
+    final other = find.byKey(const Key('customItemKindOther'));
+    await tester.ensureVisible(other);
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('customItemNameField')),
+      'Amulette',
+    );
+    await tester.pump();
+    await tester.tap(primarySheetButton('AJOUTER'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: silver, matching: find.text('12')),
+      findsOneWidget,
+    );
+    expect(find.text('Amulette × 1'), findsOneWidget);
+
+    await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
+    await tester.pumpAndSettle();
+
+    expect(lastCurrencyDeltas, {CurrencyKind.silver: 12});
+    expect(lastItems!.single.customName, 'Amulette');
+    expect(lastItems!.single.quantity, 1);
+  });
+
   testWidgets(
     'validation avec un objet personnalisé "Arme" (formulaire en deux '
     'temps, décision 91) : onApply reçoit la description/le dé de dégâts/le '

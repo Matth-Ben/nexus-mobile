@@ -74,6 +74,9 @@ Future<_Result> _open(
   return result;
 }
 
+String _amountText(WidgetTester tester) =>
+    tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
 void main() {
   group('feuille d\'ajustement', () {
     testWidgets('saisir 40 en mode Ajouter : nouveau solde absolu 65', (
@@ -104,15 +107,16 @@ void main() {
       expect(result.adjusted, [0]);
     });
 
-    testWidgets('bascule vers Retirer : montant déjà saisi ramené au solde', (
-      tester,
-    ) async {
-      final result = await _open(tester);
+    testWidgets('bascule vers Retirer : montant déjà saisi ramené au solde, '
+        'affiché tel qu\'il est appliqué', (tester) async {
+      final result = await _open(tester, currency: CurrencyKind.silver);
 
-      await tester.enterText(find.byType(TextField), '100');
+      await tester.enterText(find.byType(TextField), '500');
       await tester.pump();
+      expect(_amountText(tester), '500');
       await tester.tap(find.text('RETIRER'));
       await tester.pump();
+      expect(_amountText(tester), '15');
       await tester.tap(find.text('APPLIQUER'));
       await tester.pumpAndSettle();
 
@@ -232,6 +236,30 @@ void main() {
       expect(result.converted.single, {
         CurrencyKind.gold: 0,
         CurrencyKind.silver: 265,
+      });
+    });
+
+    testWidgets('changer de pièce : montant déjà saisi ramené au solde, '
+        'affiché tel qu\'il est appliqué', (tester) async {
+      final result = await _open(
+        tester,
+        balances: {..._balances, CurrencyKind.gold: 250},
+      );
+      await openConversion(tester);
+
+      await tester.enterText(find.byType(TextField), '200');
+      await tester.pump();
+      expect(_amountText(tester), '200');
+      await tester.tap(find.text('PA · 15').first);
+      await tester.pump();
+      expect(_amountText(tester), '15');
+      expect(find.text('10 PA contre 1 PO'), findsOneWidget);
+      await tester.tap(primarySheetButton());
+      await tester.pumpAndSettle();
+
+      expect(result.converted.single, {
+        CurrencyKind.silver: 5,
+        CurrencyKind.gold: 251,
       });
     });
 

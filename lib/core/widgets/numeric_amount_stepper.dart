@@ -122,10 +122,10 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
   }
 
   void _syncText() {
-    // Ne réécrit pas le champ si le texte courant dit déjà la même valeur
-    // (ex. champ vide = 0).
-    final current = parseAmountInput(_controller.text, max: widget.max);
-    if (current != widget.value) _setText(widget.value);
+    // Le texte tel quel, jamais ramené à [max] : le champ garderait l'ancien
+    // montant quand [max] baisse. Inchangé, il n'est pas réécrit : le curseur et
+    // la sélection restent en place.
+    if (_controller.text != _format(widget.value)) _setText(widget.value);
   }
 
   void _handleTextChanged(String text) {

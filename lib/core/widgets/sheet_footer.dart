@@ -65,6 +65,12 @@ class SheetFooter extends StatelessWidget {
   /// 14 sous le contenu ; [gap] sous un autre pied (fenêtre à trois actions).
   final double topMargin;
 
+  /// Place à garder libre sous le pied : ce que la zone de toucher d'un
+  /// [SheetFooterLink] en dernier y prend.
+  double get roomBelow =>
+      secondRow?.roomBelow ??
+      (caption is SheetFooterLink ? SheetFooterLink._roomBelow : 0);
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -184,7 +190,8 @@ class SheetFooter extends StatelessWidget {
 /// Lien sous les boutons d'une fenêtre ([SheetFooter.caption]) : « Tout
 /// décocher », « Retirer la surcharge » (ticket Project #7 #418, sans
 /// équivalent sur les planches). Texte 13/700 [AppColors.textSecondary],
-/// centré. Zone de toucher de 44 de haut, sans déplacer le texte.
+/// centré. Zone de toucher de 44 de haut, sans déplacer le texte ni mordre sur
+/// les boutons : elle commence sous eux et descend d'autant plus bas.
 ///
 /// [onPressed] nul : estompé et inerte.
 class SheetFooterLink extends StatelessWidget {
@@ -197,6 +204,9 @@ class SheetFooterLink extends StatelessWidget {
 
   static const double _iconSize = 14;
 
+  /// Zone de 44, moins l'écart avec les boutons et la ligne de texte (15).
+  static const double _roomBelow = 19;
+
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -208,6 +218,7 @@ class SheetFooterLink extends StatelessWidget {
       heightFactor: 1,
       child: TapTargetExtender(
         enabled: enabled,
+        maxAbove: SheetFooter.gap,
         child: Semantics(
           container: true,
           button: true,

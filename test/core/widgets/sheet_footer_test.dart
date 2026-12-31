@@ -10,6 +10,7 @@ import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/tap_target_extender.dart';
 
+import '../../support/tap_zone.dart';
 import 'display_scale_helpers.dart';
 
 /// Marges latérales des fenêtres dans ce ticket.
@@ -428,11 +429,18 @@ void main() {
       );
       expect(link.center.dx, 195);
       expect(link.height, lessThan(24));
-      await tester.tapAt(link.center + const Offset(0, 21));
+      // Du bouton, qui garde toute sa zone, à 44 plus bas.
+      final button = tester.getRect(_right);
+      final zone = tapZone(tester, find.byType(SheetFooterLink));
+      expect(zone.height, closeTo(44, 0.25));
+      expect(zone.top, closeTo(button.bottom, 0.25));
+      expect(tapZone(tester, _right).height, closeTo(button.height, 0.25));
+      await tester.tapAt(Offset(195, zone.top + 0.5));
       expect(links, 1);
-      // Au-dessus : la zone s'arrête au bouton.
-      await tester.tapAt(tester.getRect(_right).bottomCenter + _justAbove);
-      expect(links, 1);
+      await tester.tapAt(Offset(195, zone.bottom - 0.5));
+      expect(links, 2);
+      await tester.tapAt(button.bottomCenter + _justAbove);
+      expect(links, 2);
       expect(
         tester.getSemantics(find.bySemanticsLabel('Tout décocher')),
         isSemantics(
