@@ -15,6 +15,7 @@ import 'package:personnages/core/widgets/sheet_badge.dart';
 import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_list_row.dart';
+import 'package:personnages/core/widgets/sheet_message_card.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
@@ -29,6 +30,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_i
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/sheet_glyph_finders.dart';
 
 CharacterInventoryItem _item(
   String name, {
@@ -1174,7 +1176,7 @@ void main() {
       final glyph = tester.getRect(
         find.descendant(
           of: find.byType(SheetSearchField),
-          matching: find.byType(SheetGlyphIcon),
+          matching: findSheetGlyph(SheetGlyph.search),
         ),
       );
       expect(glyph.size, const Size.square(14));
@@ -1195,7 +1197,7 @@ void main() {
       );
 
       final cross = find.ancestor(
-        of: find.byIcon(Icons.close),
+        of: findSheetGlyph(SheetGlyph.close),
         matching: find.byType(InkWell),
       );
       final box = tester.getRect(cross);
@@ -1229,8 +1231,9 @@ void main() {
       final link = find.byKey(const Key('inventorySearchClear'));
       final rect = tester.getRect(link);
       expect(rect.width, greaterThanOrEqualTo(44));
-      for (final dy in [-21.5, 21.5]) {
-        expect(_hits(tester, rect.center + Offset(0, dy), link), isTrue);
+      final card = tester.getRect(find.byType(SheetMessageCard));
+      for (final y in [card.bottom - 44, card.bottom - 0.5]) {
+        expect(_hits(tester, Offset(rect.center.dx, y), link), isTrue);
       }
     });
   });
@@ -1326,7 +1329,7 @@ void main() {
           await tester.enterText(find.byType(TextField), 'paquetage');
           await tester.pumpAndSettle();
           expect(rows, findsOneWidget);
-          await tester.tap(find.byIcon(Icons.close));
+          await tester.tap(findSheetGlyph(SheetGlyph.close));
           await tester.pumpAndSettle();
           expect(rows, findsNWidgets(3));
           await tester.enterText(find.byType(TextField), 'zzz');

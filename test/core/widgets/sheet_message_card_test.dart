@@ -66,16 +66,33 @@ void main() {
       AppColors.textSecondary,
     );
 
-    // Zone de tap de 44 de haut autour du lien, dans la carte.
+    // Zone de tap de 44 de haut, dans la carte : plus de place au-dessus du
+    // lien, où il n'y a que du texte, qu'au-dessous.
     final link = tester.getRect(find.byKey(_link));
-    for (final dy in [-21.0, 0.0, 21.0]) {
-      await tester.tapAt(link.center + Offset(0, dy));
+    final card = tester.getRect(find.byType(SheetCard));
+    for (final y in [card.bottom - 44, link.center.dy, card.bottom - 0.5]) {
+      await tester.tapAt(Offset(link.center.dx, y));
     }
     expect(taps, 3);
-    expect(
-      tester.getRect(find.byType(SheetCard)).bottom - link.center.dy,
-      greaterThanOrEqualTo(22),
+  });
+
+  testWidgets('même marge au-dessus du message et sous le lien', (
+    tester,
+  ) async {
+    await pumpScaled(
+      tester,
+      SheetMessageCard(
+        message: 'Aucun objet.',
+        linkKey: _link,
+        linkLabel: 'Effacer',
+        onTapLink: () {},
+      ),
+      scale: 1,
     );
+    final card = tester.getRect(find.byType(SheetCard));
+    // Bordure de 2 et 9.
+    expect(tester.getRect(find.text('Aucun objet.')).top - card.top, 11);
+    expect(card.bottom - tester.getRect(find.byKey(_link)).bottom, 11);
   });
 
   testWidgets('lecteur d’écran : le lien est un bouton', (tester) async {

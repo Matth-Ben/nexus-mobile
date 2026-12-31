@@ -39,6 +39,10 @@ class SheetSearchField extends StatelessWidget {
   /// Marge latérale (`padding:0 10px`), à droite quand il n'y a pas de croix.
   static const double _sideInset = 10;
 
+  /// À droite de la croix, dans sa zone de tap : son centre est à 19 du bord,
+  /// comme celui de la loupe à gauche.
+  static const double _crossInset = 11;
+
   final TextEditingController controller;
   final FocusNode focusNode;
   final String hintText;
@@ -132,10 +136,16 @@ class SheetSearchField extends StatelessWidget {
                           child: const SizedBox(
                             width: 44,
                             height: inner,
-                            child: Icon(
-                              Icons.close,
-                              size: 16,
-                              color: AppColors.textMuted,
+                            child: Padding(
+                              padding: EdgeInsets.only(right: _crossInset),
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: SheetGlyphIcon(
+                                  SheetGlyph.close,
+                                  size: 12,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
                             ),
                           ),
                         ),

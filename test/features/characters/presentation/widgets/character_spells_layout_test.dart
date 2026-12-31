@@ -617,6 +617,26 @@ void main() {
     expect(tester.getSize(spellRow('Lumière')).height, 36);
   });
 
+  for (final scale in [2.0, 3.0]) {
+    testWidgets('320 dp, x$scale : titres de groupe sur une ligne, sans mot '
+        'coupé', (tester) async {
+      await _pump(tester, width: 320, scale: scale, height: 9000);
+      final heights = <double>{};
+      for (final title in ['SORTS\u00A0MINEURS', 'NIVEAU\u00A01']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(title),
+            matching: find.byType(RichText),
+          ),
+        );
+        expectNoSplitWord(paragraph);
+        heights.add(paragraph.size.height);
+      }
+      expect(heights, hasLength(1));
+      expect(heights.single, lessThan(10 * scale * 1.5));
+    });
+  }
+
   testWidgets('critère 51 : sous-titres abrégés', (tester) async {
     await _pump(tester);
     expect(

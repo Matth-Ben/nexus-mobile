@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_message_card.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
@@ -27,6 +29,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_i
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 /// `find` sur un `CustomPaint` peint par [DashedBorderPainter] — plus fiable
 /// qu'un `find.byType(CustomPaint)` seul (d'autres `CustomPaint` internes à
@@ -812,12 +815,12 @@ void main() {
       await search(tester, 'dague');
       expect(names(tester), ['Dague']);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(findSheetGlyph(SheetGlyph.close));
       await tester.pumpAndSettle();
       expect(names(tester), hasLength(5));
       expect(find.byType(TextField), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(findSheetGlyph(SheetGlyph.close));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
     });
@@ -1111,11 +1114,12 @@ void main() {
 
       final showAll = find.byKey(const Key('inventoryFilterShowAll'));
       expect(find.text('Tout afficher'), findsOneWidget);
-      // Texte seul, zone de 44 de haut autour de lui.
+      // Texte seul, zone de 44 de haut jusqu'au bas de la carte.
       final showAllRect = tester.getRect(showAll);
       expect(showAllRect.width, greaterThanOrEqualTo(44));
+      final card = tester.getRect(find.byType(SheetMessageCard));
 
-      await tester.tapAt(showAllRect.center + const Offset(0, 21));
+      await tester.tapAt(Offset(showAllRect.center.dx, card.bottom - 44));
       await tester.pumpAndSettle();
 
       expectSelected(tester, InventoryCategoryFilter.all);

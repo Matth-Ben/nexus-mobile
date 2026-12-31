@@ -3,9 +3,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 
+import '../../support/sheet_glyph_finders.dart';
 import 'display_scale_helpers.dart';
 
 void main() {
@@ -59,6 +61,25 @@ void main() {
     // Bordure de 2 et 10.
     expect(glyph.left - rect.left, 12);
     expect(rect.right - tester.getRect(find.byType(TextField)).right, 12);
+  });
+
+  testWidgets('croix de 12 à 19 du bord droit, comme la loupe à gauche, zone '
+      'de 44 au bord du champ', (tester) async {
+    await pump(tester, onClose: () {});
+    final rect = tester.getRect(field);
+    final icon = findSheetGlyph(SheetGlyph.close);
+    final widget = tester.widget<SheetGlyphIcon>(icon);
+    expect((widget.size, widget.color), (12, AppColors.textMuted));
+    final center = tester.getCenter(icon);
+    expect(rect.right - center.dx, 19);
+    expect(
+      tester.getCenter(findSheetGlyph(SheetGlyph.search)).dx - rect.left,
+      19,
+    );
+    expect(center.dy, rect.center.dy);
+    final zone = tester.getRect(cross);
+    expect(zone.width, 44);
+    expect(rect.right - zone.right, 2);
   });
 
   testWidgets('permanent : la croix efface, garde le focus, puis disparaît', (

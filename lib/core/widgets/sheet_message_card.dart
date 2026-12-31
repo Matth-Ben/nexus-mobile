@@ -30,6 +30,10 @@ class SheetMessageCard extends StatelessWidget {
   final String? linkLabel;
   final VoidCallback? onTapLink;
 
+  /// Zone de tap du lien, plus haute que 44 : le bas de la carte, 11 sous le
+  /// lien, en retranche ce qui dépasse. Au-dessus, il n'y a que du texte.
+  static const Size _linkTapSize = Size(44, 54);
+
   @override
   Widget build(BuildContext context) {
     final title = this.title;
@@ -53,25 +57,22 @@ class SheetMessageCard extends StatelessWidget {
             style: AppTypography.rowSubtitle,
           ),
           if (linkLabel != null)
-            // 5 sous le lien : ses 44 de haut tiennent dans la carte.
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
-              child: TapTargetExtender(
-                child: Semantics(
-                  container: true,
-                  button: true,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      key: linkKey,
-                      onTap: onTapLink,
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      child: Text(
-                        linkLabel,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.cardMeta.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
+            TapTargetExtender(
+              minSize: _linkTapSize,
+              child: Semantics(
+                container: true,
+                button: true,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    key: linkKey,
+                    onTap: onTapLink,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    child: Text(
+                      linkLabel,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.cardMeta.copyWith(
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),

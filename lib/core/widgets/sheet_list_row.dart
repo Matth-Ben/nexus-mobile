@@ -380,8 +380,8 @@ class SheetListRow extends StatelessWidget {
           SheetAutoStackAside(
             child: Padding(
               padding: insets.copyWith(left: chevronGap),
-              child: const Icon(
-                Icons.chevron_right,
+              child: const SheetGlyphIcon(
+                SheetGlyph.chevron,
                 size: 12,
                 color: AppColors.textMuted,
               ),
@@ -584,8 +584,8 @@ enum _SheetRowMarkerKind { minorSpell, level, gold, teal, dashed }
 /// - [SheetRowMarker.teal] : 26, [AppColors.activeSlotBadgeBackground],
 ///   bordure 1,5 [AppColors.accentTeal], glyphe 12
 ///   [AppColors.activeSlotBadgeText] ;
-/// - [SheetRowMarker.dashed] : 26, sans fond, bordure 1,5 pointillée et glyphe
-///   13 [AppColors.placeholder].
+/// - [SheetRowMarker.dashed] : 26, sans fond, bordure 1,5 de 18 tirets de 3 et
+///   glyphe 13 [AppColors.placeholder].
 ///
 /// Le texte brut (« M », « 1 ») n'est jamais lu par un lecteur d'écran :
 /// [semanticsLabel] dit ce que le rond signifie (« Sort mineur », « Niveau
@@ -704,7 +704,12 @@ class SheetRowMarker extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(0.75),
           child: CustomPaint(
-            painter: DashedBorderPainter(color: border, shape: BoxShape.circle),
+            painter: DashedBorderPainter(
+              color: border,
+              shape: BoxShape.circle,
+              dashLength: 3,
+              dashCount: 18,
+            ),
             child: Center(child: content),
           ),
         ),

@@ -62,6 +62,8 @@ import '../../../support/spell_row_finders.dart';
 
 import 'package:personnages/core/widgets/wood_back_header.dart';
 
+import '../../../support/sheet_glyph_finders.dart';
+
 class _FakeCharacterSharingRepository implements CharacterSharingRepository {
   @override
   Future<CharacterDetail?> fetchGroupMemberCharacter({
@@ -795,9 +797,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(spellNamesInOrder(tester), ['Alarme']);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(findSheetGlyph(SheetGlyph.close));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(findSheetGlyph(SheetGlyph.close));
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsNothing);
       expect(spellNamesInOrder(tester), ['Bouclier', 'Alarme']);
@@ -1088,9 +1090,9 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Corde en chanvre'), findsOneWidget);
         expect(find.text('Épée longue'), findsNothing);
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(findSheetGlyph(SheetGlyph.close));
         await tester.pumpAndSettle();
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(findSheetGlyph(SheetGlyph.close));
         await tester.pumpAndSettle();
         expect(find.byType(TextField), findsNothing);
 

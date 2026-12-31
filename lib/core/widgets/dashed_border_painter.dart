@@ -26,6 +26,7 @@ class DashedBorderPainter extends CustomPainter {
     this.strokeWidth = 1.5,
     this.dashLength = 4,
     this.gapLength = 3,
+    this.dashCount,
     this.shape = BoxShape.rectangle,
     this.borderRadius = 0,
   });
@@ -34,6 +35,12 @@ class DashedBorderPainter extends CustomPainter {
   final double strokeWidth;
   final double dashLength;
   final double gapLength;
+
+  /// Nombre de tirets de [dashLength] sur le pourtour : l'écart s'en déduit et
+  /// [gapLength] est ignoré, sans tiret tronqué là où le tracé se referme.
+  /// `null` : [gapLength] fixe, le dernier tiret est coupé à la longueur
+  /// restante.
+  final int? dashCount;
   final BoxShape shape;
 
   /// Rayon de coin appliqué en [BoxShape.rectangle] uniquement (ignoré en
@@ -63,7 +70,18 @@ class DashedBorderPainter extends CustomPainter {
         ),
       BoxShape.rectangle => Path()..addRect(Offset.zero & size),
     };
+    final dashCount = this.dashCount;
     for (final metric in path.computeMetrics()) {
+      if (dashCount != null) {
+        final step = metric.length / dashCount;
+        for (var i = 0; i < dashCount; i++) {
+          canvas.drawPath(
+            metric.extractPath(i * step, i * step + dashLength),
+            paint,
+          );
+        }
+        continue;
+      }
       var distance = 0.0;
       while (distance < metric.length) {
         final next = math.min(distance + dashLength, metric.length);
@@ -79,6 +97,7 @@ class DashedBorderPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.dashLength != dashLength ||
       oldDelegate.gapLength != gapLength ||
+      oldDelegate.dashCount != dashCount ||
       oldDelegate.shape != shape ||
       oldDelegate.borderRadius != borderRadius;
 }

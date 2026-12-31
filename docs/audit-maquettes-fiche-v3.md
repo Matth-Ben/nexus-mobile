@@ -185,6 +185,13 @@ les écarts visibles viennent du reste des écrans. Ceux-ci n'étaient prévus n
 
 - **#420** : pictogrammes des six caractéristiques (icônes Material dans l'app, tracés propres dans `V3Perso`, surtout INT,
   SAG et DEX) ; icône du bouton « Histoire » (livre ouvert au lieu d'une page).
+- **#419, barres système** : sur les planches, le bois va jusqu'en haut de l'écran et le contenu jusqu'en bas. Dans l'app sur
+  Android, la barre d'état est une bande plus foncée aux icônes noires presque illisibles, et une bande noire reste sous la
+  barre d'onglets et sous les fenêtres (aucun `SystemUiOverlayStyle` dans `lib/`).
+- **#419, bouton flottant du dé** : environ 55 dp de large au lieu de 50, il cache le bouton de jet de « Tromperie » à 390.
+- **#418, fenêtres ouvertes depuis Sorts** encore dans l'ancien cadre : note du ⓘ (`spell_preparation_card.dart`), filtre
+  (`spell_filter_sheet.dart`), correction des emplacements (`spell_slot_correction_sheet.dart`), « Infos » d'un sort
+  (`spell_info_panel.dart`, avec le #427).
 - **#424** : bouton ⓘ absent de l'en-tête d'Équip. ; pictogrammes des cercles « ARME PRINC. » et « ARMURE » différents de
   ceux du Sac, déjà refaits (`item_glyphs.dart`).
 - **#428, États** : la planche montre un point de couleur, une description courte et un trait entre les lignes ; l'app montre

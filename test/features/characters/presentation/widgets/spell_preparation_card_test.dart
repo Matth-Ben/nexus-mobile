@@ -192,9 +192,12 @@ void main() {
         // Aucun sort n'est grisé dans la liste (ticket Project #7 #417).
         expect(find.textContaining('grisé'), findsNothing);
         expect(
-          find.textContaining("marqués d'un rond pointillé"),
+          find.textContaining(
+            'Touchez ce rond pour préparer le sort ou annuler sa préparation.',
+          ),
           findsOneWidget,
         );
+        expect(find.textContaining('Préparer ce sort'), findsNothing);
         // Bug trouvé par qa-testeur (13/10/2026) : l'Artificier était cité
         // dans les deux phrases, à la fois comme lanceur complet ET comme
         // demi-lanceur — faux et contredit `PreparedSpellsLimit.limitFor`

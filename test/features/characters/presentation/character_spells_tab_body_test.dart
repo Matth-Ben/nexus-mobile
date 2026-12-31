@@ -35,6 +35,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/sheet_button_finders.dart';
 import '../../../support/spell_row_finders.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 /// Classe de départ par défaut : lanceuse de sorts (Magicien), pour que les
 /// tests portant sur le contenu/l'état vide "générique" (« Aucun sort »)
@@ -206,6 +207,7 @@ void main() {
       );
 
       expect(find.text('Ce personnage ne lance pas de sorts.'), findsOneWidget);
+      expect(find.byIcon(Icons.auto_fix_high_outlined), findsOneWidget);
       expect(find.textContaining('archétype'), findsNothing);
       expect(find.text('Aucun sort'), findsNothing);
     },
@@ -232,7 +234,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.chevron), findsOneWidget);
       expect(find.text('INFOS'), findsNothing);
       expect(find.text('LANCER'), findsNothing);
 
@@ -600,7 +602,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bouclier'), findsNothing);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(findSheetGlyph(SheetGlyph.close));
       await tester.pumpAndSettle();
 
       expect(find.text('Boule de feu'), findsOneWidget);

@@ -148,21 +148,18 @@ void main() {
     });
   });
 
-  group('SpellStatusFormatter.isUnprepared / preparationLabel', () {
-    test('sort mineur -> jamais "non préparé", aucun libellé', () {
+  group('SpellStatusFormatter.isUnprepared', () {
+    test('sort mineur -> jamais "non préparé"', () {
       final spell = _spell(level: 0, status: SpellStatus.known);
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
     });
 
-    test('sort inné -> jamais "non préparé", aucun libellé', () {
+    test('sort inné -> jamais "non préparé"', () {
       final spell = _spell(level: 3, status: SpellStatus.innate);
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
     });
 
-    test('sort accordé par une sous-classe -> aucun libellé (porte déjà sa '
-        'pastille)', () {
+    test('sort accordé par une sous-classe -> jamais "non préparé"', () {
       const spell = CharacterSpellEntry(
         id: 1,
         name: 'Bénédiction',
@@ -173,19 +170,16 @@ void main() {
         isPersisted: false,
       );
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
     });
 
-    test("sort niveau >= 1 'préparé' -> libellé \"préparé\"", () {
+    test("sort niveau >= 1 'préparé' -> préparé", () {
       final spell = _spell(level: 1, status: SpellStatus.prepared);
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), 'préparé');
     });
 
     test("sort niveau >= 1 'connu' -> non préparé", () {
       final spell = _spell(level: 1, status: SpellStatus.known);
       expect(SpellStatusFormatter.isUnprepared(spell), isTrue);
-      expect(SpellStatusFormatter.preparationLabel(spell), 'non préparé');
     });
   });
 
@@ -206,23 +200,19 @@ void main() {
       requiresPreparation: false,
     );
 
-    test("'connu' niveau >= 1 : lançable, sans bascule, libellé ni "
-        'sous-titre', () {
+    test("'connu' niveau >= 1 : lançable, sans bascule ni sous-titre", () {
       final spell = known(status: SpellStatus.known, level: 3);
       expect(SpellStatusFormatter.canCast(spell), isTrue);
       expect(SpellStatusFormatter.canTogglePrepared(spell), isFalse);
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
       expect(SpellStatusFormatter.subtitle(spell), isNull);
     });
 
-    test("déjà passé à 'préparé' en base : lançable, ni \"préparé\" ni "
-        'bascule', () {
+    test("déjà passé à 'préparé' en base : lançable, sans bascule", () {
       final spell = known(status: SpellStatus.prepared);
       expect(SpellStatusFormatter.canCast(spell), isTrue);
       expect(SpellStatusFormatter.canTogglePrepared(spell), isFalse);
       expect(SpellStatusFormatter.isUnprepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
       expect(SpellStatusFormatter.subtitle(spell), isNull);
     });
 
@@ -230,7 +220,6 @@ void main() {
       final spell = known(status: SpellStatus.known, level: 0);
       expect(SpellStatusFormatter.canCast(spell), isTrue);
       expect(SpellStatusFormatter.canTogglePrepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
       expect(SpellStatusFormatter.subtitle(spell), isNull);
     });
 
@@ -238,7 +227,6 @@ void main() {
       final spell = known(status: SpellStatus.innate, level: 2);
       expect(SpellStatusFormatter.canCast(spell), isTrue);
       expect(SpellStatusFormatter.canTogglePrepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
       expect(SpellStatusFormatter.subtitle(spell), isNull);
     });
 
@@ -250,7 +238,6 @@ void main() {
       );
       expect(SpellStatusFormatter.canCast(spell), isTrue);
       expect(SpellStatusFormatter.canTogglePrepared(spell), isFalse);
-      expect(SpellStatusFormatter.preparationLabel(spell), isNull);
       expect(
         SpellStatusFormatter.subtitle(spell),
         'toujours préparé · ${SpellGrantSource.domain.label}',

@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/d20_glyph.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_skill_row.dart';
@@ -26,6 +27,8 @@ import 'package:personnages/features/characters/domain/character_spell_slot.dart
 import 'package:personnages/features/characters/presentation/widgets/character_proficiencies_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_skills_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_glyph_finders.dart';
 
 CharacterDetail _detail({
   List<CharacterDetailClassRow> classes = const [],
@@ -329,7 +332,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('Arcanes'), findsNothing);
 
-          await tester.tap(find.byIcon(Icons.close));
+          await tester.tap(findSheetGlyph(SheetGlyph.close));
           await tester.pumpAndSettle();
 
           expect(find.text('Acrobaties'), findsOneWidget);

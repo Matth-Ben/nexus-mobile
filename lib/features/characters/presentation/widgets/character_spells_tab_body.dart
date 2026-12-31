@@ -257,9 +257,12 @@ class _CharacterSpellsTabBodyState
 
   /// Le rond, le décompte et la jauge ne changent qu'avec la fiche : aucun état
   /// optimiste, seulement le rond tenu inactif en attendant.
+  ///
+  /// L'envoi part même si l'onglet n'est plus là : le panneau « Infos » lui
+  /// survit quand une relecture de la fiche échoue derrière lui.
   Future<void> _togglePrepared(CharacterSpellEntry spell) async {
     final sending = Object();
-    setState(() => _toggles[spell.id] = sending);
+    if (mounted) setState(() => _toggles[spell.id] = sending);
     try {
       await widget.onTogglePrepared(spell);
     } finally {
@@ -468,7 +471,7 @@ class _CharacterSpellsTabBodyState
       );
     }
     return SheetMessageCard(
-      icon: Icons.description_outlined,
+      icon: Icons.auto_fix_high_outlined,
       message: UnsupportedCasterSubclasses.anyMatches(classes)
           ? l10n.characterSpellsTabBodyUnsupportedCasterMessage
           : l10n.characterSpellsTabBodyNonCasterMessage,

@@ -17,6 +17,7 @@ import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/sheet_sub_card.dart';
 
 import 'display_scale_helpers.dart';
+import '../../support/sheet_glyph_finders.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) {
   return tester.pumpWidget(
@@ -214,7 +215,7 @@ void main() {
         '(V3Sorts.dc.html:80, :88)', (tester) async {
       Future<double> gapTo(Widget row, Finder before) async {
         await _pump(tester, row);
-        return tester.getRect(find.byIcon(Icons.chevron_right)).left -
+        return tester.getRect(findSheetGlyph(SheetGlyph.chevron)).left -
             tester.getRect(before).right;
       }
 
@@ -446,9 +447,11 @@ void main() {
       expect(style.fontSize, 12.5);
       expect(style.fontWeight, FontWeight.w500);
       final badge = tester.getRect(find.byType(SheetBadge));
-      final chevron = tester.getRect(find.byIcon(Icons.chevron_right));
+      final chevron = tester.getRect(findSheetGlyph(SheetGlyph.chevron));
       expect(chevron.left - badge.right, 8);
-      final icon = tester.widget<Icon>(find.byIcon(Icons.chevron_right));
+      final icon = tester.widget<SheetGlyphIcon>(
+        findSheetGlyph(SheetGlyph.chevron),
+      );
       expect(icon.size, 12);
       expect(icon.color, AppColors.textMuted);
     });
@@ -622,6 +625,7 @@ void main() {
       expect(painter.color, AppColors.placeholder);
       expect(painter.strokeWidth, 1.5);
       expect(painter.shape, BoxShape.circle);
+      expect((painter.dashLength, painter.dashCount), (3, 18));
 
       for (final (index, (glyph, size, color)) in [
         (SheetGlyph.bookmark, 13.0, AppColors.woodDark),
@@ -1271,7 +1275,7 @@ void main() {
       final badgeRect = tester.getRect(find.byType(SheetBadge));
       final titleRect = tester.getRect(find.text(long));
       expect(badgeRect.left - titleRect.right, closeTo(8, 1));
-      final chevron = tester.getRect(find.byIcon(Icons.chevron_right));
+      final chevron = tester.getRect(findSheetGlyph(SheetGlyph.chevron));
       expect(chevron.left - badgeRect.right, 8);
     });
   });

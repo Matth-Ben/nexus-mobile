@@ -336,13 +336,16 @@ abstract final class AppTypography {
   );
 
   /// Caractéristique d'une compétence (« DEX ») : 9/700, [AppColors.textMuted]
-  /// (`V3Apt.dc.html:46`, ticket Project #7 #417).
+  /// (`V3Apt.dc.html:46`, ticket Project #7 #417). Ligne de 10, comme le
+  /// navigateur arrondit l'interligne naturel : Flutter en ferait 11 et, comme
+  /// il peint la ligne de base au dp entier, les capitales seraient un demi-dp
+  /// au-dessus du centre du pictogramme voisin.
   static TextStyle get skillAbility => body(
     fontSize: 9,
     fontWeight: FontWeight.w700,
     letterSpacing: 0,
     color: AppColors.textMuted,
-    height: workSansNormalLineHeight,
+    height: 10 / 9,
   );
 
   /// Bonus d'une compétence (« +7 ») : 13/800 (`V3Apt.dc.html:47`, ticket

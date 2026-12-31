@@ -170,6 +170,14 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+const _abbreviations = {
+  'str': 'FOR',
+  'dex': 'DEX',
+  'int': 'INT',
+  'wis': 'SAG',
+  'cha': 'CHA',
+};
+
 final _loupe = find.byType(WoodHeaderIconButton);
 final _selector = find.byWidgetPredicate(
   (widget) => widget is SheetSegmentedControl,
@@ -494,6 +502,12 @@ void main() {
       final glyph = tester.getRect(_inRow(index, find.byType(AbilityGlyph)));
       expect(glyph.size, const Size.square(9), reason: name);
       expect(glyph.left, closeTo(bonusRect.left - 50, 0.01), reason: name);
+      // Abréviation : ligne de 10, centrée sur le pictogramme.
+      final label = tester.getRect(
+        _inRow(index, find.text(_abbreviations[_skills[index].$2]!)),
+      );
+      expect(label.height, 10, reason: name);
+      expect(label.center.dy, glyph.center.dy, reason: name);
     }
   });
 
@@ -503,13 +517,6 @@ void main() {
   ) async {
     await _pump(tester);
 
-    const abbreviations = {
-      'str': 'FOR',
-      'dex': 'DEX',
-      'int': 'INT',
-      'wis': 'SAG',
-      'cha': 'CHA',
-    };
     for (final (index, (name, ability, proficiency, bonus))
         in _skills.indexed) {
       final mastered = proficiency != 'aucune';
@@ -540,7 +547,7 @@ void main() {
       expect(bonusStyle.fontSize, 13);
       expect(bonusStyle.fontWeight, FontWeight.w800);
 
-      final abbreviation = _inRow(index, find.text(abbreviations[ability]!));
+      final abbreviation = _inRow(index, find.text(_abbreviations[ability]!));
       expect(_style(tester, abbreviation), AppTypography.skillAbility);
     }
   });

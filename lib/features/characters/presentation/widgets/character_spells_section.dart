@@ -124,10 +124,10 @@ class CharacterSpellsSection extends StatelessWidget {
     ],
   );
 
-  /// « NIVEAU 1 » en grande police : insécable, c'est le total d'emplacements
-  /// qui passe dessous quand la place manque, pas le chiffre.
+  /// « NIVEAU 1 », « SORTS MINEURS » en grande police : insécables, c'est le
+  /// texte de droite qui passe dessous quand la place manque.
   String _title(BuildContext context, SpellLevelGroup group) =>
-      group.level > 0 && AppTypography.isStackedText(context)
+      AppTypography.isStackedText(context)
       ? group.label.replaceAll(' ', '\u00A0')
       : group.label;
 

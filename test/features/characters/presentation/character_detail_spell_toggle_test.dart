@@ -19,7 +19,9 @@ import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
+import 'package:personnages/features/characters/presentation/providers/character_detail_provider.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -42,7 +44,10 @@ class _Repository implements CharacterRepository {
   ];
   final List<(int, bool)> writes = [];
   WriteOutcome outcome = WriteOutcome.synced;
+
+  /// Erreurs de l'écriture et de la relecture de la fiche.
   Object? error;
+  Object? readError;
 
   /// Retient l'écriture, puis la relecture de la fiche, jusqu'à leur
   /// libération.
@@ -52,6 +57,8 @@ class _Repository implements CharacterRepository {
   @override
   Future<CharacterDetail> fetchCharacterDetail(String characterId) async {
     await readGate?.future;
+    final failure = readError;
+    if (failure != null) throw failure;
     return CharacterDetail(
       id: '1',
       name: 'Test',
@@ -301,6 +308,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(spellMarkerGlyph(tester, 'Alarme'), SheetGlyph.bookmark);
+  });
+
+  testWidgets('panneau « Infos » ouvert et relecture en échec derrière lui : '
+      '« Préparer ce sort » envoie quand même le réglage', (tester) async {
+    final repository = await _pump(tester);
+    await tester.tap(find.text('Alarme'));
+    await tester.pumpAndSettle();
+
+    repository.readError = const CharacterFailure('Fiche illisible.');
+    ProviderScope.containerOf(
+      tester.element(find.byType(CharacterDetailScreen)),
+    ).invalidate(characterDetailProvider('1'));
+    await tester.pumpAndSettle();
+    // L'onglet n'est plus là, le panneau si.
+    expect(
+      find.byType(CharacterSpellsTabBody, skipOffstage: false),
+      findsNothing,
+    );
+    expect(find.text('Préparer ce sort'), findsOneWidget);
+
+    await tester.tap(find.text('Préparer ce sort'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(repository.writes, [(1, true)]);
   });
 
   testWidgets('le lien du panneau « Infos » garde son comportement', (

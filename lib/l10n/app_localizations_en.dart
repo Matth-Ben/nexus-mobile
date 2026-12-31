@@ -3816,7 +3816,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spellPreparationCardInfoEntryPrepareBody =>
-      'Only prepared spells can be cast. Unprepared spells stay in the list, marked with a dashed circle, after the prepared spells. Tap a spell, then “Prepare this spell” or “Stop preparing”.';
+      'Only prepared spells can be cast. In the list, a gold circle marks a prepared spell, a dashed circle one that isn\'t. Tap this circle to prepare the spell or stop preparing it.';
 
   @override
   String get spellPreparationCardInfoEntryHowManyTitle => 'How many spells?';

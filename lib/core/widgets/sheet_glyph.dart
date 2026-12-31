@@ -48,6 +48,9 @@ enum SheetGlyph {
   lock,
   bookmarkOutline,
   pencil,
+
+  /// Fin d'une ligne qui ouvre un détail.
+  chevron,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -457,6 +460,17 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..close(),
       1.9,
       roundCap: false,
+      roundJoin: true,
+    ),
+  ],
+  // M9 5l7 7-7 7 (V3Sorts.dc.html:72)
+  SheetGlyph.chevron => [
+    _line(
+      Path()
+        ..moveTo(9, 5)
+        ..lineTo(16, 12)
+        ..lineTo(9, 19),
+      2.6,
       roundJoin: true,
     ),
   ],

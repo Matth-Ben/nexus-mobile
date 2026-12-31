@@ -34,6 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/sheet_button_finders.dart';
 import '../../../support/spell_row_finders.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 const _availableLabel =
     'Sort inné, sans emplacement, 1 utilisation restante sur 1, repos long';
@@ -189,7 +190,7 @@ void main() {
       expect(dots, findsOneWidget);
       expect(tester.getSize(dots), const Size(9, 9));
       final chevron = tester.getRect(
-        inSpellRow('Ténèbres', find.byIcon(Icons.chevron_right)),
+        inSpellRow('Ténèbres', findSheetGlyph(SheetGlyph.chevron)),
       );
       expect(chevron.left - tester.getRect(dots).right, 6);
       expect(find.text('Épuisé'), findsNothing);

@@ -1059,7 +1059,7 @@
   "spellPreparationCardCounterSemanticLabel": "{label}: {count} out of {limit}",
   "spellPreparationCardCounterOverLimitSuffix": ", limit exceeded",
   "spellPreparationCardInfoEntryPrepareTitle": "Prepare to cast",
-  "spellPreparationCardInfoEntryPrepareBody": "Only prepared spells can be cast. Unprepared spells stay in the list, marked with a dashed circle, after the prepared spells. Tap a spell, then “Prepare this spell” or “Stop preparing”.",
+  "spellPreparationCardInfoEntryPrepareBody": "Only prepared spells can be cast. In the list, a gold circle marks a prepared spell, a dashed circle one that isn't. Tap this circle to prepare the spell or stop preparing it.",
   "spellPreparationCardInfoEntryHowManyTitle": "How many spells?",
   "spellPreparationCardInfoEntryHowManyBody": "Cleric, Druid and Wizard: spellcasting ability modifier + class level. Paladin and Artificer (half-casters): modifier + half the level. Minimum 1. Multiclassed with several classes that prepare: each class has its own limit, never a shared total.{limitsSentence} Once the limit is reached, you can't prepare a new spell of that class without unpreparing another one first.",
   "spellPreparationCardSingleLimitSentence": " Your current limit: {limit}.",

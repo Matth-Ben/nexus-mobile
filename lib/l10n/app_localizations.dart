@@ -6212,7 +6212,7 @@ abstract class AppLocalizations {
   /// Corps de la première entrée de `showSpellPreparationInfoSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, marqués d\'un rond pointillé, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».'**
+  /// **'Seuls les sorts préparés peuvent être lancés. Dans la liste, un rond doré marque un sort préparé, un rond pointillé un sort qui ne l\'est pas. Touchez ce rond pour préparer le sort ou annuler sa préparation.'**
   String get spellPreparationCardInfoEntryPrepareBody;
 
   /// Titre de la deuxième entrée de `showSpellPreparationInfoSheet`.
