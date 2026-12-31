@@ -2156,10 +2156,10 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 personnage n\'a pas pu être supprimé} other{{count} personnages n\'ont pas pu être supprimés}}'**
   String characterListDeleteSelectionFailedLabel(int count);
 
-  /// Titre de la sheet "Filtrer" (`SheetHeaderBar`, `character_list_filter_sheet.dart`), déjà en majuscules.
+  /// Titre de la sheet "Filtrer et trier" (`character_list_filter_sheet.dart`), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'FILTRER ET TRIER'**
+  /// **'Filtrer et trier'**
   String get characterListFilterSheetTitle;
 
   /// Libellé de la section "STATUT" de la sheet "Filtrer", déjà en majuscules.
@@ -3017,10 +3017,10 @@ abstract class AppLocalizations {
   /// **'Ajouter'**
   String get hpAdjustmentSheetTemporaryApplyButton;
 
-  /// Titre (`SheetHeaderBar`) de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de `add_reward_sheet.dart`, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UNE RÉCOMPENSE'**
+  /// **'Ajouter une récompense'**
   String get addRewardSheetTitle;
 
   /// Titre de la section "MONNAIE" de `add_reward_sheet.dart`, déjà en majuscules.
@@ -4655,7 +4655,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showPactWeaponPickerSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'FORME DE L\'ARME'**
+  /// **'Forme de l\'arme'**
   String get pactWeaponPickerSheetTitle;
 
   /// Texte d'indice du champ de recherche de `showPactWeaponPickerSheet`.
@@ -5156,7 +5156,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet "Depuis le catalogue" en sélection multiple (`_ItemCatalogPickerContent`, `multiSelect: true`).
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER DES OBJETS'**
+  /// **'Ajouter des objets'**
   String get addItemFlowCatalogTitleMulti;
 
   /// Texte d'indice du champ de recherche de la sheet "Depuis le catalogue".
@@ -5234,7 +5234,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet "Objet personnalisé" (`_CustomItemPickerContent`).
   ///
   /// In fr, this message translates to:
-  /// **'OBJET PERSONNALISÉ'**
+  /// **'Objet personnalisé'**
   String get addItemFlowCustomSheetTitle;
 
   /// Libellé de section "Nom de l'objet" de la sheet "Objet personnalisé".
@@ -6287,10 +6287,10 @@ abstract class AppLocalizations {
   /// **'La liste de sorts préparés se change après un repos long : le repos long vous propose de garder votre liste ou de la modifier.'**
   String get spellPreparationCardInfoEntryChangeListBody;
 
-  /// Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`).
+  /// Titre de `showPrepareSpellsSheet`, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'PRÉPARER MES SORTS'**
+  /// **'Préparer mes sorts'**
   String get prepareSpellsSheetTitle;
 
   /// `hintText` du champ de recherche de `showPrepareSpellsSheet`.
@@ -6389,10 +6389,10 @@ abstract class AppLocalizations {
   /// **'Renseigner mon histoire'**
   String get characterStoryTabBodyEmptyStateButtonLabel;
 
-  /// Titre du `SheetHeaderBar` de la sheet "Modifier l'histoire".
+  /// Titre de la sheet "Modifier l'histoire", affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER L\'HISTOIRE'**
+  /// **'Modifier l\'histoire'**
   String get characterStoryEditSheetTitle;
 
   /// `SecondaryButton` "Annuler" (met son libellé en majuscules à l'affichage).
@@ -6593,16 +6593,16 @@ abstract class AppLocalizations {
   /// **'Impossible de supprimer cette note. Réessayez.'**
   String get characterJournalCardRemoveGenericErrorMessage;
 
-  /// Titre du `SheetHeaderBar` en mode ajout (`entry` null).
+  /// Titre de `showJournalEntryEditSheet` en mode ajout (`entry` null), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UNE NOTE'**
+  /// **'Ajouter une note'**
   String get characterJournalEntryEditSheetAddTitle;
 
-  /// Titre du `SheetHeaderBar` en mode édition (`entry` non null).
+  /// Titre de `showJournalEntryEditSheet` en mode édition (`entry` non null), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER LA NOTE'**
+  /// **'Modifier la note'**
   String get characterJournalEntryEditSheetEditTitle;
 
   /// Placeholder du champ de texte de la note.
@@ -7139,10 +7139,10 @@ abstract class AppLocalizations {
   /// **'{label} : {rule}'**
   String conditionChipSemanticsLabel(String label, String rule);
 
-  /// Titre de la feuille de sélection des conditions (palier display).
+  /// Titre de la feuille de sélection des conditions, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'ÉTATS'**
+  /// **'États'**
   String get conditionsSheetTitle;
 
   /// Sous-titre rappelant que les états sont informatifs.
@@ -7532,7 +7532,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille de filtres de sorts.
   ///
   /// In fr, this message translates to:
-  /// **'FILTRER LES SORTS'**
+  /// **'Filtrer les sorts'**
   String get spellFilterSheetTitle;
 
   /// Section Niveau de la feuille de filtres de sorts.
@@ -9487,13 +9487,13 @@ abstract class AppLocalizations {
   /// Titre de la feuille d'édition d'un objet personnalisé typé (P7 PR 4).
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER L\'OBJET'**
+  /// **'Modifier l\'objet'**
   String get customItemEditTitle;
 
   /// Titre de la feuille d'enrichissement d'un ancien objet personnalisé sans type (P7 PR 4).
   ///
   /// In fr, this message translates to:
-  /// **'ENRICHIR L\'OBJET'**
+  /// **'Enrichir l\'objet'**
   String get customItemEnrichTitle;
 
   /// Bouton de validation de la feuille d'édition/enrichissement d'un objet personnalisé (à la place de « Ajouter »).
@@ -10713,6 +10713,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Note'**
   String get groupNoteEntryActionSheetTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une création.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abandonner la création ?'**
+  String get abandonCreationTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une création.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les choix déjà faits dans ce brouillon seront perdus. Cette action est définitive.'**
+  String get abandonCreationMessage;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une modification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler les modifications ?'**
+  String get abandonEditTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une modification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le personnage reste tel qu\'il était : rien de ce qui a été changé dans cet assistant ne sera enregistré.'**
+  String get abandonEditMessage;
 
   /// Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : rester dans l'assistant.
   ///

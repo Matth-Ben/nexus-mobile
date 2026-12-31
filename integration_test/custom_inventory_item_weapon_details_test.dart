@@ -361,7 +361,7 @@ void main() {
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Depuis le catalogue');
       await pumpUntilSettled(tester, attempts: 4);
-      await tester.enterText(find.byType(TextFormField).first, 'longue');
+      await tester.enterText(find.byType(TextField).last, 'longue');
       await pumpUntilSettled(tester, attempts: 4);
       if (find.text('Épée longue').evaluate().isNotEmpty) {
         await tapText(tester, 'Épée longue');

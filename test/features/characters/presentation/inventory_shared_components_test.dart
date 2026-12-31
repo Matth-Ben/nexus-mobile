@@ -249,7 +249,7 @@ void main() {
       );
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
-      expect(find.text('Quantité de Corde'), findsOneWidget);
+      expect(find.text('QUANTITÉ DE CORDE'), findsOneWidget);
       for (var i = 0; i < 4; i++) {
         await tester.tap(find.byIcon(Icons.add));
         await tester.pump();
@@ -294,7 +294,7 @@ void main() {
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Prix'), findsOneWidget);
+      expect(find.text('PRIX'), findsOneWidget);
       expect(find.text('15'), findsOneWidget);
       expect(find.text('Retire la surcharge'), findsOneWidget);
 

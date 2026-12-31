@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/spell_list_filter.dart';
 import '../../domain/spell_school.dart';
@@ -28,10 +29,8 @@ Future<SpellListFilter?> showSpellFilterSheet(
   required List<int> levels,
   required List<SpellSchool> schools,
 }) {
-  return showModalBottomSheet<SpellListFilter>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<SpellListFilter>(
+    context,
     builder: (sheetContext) => _SpellFilterSheetContent(
       initial: current,
       levels: ({...levels, ...current.levels}).toList()..sort(),
@@ -78,108 +77,77 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetHeaderBar(title: l10n.spellFilterSheetTitle),
-            Flexible(
-              child: SingleChildScrollView(
-                key: const Key('spellFilterOptions'),
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.levels.isNotEmpty) ...[
-                      _SectionLabel(l10n.spellFilterLevelSection),
-                      const SizedBox(height: AppSpacing.sm),
-                      _ChipWrap(
-                        children: [
-                          for (final level in widget.levels)
-                            _ChoiceChip(
-                              key: ValueKey('spellFilterOption-level-$level'),
-                              label: l10n.spellFilterLevelLabel(level),
-                              selected: _draft.levels.contains(level),
-                              onTap: () => _toggleLevel(level),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    if (widget.schools.isNotEmpty) ...[
-                      _SectionLabel(l10n.spellFilterSchoolSection),
-                      const SizedBox(height: AppSpacing.sm),
-                      _ChipWrap(
-                        children: [
-                          for (final school in widget.schools)
-                            _ChoiceChip(
-                              key: ValueKey(
-                                'spellFilterOption-school-${school.name}',
-                              ),
-                              label: l10n.spellFilterSchoolLabel(school),
-                              selected: _draft.schools.contains(school),
-                              onTap: () => _toggleSchool(school),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    _SectionLabel(l10n.spellFilterConcentrationSection),
-                    const SizedBox(height: AppSpacing.sm),
-                    _ChipWrap(
-                      children: [
-                        for (final value in SpellConcentrationFilter.values)
-                          _ChoiceChip(
-                            key: ValueKey(
-                              'spellFilterOption-concentration-${value.name}',
-                            ),
-                            label: l10n.spellFilterConcentrationLabel(value),
-                            selected: _draft.concentration == value,
-                            onTap: () => setState(
-                              () => _draft = _draft.copyWith(
-                                concentration: value,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+    return SheetWindow(
+      title: l10n.spellFilterSheetTitle,
+      content: Column(
+        key: const Key('spellFilterOptions'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.levels.isNotEmpty) ...[
+            _SectionLabel(l10n.spellFilterLevelSection),
+            const SizedBox(height: AppSpacing.sm),
+            _ChipWrap(
+              children: [
+                for (final level in widget.levels)
+                  _ChoiceChip(
+                    key: ValueKey('spellFilterOption-level-$level'),
+                    label: l10n.spellFilterLevelLabel(level),
+                    selected: _draft.levels.contains(level),
+                    onTap: () => _toggleLevel(level),
+                  ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
-              child: SheetFooter(
-                left: SheetButton(
-                  label: l10n.spellFilterResetButton,
-                  role: SheetButtonRole.secondary,
-                  onPressed: _draft.isActive
-                      ? () => setState(() => _draft = SpellListFilter.none)
-                      : null,
-                ),
-                right: SheetButton(
-                  label: _draft.isActive
-                      ? l10n.spellFilterApplyCountButton(_draft.activeCount)
-                      : l10n.spellFilterApplyButton,
-                  role: SheetButtonRole.primary,
-                  onPressed: () => Navigator.of(context).pop(_draft),
-                ),
-              ),
-            ),
+            const SizedBox(height: AppSpacing.md),
           ],
+          if (widget.schools.isNotEmpty) ...[
+            _SectionLabel(l10n.spellFilterSchoolSection),
+            const SizedBox(height: AppSpacing.sm),
+            _ChipWrap(
+              children: [
+                for (final school in widget.schools)
+                  _ChoiceChip(
+                    key: ValueKey('spellFilterOption-school-${school.name}'),
+                    label: l10n.spellFilterSchoolLabel(school),
+                    selected: _draft.schools.contains(school),
+                    onTap: () => _toggleSchool(school),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          _SectionLabel(l10n.spellFilterConcentrationSection),
+          const SizedBox(height: AppSpacing.sm),
+          _ChipWrap(
+            children: [
+              for (final value in SpellConcentrationFilter.values)
+                _ChoiceChip(
+                  key: ValueKey(
+                    'spellFilterOption-concentration-${value.name}',
+                  ),
+                  label: l10n.spellFilterConcentrationLabel(value),
+                  selected: _draft.concentration == value,
+                  onTap: () => setState(
+                    () => _draft = _draft.copyWith(concentration: value),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.spellFilterResetButton,
+          role: SheetButtonRole.secondary,
+          onPressed: _draft.isActive
+              ? () => setState(() => _draft = SpellListFilter.none)
+              : null,
+        ),
+        right: SheetButton(
+          label: _draft.isActive
+              ? l10n.spellFilterApplyCountButton(_draft.activeCount)
+              : l10n.spellFilterApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: () => Navigator.of(context).pop(_draft),
         ),
       ),
     );
@@ -259,7 +227,7 @@ class _ChoiceChip extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
+              color: TileSurface.of(context),
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
                 color: selected ? AppColors.accentTeal : AppColors.woodLight,

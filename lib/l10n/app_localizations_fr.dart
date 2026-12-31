@@ -1231,7 +1231,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get characterListFilterSheetTitle => 'FILTRER ET TRIER';
+  String get characterListFilterSheetTitle => 'Filtrer et trier';
 
   @override
   String get characterListFilterSheetStatusSection => 'STATUT';
@@ -1745,7 +1745,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hpAdjustmentSheetTemporaryApplyButton => 'Ajouter';
 
   @override
-  String get addRewardSheetTitle => 'AJOUTER UNE RÉCOMPENSE';
+  String get addRewardSheetTitle => 'Ajouter une récompense';
 
   @override
   String get addRewardSheetCurrencyLabel => 'MONNAIE';
@@ -2850,7 +2850,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get proficiencyDetailPanelYesLabel => 'Oui';
 
   @override
-  String get pactWeaponPickerSheetTitle => 'FORME DE L\'ARME';
+  String get pactWeaponPickerSheetTitle => 'Forme de l\'arme';
 
   @override
   String get pactWeaponPickerSheetSearchHint => 'Rechercher une arme...';
@@ -3200,7 +3200,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addItemFlowCatalogTitleSingle => 'Ajouter un objet';
 
   @override
-  String get addItemFlowCatalogTitleMulti => 'AJOUTER DES OBJETS';
+  String get addItemFlowCatalogTitleMulti => 'Ajouter des objets';
 
   @override
   String get addItemFlowSearchHint => 'Rechercher un objet...';
@@ -3250,7 +3250,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addItemFlowQuantitySheetAddButton => 'Ajouter';
 
   @override
-  String get addItemFlowCustomSheetTitle => 'OBJET PERSONNALISÉ';
+  String get addItemFlowCustomSheetTitle => 'Objet personnalisé';
 
   @override
   String get addItemFlowCustomNameSectionLabel => 'NOM DE L\'OBJET';
@@ -3909,7 +3909,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'La liste de sorts préparés se change après un repos long : le repos long vous propose de garder votre liste ou de la modifier.';
 
   @override
-  String get prepareSpellsSheetTitle => 'PRÉPARER MES SORTS';
+  String get prepareSpellsSheetTitle => 'Préparer mes sorts';
 
   @override
   String get prepareSpellsSheetSearchHint => 'Rechercher un sort';
@@ -3976,7 +3976,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Renseigner mon histoire';
 
   @override
-  String get characterStoryEditSheetTitle => 'MODIFIER L\'HISTOIRE';
+  String get characterStoryEditSheetTitle => 'Modifier l\'histoire';
 
   @override
   String get characterStoryEditSheetCancelButton => 'Annuler';
@@ -4091,10 +4091,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de supprimer cette note. Réessayez.';
 
   @override
-  String get characterJournalEntryEditSheetAddTitle => 'AJOUTER UNE NOTE';
+  String get characterJournalEntryEditSheetAddTitle => 'Ajouter une note';
 
   @override
-  String get characterJournalEntryEditSheetEditTitle => 'MODIFIER LA NOTE';
+  String get characterJournalEntryEditSheetEditTitle => 'Modifier la note';
 
   @override
   String get characterJournalEntryEditSheetHint =>
@@ -4408,7 +4408,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get conditionsSheetTitle => 'ÉTATS';
+  String get conditionsSheetTitle => 'États';
 
   @override
   String get conditionsSheetSubtitle =>
@@ -4703,7 +4703,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get spellFilterSheetTitle => 'FILTRER LES SORTS';
+  String get spellFilterSheetTitle => 'Filtrer les sorts';
 
   @override
   String get spellFilterLevelSection => 'Niveau';
@@ -5967,10 +5967,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get itemInfoPanelArmorCategoryLabel => 'Catégorie d\'armure';
 
   @override
-  String get customItemEditTitle => 'MODIFIER L\'OBJET';
+  String get customItemEditTitle => 'Modifier l\'objet';
 
   @override
-  String get customItemEnrichTitle => 'ENRICHIR L\'OBJET';
+  String get customItemEnrichTitle => 'Enrichir l\'objet';
 
   @override
   String get customItemSaveButton => 'Enregistrer';
@@ -6825,6 +6825,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupNoteEntryActionSheetTitle => 'Note';
+
+  @override
+  String get abandonCreationTitle => 'Abandonner la création ?';
+
+  @override
+  String get abandonCreationMessage =>
+      'Les choix déjà faits dans ce brouillon seront perdus. Cette action est définitive.';
+
+  @override
+  String get abandonEditTitle => 'Annuler les modifications ?';
+
+  @override
+  String get abandonEditMessage =>
+      'Le personnage reste tel qu\'il était : rien de ce qui a été changé dans cet assistant ne sera enregistré.';
 
   @override
   String get abandonCreationContinueButton => 'Continuer';

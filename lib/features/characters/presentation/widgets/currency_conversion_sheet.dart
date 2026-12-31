@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/currency_conversion.dart';
 import '../../domain/currency_kind.dart';
@@ -24,10 +25,8 @@ Future<void> showCurrencyConversionSheet(
   required ValueChanged<Map<CurrencyKind, int>> onApply,
   CurrencyKind? initialSource,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (context) => _CurrencyConversionSheetContent(
       balances: balances,
       initialSource: initialSource,
@@ -170,84 +169,61 @@ class _CurrencyConversionSheetContentState
     final sources = _sources;
     final conversion = _conversion;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.currencyConversionSheetTitle,
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+    return SheetWindow(
+      title: l10n.currencyConversionSheetTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (sources.isEmpty)
+            Text(
+              l10n.currencyConversionSheetNothingToConvert,
+              style: AppTypography.body(
+                fontSize: 13,
+                color: AppColors.textSecondary,
               ),
-              const SizedBox(height: AppSpacing.md),
-              if (sources.isEmpty)
-                Text(
-                  l10n.currencyConversionSheetNothingToConvert,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                )
-              else ...[
-                Text(
-                  l10n.currencyConversionSheetFromLabel,
-                  style: _sectionStyle,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _chips(sources, _from, _selectFrom),
-                const SizedBox(height: AppSpacing.md),
-                Text(l10n.currencyConversionSheetToLabel, style: _sectionStyle),
-                const SizedBox(height: AppSpacing.xs),
-                _chips(
-                  _currencies.where((c) => c != _from).toList(),
-                  _to,
-                  _selectTo,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  l10n.currencyConversionSheetAmountLabel,
-                  style: _sectionStyle,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Center(
-                  child: NumericAmountStepper(
-                    value: _amount,
-                    max: _balanceOf(_from),
-                    autofocus: true,
-                    fieldLabel: l10n.currencyConversionSheetAmountLabel,
-                    decrementLabel: l10n.numericAmountDecreaseLabel,
-                    incrementLabel: l10n.numericAmountIncreaseLabel,
-                    onChanged: (value) => setState(() => _amount = value),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _Preview(conversion: conversion, from: _from, to: _to),
-              ],
-              SheetFooter(
-                left: SheetButton(
-                  label: l10n.currencyConversionSheetCancelButton,
-                  role: SheetButtonRole.secondary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                right: SheetButton(
-                  label: l10n.currencyConversionSheetApplyButton,
-                  role: SheetButtonRole.primary,
-                  onPressed: conversion.isValid ? _apply : null,
-                ),
+            )
+          else ...[
+            Text(l10n.currencyConversionSheetFromLabel, style: _sectionStyle),
+            const SizedBox(height: AppSpacing.xs),
+            _chips(sources, _from, _selectFrom),
+            const SizedBox(height: AppSpacing.md),
+            Text(l10n.currencyConversionSheetToLabel, style: _sectionStyle),
+            const SizedBox(height: AppSpacing.xs),
+            _chips(
+              _currencies.where((c) => c != _from).toList(),
+              _to,
+              _selectTo,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(l10n.currencyConversionSheetAmountLabel, style: _sectionStyle),
+            const SizedBox(height: AppSpacing.xs),
+            Center(
+              child: NumericAmountStepper(
+                value: _amount,
+                max: _balanceOf(_from),
+                autofocus: true,
+                fieldLabel: l10n.currencyConversionSheetAmountLabel,
+                decrementLabel: l10n.numericAmountDecreaseLabel,
+                incrementLabel: l10n.numericAmountIncreaseLabel,
+                onChanged: (value) => setState(() => _amount = value),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _Preview(conversion: conversion, from: _from, to: _to),
+          ],
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.currencyConversionSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.currencyConversionSheetApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: conversion.isValid ? _apply : null,
         ),
       ),
     );

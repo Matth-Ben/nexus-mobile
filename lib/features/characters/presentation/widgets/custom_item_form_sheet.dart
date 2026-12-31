@@ -4,20 +4,18 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/advanced_section.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
-import '../../../../core/widgets/display_text.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/labeled_switch_row.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/character_inventory_item.dart';
@@ -118,10 +116,8 @@ Future<CustomItemFormResult?> showCustomItemFormSheet(
   CustomItemInitialValues? initial,
   bool editQuantity = false,
 }) {
-  return showModalBottomSheet<CustomItemFormResult>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<CustomItemFormResult>(
+    context,
     builder: (context) => CustomItemFormSheet(
       attunedCount: attunedCount,
       attunementCap: attunementCap,
@@ -417,81 +413,40 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
       onPressed: () => Navigator.of(context).pop(),
     );
 
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.85,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(
-                title: !_isEditing
-                    ? l10n.addItemFlowCustomSheetTitle
-                    : widget.initial!.mode == CustomItemEditMode.enrich
-                    ? l10n.customItemEnrichTitle
-                    : l10n.customItemEditTitle,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    missing.isEmpty ? 0 : AppSpacing.lg,
-                  ),
-                  // Hôte : la zone de tap des sélecteurs dépasse un peu leur
-                  // piste.
-                  child: TapTargetHost(
-                    child: _kind == null
-                        ? _buildTypeStep(l10n)
-                        : _buildFormStep(l10n, stacked),
-                  ),
-                ),
-              ),
-              if (missing.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      l10n.customItemMissingLine(missing.join(', ')),
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: _kind == null
-                    ? SheetFooter(right: cancel)
-                    : SheetFooter(
-                        left: cancel,
-                        right: SheetButton(
-                          label: _isEditing
-                              ? l10n.customItemSaveButton
-                              : l10n.addItemFlowCustomAddButton,
-                          role: SheetButtonRole.primary,
-                          onPressed: _canSubmit ? _submit : null,
+    return SheetWindow(
+      title: !_isEditing
+          ? l10n.addItemFlowCustomSheetTitle
+          : widget.initial!.mode == CustomItemEditMode.enrich
+          ? l10n.customItemEnrichTitle
+          : l10n.customItemEditTitle,
+      expand: true,
+      content: _kind == null
+          ? _buildTypeStep(l10n)
+          : _buildFormStep(l10n, stacked),
+      footer: _kind == null
+          ? SheetFooter(right: cancel)
+          : SheetFooter(
+              message: missing.isEmpty
+                  ? null
+                  : Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.customItemMissingLine(missing.join(', ')),
+                        style: AppTypography.body(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
                         ),
                       ),
+                    ),
+              left: cancel,
+              right: SheetButton(
+                label: _isEditing
+                    ? l10n.customItemSaveButton
+                    : l10n.addItemFlowCustomAddButton,
+                role: SheetButtonRole.primary,
+                onPressed: _canSubmit ? _submit : null,
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 
@@ -503,12 +458,9 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DisplayText(
+        Text(
           l10n.addItemFlowCustomTypeSectionLabel,
-          style: AppTypography.display(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.cardTitle,
         ),
         if (widget.initial?.equipped ?? false) ...[
           Semantics(
@@ -1033,7 +985,7 @@ bool _isLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.5;
 
 /// Tuile de l'étape 1 : recette de `_CatalogItemRow` (badge d'icône 40×40, nom,
-/// sous-titre, chevron), fond `parchmentCard`, bordure `woodLight`, hauteur
+/// sous-titre, chevron), fond [TileSurface], bordure `woodLight`, hauteur
 /// minimale 64 ; aucun radio ni choix par défaut.
 class _KindTile extends StatelessWidget {
   const _KindTile({
@@ -1078,7 +1030,7 @@ class _KindTile extends StatelessWidget {
       child: Opacity(
         opacity: blocked ? 0.5 : 1,
         child: Material(
-          color: AppColors.parchmentCard,
+          color: TileSurface.of(context),
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             onTap: onTap,

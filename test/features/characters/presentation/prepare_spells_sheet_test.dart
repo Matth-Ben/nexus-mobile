@@ -12,6 +12,7 @@ import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/prepared_spells_limit.dart';
@@ -829,14 +830,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : `KeyboardSafeSheetHeight` protège
-  // aussi ce champ de recherche par cohérence avec le reste du gabarit B,
-  // même si en pratique ce champ, juste sous `SheetHeaderBar`, n'a jamais
-  // été menacé par le clavier (il reste visible bien avant que la sheet ne
-  // se réduise) — ce test documente l'absence de régression plutôt qu'une
-  // vraie discrimination (contrairement à `add_reward_sheet_test.dart` par
-  // exemple).
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026). La zone de recherche
+  // elle-même : `test/core/widgets/sheet_window_search_test.dart`.
   testWidgets(
     'clavier ouvert (champ de recherche) : reste entièrement visible, '
     'aucune exception',
@@ -847,7 +842,7 @@ void main() {
 
       await pumpSheet(tester, spells: [_prepared, _unprepared]);
 
-      final searchField = find.byType(TextField);
+      final searchField = find.byType(SheetSearchField);
       await tester.tap(searchField);
       await tester.pump();
 

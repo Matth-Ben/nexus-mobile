@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Libellé localisé d'une clé de caractéristique d'incantation raciale
@@ -29,10 +28,8 @@ String racialSpellcastingAbilityLabel(AppLocalizations l10n, String key) =>
 Future<String?> showRacialSpellcastingAbilitySheet(
   BuildContext context, {
   required List<String> options,
-}) => showModalBottomSheet<String>(
-  context: context,
-  backgroundColor: AppColors.parchmentCard,
-  isScrollControlled: true,
+}) => showSheetWindow<String>(
+  context,
   builder: (sheetContext) => _RacialSpellcastingAbilitySheet(options: options),
 );
 
@@ -53,60 +50,34 @@ class _RacialSpellcastingAbilitySheetState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      // Défile quand une grande police dépasse la hauteur de l'écran.
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.lg,
+    return SheetWindow(
+      title: l10n.racialSpellcastingAbilitySheetTitle,
+      subtitle: l10n.racialSpellcastingAbilitySheetSubtitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          for (final key in widget.options)
+            SelectableOptionTile(
+              key: ValueKey('racialAbilityOption-$key'),
+              title: racialSpellcastingAbilityLabel(l10n, key),
+              selected: _selected == key,
+              onTap: () => setState(() => _selected = key),
+            ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.racialSpellcastingAbilityCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.racialSpellcastingAbilitySheetTitle,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              l10n.racialSpellcastingAbilitySheetSubtitle,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            for (final key in widget.options) ...[
-              SelectableOptionTile(
-                key: ValueKey('racialAbilityOption-$key'),
-                title: racialSpellcastingAbilityLabel(l10n, key),
-                selected: _selected == key,
-                onTap: () => setState(() => _selected = key),
-              ),
-              if (key != widget.options.last)
-                const SizedBox(height: AppSpacing.xs),
-            ],
-            SheetFooter(
-              left: SheetButton(
-                label: l10n.racialSpellcastingAbilityCancelButton,
-                role: SheetButtonRole.secondary,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              right: SheetButton(
-                label: l10n.racialSpellcastingAbilityConfirmButton,
-                role: SheetButtonRole.primary,
-                onPressed: _selected == null
-                    ? null
-                    : () => Navigator.of(context).pop(_selected),
-              ),
-            ),
-          ],
+        right: SheetButton(
+          label: l10n.racialSpellcastingAbilityConfirmButton,
+          role: SheetButtonRole.primary,
+          onPressed: _selected == null
+              ? null
+              : () => Navigator.of(context).pop(_selected),
         ),
       ),
     );

@@ -8,6 +8,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_typography.dart';
+import 'package:personnages/core/widgets/display_text.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -1081,9 +1083,12 @@ void main() {
           expect(addBox.left - cancelBox.right, moreOrLessEquals(10));
           expect(addBox.right, lessThanOrEqualTo(320));
 
-          // Aucun texte sous 11 px, sauf les boutons V3 (8,5 : décision Q1).
+          // Aucun texte sous 11 px, sauf les boutons V3 (8,5 : décision Q1) et
+          // le titre de la fenêtre (10 : `V3SheetPV.dc.html:297`).
           for (final element in find.byType(Text).evaluate()) {
-            if (element.findAncestorWidgetOfExactType<SheetButton>() != null) {
+            if (element.findAncestorWidgetOfExactType<SheetButton>() != null ||
+                element.findAncestorWidgetOfExactType<DisplayText>()?.style ==
+                    AppTypography.pixelSheetTitle) {
               continue;
             }
             final size = (element.widget as Text).style?.fontSize;
@@ -1108,17 +1113,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier. `customItemDescriptionField`
-  // (type Arme, section avancée ouverte) est le dernier champ du formulaire
-  // — le plus exposé. Rejoué contre l'ancien `FractionallySizedBox`, ce test
-  // échoue bien (le champ reste sous le clavier simulé), confirmant qu'il
-  // détecte la régression corrigée ici — contrairement à
-  // `customItemWeightField` (plus haut dans le formulaire), qu'un simple
-  // défilement vers le champ focalisé suffit déjà à garder visible même
-  // sans ce correctif, et qui ne discriminait donc pas le bug.
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : la description, dernier champ,
+  // le plus exposé, reste au-dessus du clavier.
   group('clavier ouvert', () {
     testWidgets(
       'champ Description (type Arme, section avancée) : reste entièrement '

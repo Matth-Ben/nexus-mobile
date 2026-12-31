@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_failure.dart';
 import '../../domain/character_journal_entry.dart';
@@ -34,10 +32,8 @@ Future<void> showJournalEntryEditSheet(
   CharacterJournalEntry? entry,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final saved = await showSheetWindow<bool>(
+    context,
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) =>
@@ -140,74 +136,40 @@ class _JournalEntryEditSheetContentState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isEditing = widget.entry != null;
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: KeyboardSafeSheetHeight(
-          heightFactor: 0.7,
-          child: Container(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: isEditing
-                      ? l10n.characterJournalEntryEditSheetEditTitle
-                      : l10n.characterJournalEntryEditSheetAddTitle,
-                  closeEnabled: !_isSaving,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_errorMessage != null) ...[
-                          AlertBanner(message: _errorMessage!),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        TextFormField(
-                          controller: _controller,
-                          autofocus: !isEditing,
-                          minLines: 6,
-                          maxLines: null,
-                          decoration: InputDecoration(
-                            hintText: l10n.characterJournalEntryEditSheetHint,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    left: SheetButton(
-                      label: l10n.characterJournalEntryEditSheetCancelButton,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    right: SheetButton(
-                      label: l10n.characterJournalEntryEditSheetSaveButton,
-                      role: SheetButtonRole.primary,
-                      isLoading: _isSaving,
-                      onPressed: _submit,
-                    ),
-                  ),
-                ),
-              ],
+    return SheetWindow(
+      title: isEditing
+          ? l10n.characterJournalEntryEditSheetEditTitle
+          : l10n.characterJournalEntryEditSheetAddTitle,
+      closeEnabled: !_isSaving,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_errorMessage != null) ...[
+            AlertBanner(message: _errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          TextFormField(
+            controller: _controller,
+            autofocus: !isEditing,
+            minLines: 6,
+            maxLines: null,
+            decoration: InputDecoration(
+              hintText: l10n.characterJournalEntryEditSheetHint,
             ),
           ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.characterJournalEntryEditSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.characterJournalEntryEditSheetSaveButton,
+          role: SheetButtonRole.primary,
+          isLoading: _isSaving,
+          onPressed: _submit,
         ),
       ),
     );

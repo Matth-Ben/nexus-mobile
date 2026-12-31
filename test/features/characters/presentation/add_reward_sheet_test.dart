@@ -538,7 +538,7 @@ void main() {
       expect(button.onPressed, isNotNull);
 
       // Retire la ligne via le bouton close (le premier `Icons.close` est
-      // celui du `SheetHeaderBar`, le dernier celui de la ligne d'objet).
+      // celui de la fenêtre, le dernier celui de la ligne d'objet).
       await tester.tap(find.byIcon(Icons.close).last);
       await tester.pumpAndSettle();
 
@@ -723,16 +723,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier. Dernier des 5 champs de
-  // monnaie (PE) — écran réduit (400×600) et clavier occupant les 2/3 (400)
-  // nécessaires pour exposer réellement la régression, les champs de
-  // monnaie étant proches du haut de la sheet (même constat que
-  // `report_bug_sheet_test.dart`). Rejoué contre l'ancien
-  // `FractionallySizedBox` : échoue bien (champ à 342, au-delà des 200
-  // autorisés), confirmant que ce test détecte la régression corrigée ici.
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : le dernier champ de monnaie (PE),
+  // le plus exposé, reste au-dessus du clavier.
   testWidgets(
     'clavier ouvert (dernier champ de monnaie, PE) : reste entièrement '
     'visible au-dessus du clavier simulé',

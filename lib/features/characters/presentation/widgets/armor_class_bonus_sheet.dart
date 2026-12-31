@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 
 enum _ArmorClassAdjustmentSign { bonus, malus }
@@ -35,10 +33,8 @@ Future<void> showArmorClassBonusSheet(
   required int currentBonus,
   required ValueChanged<int> onApply,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (context) => _ArmorClassBonusSheetContent(
       currentBonus: currentBonus,
       onApply: onApply,
@@ -96,66 +92,48 @@ class _ArmorClassBonusSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
-        ),
-        // Hôte : la zone de tap du sélecteur dépasse un peu sa piste.
-        child: TapTargetHost(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.armorClassBonusSheetTitle,
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
+    return SheetWindow(
+      title: l10n.armorClassBonusSheetTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetSegmentedControl<_ArmorClassAdjustmentSign>(
+            options: [
+              SegmentedToggleOption(
+                value: _ArmorClassAdjustmentSign.bonus,
+                label: l10n.armorClassBonusSheetBonusOption,
               ),
-              const SizedBox(height: AppSpacing.md),
-              SheetSegmentedControl<_ArmorClassAdjustmentSign>(
-                options: [
-                  SegmentedToggleOption(
-                    value: _ArmorClassAdjustmentSign.bonus,
-                    label: l10n.armorClassBonusSheetBonusOption,
-                  ),
-                  SegmentedToggleOption(
-                    value: _ArmorClassAdjustmentSign.malus,
-                    label: l10n.armorClassBonusSheetMalusOption,
-                  ),
-                ],
-                value: _sign,
-                onChanged: (sign) => setState(() => _sign = sign),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: StepperCounter(
-                  value: _magnitude,
-                  onIncrement: () => setState(() => _magnitude++),
-                  onDecrement: _magnitude > 0
-                      ? () => setState(() => _magnitude--)
-                      : null,
-                ),
-              ),
-              SheetFooter(
-                left: SheetButton(
-                  label: l10n.armorClassBonusSheetClearButton,
-                  role: SheetButtonRole.secondary,
-                  onPressed: _clear,
-                ),
-                right: SheetButton(
-                  label: l10n.armorClassBonusSheetValidateButton,
-                  role: SheetButtonRole.primary,
-                  onPressed: _apply,
-                ),
+              SegmentedToggleOption(
+                value: _ArmorClassAdjustmentSign.malus,
+                label: l10n.armorClassBonusSheetMalusOption,
               ),
             ],
+            value: _sign,
+            onChanged: (sign) => setState(() => _sign = sign),
           ),
+          const SizedBox(height: AppSpacing.md),
+          Center(
+            child: StepperCounter(
+              value: _magnitude,
+              onIncrement: () => setState(() => _magnitude++),
+              onDecrement: _magnitude > 0
+                  ? () => setState(() => _magnitude--)
+                  : null,
+            ),
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.armorClassBonusSheetClearButton,
+          role: SheetButtonRole.secondary,
+          onPressed: _clear,
+        ),
+        right: SheetButton(
+          label: l10n.armorClassBonusSheetValidateButton,
+          role: SheetButtonRole.primary,
+          onPressed: _apply,
         ),
       ),
     );

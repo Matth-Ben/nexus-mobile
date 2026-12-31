@@ -212,7 +212,7 @@ void main() {
       await tester.tap(primarySheetButton('LANCER'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lancer Boule de feu'), findsOneWidget);
+      expect(find.text('LANCER BOULE DE FEU'), findsOneWidget);
       expect(find.text('Niveau 3'), findsOneWidget);
       expect(find.text('Niveau 4'), findsOneWidget);
       expect(find.text('Épuisé'), findsOneWidget);
@@ -1965,7 +1965,7 @@ void main() {
       await tester.tap(primarySheetButton('CAST'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Cast Boule de feu'), findsOneWidget);
+      expect(find.text('CAST BOULE DE FEU'), findsOneWidget);
       expect(find.text('Choose the slot level to use.'), findsOneWidget);
       expect(find.text('Level 3'), findsOneWidget);
       expect(find.text('Level 4'), findsOneWidget);

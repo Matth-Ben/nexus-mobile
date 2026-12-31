@@ -580,7 +580,7 @@ void main() {
       await tester.tap(find.text("PIÈCES D'OR"));
       await tester.pumpAndSettle();
 
-      expect(find.text("Ajuster les pièces d'or"), findsOneWidget);
+      expect(find.text("AJUSTER LES PIÈCES D'OR"), findsOneWidget);
 
       final incrementButton = find.bySemanticsLabel('Augmenter');
       await tester.tap(incrementButton);
@@ -600,7 +600,7 @@ void main() {
       await tester.tap(find.text("PIÈCES D'OR"), warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      expect(find.text("Ajuster les pièces d'or"), findsNothing);
+      expect(find.text("AJUSTER LES PIÈCES D'OR"), findsNothing);
     });
   });
 
@@ -1879,7 +1879,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit.
-      expect(find.text("Adjust pièces d'or"), findsOneWidget);
+      expect(find.text("ADJUST PIÈCES D'OR"), findsOneWidget);
       // `SheetSegmentedControl` met ses libellés en majuscules (voir
       // `core/widgets/segmented_toggle.dart`).
       expect(find.text('ADD'), findsOneWidget);

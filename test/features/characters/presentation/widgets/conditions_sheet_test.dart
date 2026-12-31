@@ -12,6 +12,8 @@ import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
 import 'package:personnages/core/widgets/selection_checkbox.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_footer.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_texts.dart';
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
@@ -112,18 +114,19 @@ SheetButton _saveButton(WidgetTester tester) =>
 
 Future<void> _tapRow(WidgetTester tester, String label) async {
   final row = find.text(label);
-  // Retour en haut de la liste, puis défilement vers le bas jusqu'à la ligne.
-  await tester.drag(find.byType(ListView), const Offset(0, 10000));
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    row,
-    80,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await tester.ensureVisible(row);
   await tester.pumpAndSettle();
   await tester.tap(row);
   await tester.pump();
 }
+
+/// La liste, dans le cadre dont le pied reste fixe.
+final _list = find
+    .descendant(
+      of: find.byType(ConditionsSheet),
+      matching: find.byType(Scrollable),
+    )
+    .last;
 
 double _top(WidgetTester tester, String label) =>
     tester.getTopLeft(find.text(label)).dy;
@@ -139,15 +142,13 @@ void main() {
         find.text("Informatif : n'a aucun effet sur les calculs."),
         findsOneWidget,
       );
-      expect(find.byType(PixelIcon), findsAtLeastNWidgets(4));
+      expect(find.byType(PixelIcon), findsNWidgets(14));
       expect(find.byType(TextField), findsNothing); // pas de recherche
-      final listView = tester.widget<ListView>(find.byType(ListView));
-      expect(listView.semanticChildCount ?? 14, 14);
       // Le corps défile (jamais plafonné) : la dernière ligne est atteignable.
       await tester.scrollUntilVisible(
         find.text('Pétrifié'),
         100,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _list,
       );
       expect(find.text('Pétrifié'), findsOneWidget);
     });
@@ -160,16 +161,12 @@ void main() {
       final seen = <String>[];
       for (final label in _frOrder) {
         final finder = find.text(label);
-        await tester.scrollUntilVisible(
-          finder,
-          80,
-          scrollable: find.byType(Scrollable).first,
-        );
+        await tester.scrollUntilVisible(finder, 80, scrollable: _list);
         seen.add(label);
       }
       expect(seen, _frOrder);
       // Vérification de la position relative sur les 5 premières visibles.
-      await tester.drag(find.byType(ListView), const Offset(0, 5000));
+      await tester.drag(_list, const Offset(0, 5000));
       await tester.pumpAndSettle();
       for (var i = 0; i < 4; i++) {
         expect(
@@ -191,7 +188,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Unconscious'),
         100,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _list,
       );
       expect(find.text('Unconscious'), findsOneWidget);
     });
@@ -258,10 +255,13 @@ void main() {
       await _tapRow(tester, 'Charmé');
       expect(find.text('Tout décocher'), findsOneWidget);
       expect(
-        tester.getSize(find.widgetWithText(TextButton, 'Tout décocher')).height,
-        greaterThanOrEqualTo(44),
+        tester.widget<SheetFooterLink>(find.byType(SheetFooterLink)).label,
+        'Tout décocher',
       );
-      await tester.tap(find.text('Tout décocher'));
+      // Zone de toucher de 44 : 21 sous le milieu du texte.
+      await tester.tapAt(
+        tester.getCenter(find.text('Tout décocher')) + const Offset(0, 21),
+      );
       await tester.pump();
       expect(find.text('Tout décocher'), findsNothing);
       expect(
@@ -362,12 +362,11 @@ void main() {
       expect(_saveButton(tester).isLoading, isTrue);
       // Cases désactivées : un tap sur « Aveuglé » (en haut de la liste) ne la
       // coche pas.
-      await tester.drag(find.byType(ListView), const Offset(0, 10000));
+      await tester.drag(_list, const Offset(0, 10000));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.text('Aveuglé'));
       await tester.pump();
-      // La case de cette ligne : depuis le pied en rangée (ticket #417), la
-      // liste est plus haute et « Charmé », coché avant, y reste construit.
+      // La case de cette ligne : « Charmé », coché avant, l'est toujours.
       expect(
         tester
             .widget<SelectionCheckbox>(
@@ -384,7 +383,9 @@ void main() {
       );
       // Fermeture et Annuler désactivés.
       expect(
-        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+        tester
+            .widget<SheetRoundButton>(find.byType(SheetRoundButton))
+            .onPressed,
         isNull,
       );
       await tester.tap(find.text('ANNULER'));
@@ -405,7 +406,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Pétrifié'),
         100,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: _list,
       );
       expect(tester.takeException(), isNull);
       expect(find.text('ENREGISTRER'), findsOneWidget);
@@ -431,7 +432,10 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('ENREGISTRER'), findsOneWidget);
         // D195 (d) : le bouton reste atteignable (non masqué, hors de l'écran
-        // ou recouvert) malgré la bannière et la police x2,0.
+        // ou recouvert) malgré la bannière et la police x2,0. Le pied, trop
+        // haut ici, défile avec la liste (`FooterScrollView`).
+        await tester.ensureVisible(find.text('ENREGISTRER'));
+        await tester.pumpAndSettle();
         expect(find.text('ENREGISTRER').hitTestable(), findsOneWidget);
       },
     );
@@ -468,14 +472,10 @@ void main() {
           // Retour en haut de la liste avant chaque recherche : l'ordre
           // d'affichage (alphabétique localisé) diffère de l'ordre de
           // l'énumération.
-          await tester.drag(find.byType(ListView), const Offset(0, 10000));
+          await tester.drag(_list, const Offset(0, 10000));
           await tester.pumpAndSettle();
           final label = find.text(condition.label(l10n));
-          await tester.scrollUntilVisible(
-            label,
-            80,
-            scrollable: find.byType(Scrollable).first,
-          );
+          await tester.scrollUntilVisible(label, 80, scrollable: _list);
           expect(label, findsOneWidget, reason: condition.name);
           found.add(condition);
         }

@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/features/characters/data/pact_weapon_repository.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
@@ -218,12 +220,12 @@ void main() {
       _FakePactWeaponRepository(options: [_rapier, _dagger, _shortSword]),
     );
 
-    await tester.enterText(find.byType(TextFormField), 'EPEE');
+    await tester.enterText(find.byType(TextField), 'EPEE');
     await tester.pump();
     expect(find.text('Épée courte'), findsOneWidget);
     expect(find.text('Dague'), findsNothing);
 
-    await tester.enterText(find.byType(TextFormField), 'zzz');
+    await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pump();
     expect(find.text('Aucune arme trouvée.'), findsOneWidget);
   });
@@ -339,7 +341,7 @@ void main() {
       _FakePactWeaponRepository(options: [_rapier]),
     );
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byType(SheetRoundButton));
     await tester.pumpAndSettle();
 
     expect(harness.completed, isTrue);
@@ -371,15 +373,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : `KeyboardSafeSheetHeight` protège
-  // aussi ce champ de recherche par cohérence avec le reste du gabarit B
-  // (même mécanisme partagé que les sheets à champ en bas de la liste),
-  // même si en pratique ce champ, juste sous `SheetHeaderBar`, n'a jamais
-  // été menacé par le clavier (il reste visible bien avant que la sheet ne
-  // se réduise) — ce test documente l'absence de régression plutôt qu'une
-  // vraie discrimination (contrairement à `add_reward_sheet_test.dart` par
-  // exemple).
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026). La zone de recherche
+  // elle-même : `test/core/widgets/sheet_window_search_test.dart`.
   testWidgets(
     'clavier ouvert (champ de recherche) : reste entièrement visible, '
     'aucune exception',
@@ -389,7 +384,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpAndSettle();
 
-      final searchField = find.byType(TextFormField);
+      final searchField = find.byType(SheetSearchField);
       await tester.tap(searchField);
       await tester.pump();
 

@@ -1749,7 +1749,7 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemClaimButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text("S'attribuer Potion"), findsOneWidget);
+      expect(find.text("S'ATTRIBUER POTION"), findsOneWidget);
       // Plafond : la quantité disponible (3).
       await tester.tap(find.byIcon(Icons.add).last);
       await tester.pump();
@@ -1824,7 +1824,7 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemEditButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Quantité de Potion'), findsOneWidget);
+      expect(find.text('QUANTITÉ DE POTION'), findsOneWidget);
       // Le stepper de quantité (`StepperCounter`), distinct du stepper de
       // prix (`NumericAmountStepper`, spec du prix d'un objet modifiable,
       // §4) qui porte lui aussi une icône `Icons.add`.
@@ -1862,7 +1862,7 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemEditButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Prix'), findsOneWidget);
+      expect(find.text('PRIX'), findsOneWidget);
       expect(find.text('Retire la surcharge'), findsNothing);
 
       await tester.enterText(

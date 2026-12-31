@@ -1443,9 +1443,9 @@
     }
   },
 
-  "characterListFilterSheetTitle": "FILTRER ET TRIER",
+  "characterListFilterSheetTitle": "Filtrer et trier",
   "@characterListFilterSheetTitle": {
-    "description": "Titre de la sheet \"Filtrer\" (`SheetHeaderBar`, `character_list_filter_sheet.dart`), déjà en majuscules."
+    "description": "Titre de la sheet \"Filtrer et trier\" (`character_list_filter_sheet.dart`), affiché en majuscules."
   },
   "characterListFilterSheetStatusSection": "STATUT",
   "@characterListFilterSheetStatusSection": {
@@ -2161,9 +2161,9 @@
     "description": "Bouton primaire de `hp_adjustment_sheet.dart` en mode PV temporaires."
   },
 
-  "addRewardSheetTitle": "AJOUTER UNE RÉCOMPENSE",
+  "addRewardSheetTitle": "Ajouter une récompense",
   "@addRewardSheetTitle": {
-    "description": "Titre (`SheetHeaderBar`) de `add_reward_sheet.dart`, déjà en majuscules."
+    "description": "Titre de `add_reward_sheet.dart`, affiché en majuscules."
   },
   "addRewardSheetCurrencyLabel": "MONNAIE",
   "@addRewardSheetCurrencyLabel": {
@@ -3738,7 +3738,7 @@
   "@proficiencyDetailPanelYesLabel": {
     "description": "Valeur de la ligne \"Désavantage discrétion\" quand vrai, `showProficiencyDetailPanel`."
   },
-  "pactWeaponPickerSheetTitle": "FORME DE L'ARME",
+  "pactWeaponPickerSheetTitle": "Forme de l'arme",
   "@pactWeaponPickerSheetTitle": {
     "description": "Titre de la feuille `showPactWeaponPickerSheet`."
   },
@@ -4212,7 +4212,7 @@
   "@addItemFlowCatalogTitleSingle": {
     "description": "Titre du menu `showAddItemEntrySheet` et de la sheet \"Depuis le catalogue\" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`)."
   },
-  "addItemFlowCatalogTitleMulti": "AJOUTER DES OBJETS",
+  "addItemFlowCatalogTitleMulti": "Ajouter des objets",
   "@addItemFlowCatalogTitleMulti": {
     "description": "Titre de la sheet \"Depuis le catalogue\" en sélection multiple (`_ItemCatalogPickerContent`, `multiSelect: true`)."
   },
@@ -4287,7 +4287,7 @@
   "@addItemFlowQuantitySheetAddButton": {
     "description": "Bouton \"Ajouter\" de la sheet légère de quantité (`_ItemQuantitySheetContent`)."
   },
-  "addItemFlowCustomSheetTitle": "OBJET PERSONNALISÉ",
+  "addItemFlowCustomSheetTitle": "Objet personnalisé",
   "@addItemFlowCustomSheetTitle": {
     "description": "Titre de la sheet \"Objet personnalisé\" (`_CustomItemPickerContent`)."
   },
@@ -5239,9 +5239,9 @@
   "@spellPreparationCardInfoEntryChangeListBody": {
     "description": "Corps de la cinquième entrée (dernière) de `showSpellPreparationInfoSheet`."
   },
-  "prepareSpellsSheetTitle": "PRÉPARER MES SORTS",
+  "prepareSpellsSheetTitle": "Préparer mes sorts",
   "@prepareSpellsSheetTitle": {
-    "description": "Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`)."
+    "description": "Titre de `showPrepareSpellsSheet`, affiché en majuscules."
   },
   "prepareSpellsSheetSearchHint": "Rechercher un sort",
   "@prepareSpellsSheetSearchHint": {
@@ -5332,9 +5332,9 @@
   "@characterStoryTabBodyEmptyStateButtonLabel": {
     "description": "`PrimaryButton` de `_EmptyStoryState` (met son libellé en majuscules à l'affichage), absent en lecture seule."
   },
-  "characterStoryEditSheetTitle": "MODIFIER L'HISTOIRE",
+  "characterStoryEditSheetTitle": "Modifier l'histoire",
   "@characterStoryEditSheetTitle": {
-    "description": "Titre du `SheetHeaderBar` de la sheet \"Modifier l'histoire\"."
+    "description": "Titre de la sheet \"Modifier l'histoire\", affiché en majuscules."
   },
   "characterStoryEditSheetCancelButton": "Annuler",
   "@characterStoryEditSheetCancelButton": {
@@ -5468,13 +5468,13 @@
   "@characterJournalCardRemoveGenericErrorMessage": {
     "description": "SnackBar d'échec inattendu de `_confirmAndRemove`."
   },
-  "characterJournalEntryEditSheetAddTitle": "AJOUTER UNE NOTE",
+  "characterJournalEntryEditSheetAddTitle": "Ajouter une note",
   "@characterJournalEntryEditSheetAddTitle": {
-    "description": "Titre du `SheetHeaderBar` en mode ajout (`entry` null)."
+    "description": "Titre de `showJournalEntryEditSheet` en mode ajout (`entry` null), affiché en majuscules."
   },
-  "characterJournalEntryEditSheetEditTitle": "MODIFIER LA NOTE",
+  "characterJournalEntryEditSheetEditTitle": "Modifier la note",
   "@characterJournalEntryEditSheetEditTitle": {
-    "description": "Titre du `SheetHeaderBar` en mode édition (`entry` non null)."
+    "description": "Titre de `showJournalEntryEditSheet` en mode édition (`entry` non null), affiché en majuscules."
   },
   "characterJournalEntryEditSheetHint": "Note de séance, événement marquant…",
   "@characterJournalEntryEditSheetHint": {
@@ -5873,9 +5873,9 @@
       }
     }
   },
-  "conditionsSheetTitle": "ÉTATS",
+  "conditionsSheetTitle": "États",
   "@conditionsSheetTitle": {
-    "description": "Titre de la feuille de sélection des conditions (palier display)."
+    "description": "Titre de la feuille de sélection des conditions, affiché en majuscules."
   },
   "conditionsSheetSubtitle": "Informatif : n'a aucun effet sur les calculs.",
   "@conditionsSheetSubtitle": {
@@ -6236,7 +6236,7 @@
       }
     }
   },
-  "spellFilterSheetTitle": "FILTRER LES SORTS",
+  "spellFilterSheetTitle": "Filtrer les sorts",
   "@spellFilterSheetTitle": {
     "description": "Titre de la feuille de filtres de sorts."
   },
@@ -7891,11 +7891,11 @@
   "@itemInfoPanelArmorCategoryLabel": {
     "description": "Ligne « Catégorie d'armure » du panneau Infos d'une armure personnalisée."
   },
-  "customItemEditTitle": "MODIFIER L'OBJET",
+  "customItemEditTitle": "Modifier l'objet",
   "@customItemEditTitle": {
     "description": "Titre de la feuille d'édition d'un objet personnalisé typé (P7 PR 4)."
   },
-  "customItemEnrichTitle": "ENRICHIR L'OBJET",
+  "customItemEnrichTitle": "Enrichir l'objet",
   "@customItemEnrichTitle": {
     "description": "Titre de la feuille d'enrichissement d'un ancien objet personnalisé sans type (P7 PR 4)."
   },
@@ -8322,6 +8322,22 @@
   "groupNoteEntryActionSheetTitle": "Note",
   "@groupNoteEntryActionSheetTitle": {
     "description": "Titre du menu d'une note de groupe (`group_notes_tab_body.dart`)."
+  },
+  "abandonCreationTitle": "Abandonner la création ?",
+  "@abandonCreationTitle": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une création."
+  },
+  "abandonCreationMessage": "Les choix déjà faits dans ce brouillon seront perdus. Cette action est définitive.",
+  "@abandonCreationMessage": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une création."
+  },
+  "abandonEditTitle": "Annuler les modifications ?",
+  "@abandonEditTitle": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une modification."
+  },
+  "abandonEditMessage": "Le personnage reste tel qu'il était : rien de ce qui a été changé dans cet assistant ne sera enregistré.",
+  "@abandonEditMessage": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une modification."
   },
   "abandonCreationContinueButton": "Continuer",
   "@abandonCreationContinueButton": {

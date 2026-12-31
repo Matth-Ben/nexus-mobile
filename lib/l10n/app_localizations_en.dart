@@ -1212,7 +1212,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterListFilterSheetTitle => 'FILTER AND SORT';
+  String get characterListFilterSheetTitle => 'Filter and sort';
 
   @override
   String get characterListFilterSheetStatusSection => 'STATUS';
@@ -1724,7 +1724,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hpAdjustmentSheetTemporaryApplyButton => 'Add';
 
   @override
-  String get addRewardSheetTitle => 'ADD A REWARD';
+  String get addRewardSheetTitle => 'Add a reward';
 
   @override
   String get addRewardSheetCurrencyLabel => 'CURRENCY';
@@ -2813,7 +2813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proficiencyDetailPanelYesLabel => 'Yes';
 
   @override
-  String get pactWeaponPickerSheetTitle => 'WEAPON FORM';
+  String get pactWeaponPickerSheetTitle => 'Weapon form';
 
   @override
   String get pactWeaponPickerSheetSearchHint => 'Search for a weapon...';
@@ -3162,7 +3162,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowCatalogTitleSingle => 'Add an item';
 
   @override
-  String get addItemFlowCatalogTitleMulti => 'ADD ITEMS';
+  String get addItemFlowCatalogTitleMulti => 'Add items';
 
   @override
   String get addItemFlowSearchHint => 'Search for an item...';
@@ -3211,7 +3211,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowQuantitySheetAddButton => 'Add';
 
   @override
-  String get addItemFlowCustomSheetTitle => 'CUSTOM ITEM';
+  String get addItemFlowCustomSheetTitle => 'Custom item';
 
   @override
   String get addItemFlowCustomNameSectionLabel => 'ITEM NAME';
@@ -3867,7 +3867,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list of prepared spells changes after a long rest: the long rest offers to keep your list or change it.';
 
   @override
-  String get prepareSpellsSheetTitle => 'PREPARE MY SPELLS';
+  String get prepareSpellsSheetTitle => 'Prepare my spells';
 
   @override
   String get prepareSpellsSheetSearchHint => 'Search for a spell';
@@ -3932,7 +3932,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterStoryTabBodyEmptyStateButtonLabel => 'Tell my story';
 
   @override
-  String get characterStoryEditSheetTitle => 'EDIT STORY';
+  String get characterStoryEditSheetTitle => 'Edit story';
 
   @override
   String get characterStoryEditSheetCancelButton => 'Cancel';
@@ -4046,10 +4046,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t delete this note. Try again.';
 
   @override
-  String get characterJournalEntryEditSheetAddTitle => 'ADD A NOTE';
+  String get characterJournalEntryEditSheetAddTitle => 'Add a note';
 
   @override
-  String get characterJournalEntryEditSheetEditTitle => 'EDIT NOTE';
+  String get characterJournalEntryEditSheetEditTitle => 'Edit note';
 
   @override
   String get characterJournalEntryEditSheetHint =>
@@ -4360,7 +4360,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get conditionsSheetTitle => 'CONDITIONS';
+  String get conditionsSheetTitle => 'Conditions';
 
   @override
   String get conditionsSheetSubtitle =>
@@ -4655,7 +4655,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get spellFilterSheetTitle => 'FILTER SPELLS';
+  String get spellFilterSheetTitle => 'Filter spells';
 
   @override
   String get spellFilterLevelSection => 'Level';
@@ -5910,10 +5910,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemInfoPanelArmorCategoryLabel => 'Armor category';
 
   @override
-  String get customItemEditTitle => 'EDIT ITEM';
+  String get customItemEditTitle => 'Edit item';
 
   @override
-  String get customItemEnrichTitle => 'ENRICH ITEM';
+  String get customItemEnrichTitle => 'Enrich item';
 
   @override
   String get customItemSaveButton => 'Save';
@@ -6759,6 +6759,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupNoteEntryActionSheetTitle => 'Note';
+
+  @override
+  String get abandonCreationTitle => 'Discard this draft?';
+
+  @override
+  String get abandonCreationMessage =>
+      'The choices already made in this draft will be lost. This cannot be undone.';
+
+  @override
+  String get abandonEditTitle => 'Discard changes?';
+
+  @override
+  String get abandonEditMessage =>
+      'The character stays as it was: nothing you changed in this wizard will be saved.';
 
   @override
   String get abandonCreationContinueButton => 'Continue';

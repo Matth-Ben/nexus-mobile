@@ -7,7 +7,7 @@ import '../../../../core/widgets/checkable_option_tile.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_list_sort.dart';
 import '../../domain/character_status_filter.dart';
@@ -39,10 +39,8 @@ Future<CharacterListFilterSelection?> showCharacterListFilterSheet(
   required Set<CharacterStatusFilter> selectedStatuses,
   CharacterListSort selectedSort = CharacterListSort.defaultOrder,
 }) {
-  return showModalBottomSheet<CharacterListFilterSelection>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<CharacterListFilterSelection>(
+    context,
     builder: (sheetContext) => _CharacterListFilterSheetContent(
       availableClassNames: availableClassNames,
       initialClassSelection: selectedClassNames,
@@ -105,103 +103,73 @@ class _CharacterListFilterSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.75,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.characterListFilterSheetTitle),
-              Expanded(
-                child: ListView(
-                  // Clé stable pour les tests (`character_list_screen_test.dart`,
-                  // `dragUntilVisible`) : sans elle, `find.byType(Scrollable)`
-                  // est ambigu tant que la sheet est ouverte par-dessus la
-                  // liste des personnages (elle aussi scrollable).
-                  key: const Key('characterListFilterOptions'),
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  children: [
-                    _SectionLabel(l10n.characterListFilterSheetSortSection),
-                    const SizedBox(height: AppSpacing.sm),
-                    for (final (i, mode)
-                        in CharacterListSort.values.indexed) ...[
-                      if (i > 0) const SizedBox(height: AppSpacing.sm),
-                      SelectableOptionTile(
-                        title: _sortTitle(l10n, mode),
-                        subtitle: _sortSubtitle(l10n, mode),
-                        subtitleMaxLines: null,
-                        selected: _sort == mode,
-                        onTap: () => setState(() => _sort = mode),
-                      ),
-                    ],
-                    const SizedBox(height: _sectionGap),
-                    _SectionLabel(l10n.characterListFilterSheetStatusSection),
-                    const SizedBox(height: AppSpacing.sm),
-                    for (final (i, status)
-                        in CharacterStatusFilter.values.indexed) ...[
-                      if (i > 0) const SizedBox(height: AppSpacing.sm),
-                      CheckableOptionTile(
-                        title: _statusLabel(l10n, status),
-                        checked: _statusSelection.contains(status),
-                        onTap: () => _toggleStatus(status),
-                      ),
-                    ],
-                    if (widget.availableClassNames.isNotEmpty) ...[
-                      const SizedBox(height: _sectionGap),
-                      _SectionLabel(l10n.characterListFilterSheetClassSection),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (final (i, className)
-                          in widget.availableClassNames.indexed) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.sm),
-                        CheckableOptionTile(
-                          title: className,
-                          checked: _classSelection.contains(className),
-                          onTap: () => _toggleClass(className),
-                        ),
-                      ],
-                    ],
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: SheetFooter(
-                  left: SheetButton(
-                    label: l10n.characterListFilterSheetResetButton,
-                    role: SheetButtonRole.secondary,
-                    onPressed: _hasSelection
-                        ? () => setState(() {
-                            _classSelection = {};
-                            _statusSelection = {};
-                            _sort = CharacterListSort.defaultOrder;
-                          })
-                        : null,
-                  ),
-                  right: SheetButton(
-                    label: l10n.characterListFilterSheetApplyButton,
-                    role: SheetButtonRole.primary,
-                    onPressed: () => Navigator.of(context).pop((
-                      statuses: _statusSelection,
-                      classNames: _classSelection,
-                      sort: _sort,
-                    )),
-                  ),
-                ),
+    return SheetWindow(
+      title: l10n.characterListFilterSheetTitle,
+      content: Column(
+        // Clé pour les tests : la sheet s'ouvre par-dessus la liste des
+        // personnages, dont les tuiles portent parfois les mêmes textes.
+        key: const Key('characterListFilterOptions'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionLabel(l10n.characterListFilterSheetSortSection),
+          const SizedBox(height: AppSpacing.sm),
+          for (final (i, mode) in CharacterListSort.values.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            SelectableOptionTile(
+              title: _sortTitle(l10n, mode),
+              subtitle: _sortSubtitle(l10n, mode),
+              subtitleMaxLines: null,
+              selected: _sort == mode,
+              onTap: () => setState(() => _sort = mode),
+            ),
+          ],
+          const SizedBox(height: _sectionGap),
+          _SectionLabel(l10n.characterListFilterSheetStatusSection),
+          const SizedBox(height: AppSpacing.sm),
+          for (final (i, status) in CharacterStatusFilter.values.indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.sm),
+            CheckableOptionTile(
+              title: _statusLabel(l10n, status),
+              checked: _statusSelection.contains(status),
+              onTap: () => _toggleStatus(status),
+            ),
+          ],
+          if (widget.availableClassNames.isNotEmpty) ...[
+            const SizedBox(height: _sectionGap),
+            _SectionLabel(l10n.characterListFilterSheetClassSection),
+            const SizedBox(height: AppSpacing.sm),
+            for (final (i, className)
+                in widget.availableClassNames.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              CheckableOptionTile(
+                title: className,
+                checked: _classSelection.contains(className),
+                onTap: () => _toggleClass(className),
               ),
             ],
-          ),
+          ],
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.characterListFilterSheetResetButton,
+          role: SheetButtonRole.secondary,
+          onPressed: _hasSelection
+              ? () => setState(() {
+                  _classSelection = {};
+                  _statusSelection = {};
+                  _sort = CharacterListSort.defaultOrder;
+                })
+              : null,
+        ),
+        right: SheetButton(
+          label: l10n.characterListFilterSheetApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: () => Navigator.of(context).pop((
+            statuses: _statusSelection,
+            classNames: _classSelection,
+            sort: _sort,
+          )),
         ),
       ),
     );

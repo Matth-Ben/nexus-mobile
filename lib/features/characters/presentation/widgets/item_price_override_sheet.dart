@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/currency_kind.dart';
@@ -53,10 +52,8 @@ Future<ItemPriceOverrideResult?> showItemPriceOverrideSheet(
   num? initialAmount,
   CurrencyKind? initialCurrency,
 }) {
-  return showModalBottomSheet<ItemPriceOverrideResult>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<ItemPriceOverrideResult>(
+    context,
     builder: (context) => _ItemPriceOverrideSheetContent(
       itemName: itemName,
       officialPriceAmount: officialPriceAmount,
@@ -120,123 +117,56 @@ class _ItemPriceOverrideSheetContentState
     final l10n = AppLocalizations.of(context)!;
     final official = widget.officialPriceAmount;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
+    return SheetWindow(
+      title: l10n.itemPriceOverrideSheetTitle(widget.itemName),
+      subtitle: official == null
+          ? null
+          : l10n.itemPriceOverrideOfficialCaption(
+              l10n.itemPriceValue(
+                GoldAmountFormatter.format(official),
+                CurrencyKind.gold.unitLabel,
+              ),
+            ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: NumericAmountStepper(
+              value: _amount,
+              max: priceOverrideAmountMax,
+              autofocus: true,
+              fieldLabel: l10n.customItemPriceSectionLabel,
+              decrementLabel: l10n.numericAmountDecreaseLabel,
+              incrementLabel: l10n.numericAmountIncreaseLabel,
+              onChanged: (value) => setState(() => _amount = value),
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.itemPriceOverrideSheetTitle(widget.itemName),
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (official != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  l10n.itemPriceOverrideOfficialCaption(
-                    l10n.itemPriceValue(
-                      GoldAmountFormatter.format(official),
-                      CurrencyKind.gold.unitLabel,
-                    ),
-                  ),
-                  style: AppTypography.body(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: NumericAmountStepper(
-                  value: _amount,
-                  max: priceOverrideAmountMax,
-                  autofocus: true,
-                  fieldLabel: l10n.customItemPriceSectionLabel,
-                  decrementLabel: l10n.numericAmountDecreaseLabel,
-                  incrementLabel: l10n.numericAmountIncreaseLabel,
-                  onChanged: (value) => setState(() => _amount = value),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              CurrencyPickerChips(
-                value: _currency,
-                onChanged: (value) => setState(() => _currency = value),
-              ),
-              SheetFooter(
-                left: SheetButton(
-                  label: l10n.currencyAdjustmentSheetCancelButton,
-                  role: SheetButtonRole.secondary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-                right: SheetButton(
-                  label: l10n.itemPriceOverrideSaveButton,
-                  role: SheetButtonRole.primary,
-                  onPressed: _save,
-                ),
-              ),
-              if (_hasExistingOverride) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Center(child: _RemoveOverrideLink(onTap: _removeOverride)),
-              ],
-            ],
+          const SizedBox(height: AppSpacing.sm),
+          CurrencyPickerChips(
+            value: _currency,
+            onChanged: (value) => setState(() => _currency = value),
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-/// Lien « Retirer la surcharge » (§2d) — même gabarit que
-/// `item_info_panel.dart::_ToggleAttunedLink` (`body` 13 w700
-/// `textSecondary`, zone de tap 44 px min-height), icône
-/// [Icons.remove_circle_outline]. Aucune confirmation (non destructif, le
-/// prix officiel n'est jamais perdu).
-class _RemoveOverrideLink extends StatelessWidget {
-  const _RemoveOverrideLink({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
-      label: l10n.itemPriceOverrideRemoveLink,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.remove_circle_outline,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                l10n.itemPriceOverrideRemoveLink,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.currencyAdjustmentSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
+        right: SheetButton(
+          label: l10n.itemPriceOverrideSaveButton,
+          role: SheetButtonRole.primary,
+          onPressed: _save,
+        ),
+        caption: _hasExistingOverride
+            ? SheetFooterLink(
+                label: l10n.itemPriceOverrideRemoveLink,
+                icon: Icons.remove_circle_outline,
+                onPressed: _removeOverride,
+              )
+            : null,
       ),
     );
   }

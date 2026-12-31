@@ -7,7 +7,7 @@ import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/currency_kind.dart';
 import 'currency_conversion_sheet.dart';
@@ -39,10 +39,8 @@ Future<void> showCurrencyAdjustmentSheet(
   Map<CurrencyKind, int>? balances,
   ValueChanged<Map<CurrencyKind, int>>? onConvert,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<void>(
+    context,
     builder: (context) => _CurrencyAdjustmentSheetContent(
       currency: currency,
       currentAmount: currentAmount,
@@ -120,94 +118,73 @@ class _CurrencyAdjustmentSheetContentState
     final l10n = AppLocalizations.of(context)!;
     final canConvert = widget.balances != null && widget.onConvert != null;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
+    return SheetWindow(
+      title: l10n.currencyAdjustmentSheetTitle(widget.currency.fullLabel),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetSegmentedControl<_CurrencyAdjustmentMode>(
+            options: [
+              SegmentedToggleOption(
+                value: _CurrencyAdjustmentMode.add,
+                label: l10n.currencyAdjustmentSheetAddOption,
+              ),
+              SegmentedToggleOption(
+                value: _CurrencyAdjustmentMode.remove,
+                label: l10n.currencyAdjustmentSheetRemoveOption,
+              ),
+            ],
+            value: _mode,
+            onChanged: _selectMode,
           ),
-          // Hôte : la zone de tap du sélecteur dépasse un peu sa piste.
-          child: TapTargetHost(
+          const SizedBox(height: AppSpacing.md),
+          Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  l10n.currencyAdjustmentSheetTitle(widget.currency.fullLabel),
-                  style: AppTypography.body(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
+                NumericAmountStepper(
+                  value: _amount,
+                  max: _maxAmount,
+                  autofocus: true,
+                  fieldLabel: l10n.currencyAdjustmentSheetAmountFieldLabel,
+                  decrementLabel: l10n.numericAmountDecreaseLabel,
+                  incrementLabel: l10n.numericAmountIncreaseLabel,
+                  onChanged: (value) => setState(() => _amount = value),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                SheetSegmentedControl<_CurrencyAdjustmentMode>(
-                  options: [
-                    SegmentedToggleOption(
-                      value: _CurrencyAdjustmentMode.add,
-                      label: l10n.currencyAdjustmentSheetAddOption,
-                    ),
-                    SegmentedToggleOption(
-                      value: _CurrencyAdjustmentMode.remove,
-                      label: l10n.currencyAdjustmentSheetRemoveOption,
-                    ),
-                  ],
-                  value: _mode,
-                  onChanged: _selectMode,
+                _AmountHint(
+                  _mode == _CurrencyAdjustmentMode.remove
+                      ? l10n.currencyAdjustmentSheetBalanceHint(
+                          widget.currentAmount,
+                        )
+                      : l10n.numericAmountMaxHint(_maxAddAmount),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      NumericAmountStepper(
-                        value: _amount,
-                        max: _maxAmount,
-                        autofocus: true,
-                        fieldLabel:
-                            l10n.currencyAdjustmentSheetAmountFieldLabel,
-                        decrementLabel: l10n.numericAmountDecreaseLabel,
-                        incrementLabel: l10n.numericAmountIncreaseLabel,
-                        onChanged: (value) => setState(() => _amount = value),
-                      ),
-                      _AmountHint(
-                        _mode == _CurrencyAdjustmentMode.remove
-                            ? l10n.currencyAdjustmentSheetBalanceHint(
-                                widget.currentAmount,
-                              )
-                            : l10n.numericAmountMaxHint(_maxAddAmount),
-                      ),
-                    ],
-                  ),
-                ),
-                SheetFooter(
-                  left: SheetButton(
-                    label: l10n.currencyAdjustmentSheetCancelButton,
-                    role: SheetButtonRole.secondary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  right: SheetButton(
-                    label: l10n.currencyAdjustmentSheetApplyButton,
-                    role: SheetButtonRole.primary,
-                    onPressed: _amount > 0 ? _apply : null,
-                  ),
-                ),
-                if (canConvert)
-                  SheetFooter(
-                    topMargin: SheetFooter.gap,
-                    right: SheetButton(
-                      label: l10n.currencyAdjustmentSheetConvertButton,
-                      role: SheetButtonRole.secondary,
-                      icon: const Icon(Icons.swap_horiz),
-                      onPressed: _openConversion,
-                    ),
-                  ),
               ],
             ),
           ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.currencyAdjustmentSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
+        right: SheetButton(
+          label: l10n.currencyAdjustmentSheetApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: _amount > 0 ? _apply : null,
+        ),
+        secondRow: canConvert
+            ? SheetFooter(
+                right: SheetButton(
+                  label: l10n.currencyAdjustmentSheetConvertButton,
+                  role: SheetButtonRole.secondary,
+                  icon: const Icon(Icons.swap_horiz),
+                  onPressed: _openConversion,
+                ),
+              )
+            : null,
       ),
     );
   }

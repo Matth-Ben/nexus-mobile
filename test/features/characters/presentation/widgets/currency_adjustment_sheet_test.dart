@@ -152,7 +152,7 @@ void main() {
     testWidgets('"Changer" ouvre la feuille de conversion', (tester) async {
       await _open(tester);
       await openConversion(tester);
-      expect(find.text('Changer des pièces'), findsOneWidget);
+      expect(find.text('CHANGER DES PIÈCES'), findsOneWidget);
     });
 
     testWidgets('PE masqué tant que le solde est à 0', (tester) async {

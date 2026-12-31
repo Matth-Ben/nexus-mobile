@@ -50,7 +50,7 @@ void main() {
       'présente s\'il est connu', (tester) async {
     await _open(tester, itemName: 'Dague', officialPriceAmount: 2);
 
-    expect(find.text('Prix de Dague'), findsOneWidget);
+    expect(find.text('PRIX DE DAGUE'), findsOneWidget);
     expect(find.text('Prix officiel : 2 PO'), findsOneWidget);
   });
 

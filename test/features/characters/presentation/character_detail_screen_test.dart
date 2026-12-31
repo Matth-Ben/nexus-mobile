@@ -2199,7 +2199,7 @@ void main() {
         await tester.tap(find.text('CA'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ajustement de CA'), findsOneWidget);
+        expect(find.text('AJUSTEMENT DE CA'), findsOneWidget);
         expect(find.text('BONUS'), findsOneWidget);
         expect(find.text('MALUS'), findsOneWidget);
       },

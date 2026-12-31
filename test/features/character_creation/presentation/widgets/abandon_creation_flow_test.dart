@@ -147,4 +147,56 @@ void main() {
       );
     },
   );
+
+  group('textes traduits', () {
+    for (final (locale, editing, title, message) in [
+      (
+        'fr',
+        true,
+        'Annuler les modifications ?',
+        "Le personnage reste tel qu'il était : rien de ce qui a été changé "
+            'dans cet assistant ne sera enregistré.',
+      ),
+      (
+        'en',
+        false,
+        'Discard this draft?',
+        'The choices already made in this draft will be lost. This cannot be '
+            'undone.',
+      ),
+      (
+        'en',
+        true,
+        'Discard changes?',
+        'The character stays as it was: nothing you changed in this wizard '
+            'will be saved.',
+      ),
+    ]) {
+      testWidgets('$locale, ${editing ? 'modification' : 'création'}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale(locale),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showAbandonCreationConfirmationDialog(
+                  context,
+                  editing: editing,
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(message), findsOneWidget);
+      });
+    }
+  });
 }

@@ -4,22 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/utils/french_text_normalizer.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/error_retry_state.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
-import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/attunement_rules.dart';
@@ -365,10 +363,8 @@ Future<Object?> _showCatalogSheet(
   required bool multiSelect,
   required String edition,
 }) {
-  return showModalBottomSheet<Object>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<Object>(
+    context,
     builder: (sheetContext) =>
         _ItemCatalogPickerContent(multiSelect: multiSelect, edition: edition),
   );
@@ -410,6 +406,7 @@ class _ItemCatalogPickerContent extends ConsumerStatefulWidget {
 class _ItemCatalogPickerContentState
     extends ConsumerState<_ItemCatalogPickerContent> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   /// Mode multiple : objets cochés -> quantité, dans l'ordre de sélection.
   final Map<int, CatalogPickResult> _selected = {};
@@ -429,20 +426,10 @@ class _ItemCatalogPickerContentState
   int get _selectedCount => _selected.length;
 
   @override
-  void initState() {
-    super.initState();
-    _searchController.addListener(_handleSearchChanged);
-  }
-
-  @override
   void dispose() {
-    _searchController.removeListener(_handleSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
-  }
-
-  void _handleSearchChanged() {
-    if (mounted) setState(() {});
   }
 
   Future<void> _pickItem(InventoryCatalogItem item) async {
@@ -463,96 +450,59 @@ class _ItemCatalogPickerContentState
       inventoryCatalogProvider(edition: widget.edition),
     );
 
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.9,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(
-                title: widget.multiSelect
-                    ? l10n.addItemFlowCatalogTitleMulti
-                    : l10n.addItemFlowCatalogTitleSingle.toUpperCase(),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: TextFormField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: l10n.addItemFlowSearchHint,
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppColors.textMuted,
-                    ),
+    return SheetWindow.search(
+      title: widget.multiSelect
+          ? l10n.addItemFlowCatalogTitleMulti
+          : l10n.addItemFlowCatalogTitleSingle,
+      search: SheetSearchField(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: l10n.addItemFlowSearchHint,
+        clearTooltip: l10n.characterInventorySearchClear,
+        onChanged: (_) => setState(() {}),
+      ),
+      list: catalogAsync.when(
+        data: _buildList,
+        loading: () => const SheetListPlaceholder(
+          child: CircularProgressIndicator(color: AppColors.woodMedium),
+        ),
+        error: (error, stackTrace) => SheetListPlaceholder(
+          child:
+              error is CharacterFailure &&
+                  error.code == CharacterErrorCode.network
+              // F20 : catalogue jamais chargé et réseau indisponible —
+              // propose l'objet personnalisé (disponible hors ligne).
+              ? _CatalogOfflineState(
+                  onRetry: () => ref.invalidate(
+                    inventoryCatalogProvider(edition: widget.edition),
+                  ),
+                  onCustomItem: () =>
+                      Navigator.of(context).pop(AddItemEntryChoice.custom),
+                )
+              : ErrorRetryState(
+                  message: error is CharacterFailure
+                      ? error.localized(context)
+                      : l10n.addItemFlowCatalogLoadErrorMessage,
+                  onRetry: () => ref.invalidate(
+                    inventoryCatalogProvider(edition: widget.edition),
                   ),
                 ),
-              ),
-              Expanded(
-                child: catalogAsync.when(
-                  data: _buildList,
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.woodMedium,
-                    ),
-                  ),
-                  error: (error, stackTrace) =>
-                      error is CharacterFailure &&
-                          error.code == CharacterErrorCode.network
-                      // F20 : catalogue jamais chargé et réseau indisponible —
-                      // propose l'objet personnalisé (disponible hors ligne).
-                      ? _CatalogOfflineState(
-                          onRetry: () => ref.invalidate(
-                            inventoryCatalogProvider(edition: widget.edition),
-                          ),
-                          onCustomItem: () =>
-                              Navigator.of(context)
-                                  .pop(AddItemEntryChoice.custom),
-                        )
-                      : ErrorRetryState(
-                          message: error is CharacterFailure
-                              ? error.localized(context)
-                              : l10n.addItemFlowCatalogLoadErrorMessage,
-                          onRetry: () => ref.invalidate(
-                            inventoryCatalogProvider(edition: widget.edition),
-                          ),
-                        ),
-                ),
-              ),
-              if (widget.multiSelect)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: _selectedCount == 0
-                          ? l10n.addItemFlowAddButtonLabel
-                          : l10n.addItemFlowAddButtonLabelWithCount(
-                              _selectedCount,
-                            ),
-                      role: SheetButtonRole.primary,
-                      onPressed: _selectedCount == 0
-                          ? null
-                          : () =>
-                                Navigator.of(context)
-                                    .pop(_selected.values.toList()),
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
       ),
+      footer: widget.multiSelect
+          ? SheetFooter(
+              right: SheetButton(
+                label: _selectedCount == 0
+                    ? l10n.addItemFlowAddButtonLabel
+                    : l10n.addItemFlowAddButtonLabelWithCount(_selectedCount),
+                role: SheetButtonRole.primary,
+                onPressed: _selectedCount == 0
+                    ? null
+                    : () =>
+                          Navigator.of(context).pop(_selected.values.toList()),
+              ),
+            )
+          : null,
     );
   }
 
@@ -566,9 +516,10 @@ class _ItemCatalogPickerContentState
               .toList();
 
     if (filtered.isEmpty) {
-      return Center(
+      return SheetListPlaceholder(
         child: Text(
           l10n.addItemFlowNoResultsMessage,
+          textAlign: TextAlign.center,
           style: AppTypography.body(color: AppColors.textMuted),
         ),
       );
@@ -622,16 +573,7 @@ class _ItemCatalogPickerContentState
       }
     }
 
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        // En choix multiple, l'écart est celui du [SheetFooter].
-        widget.multiSelect ? 0 : AppSpacing.lg,
-      ),
-      children: widgets,
-    );
+    return SliverList.list(children: widgets);
   }
 }
 
@@ -650,33 +592,31 @@ class _CatalogOfflineState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off, size: 48, color: AppColors.textMuted),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.addItemFlowCatalogOfflineMessage,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textPrimary),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SheetButton(
-              label: l10n.addItemFlowCatalogOfflineCustomButton,
-              role: SheetButtonRole.primary,
-              onPressed: onCustomItem,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SheetButton(
-              label: l10n.addItemFlowCatalogOfflineRetryButton,
-              role: SheetButtonRole.secondary,
-              onPressed: onRetry,
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off, size: 48, color: AppColors.textMuted),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.addItemFlowCatalogOfflineMessage,
+            textAlign: TextAlign.center,
+            style: AppTypography.body(color: AppColors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SheetButton(
+            label: l10n.addItemFlowCatalogOfflineCustomButton,
+            role: SheetButtonRole.primary,
+            onPressed: onCustomItem,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SheetButton(
+            label: l10n.addItemFlowCatalogOfflineRetryButton,
+            role: SheetButtonRole.secondary,
+            onPressed: onRetry,
+          ),
+        ],
       ),
     );
   }
@@ -734,7 +674,7 @@ class _CatalogItemRow extends StatelessWidget {
         : l10n.addItemFlowCatalogItemSubtitleNoWeight(formattedCost);
 
     return Material(
-      color: selected ? AppColors.parchmentCard : Colors.transparent,
+      color: selected ? TileSurface.of(context) : Colors.transparent,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         onTap: onTap,
@@ -821,10 +761,9 @@ class ItemQuantitySheetResult {
 /// disponible) et la quantité d'un objet du catalogue du butin (décision 91).
 ///
 /// [showPrice] (spec du prix d'un objet modifiable, §4) : ajoute une section
-/// « Prix » optionnelle sous le stepper de quantité, séparée par un
-/// [SheetActionDivider] — seulement pertinente pour « Modifier » un objet du
-/// catalogue du butin, jamais pour choisir une quantité à s'attribuer ou à
-/// ajouter (ces deux appels laissent [showPrice] à `false`).
+/// « Prix » optionnelle sous le stepper de quantité — seulement pertinente pour
+/// « Modifier » un objet du catalogue du butin, jamais pour choisir une quantité
+/// à s'attribuer ou à ajouter (ces deux appels laissent [showPrice] à `false`).
 Future<ItemQuantitySheetResult?> showItemQuantitySheet(
   BuildContext context, {
   required String title,
@@ -837,10 +776,8 @@ Future<ItemQuantitySheetResult?> showItemQuantitySheet(
   num? initialPriceAmount,
   CurrencyKind? initialPriceCurrency,
 }) {
-  return showModalBottomSheet<ItemQuantitySheetResult>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  return showSheetWindow<ItemQuantitySheetResult>(
+    context,
     builder: (sheetContext) => ItemQuantitySheet(
       title: title,
       buttonLabel: buttonLabel,
@@ -934,147 +871,78 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final official = widget.officialPriceAmount;
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.md,
-            AppSpacing.lg,
-            AppSpacing.lg + MediaQuery.of(context).viewInsets.bottom,
+    return SheetWindow(
+      title: widget.title,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: StepperCounter(
+              value: _quantity,
+              onIncrement: _canIncrement
+                  ? () => setState(() => _quantity++)
+                  : null,
+              onDecrement: _quantity > widget.min
+                  ? () => setState(() => _quantity--)
+                  : null,
+            ),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.title,
-                style: AppTypography.body(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: StepperCounter(
-                  value: _quantity,
-                  onIncrement: _canIncrement
-                      ? () => setState(() => _quantity++)
-                      : null,
-                  onDecrement: _quantity > widget.min
-                      ? () => setState(() => _quantity--)
-                      : null,
-                ),
-              ),
-              if (widget.showPrice) ...[
-                const SheetActionDivider(),
-                Text(
-                  l10n.customItemPriceSectionLabel,
+          if (widget.showPrice) ...[
+            const SizedBox(height: 14),
+            Text(
+              l10n.customItemPriceSectionLabel.toUpperCase(),
+              semanticsLabel: l10n.customItemPriceSectionLabel,
+              style: AppTypography.cardTitle,
+            ),
+            if (official != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  l10n.itemPriceOverrideOfficialCaption(
+                    l10n.itemPriceValue(
+                      GoldAmountFormatter.format(official),
+                      CurrencyKind.gold.unitLabel,
+                    ),
+                  ),
                   style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                    color: AppColors.textMuted,
                   ),
-                ),
-                if (official != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: AppSpacing.xs),
-                    child: Text(
-                      l10n.itemPriceOverrideOfficialCaption(
-                        l10n.itemPriceValue(
-                          GoldAmountFormatter.format(official),
-                          CurrencyKind.gold.unitLabel,
-                        ),
-                      ),
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.xs),
-                Center(
-                  child: NumericAmountStepper(
-                    value: _priceAmount,
-                    max: priceOverrideAmountMax,
-                    fieldLabel: l10n.customItemPriceSectionLabel,
-                    decrementLabel: l10n.numericAmountDecreaseLabel,
-                    incrementLabel: l10n.numericAmountIncreaseLabel,
-                    onChanged: (value) => setState(() => _priceAmount = value),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                CurrencyPickerChips(
-                  value: _priceCurrency,
-                  onChanged: (value) => setState(() => _priceCurrency = value),
-                ),
-                if (widget.initialPriceAmount != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: _RemovePriceOverrideLink(
-                      onTap: _removePriceOverride,
-                    ),
-                  ),
-                ],
-              ],
-              SheetFooter(
-                right: SheetButton(
-                  label: widget.buttonLabel,
-                  role: SheetButtonRole.primary,
-                  onPressed: _submit,
                 ),
               ),
-            ],
-          ),
-        ),
+            const SizedBox(height: AppSpacing.xs),
+            Center(
+              child: NumericAmountStepper(
+                value: _priceAmount,
+                max: priceOverrideAmountMax,
+                fieldLabel: l10n.customItemPriceSectionLabel,
+                decrementLabel: l10n.numericAmountDecreaseLabel,
+                incrementLabel: l10n.numericAmountIncreaseLabel,
+                onChanged: (value) => setState(() => _priceAmount = value),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            CurrencyPickerChips(
+              value: _priceCurrency,
+              onChanged: (value) => setState(() => _priceCurrency = value),
+            ),
+          ],
+        ],
       ),
-    );
-  }
-}
-
-/// Lien « Retire la surcharge » (butin de groupe, tutoiement) — même
-/// gabarit que `item_price_override_sheet.dart::_RemoveOverrideLink` (`body`
-/// 13 w700 `textSecondary`, zone de tap 44 px min-height), icône
-/// [Icons.remove_circle_outline]. Dupliqué ici plutôt que partagé : ce
-/// fichier reste indépendant des widgets de `item_price_override_sheet.dart`
-/// (réservée au contexte catalogue de l'inventaire solo), même rationale de
-/// duplication que le reste de ce dépôt.
-class _RemovePriceOverrideLink extends StatelessWidget {
-  const _RemovePriceOverrideLink({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      button: true,
-      label: l10n.groupTreasureItemPriceOverrideRemoveLink,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.remove_circle_outline,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                l10n.groupTreasureItemPriceOverrideRemoveLink,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
+      footer: SheetFooter(
+        right: SheetButton(
+          label: widget.buttonLabel,
+          role: SheetButtonRole.primary,
+          onPressed: _submit,
         ),
+        caption: widget.showPrice && widget.initialPriceAmount != null
+            ? SheetFooterLink(
+                label: l10n.groupTreasureItemPriceOverrideRemoveLink,
+                icon: Icons.remove_circle_outline,
+                onPressed: _removePriceOverride,
+              )
+            : null,
       ),
     );
   }
@@ -1124,11 +992,7 @@ class CustomItemPickResult {
   final List<String> properties;
 }
 
-/// Sheet "Objet personnalisé" — gabarit B (`SheetHeaderBar` + contenu
-/// scrollable + pied fixe, calque `character_journal_entry_edit_sheet.dart`)
-/// plutôt que l'ancien gabarit "léger" (`showModalBottomSheet` à hauteur
-/// intrinsèque) : la description + les champs d'arme ajoutés par cette tâche
-/// rendent le contenu trop dense pour tenir sans scroll ni gestion clavier.
+/// Sheet "Objet personnalisé" ([SheetWindow]).
 ///
 /// Champs dans l'ordre (spec visuelle de la tâche) : nom (requis) ->
 /// description (optionnelle) -> type d'objet (`SheetSegmentedControl`, "Objet
@@ -1140,10 +1004,8 @@ class CustomItemPickResult {
 /// "Ajouter" désactivé si le nom est vide, ou si "Arme" et qu'aucun type de
 /// dégâts n'est choisi.
 Future<CustomItemPickResult?> showCustomItemPickerSheet(BuildContext context) {
-  return showModalBottomSheet<CustomItemPickResult>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<CustomItemPickResult>(
+    context,
     builder: (context) => const _CustomItemPickerContent(),
   );
 }
@@ -1222,233 +1084,190 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.85,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.addItemFlowCustomSheetTitle),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  // Hôte : la zone de tap du sélecteur dépasse un peu sa piste.
-                  child: TapTargetHost(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.addItemFlowCustomNameSectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        TextFormField(
-                          key: const Key('customItemNameField'),
-                          controller: _nameController,
-                          autofocus: true,
-                          decoration: InputDecoration(
-                            hintText: l10n.addItemFlowCustomNameHint,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.addItemFlowCustomDescriptionSectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        TextFormField(
-                          key: const Key('customItemDescriptionField'),
-                          controller: _descriptionController,
-                          minLines: 3,
-                          maxLines: null,
-                          decoration: InputDecoration(
-                            hintText: l10n.addItemFlowCustomDescriptionHint,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.addItemFlowCustomTypeSectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        SheetSegmentedControl<bool>(
-                          options: [
-                            SegmentedToggleOption(
-                              value: false,
-                              label: l10n.addItemFlowCustomTypeSimpleOption,
-                            ),
-                            SegmentedToggleOption(
-                              value: true,
-                              label: l10n.addItemFlowCustomTypeWeaponOption,
-                            ),
-                          ],
-                          value: _isWeapon,
-                          onChanged: (value) =>
-                              setState(() => _isWeapon = value),
-                        ),
-                        if (_isWeapon) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.addItemFlowCustomDiceSectionLabel,
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Row(
-                            children: [
-                              StepperCounter(
-                                value: _diceCount,
-                                onIncrement: () => setState(() => _diceCount++),
-                                onDecrement: _diceCount > 1
-                                    ? () => setState(() => _diceCount--)
-                                    : null,
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                l10n.addItemFlowCustomDiceNotationSeparator,
-                                style: AppTypography.body(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                child: DropdownButtonFormField<int>(
-                                  key: const Key('customItemDiceSidesField'),
-                                  initialValue: _diceSides,
-                                  items: [
-                                    for (final sides in _customDiceSidesOptions)
-                                      DropdownMenuItem(
-                                        value: sides,
-                                        child: Text('$sides'),
-                                      ),
-                                  ],
-                                  onChanged: (value) => setState(
-                                    () => _diceSides = value ?? _diceSides,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.addItemFlowCustomDamageTypeSectionLabel,
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          DropdownButtonFormField<String>(
-                            key: const Key('customItemDamageTypeField'),
-                            initialValue: _damageType,
-                            isExpanded: true,
-                            hint: Text(l10n.addItemFlowCustomDamageTypeHint),
-                            items: [
-                              for (final entry in _customDamageTypeLabels(
-                                l10n,
-                              ).entries)
-                                DropdownMenuItem(
-                                  value: entry.key,
-                                  child: Text(entry.value),
-                                ),
-                            ],
-                            onChanged: (value) =>
-                                setState(() => _damageType = value),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                          Text(
-                            l10n.addItemFlowCustomPropertiesSectionLabel,
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          TextFormField(
-                            key: const Key('customItemPropertiesField'),
-                            controller: _propertiesController,
-                            decoration: InputDecoration(
-                              hintText: l10n.addItemFlowCustomPropertiesHint,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            l10n.addItemFlowCustomPropertiesCaption,
-                            style: AppTypography.body(
-                              fontSize: 12,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          l10n.addItemFlowCustomQuantitySectionLabel,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        StepperCounter(
-                          value: _quantity,
-                          onIncrement: () => setState(() => _quantity++),
-                          onDecrement: _quantity > 1
-                              ? () => setState(() => _quantity--)
-                              : null,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+    return SheetWindow(
+      title: l10n.addItemFlowCustomSheetTitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.addItemFlowCustomNameSectionLabel,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextFormField(
+            key: const Key('customItemNameField'),
+            controller: _nameController,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: l10n.addItemFlowCustomNameHint,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.addItemFlowCustomDescriptionSectionLabel,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextFormField(
+            key: const Key('customItemDescriptionField'),
+            controller: _descriptionController,
+            minLines: 3,
+            maxLines: null,
+            decoration: InputDecoration(
+              hintText: l10n.addItemFlowCustomDescriptionHint,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.addItemFlowCustomTypeSectionLabel,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          SheetSegmentedControl<bool>(
+            options: [
+              SegmentedToggleOption(
+                value: false,
+                label: l10n.addItemFlowCustomTypeSimpleOption,
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: SheetFooter(
-                  left: SheetButton(
-                    label: l10n.addItemFlowCustomCancelButton,
-                    role: SheetButtonRole.secondary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  right: SheetButton(
-                    label: l10n.addItemFlowCustomAddButton,
-                    role: SheetButtonRole.primary,
-                    onPressed: _canSubmit ? _submit : null,
-                  ),
-                ),
+              SegmentedToggleOption(
+                value: true,
+                label: l10n.addItemFlowCustomTypeWeaponOption,
               ),
             ],
+            value: _isWeapon,
+            onChanged: (value) => setState(() => _isWeapon = value),
           ),
+          if (_isWeapon) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.addItemFlowCustomDiceSectionLabel,
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Row(
+              children: [
+                StepperCounter(
+                  value: _diceCount,
+                  onIncrement: () => setState(() => _diceCount++),
+                  onDecrement: _diceCount > 1
+                      ? () => setState(() => _diceCount--)
+                      : null,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(
+                  l10n.addItemFlowCustomDiceNotationSeparator,
+                  style: AppTypography.body(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    key: const Key('customItemDiceSidesField'),
+                    initialValue: _diceSides,
+                    items: [
+                      for (final sides in _customDiceSidesOptions)
+                        DropdownMenuItem(value: sides, child: Text('$sides')),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _diceSides = value ?? _diceSides),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.addItemFlowCustomDamageTypeSectionLabel,
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            DropdownButtonFormField<String>(
+              key: const Key('customItemDamageTypeField'),
+              initialValue: _damageType,
+              isExpanded: true,
+              hint: Text(l10n.addItemFlowCustomDamageTypeHint),
+              items: [
+                for (final entry in _customDamageTypeLabels(l10n).entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: (value) => setState(() => _damageType = value),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              l10n.addItemFlowCustomPropertiesSectionLabel,
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            TextFormField(
+              key: const Key('customItemPropertiesField'),
+              controller: _propertiesController,
+              decoration: InputDecoration(
+                hintText: l10n.addItemFlowCustomPropertiesHint,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.addItemFlowCustomPropertiesCaption,
+              style: AppTypography.body(
+                fontSize: 12,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.addItemFlowCustomQuantitySectionLabel,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          StepperCounter(
+            value: _quantity,
+            onIncrement: () => setState(() => _quantity++),
+            onDecrement: _quantity > 1
+                ? () => setState(() => _quantity--)
+                : null,
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.addItemFlowCustomCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.addItemFlowCustomAddButton,
+          role: SheetButtonRole.primary,
+          onPressed: _canSubmit ? _submit : null,
         ),
       ),
     );

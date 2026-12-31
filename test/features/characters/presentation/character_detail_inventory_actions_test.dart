@@ -1135,7 +1135,7 @@ void main() {
       await tester.tap(find.text('Modifier'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Prix de Dague'), findsOneWidget);
+      expect(find.text('PRIX DE DAGUE'), findsOneWidget);
       expect(repository.updateCustomInventoryItemCallCount, 0);
     });
 
