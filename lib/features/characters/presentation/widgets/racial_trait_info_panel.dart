@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_racial_trait.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -21,12 +20,11 @@ typedef UseRacialTraitInfoCallback = void Function();
 
 /// Ouvre le panneau "Infos" d'un trait racial — carte "TRAITS RACIAUX" de
 /// l'onglet "Aptitudes" (`character_racial_traits_card.dart`) : même gabarit
-/// B que `feat_info_panel.dart`/`class_feature_info_panel.dart`
-/// ([SheetHeaderBar], contenu scrollable), toujours MOINS une ligne qu'elles
-/// portent toutes les deux : pas de "Prérequis" (`feat_info_panel.dart`) ni
-/// de "Obtenue au niveau X" (`class_feature_info_panel.dart`) — un trait
-/// racial n'a ni l'un ni l'autre, il est acquis dès la création du
-/// personnage avec la race elle-même.
+/// que `feat_info_panel.dart`/`class_feature_info_panel.dart`, toujours MOINS
+/// une ligne qu'elles portent toutes les deux : pas de "Prérequis"
+/// (`feat_info_panel.dart`) ni de "Obtenue au niveau X"
+/// (`class_feature_info_panel.dart`) — un trait racial n'a ni l'un ni l'autre,
+/// il est acquis dès la création du personnage avec la race elle-même.
 ///
 /// [isUsable] (ticket Project #7 #373, résolu par l'appelant via
 /// [CharacterRacialTrait.isUsableAtLevel] — ce panneau ne recalcule jamais
@@ -45,10 +43,8 @@ Future<void> showRacialTraitInfoPanel(
   bool canUse = true,
   UseRacialTraitInfoCallback? onUseTrait,
 }) async {
-  final shouldUse = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final shouldUse = await showSheetWindow<bool>(
+    context,
     builder: (sheetContext) => _RacialTraitInfoPanelContent(
       trait: trait,
       isUsable: isUsable,
@@ -82,83 +78,51 @@ class _RacialTraitInfoPanelContent extends StatelessWidget {
     final remaining = maxUses == null ? 0 : trait.usesRemaining ?? maxUses;
     final exhausted = remaining <= 0;
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: trait.name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    maxUses == null ? AppSpacing.lg : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Ticket Project #7 #373 : ligne "Utilisations"
-                      // seulement pour un trait à usage limité ET déjà
-                      // utilisable au niveau du personnage (sinon, cette
-                      // ligne n'existait pas avant cet ajout — pas de
-                      // régression pour un trait passif ou pas encore
-                      // atteint).
-                      if (maxUses != null) ...[
-                        _RacialTraitInfoRow(
-                          label: l10n.racialTraitInfoPanelUsesLabel,
-                          value: ClassFeatureUsageFormatter.formatCounts(
-                            remaining: remaining,
-                            usesMax: maxUses,
-                            restType: trait.restType,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      DisplayText(
-                        l10n.racialTraitInfoPanelDescriptionLabel,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        trait.description.isEmpty
-                            ? l10n.racialTraitInfoPanelDescriptionUnavailable
-                            : trait.description,
-                        style: AppTypography.body(fontSize: 14, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
+    return SheetWindow(
+      title: trait.name,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Ticket Project #7 #373 : ligne "Utilisations" seulement pour un
+          // trait à usage limité ET déjà utilisable au niveau du personnage
+          // (sinon, cette ligne n'existait pas avant cet ajout — pas de
+          // régression pour un trait passif ou pas encore atteint).
+          if (maxUses != null) ...[
+            _RacialTraitInfoRow(
+              label: l10n.racialTraitInfoPanelUsesLabel,
+              value: ClassFeatureUsageFormatter.formatCounts(
+                remaining: remaining,
+                usesMax: maxUses,
+                restType: trait.restType,
               ),
-              if (maxUses != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: l10n.racialTraitInfoPanelUseButton,
-                      role: SheetButtonRole.primary,
-                      onPressed: exhausted || !canUse
-                          ? null
-                          : () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ),
-            ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Text(
+            l10n.racialTraitInfoPanelDescriptionLabel,
+            style: AppTypography.cardTitle,
           ),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            trait.description.isEmpty
+                ? l10n.racialTraitInfoPanelDescriptionUnavailable
+                : trait.description,
+            style: AppTypography.body(fontSize: 14, height: 1.4),
+          ),
+        ],
       ),
+      footer: maxUses == null
+          ? null
+          : SheetFooter(
+              right: SheetButton(
+                label: l10n.racialTraitInfoPanelUseButton,
+                role: SheetButtonRole.primary,
+                onPressed: exhausted || !canUse
+                    ? null
+                    : () => Navigator.of(context).pop(true),
+              ),
+            ),
     );
   }
 }

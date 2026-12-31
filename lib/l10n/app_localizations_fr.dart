@@ -1599,6 +1599,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get characterClassesSheetTitle => 'Classes & niveaux';
 
   @override
+  String characterClassesSheetTotalLevel(int level) {
+    return 'Niveau total $level';
+  }
+
+  @override
   String get characterClassesSheetPrimaryBadge => 'PRINCIPALE';
 
   @override
@@ -3820,7 +3825,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get spellInfoPanelComponentsLabel => 'Composantes';
 
   @override
-  String get spellPreparationCardTitle => 'PRÉPARATION DES SORTS';
+  String get spellPreparationCardTitle => 'Préparation des sorts';
 
   @override
   String get spellPreparationCardInfoTooltip =>

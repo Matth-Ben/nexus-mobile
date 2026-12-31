@@ -1955,6 +1955,15 @@
   "@characterClassesSheetTitle": {
     "description": "Titre de la feuille \"Classes & niveaux\" (ticket #340), ouverte par un tap sur la bulle de niveau ou sur `CharacterClassPillsRow`."
   },
+  "characterClassesSheetTotalLevel": "Niveau total {level}",
+  "@characterClassesSheetTotalLevel": {
+    "description": "Sous-titre de la fenêtre \"Classes & niveaux\" (`V3SheetClasses.dc.html:301`) : somme des niveaux de toutes les classes.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
   "characterClassesSheetPrimaryBadge": "PRINCIPALE",
   "@characterClassesSheetPrimaryBadge": {
     "description": "Badge affiché à côté du nom de la classe primaire dans la feuille \"Classes & niveaux\"."
@@ -5114,7 +5123,7 @@
   "@spellInfoPanelComponentsLabel": {
     "description": "Libellé de la ligne \"Composantes\" du panneau \"Infos\" (`_SpellComponentsInfoRow`)."
   },
-  "spellPreparationCardTitle": "PRÉPARATION DES SORTS",
+  "spellPreparationCardTitle": "Préparation des sorts",
   "@spellPreparationCardTitle": {
     "description": "Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`)."
   },

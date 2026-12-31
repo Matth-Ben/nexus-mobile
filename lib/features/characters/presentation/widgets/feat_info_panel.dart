@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/class_feature_usage_formatter.dart';
 import '../../domain/feature_activation.dart';
@@ -23,13 +22,11 @@ import 'feature_activation_label.dart';
 /// le rationale de généralisation).
 typedef UseFeatCallback = void Function();
 
-/// Ouvre le panneau "Infos" d'un don — même gabarit B que
-/// `class_feature_info_panel.dart` ([SheetHeaderBar], contenu scrollable),
-/// avec pied fixe/bouton "Utiliser" seulement quand [usesMax] est non nul
-/// (don à usage limité par repos, ticket Project #7 #372) — sinon (dons
-/// passifs, immense majorité, et toute provenance qui ne transmet pas encore
-/// [usesMax]) le bouton de fermeture (X) de [SheetHeaderBar] suffit, comme
-/// avant cet ajout.
+/// Ouvre le panneau "Infos" d'un don — même gabarit que
+/// `class_feature_info_panel.dart`, avec le bouton "Utiliser" seulement quand
+/// [usesMax] est non nul (don à usage limité par repos, ticket Project #7
+/// #372) — sinon (dons passifs, immense majorité, et toute provenance qui ne
+/// transmet pas encore [usesMax]) la croix suffit.
 ///
 /// Généralisé à `name`/`description`/[prerequisiteText] plutôt que typé sur
 /// un seul modèle de domaine (chantier carte "DONS" de l'onglet "Aptitudes",
@@ -69,10 +66,8 @@ Future<void> showFeatInfoPanel(
   UseFeatCallback? onUseFeat,
   bool canUse = true,
 }) async {
-  final shouldUse = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final shouldUse = await showSheetWindow<bool>(
+    context,
     builder: (sheetContext) => _FeatInfoPanelContent(
       name: name,
       description: description,
@@ -131,110 +126,76 @@ class _FeatInfoPanelContent extends StatelessWidget {
     final remaining = maxUses == null ? 0 : usesRemaining ?? maxUses;
     final exhausted = remaining <= 0;
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    maxUses == null ? AppSpacing.lg : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (prerequisiteText case final prerequisite?) ...[
-                        Text(
-                          l10n.featInfoPanelPrerequisiteLabel(prerequisite),
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      // Ticket Project #7 #372 : ligne "Utilisations"
-                      // seulement pour un don à usage limité (sinon, cette
-                      // ligne n'existait pas avant cet ajout — pas de
-                      // régression pour `LevelUpFeatOption`).
-                      if (maxUses != null) ...[
-                        _FeatInfoRow(
-                          label: l10n.featInfoPanelUsesLabel,
-                          value: ClassFeatureUsageFormatter.formatCounts(
-                            remaining: remaining,
-                            usesMax: maxUses,
-                            restType: restType,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                      ],
-                      _FeatInfoRow(
-                        label: l10n.featInfoPanelActivationLabel,
-                        value: featureActivationLabel(l10n, parsedActivation),
-                      ),
-                      if (parsedActivation == FeatureActivation.reaction &&
-                          reactionTrigger != null &&
-                          reactionTrigger!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        _FeatInfoRow(
-                          label: l10n.featInfoPanelReactionTriggerLabel,
-                          value: reactionTrigger!,
-                        ),
-                      ],
-                      if (range != null && range!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        _FeatInfoRow(
-                          label: l10n.featInfoPanelRangeLabel,
-                          value: range!,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      DisplayText(
-                        l10n.featInfoPanelDescriptionLabel,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        description,
-                        style: AppTypography.body(fontSize: 14, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
+    return SheetWindow(
+      title: name,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (prerequisiteText case final prerequisite?) ...[
+            Text(
+              l10n.featInfoPanelPrerequisiteLabel(prerequisite),
+              style: AppTypography.body(
+                fontSize: 13,
+                color: AppColors.textSecondary,
               ),
-              if (maxUses != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: l10n.featInfoPanelUseButton,
-                      role: SheetButtonRole.primary,
-                      onPressed: exhausted || !canUse
-                          ? null
-                          : () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ),
-            ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          // Ticket Project #7 #372 : ligne "Utilisations" seulement pour un
+          // don à usage limité (sinon, cette ligne n'existait pas avant cet
+          // ajout — pas de régression pour `LevelUpFeatOption`).
+          if (maxUses != null) ...[
+            _FeatInfoRow(
+              label: l10n.featInfoPanelUsesLabel,
+              value: ClassFeatureUsageFormatter.formatCounts(
+                remaining: remaining,
+                usesMax: maxUses,
+                restType: restType,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+          _FeatInfoRow(
+            label: l10n.featInfoPanelActivationLabel,
+            value: featureActivationLabel(l10n, parsedActivation),
           ),
-        ),
+          if (parsedActivation == FeatureActivation.reaction &&
+              reactionTrigger != null &&
+              reactionTrigger!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _FeatInfoRow(
+              label: l10n.featInfoPanelReactionTriggerLabel,
+              value: reactionTrigger!,
+            ),
+          ],
+          if (range != null && range!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _FeatInfoRow(label: l10n.featInfoPanelRangeLabel, value: range!),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.featInfoPanelDescriptionLabel,
+            style: AppTypography.cardTitle,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            description,
+            style: AppTypography.body(fontSize: 14, height: 1.4),
+          ),
+        ],
       ),
+      footer: maxUses == null
+          ? null
+          : SheetFooter(
+              right: SheetButton(
+                label: l10n.featInfoPanelUseButton,
+                role: SheetButtonRole.primary,
+                onPressed: exhausted || !canUse
+                    ? null
+                    : () => Navigator.of(context).pop(true),
+              ),
+            ),
     );
   }
 }

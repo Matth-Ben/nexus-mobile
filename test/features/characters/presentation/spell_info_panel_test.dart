@@ -30,6 +30,7 @@ import 'package:personnages/features/characters/domain/spellcasting_stats.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../support/phone_window_checks.dart';
 import '../../../support/sheet_button_finders.dart';
 
 const _cantrip = CharacterSpellEntry(
@@ -881,9 +882,10 @@ void main() {
       expect(castSlots.single!.isPact, isTrue);
     });
 
-    // Mise en page à forte échelle de texte (réglage d'accessibilité) : le
-    // pied est fixe, la ligne de raison y est donc plafonnée à l'échelle 2.0
-    // pour ne pas réduire la zone défilante à néant.
+    // Mise en page à forte échelle de texte (réglage d'accessibilité) : la
+    // ligne de raison est plafonnée à l'échelle 2.0. Le pied reste fixe tant
+    // qu'il laisse assez de place au contenu, sinon il défile avec lui (ticket
+    // Project #7 #418).
     const layoutMatrix = <(Size, double)>[
       (Size(320, 568), 1.0),
       (Size(320, 568), 2.0),
@@ -922,6 +924,10 @@ void main() {
                 'message de SpellCastBlockReason.${reason.name} trop long ?',
           );
           expectBlocked(tester, reason.message);
+          final pinned = await expectFooterReachable(tester, [
+            castButton(),
+            find.text(reason.message),
+          ]);
           final line = tester.getRect(find.text(reason.message));
           expect(
             line.left,
@@ -945,14 +951,16 @@ void main() {
                 'le bas de la ligne de raison sort de l\'écran : message de '
                 'SpellCastBlockReason.${reason.name} trop long pour le pied ?',
           );
-          expect(
-            tester.getSize(find.byType(SingleChildScrollView)).height,
-            greaterThanOrEqualTo(44),
-            reason:
-                'zone défilante de moins de 44 px : le pied fixe (bouton + '
-                'ligne de raison) prend presque toute la hauteur, message de '
-                'SpellCastBlockReason.${reason.name} trop long ?',
-          );
+          if (pinned) {
+            expect(
+              tester.getSize(find.byType(SingleChildScrollView).last).height,
+              greaterThanOrEqualTo(44),
+              reason:
+                  'zone défilante de moins de 44 px : le pied fixe (bouton + '
+                  'ligne de raison) prend presque toute la hauteur, message de '
+                  'SpellCastBlockReason.${reason.name} trop long ?',
+            );
+          }
 
           if (unprepared) {
             await tester.ensureVisible(find.text('Préparer ce sort'));
@@ -1041,15 +1049,13 @@ void main() {
       expectBlocked(tester, unpreparedMessage);
       final button = tester.getRect(castButton());
       final line = tester.getRect(find.text(unpreparedMessage));
-      final scrollArea = tester.getRect(find.byType(SingleChildScrollView));
+      final content = find.byType(SingleChildScrollView).last;
+      final scrollArea = tester.getRect(content);
       expect(scrollArea.bottom, lessThanOrEqualTo(button.top));
       expect(line.top, greaterThanOrEqualTo(button.bottom));
       expect(line.bottom, lessThanOrEqualTo(568));
 
-      await tester.drag(
-        find.byType(SingleChildScrollView),
-        const Offset(0, -100000),
-      );
+      await tester.drag(content, const Offset(0, -100000));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final description = tester.getRect(find.text(spell.description));

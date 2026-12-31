@@ -24,21 +24,6 @@ const _permanent = {
 /// Fenêtres pas encore au modèle. Chaque lot de #418 en retire ; en ajouter une
 /// est une erreur.
 const _toConvert = {
-  // Lot 3.
-  '$_characters/character_classes_sheet.dart': 1,
-  '$_characters/class_feature_info_panel.dart': 1,
-  '$_characters/feat_info_panel.dart': 1,
-  '$_characters/item_info_panel.dart': 1,
-  '$_characters/proficiency_detail_panel.dart': 1,
-  '$_characters/racial_trait_info_panel.dart': 1,
-  '$_characters/spell_info_panel.dart': 1,
-  '$_characters/spell_preparation_card.dart': 1,
-  '$_groups/widgets/group_treasure_item_sheet.dart': 1,
-  '$_groups/widgets/member_conditions_sheet.dart': 1,
-  'lib/features/character_creation/presentation/widgets/spell_option_info_sheet.dart':
-      1,
-  'lib/features/character_creation/presentation/widgets/step_help_sheet.dart':
-      1,
   // Lot 4.
   '$_combat/add_monster_sheet.dart': 1,
   '$_combat/initiative_sheet.dart': 1,

@@ -2753,6 +2753,12 @@ abstract class AppLocalizations {
   /// **'Classes & niveaux'**
   String get characterClassesSheetTitle;
 
+  /// Sous-titre de la fenêtre "Classes & niveaux" (`V3SheetClasses.dc.html:301`) : somme des niveaux de toutes les classes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niveau total {level}'**
+  String characterClassesSheetTotalLevel(int level);
+
   /// Badge affiché à côté du nom de la classe primaire dans la feuille "Classes & niveaux".
   ///
   /// In fr, this message translates to:
@@ -6160,7 +6166,7 @@ abstract class AppLocalizations {
   /// Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`).
   ///
   /// In fr, this message translates to:
-  /// **'PRÉPARATION DES SORTS'**
+  /// **'Préparation des sorts'**
   String get spellPreparationCardTitle;
 
   /// Tooltip de l'icône ⓘ de `SpellPreparationCard`.

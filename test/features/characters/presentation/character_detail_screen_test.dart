@@ -2840,7 +2840,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Classes & niveaux'), findsOneWidget);
+        expect(find.text('CLASSES & NIVEAUX'), findsOneWidget);
         // `SheetButton` affiche son libellé en majuscules.
         expect(find.text('MONTER DE NIVEAU'), findsOneWidget);
 
@@ -2882,7 +2882,7 @@ void main() {
         await tester.tap(find.byType(CharacterClassPillsRow));
         await tester.pumpAndSettle();
 
-        expect(find.text('Classes & niveaux'), findsOneWidget);
+        expect(find.text('CLASSES & NIVEAUX'), findsOneWidget);
         // Dé de vie des 2 classes, badge "PRINCIPALE" sur le Guerrier.
         expect(find.text('Dé de vie : d10'), findsOneWidget);
         expect(find.text('Dé de vie : d6'), findsOneWidget);

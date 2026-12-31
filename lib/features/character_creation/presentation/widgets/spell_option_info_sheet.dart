@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_divider.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/spell_components_formatter.dart';
 import '../../domain/spell_option.dart';
@@ -22,10 +21,8 @@ Future<void> showSpellOptionInfoSheet(
   BuildContext context, {
   required SpellOption spell,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (_) => _SpellOptionInfoContent(spell: spell),
   );
 }
@@ -60,57 +57,31 @@ class _SpellOptionInfoContent extends StatelessWidget {
       ('Concentration', spell.concentration ? 'Oui' : 'Non'),
     ];
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
+    return SheetWindow(
+      title: spell.name,
+      subtitle: spell.school.isEmpty
+          ? levelLabel
+          : '$levelLabel · ${spell.school}',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetMenu(
             children: [
-              SheetHeaderBar(title: spell.name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        spell.school.isEmpty
-                            ? levelLabel
-                            : '$levelLabel · ${spell.school}',
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      for (var i = 0; i < rows.length; i++) ...[
-                        _InfoRow(label: rows[i].$1, value: rows[i].$2),
-                        if (i < rows.length - 1) const SheetActionDivider(),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      DisplayText(
-                        'DESCRIPTION',
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        spell.description.isEmpty
-                            ? 'Description indisponible.'
-                            : spell.description,
-                        style: AppTypography.body(fontSize: 14, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              for (final (label, value) in rows)
+                _InfoRow(label: label, value: value),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.md),
+          Text('DESCRIPTION', style: AppTypography.cardTitle),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            spell.description.isEmpty
+                ? 'Description indisponible.'
+                : spell.description,
+            style: AppTypography.body(fontSize: 14, height: 1.4),
+          ),
+        ],
       ),
     );
   }

@@ -6,8 +6,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
 import '../../../../core/widgets/error_retry_state.dart';
-import '../../../../core/widgets/sheet_action_divider.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_notation_parser.dart';
 import '../../domain/inventory_armor_dex_bonus_formatter.dart';
@@ -23,9 +23,7 @@ import '../providers/proficiency_catalog_providers.dart';
 /// recouvre concrètement dans le catalogue — voir `ProficiencyTokenResolver` pour la résolution et
 /// `ProficiencyTokenTitleFormatter` pour le titre affiché.
 ///
-/// Même gabarit que `feat_info_panel.dart` : [SheetHeaderBar] + contenu
-/// scrollable, AUCUN pied/bouton d'action — panneau purement informatif,
-/// fermeture par la croix de [SheetHeaderBar] uniquement (spec
+/// AUCUN pied/bouton d'action : panneau purement informatif (spec
 /// direction-artistique).
 /// [edition] : édition de règles du personnage (`CharacterDetail.edition`) —
 /// filtre les armes/armures/boucliers du catalogue (voir
@@ -38,10 +36,8 @@ Future<void> showProficiencyDetailPanel(
   required ProficiencyTokenKind kind,
   String edition = '2014',
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => _ProficiencyDetailPanelContent(
       token: token,
       kind: kind,
@@ -70,35 +66,20 @@ class _ProficiencyDetailPanelContent extends ConsumerWidget {
       proficiencyCatalogProvider(edition: edition),
     );
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(
-                title: ProficiencyTokenTitleFormatter.titleFor(token),
-              ),
-              Expanded(
-                child: catalogAsync.when(
-                  data: (catalog) => _buildDetail(catalog, l10n),
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.woodMedium,
-                    ),
-                  ),
-                  error: (error, stackTrace) => ErrorRetryState(
-                    message: l10n.proficiencyDetailPanelLoadErrorMessage,
-                    onRetry: () => ref.invalidate(
-                      proficiencyCatalogProvider(edition: edition),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return SheetWindow(
+      title: ProficiencyTokenTitleFormatter.titleFor(token),
+      content: catalogAsync.when(
+        data: (catalog) => _buildDetail(catalog, l10n),
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+          child: Center(
+            child: CircularProgressIndicator(color: AppColors.woodMedium),
           ),
+        ),
+        error: (error, stackTrace) => ErrorRetryState(
+          message: l10n.proficiencyDetailPanelLoadErrorMessage,
+          onRetry: () =>
+              ref.invalidate(proficiencyCatalogProvider(edition: edition)),
         ),
       ),
     );
@@ -131,22 +112,11 @@ class _ProficiencyDetailPanelContent extends ConsumerWidget {
       return _EmptyCatalogState(message: message);
     }
 
-    final rows = <Widget>[
-      for (final weapon in detail.weapons) _WeaponDetailRow(weapon: weapon),
-      for (final armor in detail.armors) _ArmorDetailRow(armor: armor),
-    ];
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            rows[i],
-            if (i < rows.length - 1) const SheetActionDivider(),
-          ],
-        ],
-      ),
+    return SheetMenu(
+      children: [
+        for (final weapon in detail.weapons) _WeaponDetailRow(weapon: weapon),
+        for (final armor in detail.armors) _ArmorDetailRow(armor: armor),
+      ],
     );
   }
 }
@@ -160,14 +130,12 @@ class _EmptyCatalogState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Text(
-          message,
-          textAlign: TextAlign.center,
-          style: AppTypography.body(fontSize: 13, color: AppColors.textMuted),
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: AppTypography.body(fontSize: 13, color: AppColors.textMuted),
       ),
     );
   }

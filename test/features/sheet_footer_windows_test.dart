@@ -822,10 +822,7 @@ void _expectFooters(WidgetTester tester, _Window window, {double? width}) {
     expect(right.height, greaterThanOrEqualTo(46));
     final leftLabel = expected.left;
     if (leftLabel == null) {
-      expect(
-        find.descendant(of: footer, matching: find.byType(SheetButton)),
-        findsOneWidget,
-      );
+      expect(tester.widget<SheetFooter>(footer).left, isNull);
       expect(right.width, frame.width);
       continue;
     }

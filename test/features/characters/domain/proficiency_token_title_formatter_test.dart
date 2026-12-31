@@ -4,15 +4,15 @@ import 'package:personnages/features/characters/domain/proficiency_token_title_f
 void main() {
   group('ProficiencyTokenTitleFormatter.titleFor', () {
     const expectedByToken = {
-      'courantes': 'ARMES COURANTES',
-      'martiales': 'ARMES DE GUERRE',
-      'légère': 'ARMURES LÉGÈRES',
-      'intermédiaire': 'ARMURES INTERMÉDIAIRES',
-      'lourde': 'ARMURES LOURDES',
-      'boucliers': 'BOUCLIERS',
+      'courantes': 'Armes courantes',
+      'martiales': 'Armes de guerre',
+      'légère': 'Armures légères',
+      'intermédiaire': 'Armures intermédiaires',
+      'lourde': 'Armures lourdes',
+      'boucliers': 'Boucliers',
       'intermédiaire (non métallique)':
-          'ARMURES INTERMÉDIAIRES (NON MÉTALLIQUES)',
-      'boucliers (non métalliques)': 'BOUCLIERS (NON MÉTALLIQUES)',
+          'Armures intermédiaires (non métalliques)',
+      'boucliers (non métalliques)': 'Boucliers (non métalliques)',
     };
 
     for (final entry in expectedByToken.entries) {
@@ -24,17 +24,18 @@ void main() {
     test('insensible à la casse pour le vocabulaire connu', () {
       expect(
         ProficiencyTokenTitleFormatter.titleFor('MARTIALES'),
-        'ARMES DE GUERRE',
+        'Armes de guerre',
       );
     });
 
-    test('token déjà spécifique : repli token.toUpperCase() (accents '
+    test('token déjà spécifique : première lettre en majuscule (accents '
         'conservés, jamais le nom d\'un objet résolu)', () {
-      expect(ProficiencyTokenTitleFormatter.titleFor('dagues'), 'DAGUES');
+      expect(ProficiencyTokenTitleFormatter.titleFor('dagues'), 'Dagues');
       expect(
         ProficiencyTokenTitleFormatter.titleFor('épées courtes'),
-        'ÉPÉES COURTES',
+        'Épées courtes',
       );
+      expect(ProficiencyTokenTitleFormatter.titleFor(''), '');
     });
   });
 }

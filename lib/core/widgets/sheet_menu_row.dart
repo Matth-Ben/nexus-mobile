@@ -6,9 +6,10 @@ import 'sheet_glyph.dart';
 import 'sheet_round_button.dart';
 import 'sheet_split_row.dart';
 
-/// Lignes d'un menu d'actions dans une fenêtre basse
-/// (`V3SheetPortrait.dc.html:302-318`, ticket Project #7 #418) : un trait de 1
-/// [AppColors.rowDivider] sous chacune, sauf la dernière.
+/// Lignes d'un menu d'actions (`V3SheetPortrait.dc.html:302-318`, ticket
+/// Project #7 #418) ou d'une fiche de détail (`V3SheetAide.dc.html:304`) dans
+/// une fenêtre basse : un trait de 1 [AppColors.rowDivider] sous chacune, sauf
+/// la dernière.
 ///
 /// Un enfant peut réunir une [SheetMenuRow] et son explication : le trait passe
 /// alors sous l'explication.

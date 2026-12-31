@@ -502,7 +502,7 @@ void main() {
       await tester.tap(find.byKey(const Key('characterLevelBubbleTapTarget')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Classes & niveaux'), findsOneWidget);
+      expect(find.text('CLASSES & NIVEAUX'), findsOneWidget);
       expect(find.text('Magicienne'), findsOneWidget);
       expect(find.textContaining('MONTER DE NIVEAU'), findsNothing);
     });

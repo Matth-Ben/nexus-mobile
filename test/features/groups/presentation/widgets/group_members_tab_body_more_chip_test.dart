@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_texts.dart';
@@ -150,7 +152,7 @@ void main() {
       // Titre + TOUS les états, pas seulement les masqués, chacun avec sa
       // règle courte.
       expect(
-        find.text(l10n.memberConditionsSheetTitle('Eldrin')),
+        find.text(l10n.memberConditionsSheetTitle('Eldrin').toUpperCase()),
         findsOneWidget,
       );
       for (final c in _five) {
@@ -183,7 +185,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_sheet, findsOneWidget);
-      expect(find.text("Eldrin's conditions"), findsOneWidget);
+      expect(find.text("ELDRIN'S CONDITIONS"), findsOneWidget);
       for (final c in _five) {
         expect(_inSheet(c.label(l10n)), findsOneWidget, reason: c.name);
         expect(_inSheet(c.rule(l10n)), findsOneWidget, reason: c.name);
@@ -196,15 +198,13 @@ void main() {
       await _pump(tester, _friend());
       await tester.tap(find.text('+3'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await tester.pumpAndSettle();
       expect(_sheet, findsNothing);
       expect(find.text('Fiche membre char-friend'), findsNothing);
     });
 
-    testWidgets('hauteur de la feuille plafonnée à 0,6 de l\'écran', (
-      tester,
-    ) async {
+    testWidgets('hauteur de la feuille plafonnée par le cadre', (tester) async {
       await _pump(
         tester,
         _friend(conditions: ConditionType.values),
@@ -215,7 +215,7 @@ void main() {
       expect(_sheet, findsOneWidget);
       expect(
         tester.getSize(find.byType(MemberConditionsSheet)).height,
-        lessThanOrEqualTo(640 * kMemberConditionsSheetMaxHeightFactor + 0.01),
+        lessThanOrEqualTo(640 - SheetWindow.defaultTopGap + 0.01),
       );
     });
   });
@@ -230,7 +230,7 @@ void main() {
       expect(find.text('Fiche membre char-friend'), findsNothing);
       expect(_sheet, findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Eldrin'));
@@ -371,7 +371,7 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(
           tester.getSize(find.byType(MemberConditionsSheet)).height,
-          lessThanOrEqualTo(640 * kMemberConditionsSheetMaxHeightFactor + 0.01),
+          lessThanOrEqualTo(640 - SheetWindow.defaultTopGap + 0.01),
         );
         // Le corps défile : on atteint la dernière ligne.
         final l10n = locale.languageCode == 'fr'

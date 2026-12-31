@@ -4,13 +4,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/pixel_icon.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/condition_type.dart';
 import '../../../characters/presentation/widgets/condition_texts.dart';
-
-/// Part maximale de la hauteur de l'écran occupée par la feuille.
-const double kMemberConditionsSheetMaxHeightFactor = 0.6;
 
 /// Ouvre la feuille en lecture seule de TOUS les états d'un membre (V3-5),
 /// depuis la pastille « +N » de sa carte. Instantané figé à l'ouverture
@@ -20,19 +17,15 @@ Future<void> showMemberConditionsSheet(
   String memberName,
   List<ConditionType> conditions,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) =>
         MemberConditionsSheet(memberName: memberName, conditions: conditions),
   );
 }
 
 /// Contenu de la feuille : titre « États de {name} », une ligne par condition
-/// (icône, libellé, règle courte), sans case ni pied. Hauteur au contenu,
-/// plafonnée à [kMemberConditionsSheetMaxHeightFactor] de l'écran, corps
-/// défilant.
+/// (icône, libellé, règle courte), sans case ni pied.
 class MemberConditionsSheet extends StatelessWidget {
   const MemberConditionsSheet({
     required this.memberName,
@@ -48,49 +41,25 @@ class MemberConditionsSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final sorted = sortConditionsForDisplay(conditions, l10n);
 
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight:
-              MediaQuery.sizeOf(context).height *
-              kMemberConditionsSheetMaxHeightFactor,
-        ),
-        child: Container(
-          color: AppColors.parchmentBg,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetHeaderBar(
-                title: l10n.memberConditionsSheetTitle(memberName),
+    return SheetWindow(
+      title: l10n.memberConditionsSheetTitle(memberName),
+      content: sorted.isEmpty
+          ? Text(
+              l10n.memberConditionsSheetEmpty,
+              style: AppTypography.body(
+                fontSize: 14,
+                color: AppColors.textSecondary,
               ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: sorted.isEmpty
-                      ? Text(
-                          l10n.memberConditionsSheetEmpty,
-                          style: AppTypography.body(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var i = 0; i < sorted.length; i++) ...[
-                              if (i > 0) const SizedBox(height: AppSpacing.xs),
-                              _ReadOnlyConditionRow(condition: sorted[i]),
-                            ],
-                          ],
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.xs,
+              children: [
+                for (final condition in sorted)
+                  _ReadOnlyConditionRow(condition: condition),
+              ],
+            ),
     );
   }
 }

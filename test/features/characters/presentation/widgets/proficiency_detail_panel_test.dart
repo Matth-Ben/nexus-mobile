@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/features/characters/data/proficiency_catalog_repository.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/proficiency_catalog.dart';
@@ -423,7 +424,7 @@ void main() {
     );
 
     expect(find.text('ARMES COURANTES'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byType(SheetRoundButton));
     await tester.pumpAndSettle();
 
     expect(find.text('ARMES COURANTES'), findsNothing);

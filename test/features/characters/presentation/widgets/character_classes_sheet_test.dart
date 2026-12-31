@@ -66,7 +66,7 @@ void main() {
     (tester) async {
       await _pumpAndOpen(tester, detail: _monoClassDetail);
 
-      expect(find.text('Classes & niveaux'), findsOneWidget);
+      expect(find.text('CLASSES & NIVEAUX'), findsOneWidget);
       expect(find.text('Magicien'), findsOneWidget);
       // Sous-classe + dé de vie sur une même sous-ligne, voir `_ClassRow`.
       expect(find.text('École d\'évocation · Dé de vie : d6'), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 1);
-      expect(find.text('Classes & niveaux'), findsNothing);
+      expect(find.text('CLASSES & NIVEAUX'), findsNothing);
     },
   );
 
