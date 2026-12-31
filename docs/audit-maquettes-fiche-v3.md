@@ -209,6 +209,15 @@ sert qu'à ces deux fenêtres : le #418 l'applique au reste. Autres composants �
 l'ouverture d'« Ajuster les PV » ; carte des aptitudes à usage limité retirée de Sorts ; toucher le rond d'un sort le
 prépare ou annule sa préparation, sans passer par le détail.
 
+**Fait par le #418 (31/12/2026)** : T1 et Q12, toutes les fenêtres basses de l'app dans le cadre `SheetWindow`
+(`showSheetWindow`), sauf les quatre fenêtres de dé, qui gardent leur barre (`DiceSheetHeaderBar`) jusqu'au #429 et au
+#430. `SheetWindow.search` garde la recherche au-dessus d'une liste ; `SheetMenu` et `SheetMenuRow` font les menus ;
+`TileSurface.of(context)` donne le fond d'un bloc selon qu'il est dans une fenêtre ou sur une page.
+`test/core/widgets/sheet_window_guard_test.dart` échoue si une fenêtre est ouverte autrement. Seul le cadre est fait : le
+contenu d'Histoire reste au #426, celui des fiches objet, sort et aptitude au #427, celui d'États, Portrait, Classes et
+Aide au #428. Les défauts relevés plus haut « pour le #418 » (filtre des sorts, « Nom affiché » clavier ouvert, boutons de
+« Objet du butin ») sont traités ; le titre d'une confirmation coupé à ×3 ne l'est pas.
+
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
 

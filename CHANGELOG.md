@@ -139,6 +139,11 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 
 ### Corrigé
 
+- Modification d'un personnage : dans "Annuler les modifications ?", le bouton qui perd les
+  modifications s'appelait "ANNULER". Il s'appelle maintenant "ABANDONNER", et la fenêtre est
+  traduite en anglais (ticket #418).
+- Petit téléphone, grande police et clavier ouvert : le titre de "Pseudo" passait sous la barre
+  d'état et le champ du nom d'un objet personnalisé disparaissait (ticket #418).
 - Fenêtres de confirmation : avec une grande police ou sur un petit téléphone, une partie des
   boutons sortait de l'écran. Le texte défile maintenant et les boutons restent atteignables, y
   compris clavier ouvert (ticket #417).
@@ -187,6 +192,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   long…) et les boutons du bas des fenêtres et des confirmations ont partout le même dessin,
   plus fin. L'action principale est toujours à droite. Avec une grande police, deux boutons qui
   ne tiennent plus côte à côte s'empilent au lieu de rétrécir.
+- Toutes les fenêtres qui montent du bas de l'écran ont le même cadre, d'après les maquettes :
+  coins arrondis, poignée, titre et croix ronde, à la place de la barre de bois. Elles prennent
+  la hauteur de leur contenu. Dans "Ajouter un objet", "Préparer mes sorts" et les autres
+  fenêtres à longue liste, la recherche reste en haut pendant que la liste défile. Les fenêtres
+  de dé gardent leur habillage pour l'instant (ticket #418).
+- Import depuis aidedd.org : "Garder comme élément personnalisé" est maintenant la première
+  ligne de la liste, au lieu d'un bouton en bas (ticket #418).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
   tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
   par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,
