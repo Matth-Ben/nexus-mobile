@@ -19,6 +19,8 @@ import 'package:personnages/features/characters/presentation/widgets/condition_t
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../../support/phone_window_checks.dart';
+
 const _frOrder = [
   'À terre',
   'Agrippé',
@@ -414,31 +416,27 @@ void main() {
   });
 
   group('T8 : police x2,0 avec bannière d erreur', () {
-    testWidgets(
-      'pied défilant + bannière : aucun débordement, ENREGISTRER atteignable',
-      (tester) async {
-        await _open(
-          tester,
-          scale: 2,
-          onSave: (_) async =>
-              'Hors ligne : cette action n a pas pu être enregistrée. Réessayez '
-              'une fois reconnecté.',
-        );
-        await _tapRow(tester, 'Charmé');
-        await tester.tap(find.text('ENREGISTRER'));
-        await tester.pumpAndSettle();
+    testWidgets('pied défilant : bannière et ENREGISTRER visibles sans geste, aucun '
+        'débordement', (tester) async {
+      await _open(
+        tester,
+        scale: 2,
+        onSave: (_) async =>
+            'Hors ligne : cette action n a pas pu être enregistrée. Réessayez '
+            'une fois reconnecté.',
+      );
+      await _tapRow(tester, 'Charmé');
+      await tester.tap(find.text('ENREGISTRER'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(AlertBanner), findsOneWidget);
-        expect(tester.takeException(), isNull);
-        expect(find.text('ENREGISTRER'), findsOneWidget);
-        // D195 (d) : le bouton reste atteignable (non masqué, hors de l'écran
-        // ou recouvert) malgré la bannière et la police x2,0. Le pied, trop
-        // haut ici, défile avec la liste (`FooterScrollView`).
-        await tester.ensureVisible(find.text('ENREGISTRER'));
-        await tester.pumpAndSettle();
-        expect(find.text('ENREGISTRER').hitTestable(), findsOneWidget);
-      },
-    );
+      expect(tester.takeException(), isNull);
+      // D195 (d) : la bannière rend le pied trop haut pour rester fixe, il
+      // passe sous la liste (`FooterScrollView`). Pas d'`ensureVisible` ici :
+      // c'est à la fenêtre d'y venir. Autres tailles d'écran :
+      // `sheet_error_banner_test.dart`.
+      expectBannerVisible(tester, find.byType(AlertBanner));
+      expect(find.text('ENREGISTRER').hitTestable(), findsOneWidget);
+    });
   });
 
   group('T11 : cases accessibles', () {

@@ -338,6 +338,55 @@ void main() {
       }
     }
 
+    for (final left in [null, _secondary('Annuler')]) {
+      testWidgets('${left == null ? 'un bouton' : 'deux boutons'} : gardés '
+          'quand un étage apparaît ou disparaît, pour un lecteur d\'écran posé '
+          'dessus', (tester) async {
+        final handle = tester.ensureSemantics();
+        final right = _primary('Enregistrer');
+        const message = Text('Il manque un nom');
+        const caption = Text('Légende');
+        final buttons = [_right, if (left != null) _left];
+
+        await _pump(tester, SheetFooter(left: left, right: right));
+        final elements = [for (final button in buttons) tester.element(button)];
+        final nodes = [
+          for (final button in buttons) tester.getSemantics(button).id,
+        ];
+        for (final (name, footer) in [
+          ('message', SheetFooter(left: left, right: right, message: message)),
+          (
+            'légende à la place du message',
+            SheetFooter(left: left, right: right, caption: caption),
+          ),
+          (
+            'tous les étages',
+            SheetFooter(
+              left: left,
+              right: right,
+              message: message,
+              caption: caption,
+              secondRow: const SheetFooter(
+                right: SheetButton(
+                  label: 'Retirer',
+                  role: SheetButtonRole.destructive,
+                  onPressed: null,
+                ),
+              ),
+            ),
+          ),
+          ('rien', SheetFooter(left: left, right: right)),
+        ]) {
+          await _pump(tester, footer);
+          for (final (index, button) in buttons.indexed) {
+            expect(tester.element(button), same(elements[index]), reason: name);
+            expect(tester.getSemantics(button).id, nodes[index], reason: name);
+          }
+        }
+        handle.dispose();
+      });
+    }
+
     testWidgets('lien : 13/700 textSecondary, centré, zone de toucher de 44 '
         'sans mordre sur les boutons, lu comme un bouton', (tester) async {
       final handle = tester.ensureSemantics();

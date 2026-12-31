@@ -142,6 +142,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 - Modification d'un personnage : dans "Annuler les modifications ?", le bouton qui perd les
   modifications s'appelait "ANNULER". Il s'appelle maintenant "ABANDONNER", et la fenêtre est
   traduite en anglais (ticket #418).
+- Fenêtres à enregistrer (histoire, journal, e-mail, mot de passe, pseudo, export, dissolution d'un
+  groupe) : si l'enregistrement échoue, le message d'erreur est ramené à l'écran. Il pouvait rester
+  caché au-dessus ou sous le clavier (ticket #418).
 - Petit téléphone, grande police et clavier ouvert : le titre de "Pseudo" passait sous la barre
   d'état et le champ du nom d'un objet personnalisé disparaissait (ticket #418).
 - Fenêtres de confirmation : avec une grande police ou sur un petit téléphone, une partie des

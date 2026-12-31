@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -70,6 +71,7 @@ class _JournalEntryEditSheetContentState
   late final TextEditingController _controller = TextEditingController(
     text: widget.entry?.body ?? '',
   );
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -105,10 +107,7 @@ class _JournalEntryEditSheetContentState
 
       if (outcome == WriteOutcome.rejectedOffline) {
         if (!mounted) return;
-        setState(() {
-          _isSaving = false;
-          _errorMessage = l10n.characterOfflineNotPersistedMessage;
-        });
+        _fail(l10n.characterOfflineNotPersistedMessage);
         return;
       }
 
@@ -119,17 +118,19 @@ class _JournalEntryEditSheetContentState
       Navigator.of(context).pop(true);
     } on CharacterFailure catch (failure) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = failure.localized(context);
-      });
+      _fail(failure.localized(context));
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.characterJournalEntryEditSheetGenericErrorMessage;
-      });
+      _fail(l10n.characterJournalEntryEditSheetGenericErrorMessage);
     }
+  }
+
+  void _fail(String message) {
+    setState(() {
+      _isSaving = false;
+      _errorMessage = message;
+    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   @override
@@ -145,7 +146,7 @@ class _JournalEntryEditSheetContentState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_errorMessage != null) ...[
-            AlertBanner(message: _errorMessage!),
+            AlertBanner(key: _errorBannerKey, message: _errorMessage!),
             const SizedBox(height: AppSpacing.md),
           ],
           TextFormField(

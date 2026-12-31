@@ -580,6 +580,36 @@ void main() {
     await openKeyboardAndExpectField(tester);
   });
 
+  // Toute la liste correspond à la saisie : elle garde sa longueur.
+  for (final (number, text) in [(17, 'Arme'), (30, 'Halle'), (31, 'Sort')]) {
+    final form = _forms.singleWhere((form) => form.number == number);
+    testWidgets('$form, liste défilée : ni le toucher de la recherche ni la '
+        'frappe ne la déplacent', (tester) async {
+      await _open(tester, form, size: const Size(360, 640));
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(CustomScrollView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      final pixels = position.maxScrollExtent / 2;
+      expect(pixels, greaterThan(50));
+      position.jumpTo(pixels);
+      await tester.pump();
+
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      expect(position.pixels, pixels, reason: 'toucher');
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pumpAndSettle();
+      expect(position.pixels, pixels, reason: 'frappe');
+    });
+  }
+
   group('fermeture bloquée pendant un enregistrement', () {
     for (final (number, change) in [
       (

@@ -63,24 +63,51 @@ void expectCaretVisible(WidgetTester tester, Finder field, {String? reason}) {
   final caret = render.getLocalRectForCaret(
     state.textEditingValue.selection.extent,
   );
-  final screen = tester.view.physicalSize;
-  var visible = Rect.fromLTRB(
-    0,
-    _systemMargin,
-    screen.width,
-    screen.height - tester.view.viewInsets.bottom,
+  _expectInside(
+    caret.shift(render.localToGlobal(Offset.zero)),
+    _visibleArea(tester, field),
+    'curseur, $reason',
   );
-  tester.element(field).visitAncestorElements((element) {
+}
+
+/// [banner] se voit en entier, au-dessus du clavier et dans la partie visible
+/// de ce qui défile. Plus haut que cette place, il se voit depuis son début.
+void expectBannerVisible(WidgetTester tester, Finder banner, {String? reason}) {
+  final visible = _visibleArea(tester, banner);
+  final rect = tester.getRect(banner);
+  if (rect.height <= visible.height) {
+    _expectInside(rect, visible, 'bandeau, $reason');
+    return;
+  }
+  expect(
+    rect.top,
+    closeTo(visible.top, 0.01),
+    reason: 'début du bandeau, $reason : $rect dans $visible',
+  );
+}
+
+/// Partie de l'écran où [finder] peut se voir : entre les barres du système,
+/// au-dessus du clavier et dans toutes les zones défilantes qui l'entourent.
+Rect _visibleArea(WidgetTester tester, Finder finder) {
+  var visible = _safeArea(tester);
+  tester.element(finder).visitAncestorElements((element) {
     if (element.widget is Scrollable) {
       final box = element.renderObject! as RenderBox;
       visible = visible.intersect(box.localToGlobal(Offset.zero) & box.size);
     }
     return true;
   });
-  _expectInside(
-    caret.shift(render.localToGlobal(Offset.zero)),
-    visible,
-    'curseur, $reason',
+  return visible;
+}
+
+Rect _safeArea(WidgetTester tester) {
+  final screen = tester.view.physicalSize;
+  return Rect.fromLTRB(
+    0,
+    _systemMargin,
+    screen.width,
+    screen.height -
+        math.max(tester.view.padding.bottom, tester.view.viewInsets.bottom),
   );
 }
 
@@ -91,18 +118,11 @@ Future<bool> expectFooterReachable(
   List<Finder> buttons, {
   String? reason,
 }) async {
-  final screen = tester.view.physicalSize;
-  final safe = Rect.fromLTRB(
-    0,
-    _systemMargin,
-    screen.width,
-    screen.height -
-        math.max(tester.view.padding.bottom, tester.view.viewInsets.bottom),
-  );
+  final safe = _safeArea(tester);
   final frame = _window(tester);
   // Le fond d'une `SheetWindow` descend sous la barre système, pas ses boutons.
   final bottom = tester.any(find.byType(SheetWindow))
-      ? screen.height
+      ? tester.view.physicalSize.height
       : safe.bottom;
   _expectInside(
     frame,

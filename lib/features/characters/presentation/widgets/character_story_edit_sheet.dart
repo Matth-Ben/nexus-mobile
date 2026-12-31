@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -155,6 +156,7 @@ class _CharacterStoryEditSheetContent extends ConsumerStatefulWidget {
 class _CharacterStoryEditSheetContentState
     extends ConsumerState<_CharacterStoryEditSheetContent> {
   late final List<TextEditingController> _controllers;
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -223,10 +225,7 @@ class _CharacterStoryEditSheetContentState
 
       if (outcome == WriteOutcome.rejectedOffline) {
         if (!mounted) return;
-        setState(() {
-          _isSaving = false;
-          _errorMessage = l10n.characterOfflineNotPersistedMessage;
-        });
+        _fail(l10n.characterOfflineNotPersistedMessage);
         return;
       }
 
@@ -241,18 +240,22 @@ class _CharacterStoryEditSheetContentState
       Navigator.of(context).pop(true);
     } on CharacterFailure catch (failure) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = failure.localized(context);
-      });
+      _fail(failure.localized(context));
     } catch (error) {
       debugPrint('CharacterStoryEditSheet._submit: erreur inattendue: $error');
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.characterStoryEditSheetGenericErrorMessage;
-      });
+      _fail(l10n.characterStoryEditSheetGenericErrorMessage);
     }
+  }
+
+  /// Affiche l'échec. Son bandeau est en tête du contenu, le joueur peut être
+  /// en bas des 9 champs.
+  void _fail(String message) {
+    setState(() {
+      _isSaving = false;
+      _errorMessage = message;
+    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   @override
@@ -267,7 +270,7 @@ class _CharacterStoryEditSheetContentState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_errorMessage != null) ...[
-            AlertBanner(message: _errorMessage!),
+            AlertBanner(key: _errorBannerKey, message: _errorMessage!),
             const SizedBox(height: AppSpacing.md),
           ],
           for (var i = 0; i < fieldSpecs.length; i++) ...[

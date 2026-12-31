@@ -46,11 +46,14 @@ class SheetFooter extends StatelessWidget {
 
   static const int _maxLinesInRow = 2;
 
+  static const Key _buttonsKey = ValueKey('buttons');
+
   final SheetButton right;
   final SheetButton? left;
 
   /// Bandeau d'erreur, ou ce qui manque pour valider. À l'appelant de
-  /// l'annoncer.
+  /// l'annoncer, et de le ramener à l'écran après un échec
+  /// (`revealErrorBanner`).
   final Widget? message;
 
   /// Légende ([AppTypography.sheetHint], centrée) ou [SheetFooterLink].
@@ -64,25 +67,21 @@ class SheetFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final message = this.message;
-    final caption = this.caption;
-    final secondRow = this.secondRow;
-    final buttons = _buildButtons(context);
     return Padding(
       padding: EdgeInsets.only(top: topMargin),
-      child: message == null && caption == null && secondRow == null
-          ? buttons
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: gap,
-              children: [
-                ?message,
-                buttons,
-                ?caption,
-                ?secondRow?._withoutMargin(),
-              ],
-            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: gap,
+        children: [
+          ?message,
+          // Les mêmes quand un autre étage apparaît : un lecteur d'écran posé
+          // sur un bouton y reste.
+          KeyedSubtree(key: _buttonsKey, child: _buildButtons(context)),
+          ?caption,
+          ?secondRow?._withoutMargin(),
+        ],
+      ),
     );
   }
 

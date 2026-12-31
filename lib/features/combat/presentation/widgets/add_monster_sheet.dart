@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -68,6 +69,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
   final TextEditingController _initiative = TextEditingController();
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _initiativeFocus = FocusNode();
+  final GlobalKey _errorKey = GlobalKey();
   int _quantity = 1;
   bool _busy = false;
   String? _error;
@@ -106,6 +108,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
         _busy = false;
         _error = error;
       });
+      revealErrorBanner(_errorKey);
       return;
     }
     if (!keepOpen) {
@@ -243,7 +246,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
       footer: SheetFooter(
         // Dans le pied et non en fin de contenu : clavier ouvert, il serait
         // sous les boutons.
-        message: error == null ? null : _SubmitError(error),
+        message: error == null ? null : _SubmitError(error, key: _errorKey),
         left: SheetButton(
           label: l10n.combatAddAndContinue,
           role: SheetButtonRole.secondary,
@@ -261,7 +264,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
 }
 
 class _SubmitError extends StatelessWidget {
-  const _SubmitError(this.message);
+  const _SubmitError(this.message, {super.key});
 
   final String message;
 

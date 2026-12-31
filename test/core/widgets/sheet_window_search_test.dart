@@ -358,6 +358,54 @@ void main() {
     });
   });
 
+  group('champ touché, liste défilée', () {
+    for (final keyboard in [false, true]) {
+      testWidgets('recherche fixe, clavier $keyboard : ni le toucher ni la '
+          'frappe ne déplacent la liste', (tester) async {
+        await _open(tester);
+        _position(tester).jumpTo(400);
+        await tester.pump();
+
+        await tester.tap(_field);
+        if (keyboard) await _moveKeyboard(tester, open: true);
+        await tester.pumpAndSettle();
+        expect(_position(tester).pixels, 400, reason: 'toucher');
+
+        await tester.enterText(_field, 'épée');
+        await tester.pumpAndSettle();
+        expect(_position(tester).pixels, 400, reason: 'frappe');
+        expect(_search.hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('le clavier rend la recherche défilante : elle revient à '
+        'l\'écran, au toucher puis à la frappe', (tester) async {
+      await _open(tester, size: const Size(320, 568));
+      _position(tester).jumpTo(400);
+      await tester.pump();
+
+      void expectFieldVisible(String reason) {
+        expect(_field.hitTestable(), findsOneWidget, reason: reason);
+        final list = tester.getRect(find.byType(CustomScrollView));
+        final field = tester.getRect(_field);
+        expect(field.top, greaterThanOrEqualTo(list.top), reason: reason);
+        expect(field.bottom, lessThanOrEqualTo(list.bottom), reason: reason);
+      }
+
+      await tester.tap(_field);
+      await _moveKeyboard(tester, open: true);
+      expectFieldVisible('toucher');
+
+      _position(tester).jumpTo(400);
+      await tester.pump();
+      expect(_search.hitTestable(), findsNothing);
+      // Hors de l'écran, `enterText` ne trouve pas le champ, qui a le focus.
+      tester.testTextInput.enterText('épée');
+      await tester.pumpAndSettle();
+      expectFieldVisible('frappe');
+    });
+  });
+
   group('états à la place de la liste', () {
     const short = SizedBox(key: Key('message'), width: 100, height: 40);
 

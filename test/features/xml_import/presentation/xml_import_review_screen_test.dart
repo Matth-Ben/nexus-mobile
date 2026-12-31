@@ -1746,6 +1746,9 @@ void main() {
 
         await tester.enterText(field, 'zzz');
         await tester.pumpAndSettle();
+        // La frappe ne ramène pas la liste en haut : à ×3, « Garder… » peut
+        // être au-dessus.
+        await tester.scrollUntilVisible(keep, -60, scrollable: list);
         await expectReachable(tester, keep, keyboard);
         await tester.scrollUntilVisible(
           find.text('Aucune correspondance trouvée.'),

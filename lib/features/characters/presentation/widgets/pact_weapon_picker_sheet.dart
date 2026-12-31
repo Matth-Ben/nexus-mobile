@@ -13,7 +13,7 @@ import '../../domain/pact_weapon_option.dart';
 import '../../domain/pact_weapon_rules.dart';
 import '../providers/pact_weapon_providers.dart';
 
-/// Feuille « FORME DE L'ARME » (Pacte de la lame) : liste des armes de corps
+/// Feuille « Forme de l'arme » (Pacte de la lame) : liste des armes de corps
 /// à corps éligibles, un tap ferme la feuille et retourne l'arme choisie.
 ///
 /// Aucune écriture ici : l'appelant fait l'upsert (voir

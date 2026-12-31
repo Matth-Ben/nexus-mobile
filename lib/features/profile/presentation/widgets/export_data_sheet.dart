@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -56,6 +57,7 @@ class _ExportDataSheetContent extends ConsumerStatefulWidget {
 
 class _ExportDataSheetContentState
     extends ConsumerState<_ExportDataSheetContent> {
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isGenerating = false;
   String? _errorMessage;
 
@@ -73,10 +75,7 @@ class _ExportDataSheetContentState
     // doc de classe de `DataExportRepository.exportMyData`.
     if (!await ref.read(connectivityCheckerProvider).hasConnection()) {
       if (!mounted) return;
-      setState(() {
-        _isGenerating = false;
-        _errorMessage = l10n.profileExportDataOfflineMessage;
-      });
+      _fail(l10n.profileExportDataOfflineMessage);
       return;
     }
 
@@ -92,11 +91,16 @@ class _ExportDataSheetContentState
       // journalisé pour le diagnostic.
       debugPrint('ExportDataSheet._generate: erreur inattendue: $error');
       if (!mounted) return;
-      setState(() {
-        _isGenerating = false;
-        _errorMessage = l10n.profileExportDataGenericError;
-      });
+      _fail(l10n.profileExportDataGenericError);
     }
+  }
+
+  void _fail(String message) {
+    setState(() {
+      _isGenerating = false;
+      _errorMessage = message;
+    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   @override
@@ -109,7 +113,7 @@ class _ExportDataSheetContentState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_errorMessage != null) ...[
-            AlertBanner(message: _errorMessage!),
+            AlertBanner(key: _errorBannerKey, message: _errorMessage!),
             const SizedBox(height: AppSpacing.md),
           ],
           Text(

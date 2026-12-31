@@ -11,6 +11,7 @@ import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/compact_action_button.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
@@ -308,21 +309,13 @@ class _ReportBugSheetContentState
   }
 
   /// Affiche l'échec de l'envoi. Son bandeau est en tête du contenu, le joueur
-  /// peut être tout en bas : il est ramené à l'écran une fois construit.
+  /// peut être tout en bas.
   void _fail(String message) {
     setState(() {
       _isSaving = false;
       _errorMessage = message;
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final banner = _errorBannerKey.currentContext;
-      if (banner == null) return;
-      Scrollable.ensureVisible(
-        banner,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
-    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   Widget _fieldLabel(String text) => Text(

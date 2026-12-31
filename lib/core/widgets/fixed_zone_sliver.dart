@@ -71,6 +71,24 @@ class _RenderFixedZone extends RenderSliverSingleBoxAdapter {
     );
   }
 
+  /// Fixe, la zone se voit déjà. Sans ceci, toucher le champ ramènerait la
+  /// liste en haut : Flutter veut montrer le curseur avec une marge au-dessus.
+  @override
+  void showOnScreen({
+    RenderObject? descendant,
+    Rect? rect,
+    Duration duration = Duration.zero,
+    Curve curve = Curves.ease,
+  }) {
+    if (_isFixed) return;
+    super.showOnScreen(
+      descendant: descendant,
+      rect: rect,
+      duration: duration,
+      curve: curve,
+    );
+  }
+
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);

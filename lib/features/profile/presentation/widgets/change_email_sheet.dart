@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/info_banner.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -60,6 +61,7 @@ class _ChangeEmailSheetContentState
     extends ConsumerState<_ChangeEmailSheetContent> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -87,10 +89,7 @@ class _ChangeEmailSheetContentState
     // `profileChangeEmailOfflineMessage`.
     if (!await ref.read(connectivityCheckerProvider).hasConnection()) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.profileChangeEmailOfflineMessage;
-      });
+      _fail(l10n.profileChangeEmailOfflineMessage);
       return;
     }
 
@@ -102,18 +101,20 @@ class _ChangeEmailSheetContentState
       Navigator.of(context).pop(true);
     } on AuthFailure catch (failure) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = failure.message;
-      });
+      _fail(failure.message);
     } catch (error) {
       debugPrint('ChangeEmailSheet._submit: erreur inattendue: $error');
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.profileChangeEmailGenericError;
-      });
+      _fail(l10n.profileChangeEmailGenericError);
     }
+  }
+
+  void _fail(String message) {
+    setState(() {
+      _isSaving = false;
+      _errorMessage = message;
+    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   @override
@@ -134,7 +135,7 @@ class _ChangeEmailSheetContentState
             ),
             const SizedBox(height: AppSpacing.md),
             if (_errorMessage != null) ...[
-              AlertBanner(message: _errorMessage!),
+              AlertBanner(key: _errorBannerKey, message: _errorMessage!),
               const SizedBox(height: AppSpacing.md),
             ],
             Text(

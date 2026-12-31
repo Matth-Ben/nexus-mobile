@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/pixel_icon.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/selection_checkbox.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
@@ -76,6 +77,7 @@ class ConditionsSheet extends StatefulWidget {
 class _ConditionsSheetState extends State<ConditionsSheet> {
   late final Set<ConditionType> _initial = widget.initial.toSet();
   late final Set<ConditionType> _selected = widget.initial.toSet();
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -115,6 +117,7 @@ class _ConditionsSheetState extends State<ConditionsSheet> {
         _isSaving = false;
         _errorMessage = error;
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     }
 
@@ -158,7 +161,7 @@ class _ConditionsSheetState extends State<ConditionsSheet> {
       footer: SheetFooter(
         message: errorMessage == null
             ? null
-            : AlertBanner(message: errorMessage),
+            : AlertBanner(key: _errorBannerKey, message: errorMessage),
         left: SheetButton(
           label: l10n.conditionsSheetCancelButton,
           role: SheetButtonRole.secondary,

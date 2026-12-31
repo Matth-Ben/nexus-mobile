@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
@@ -96,6 +97,7 @@ class _GroupDissolveSheetContentState
     extends ConsumerState<_GroupDissolveSheetContent> {
   _DissolveStep _step = _DissolveStep.warning;
   final TextEditingController _nameController = TextEditingController();
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isDissolving = false;
   String? _errorMessage;
 
@@ -138,6 +140,7 @@ class _GroupDissolveSheetContentState
         _isDissolving = false;
         _errorMessage = _dissolveFailureMessage(failure, l10n);
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     } catch (_) {
       if (!mounted) return;
@@ -145,6 +148,7 @@ class _GroupDissolveSheetContentState
         _isDissolving = false;
         _errorMessage = l10n.groupDissolveGenericError;
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     }
 
@@ -167,6 +171,7 @@ class _GroupDissolveSheetContentState
           nameController: _nameController,
           enabled: !_isDissolving,
           errorMessage: _errorMessage,
+          errorBannerKey: _errorBannerKey,
           onChanged: () => setState(() {}),
         ),
       },
@@ -248,12 +253,14 @@ class _ConfirmStepBody extends StatelessWidget {
     required this.nameController,
     required this.enabled,
     required this.errorMessage,
+    required this.errorBannerKey,
     required this.onChanged,
   });
 
   final TextEditingController nameController;
   final bool enabled;
   final String? errorMessage;
+  final GlobalKey errorBannerKey;
   final VoidCallback onChanged;
 
   @override
@@ -263,7 +270,7 @@ class _ConfirmStepBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (errorMessage != null) ...[
-          AlertBanner(message: errorMessage!),
+          AlertBanner(key: errorBannerKey, message: errorMessage!),
           const SizedBox(height: AppSpacing.md),
         ],
         Text(
