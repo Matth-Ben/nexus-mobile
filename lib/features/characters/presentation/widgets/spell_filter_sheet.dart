@@ -4,7 +4,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tile_surface.dart';
+import '../../../../core/widgets/selection_checkbox.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -85,7 +87,6 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
         children: [
           if (widget.levels.isNotEmpty) ...[
             _SectionLabel(l10n.spellFilterLevelSection),
-            const SizedBox(height: AppSpacing.sm),
             _ChipWrap(
               children: [
                 for (final level in widget.levels)
@@ -101,7 +102,6 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
           ],
           if (widget.schools.isNotEmpty) ...[
             _SectionLabel(l10n.spellFilterSchoolSection),
-            const SizedBox(height: AppSpacing.sm),
             _ChipWrap(
               children: [
                 for (final school in widget.schools)
@@ -116,7 +116,6 @@ class _SpellFilterSheetContentState extends State<_SpellFilterSheetContent> {
             const SizedBox(height: AppSpacing.md),
           ],
           _SectionLabel(l10n.spellFilterConcentrationSection),
-          const SizedBox(height: AppSpacing.sm),
           _ChipWrap(
             children: [
               for (final value in SpellConcentrationFilter.values)
@@ -161,17 +160,7 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      header: true,
-      child: Text(
-        label,
-        style: AppTypography.body(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textSecondary,
-        ),
-      ),
-    );
+    return Semantics(header: true, child: SheetFieldLabel(label));
   }
 }
 
@@ -190,9 +179,9 @@ class _ChipWrap extends StatelessWidget {
   }
 }
 
-/// Puce de la feuille : sélectionnée = liseré `accentTeal` + coche `check`
-/// (jamais la couleur seule). Libellé en corps 13 px minimum, jamais coupé :
-/// la puce passe à la ligne entière dans le `Wrap`.
+/// Puce de la feuille : sélectionnée = bord doré + case cochée, comme les choix
+/// de « Filtrer et trier » (jamais la couleur seule). Libellé en corps 13 px
+/// minimum, jamais coupé : la puce passe à la ligne entière dans le `Wrap`.
 class _ChoiceChip extends StatelessWidget {
   const _ChoiceChip({
     required this.label,
@@ -208,6 +197,7 @@ class _ChoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final borderWidth = selected ? AppBorders.cardEmphasis : AppBorders.card;
     return Semantics(
       container: true,
       button: true,
@@ -225,13 +215,16 @@ class _ChoiceChip extends StatelessWidget {
               minHeight: _minTapSize,
               minWidth: _minTapSize,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            // Le bord plus épais n'élargit pas la puce.
+            padding: EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm + AppBorders.card - borderWidth,
+            ),
             decoration: BoxDecoration(
               color: TileSurface.of(context),
               borderRadius: BorderRadius.circular(AppRadius.sm),
               border: Border.all(
-                color: selected ? AppColors.accentTeal : AppColors.woodLight,
-                width: AppBorders.card,
+                color: selected ? AppColors.goldEnd : AppColors.woodLight,
+                width: borderWidth,
               ),
             ),
             child: Row(
@@ -239,11 +232,7 @@ class _ChoiceChip extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (selected) ...[
-                  const Icon(
-                    Icons.check,
-                    size: 18,
-                    color: AppColors.accentTeal,
-                  ),
+                  const SelectionCheckbox(checked: true),
                   const SizedBox(width: AppSpacing.xs),
                 ],
                 Flexible(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -5,6 +7,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_choice_chips.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -135,32 +139,19 @@ class _CurrencyConversionSheetContentState
     List<CurrencyKind> options,
     CurrencyKind selected,
     ValueChanged<CurrencyKind> onSelected,
-  ) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final currency in options)
-          ChoiceChip(
-            // Cible tactile >= 44 px (le chip Material fait 32 px par défaut).
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            visualDensity: VisualDensity.standard,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.xs,
-              vertical: AppSpacing.sm + 2,
-            ),
-            label: Text('${currency.unitLabel} · ${_balanceOf(currency)}'),
-            selected: currency == selected,
-            onSelected: (_) => onSelected(currency),
-          ),
-      ],
-    );
-  }
-
-  TextStyle get _sectionStyle => AppTypography.body(
-    fontSize: 13,
-    fontWeight: FontWeight.w800,
-    color: AppColors.textSecondary,
+  ) => SheetChoiceChips<CurrencyKind>(
+    options: [
+      for (final currency in options)
+        SheetChoiceChipOption(
+          value: currency,
+          label: '${currency.unitLabel} · ${_balanceOf(currency)}',
+        ),
+    ],
+    selected: selected,
+    onSelected: onSelected,
+    // Mêmes colonnes pour les deux groupes. Toutes les pièces sauf une sont
+    // proposées en échange.
+    columns: math.max(_sources.length, _currencies.length - 1),
   );
 
   @override
@@ -184,20 +175,17 @@ class _CurrencyConversionSheetContentState
               ),
             )
           else ...[
-            Text(l10n.currencyConversionSheetFromLabel, style: _sectionStyle),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.currencyConversionSheetFromLabel),
             _chips(sources, _from, _selectFrom),
             const SizedBox(height: AppSpacing.md),
-            Text(l10n.currencyConversionSheetToLabel, style: _sectionStyle),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.currencyConversionSheetToLabel),
             _chips(
               _currencies.where((c) => c != _from).toList(),
               _to,
               _selectTo,
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(l10n.currencyConversionSheetAmountLabel, style: _sectionStyle),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.currencyConversionSheetAmountLabel),
             Center(
               child: NumericAmountStepper(
                 value: _amount,
@@ -209,7 +197,7 @@ class _CurrencyConversionSheetContentState
                 onChanged: (value) => setState(() => _amount = value),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 12),
             _Preview(conversion: conversion, from: _from, to: _to),
           ],
         ],

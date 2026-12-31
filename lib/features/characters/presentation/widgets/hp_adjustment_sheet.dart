@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -7,10 +5,10 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_choice_chips.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
 import '../../../../core/widgets/sheet_window.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/hp_adjustment.dart';
 
@@ -137,7 +135,7 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
           ),
           const SizedBox(height: AppSpacing.md),
           Center(
-            child: NumericAmountStepper.sheet(
+            child: NumericAmountStepper(
               value: _amount,
               max: _maxAmount,
               fieldLabel: l10n.hpAdjustmentSheetAmountFieldLabel,
@@ -147,10 +145,24 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
             ),
           ),
           const SizedBox(height: 12),
-          _QuickAmounts(
-            amounts: _quickAmounts,
-            selected: _amount,
-            onSelected: (amount) => setState(() => _amount = amount),
+          Semantics(
+            container: true,
+            label: l10n.hpAdjustmentSheetQuickAmountsLabel,
+            child: SheetChoiceChips<int>(
+              options: [
+                for (final amount in _quickAmounts)
+                  SheetChoiceChipOption(
+                    key: Key('hpQuickAmount$amount'),
+                    value: amount,
+                    label: '$amount',
+                    semanticLabel: l10n.hpAdjustmentSheetQuickAmountLabel(
+                      amount,
+                    ),
+                  ),
+              ],
+              selected: _amount,
+              onSelected: (amount) => setState(() => _amount = amount),
+            ),
           ),
           const SizedBox(height: 14),
           _HpAdjustmentPreview(
@@ -177,125 +189,6 @@ class _HpAdjustmentSheetContentState extends State<_HpAdjustmentSheetContent> {
           },
           role: SheetButtonRole.primary,
           onPressed: _canApply ? _apply : null,
-        ),
-      ),
-    );
-  }
-}
-
-/// Montants rapides (`V3SheetPV.dc.html:313`) : une seule rangée à parts
-/// égales, quelles que soient la largeur et la taille de police.
-class _QuickAmounts extends StatelessWidget {
-  const _QuickAmounts({
-    required this.amounts,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  static const double _gap = 8;
-  static const double _minHeight = 30;
-  static const double _verticalPadding = 4;
-  static const double _borderWidth = 1.5;
-
-  final List<int> amounts;
-
-  /// Montant saisi, présent ou non dans [amounts].
-  final int selected;
-
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    // Hauteur commune, calculée : un chiffre réduit pour tenir en largeur
-    // n'abaisse pas son bouton.
-    final style = AppTypography.quickAmount;
-    final textHeight =
-        MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
-    final height = math.max(
-      _minHeight,
-      textHeight + 2 * (_verticalPadding + _borderWidth),
-    );
-    return Semantics(
-      container: true,
-      label: AppLocalizations.of(context)!.hpAdjustmentSheetQuickAmountsLabel,
-      child: SizedBox(
-        height: height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: _gap,
-          children: [
-            for (final amount in amounts)
-              Expanded(
-                child: TapTargetExtender(
-                  child: _QuickAmountChip(
-                    key: Key('hpQuickAmount$amount'),
-                    amount: amount,
-                    selected: amount == selected,
-                    onTap: () => onSelected(amount),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Un montant de [_QuickAmounts] (`V3SheetPV.dc.html:313`) : fond
-/// [AppColors.parchmentBg], bordure 1,5 [AppColors.dividerMuted]. Choisi, quand
-/// il est égal au montant saisi : dégradé doré, bordure [AppColors.woodLight],
-/// sans ombre.
-class _QuickAmountChip extends StatelessWidget {
-  const _QuickAmountChip({
-    required this.amount,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final int amount;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final radius = BorderRadius.circular(AppRadius.tile);
-    return Semantics(
-      container: true,
-      button: true,
-      selected: selected,
-      label: l10n.hpAdjustmentSheetQuickAmountLabel(amount),
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? null : AppColors.parchmentBg,
-            gradient: selected ? AppColors.primaryButtonGradient : null,
-            borderRadius: radius,
-            border: Border.all(
-              color: selected ? AppColors.woodLight : AppColors.dividerMuted,
-              width: _QuickAmounts._borderWidth,
-            ),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: radius,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '$amount',
-                  style: AppTypography.quickAmount.copyWith(
-                    color: AppColors.woodDark,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

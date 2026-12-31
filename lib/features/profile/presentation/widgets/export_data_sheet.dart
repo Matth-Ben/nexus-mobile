@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/network/connectivity_providers.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
@@ -118,10 +117,7 @@ class _ExportDataSheetContentState
           ],
           Text(
             l10n.profileExportDataDescription,
-            style: AppTypography.body(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.sheetBody,
           ),
         ],
       ),

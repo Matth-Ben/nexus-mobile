@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_choice_chips.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/presentation/widgets/currency_adjustment_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -174,7 +175,7 @@ void main() {
       await openConversion(tester);
 
       // Source = PA (préselectionnée), cible = PO.
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PO · 25').last);
+      await tester.tap(find.text('PO · 25').last);
       await tester.pump();
       await tester.enterText(find.byType(TextField), '15');
       await tester.pump();
@@ -199,7 +200,7 @@ void main() {
       await _open(tester, currency: CurrencyKind.silver);
       await openConversion(tester);
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PO · 25').last);
+      await tester.tap(find.text('PO · 25').last);
       await tester.pump();
       await tester.enterText(find.byType(TextField), '5');
       await tester.pump();
@@ -237,28 +238,31 @@ void main() {
     testWidgets('sélecteurs de pièces : cibles tactiles >= 44 px', (
       tester,
     ) async {
+      final handle = tester.ensureSemantics();
       await _open(tester);
       await openConversion(tester);
 
-      final chips = find.byType(ChoiceChip);
-      expect(chips, findsWidgets);
-      for (final chip in tester.widgetList<ChoiceChip>(chips)) {
-        expect(chip.materialTapTargetSize, MaterialTapTargetSize.padded);
+      final targets = find.byType(SheetChoiceChips<CurrencyKind>).at(1);
+      for (final dy in [-21.5, 21.5]) {
+        for (final label in ['PC · 7', 'PA · 15']) {
+          final chip = find.descendant(of: targets, matching: find.text(label));
+          await tester.tapAt(tester.getCenter(chip) + Offset(0, dy));
+          await tester.pump();
+          expect(
+            tester.getSemantics(chip),
+            isSemantics(label: label, isButton: true, isSelected: true),
+            reason: '$label, $dy',
+          );
+        }
       }
-      for (var i = 0; i < chips.evaluate().length; i++) {
-        expect(
-          tester.getSize(chips.at(i)).height,
-          greaterThanOrEqualTo(44),
-          reason: 'chip #$i',
-        );
-      }
+      handle.dispose();
     });
 
     testWidgets('message "montant insuffisant" : icône d\'information, pas '
         'de rouge', (tester) async {
       await _open(tester, currency: CurrencyKind.silver);
       await openConversion(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PO · 25').last);
+      await tester.tap(find.text('PO · 25').last);
       await tester.pump();
       await tester.enterText(find.byType(TextField), '5');
       await tester.pump();
@@ -281,13 +285,13 @@ void main() {
       await openConversion(tester);
 
       // Source PO (25) : la rangée cible ne propose pas PO (1 seule puce).
-      expect(find.widgetWithText(ChoiceChip, 'PO · 25'), findsOneWidget);
+      expect(find.text('PO · 25'), findsOneWidget);
       // On choisit PA comme source : PO devient la cible.
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PA · 15').first);
+      await tester.tap(find.text('PA · 15').first);
       await tester.pump();
       // PA n'est plus proposée en cible ; PO l'est (et reste une source).
-      expect(find.widgetWithText(ChoiceChip, 'PA · 15'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'PO · 25'), findsNWidgets(2));
+      expect(find.text('PA · 15'), findsOneWidget);
+      expect(find.text('PO · 25'), findsNWidgets(2));
 
       await tester.enterText(find.byType(TextField), '10');
       await tester.pump();
@@ -322,8 +326,8 @@ void main() {
     });
   });
 
-  // D192 PR 3 : les ChoiceChip héritent du thème en police corps, grandissent
-  // librement (retour à la ligne du Wrap) et ne débordent pas.
+  // D192 PR 3 : les puces restent en police corps, grandissent librement
+  // (retour à la ligne) et ne débordent pas.
   group('chips de devise en grande police', () {
     for (final scale in [2.0, 3.0]) {
       for (final width in [320.0, 360.0]) {
@@ -338,17 +342,14 @@ void main() {
           await tester.tap(find.text('CHANGER'));
           await tester.pumpAndSettle();
 
-          final chips = find.byType(ChoiceChip);
-          expect(chips, findsWidgets);
-          for (final chip in tester.widgetList<ChoiceChip>(chips)) {
-            final paragraph = tester.renderObject<RenderParagraph>(
-              find
-                  .descendant(
-                    of: find.byWidget(chip),
-                    matching: find.byType(RichText),
-                  )
-                  .first,
-            );
+          final labels = find.descendant(
+            of: find.byType(SheetChoiceChips<CurrencyKind>),
+            matching: find.byType(RichText),
+          );
+          expect(labels, findsWidgets);
+          for (final paragraph in tester.renderObjectList<RenderParagraph>(
+            labels,
+          )) {
             expect(paragraph.text.style?.fontFamily, 'WorkSans');
             expect(paragraph.textScaler.scale(10), closeTo(10 * scale, 0.01));
           }

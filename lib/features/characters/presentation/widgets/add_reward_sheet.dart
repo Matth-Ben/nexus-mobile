@@ -7,6 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -158,11 +159,7 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.addRewardSheetCurrencyLabel,
-            style: AppTypography.cardTitle,
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          SheetFieldLabel(l10n.addRewardSheetCurrencyLabel),
           Row(
             children: [
               for (var i = 0; i < 3; i++) ...[
@@ -191,11 +188,10 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
             ],
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(l10n.addRewardSheetItemsLabel, style: AppTypography.cardTitle),
-          const SizedBox(height: AppSpacing.sm),
+          SheetFieldLabel(l10n.addRewardSheetItemsLabel),
           for (var i = 0; i < _items.length; i++) ...[
             _RewardItemRow(item: _items[i], onRemove: () => _removeItemAt(i)),
-            const SizedBox(height: AppSpacing.xs),
+            const SizedBox(height: AppSpacing.sm),
           ],
           DashedAddTile(
             label: l10n.addRewardSheetAddItemLabel,
@@ -244,6 +240,7 @@ class _CurrencyField extends StatelessWidget {
           controller: controller,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textAlign: TextAlign.center,
           decoration: const InputDecoration(hintText: '0'),
         ),
       ],

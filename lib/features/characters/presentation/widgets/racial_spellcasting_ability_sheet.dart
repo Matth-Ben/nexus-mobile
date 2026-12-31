@@ -55,7 +55,7 @@ class _RacialSpellcastingAbilitySheetState
       subtitle: l10n.racialSpellcastingAbilitySheetSubtitle,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.xs,
+        spacing: AppSpacing.sm,
         children: [
           for (final key in widget.options)
             SelectableOptionTile(

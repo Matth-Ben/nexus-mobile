@@ -200,6 +200,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   la hauteur de leur contenu. Dans "Ajouter un objet", "Préparer mes sorts" et les autres
   fenêtres à longue liste, la recherche reste en haut pendant que la liste défile. Les fenêtres
   de dé gardent leur habillage pour l'instant (ticket #418).
+- Montants d'argent (prix, pièces, change) : mêmes boutons et même champ que dans "Ajuster les PV".
+  Toucher le champ sélectionne le montant, la saisie le remplace. "Choisir ton rôle" a le même
+  dessin à la création et à l'arrivée dans un groupe (ticket #418).
 - Import depuis aidedd.org : "Garder comme élément personnalisé" est maintenant la première
   ligne de la liste, au lieu d'un bouton en bas (ticket #418).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois

@@ -78,6 +78,8 @@ abstract final class AppTheme {
       fillColor: AppColors.parchmentBg,
       radius: AppRadius.tile,
       borderWidth: 1.5,
+      // `V3SheetHistoire.dc.html:126`. Sans lui, Material met un filet gris.
+      disabledBorderColor: AppColors.dividerMuted,
     ),
     extensions: const [TileSurface(AppColors.parchmentBg)],
   );
@@ -86,6 +88,7 @@ abstract final class AppTheme {
     required Color fillColor,
     required double radius,
     required double borderWidth,
+    Color? disabledBorderColor,
   }) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(radius),
@@ -108,6 +111,9 @@ abstract final class AppTheme {
       ),
       border: border(AppColors.woodLight),
       enabledBorder: border(AppColors.woodLight),
+      disabledBorder: disabledBorderColor == null
+          ? null
+          : border(disabledBorderColor),
       focusedBorder: border(AppColors.woodMedium),
       errorBorder: border(AppColors.accentBrick),
       focusedErrorBorder: border(AppColors.accentBrick),

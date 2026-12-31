@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
@@ -90,10 +89,7 @@ class InitiativeRollBlock extends StatelessWidget {
             child: Text(
               l10n.combatDexHelp(signed),
               key: const Key('combatDexHelp'),
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.sheetHint,
             ),
           ),
         SheetButton(

@@ -11,6 +11,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/groups/domain/group_treasure.dart';
 import 'package:personnages/features/groups/presentation/widgets/claim_group_treasure_currency_sheet.dart';
@@ -25,10 +27,14 @@ const _treasure = GroupTreasure(
   currencyCp: 50,
 );
 
-Future<Map<CurrencyKind, int>?> _pumpSheet(WidgetTester tester) async {
+Future<Map<CurrencyKind, int>?> _pumpSheet(
+  WidgetTester tester, {
+  GroupTreasure treasure = _treasure,
+}) async {
   Map<CurrencyKind, int>? applied;
   await tester.pumpWidget(
     MaterialApp(
+      theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('fr'),
@@ -38,7 +44,7 @@ Future<Map<CurrencyKind, int>?> _pumpSheet(WidgetTester tester) async {
             child: ElevatedButton(
               onPressed: () => showClaimGroupTreasureCurrencySheet(
                 context,
-                treasure: _treasure,
+                treasure: treasure,
                 onApply: (amounts) => applied = amounts,
               ),
               child: const Text('Ouvrir'),
@@ -59,6 +65,33 @@ void main() {
 
     expect(find.text("S'ATTRIBUER DE LA MONNAIE"), findsOneWidget);
     expect(find.byType(TextFormField), findsNWidgets(5));
+  });
+
+  testWidgets('monnaie sans solde : champ désactivé, bord de la planche '
+      '(ticket Project #7 #418)', (tester) async {
+    await _pumpSheet(
+      tester,
+      treasure: const GroupTreasure(groupId: 'group-1', currencyGp: 100),
+    );
+
+    final fields = find.byType(InputDecorator).evaluate().toList();
+    expect(fields, hasLength(5));
+    for (final (i, element) in fields.indexed) {
+      final decoration = (element.widget as InputDecorator).decoration;
+      // Bord peint par `InputDecorator` selon l'état du champ.
+      final border = decoration.enabled
+          ? decoration.enabledBorder
+          : decoration.disabledBorder;
+      expect(decoration.enabled, i == 0, reason: 'champ $i');
+      expect(
+        border!.borderSide,
+        BorderSide(
+          color: i == 0 ? AppColors.woodLight : AppColors.dividerMuted,
+          width: 1.5,
+        ),
+        reason: 'champ $i',
+      );
+    }
   });
 
   // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de

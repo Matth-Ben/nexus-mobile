@@ -58,6 +58,7 @@ const List<String> _bodyOnlyComponents = [
   // Composants de contenu de la Fiche V3 (ticket Project #7 #416).
   'lib/core/widgets/sheet_badge.dart',
   'lib/core/widgets/sheet_card.dart',
+  'lib/core/widgets/sheet_choice_chips.dart',
   'lib/core/widgets/sheet_info_tile.dart',
   'lib/core/widgets/sheet_list_row.dart',
   'lib/core/widgets/sheet_message_card.dart',

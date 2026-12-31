@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/checkable_option_tile.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -111,8 +110,7 @@ class _CharacterListFilterSheetContentState
         key: const Key('characterListFilterOptions'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionLabel(l10n.characterListFilterSheetSortSection),
-          const SizedBox(height: AppSpacing.sm),
+          SheetFieldLabel(l10n.characterListFilterSheetSortSection),
           for (final (i, mode) in CharacterListSort.values.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.sm),
             SelectableOptionTile(
@@ -124,8 +122,7 @@ class _CharacterListFilterSheetContentState
             ),
           ],
           const SizedBox(height: _sectionGap),
-          _SectionLabel(l10n.characterListFilterSheetStatusSection),
-          const SizedBox(height: AppSpacing.sm),
+          SheetFieldLabel(l10n.characterListFilterSheetStatusSection),
           for (final (i, status) in CharacterStatusFilter.values.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpacing.sm),
             CheckableOptionTile(
@@ -136,8 +133,7 @@ class _CharacterListFilterSheetContentState
           ],
           if (widget.availableClassNames.isNotEmpty) ...[
             const SizedBox(height: _sectionGap),
-            _SectionLabel(l10n.characterListFilterSheetClassSection),
-            const SizedBox(height: AppSpacing.sm),
+            SheetFieldLabel(l10n.characterListFilterSheetClassSection),
             for (final (i, className)
                 in widget.availableClassNames.indexed) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
@@ -209,26 +205,5 @@ class _CharacterListFilterSheetContentState
       case CharacterStatusFilter.dead:
         return l10n.characterListFilterSheetStatusDead;
     }
-  }
-}
-
-/// Libellé de section ("STATUT"/"CLASSE") — même style que
-/// `group_treasure_tab_body.dart::_SectionLabel` (`font.body` 13px/800
-/// `textSecondary`).
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.label);
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: AppTypography.body(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textSecondary,
-      ),
-    );
   }
 }

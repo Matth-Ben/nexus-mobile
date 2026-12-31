@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
@@ -23,7 +22,7 @@ import 'initiative_roll_block.dart';
 /// - MJ (PNJ ou ligne d'un autre) : [rollModifier] = 0, pas d'aide.
 /// - [rollModifier] `null` : pas de lanceur (modificateur inconnu).
 /// - [primaryLabel] remplace « Enregistrer » (ex. « Envoyer au MJ ») et
-///   [helpText] ajoute une aide 12 `textSecondary` en fin de contenu.
+///   [helpText] ajoute une aide en fin de contenu.
 ///
 /// Renvoie l'initiative saisie, ou `null` si annulée.
 Future<int?> showInitiativeSheet(
@@ -127,13 +126,7 @@ class _InitiativeSheetState extends State<InitiativeSheet> {
           ],
           if (helpText != null) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              helpText,
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
+            Text(helpText, style: AppTypography.sheetHint),
           ],
         ],
       ),

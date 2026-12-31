@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/currency_picker_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/characters/domain/custom_armor_properties.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
@@ -1151,7 +1152,12 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, '2');
       await tester.pump();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PA'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CurrencyPickerChips),
+          matching: find.text('PA'),
+        ),
+      );
       await tester.pump();
       await tester.tap(primarySheetButton('ENREGISTRER'));
       await tester.pumpAndSettle();

@@ -184,7 +184,7 @@ class _SpellSlotChoiceSheetContentState
       subtitle: l10n.spellActionSheetSubtitle,
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: AppSpacing.xs,
+        spacing: AppSpacing.sm,
         children: [
           for (final slot in widget.eligible)
             _SpellSlotOptionRow(

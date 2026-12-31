@@ -2,12 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+
+import '../../support/sheet_glyph_finders.dart';
+import 'display_scale_helpers.dart';
 
 class _Host extends StatefulWidget {
-  const _Host({this.max = 100, this.initial = 0, this.onValue});
+  const _Host({
+    this.max = 100,
+    this.initial = 0,
+    this.margin = 0,
+    this.onValue,
+    super.key,
+  });
 
   final int max;
   final int initial;
+  final double margin;
   final ValueChanged<int>? onValue;
 
   @override
@@ -21,7 +33,9 @@ class _HostState extends State<_Host> {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        body: Center(
+        body: Container(
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: widget.margin),
           child: NumericAmountStepper(
             value: value,
             max: widget.max,
@@ -76,19 +90,19 @@ void main() {
   ) async {
     int? last;
     await tester.pumpWidget(_Host(max: 1, onValue: (v) => last = v));
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.tap(findSheetGlyph(SheetGlyph.plus));
     await tester.pump();
     expect(last, 1);
     // À max : "+" inerte.
     last = null;
-    await tester.tap(find.byIcon(Icons.add), warnIfMissed: false);
+    await tester.tap(findSheetGlyph(SheetGlyph.plus), warnIfMissed: false);
     await tester.pump();
     expect(last, isNull);
-    await tester.tap(find.byIcon(Icons.remove));
+    await tester.tap(findSheetGlyph(SheetGlyph.minus));
     await tester.pump();
     expect(last, 0);
     last = null;
-    await tester.tap(find.byIcon(Icons.remove), warnIfMissed: false);
+    await tester.tap(findSheetGlyph(SheetGlyph.minus), warnIfMissed: false);
     await tester.pump();
     expect(last, isNull);
   });
@@ -98,7 +112,7 @@ void main() {
     int? last;
     await tester.pumpWidget(_Host(max: 9999, onValue: (v) => last = v));
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.add)),
+      tester.getCenter(findSheetGlyph(SheetGlyph.plus)),
     );
     await tester.pump(const Duration(milliseconds: 600)); // long press
     for (var i = 0; i < 60; i++) {
@@ -118,7 +132,7 @@ void main() {
       _Host(initial: 3, max: 9999, onValue: (v) => last = v),
     );
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.remove)),
+      tester.getCenter(findSheetGlyph(SheetGlyph.minus)),
     );
     await tester.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 40; i++) {
@@ -137,7 +151,7 @@ void main() {
       _Host(initial: 3, max: 9999, onValue: (_) => changes++),
     );
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.remove)),
+      tester.getCenter(findSheetGlyph(SheetGlyph.minus)),
     );
     await tester.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 20; i++) {
@@ -168,7 +182,7 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.add)),
+      tester.getCenter(findSheetGlyph(SheetGlyph.plus)),
     );
     await tester.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 30; i++) {
@@ -182,8 +196,9 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('libellé d\'accessibilité porté par le bouton (Semantics), '
-      'pas par l\'icône', (tester) async {
+  testWidgets('libellé d\'accessibilité porté par le bouton (Semantics)', (
+    tester,
+  ) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(const _Host(initial: 5));
     expect(
@@ -196,37 +211,25 @@ void main() {
         hasTapAction: true,
       ),
     );
-    final icons = tester.widgetList<Icon>(find.byType(Icon));
-    expect(icons.every((i) => i.semanticLabel == null), isTrue);
     handle.dispose();
   });
 
-  testWidgets('appui long : état pressé sobre (fond parchment.card) puis '
-      'retour au repos', (tester) async {
+  testWidgets('appui long : rond pressé, puis retour au repos', (tester) async {
     await tester.pumpWidget(const _Host());
-    BoxDecoration decoration() =>
-        tester
-                .widget<Container>(
-                  find
-                      .ancestor(
-                        of: find.byIcon(Icons.add),
-                        matching: find.byType(Container),
-                      )
-                      .first,
-                )
-                .decoration!
-            as BoxDecoration;
+    final plus = findSheetGlyph(SheetGlyph.plus);
+    bool pressed() => tester
+        .widget<SheetRoundGlyph>(
+          find.ancestor(of: plus, matching: find.byType(SheetRoundGlyph)),
+        )
+        .pressed;
 
-    expect(decoration().color, const Color(0xFFEADFC3));
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.add)),
-    );
+    expect(pressed(), isFalse);
+    final gesture = await tester.startGesture(tester.getCenter(plus));
     await tester.pump();
-    expect(decoration().color, const Color(0xFFFBF3E0));
-    expect((decoration().border! as Border).top.color, const Color(0xFF6B4226));
+    expect(pressed(), isTrue);
     await gesture.up();
     await tester.pump();
-    expect(decoration().color, const Color(0xFFEADFC3));
+    expect(pressed(), isFalse);
   });
 
   testWidgets('retour haptique à chaque changement de palier de pas', (
@@ -248,7 +251,7 @@ void main() {
     );
     await tester.pumpWidget(const _Host(max: 9999));
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byIcon(Icons.add)),
+      tester.getCenter(findSheetGlyph(SheetGlyph.plus)),
     );
     await tester.pump(const Duration(milliseconds: 600));
     for (var i = 0; i < 100; i++) {
@@ -264,7 +267,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const _Host(max: 9999));
-    await tester.startGesture(tester.getCenter(find.byIcon(Icons.add)));
+    await tester.startGesture(
+      tester.getCenter(findSheetGlyph(SheetGlyph.plus)),
+    );
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     // Le framework échoue en fin de test s'il reste un Timer actif.
@@ -275,12 +280,74 @@ void main() {
     final size = tester.getSize(
       find
           .ancestor(
-            of: find.byIcon(Icons.add),
+            of: findSheetGlyph(SheetGlyph.plus),
             matching: find.byType(GestureDetector),
           )
           .first,
     );
     expect(size.width, greaterThanOrEqualTo(44));
     expect(size.height, greaterThanOrEqualTo(44));
+  });
+
+  group('largeur du champ (V3SheetPV:310, min-width 96)', () {
+    setUpAll(loadAppFonts);
+
+    Future<double> fieldWidth(WidgetTester tester, int value) async {
+      await tester.pumpWidget(
+        _Host(key: ValueKey(value), max: 999999, initial: value),
+      );
+      return tester.getSize(find.byType(TextField)).width;
+    }
+
+    testWidgets("96 jusqu'à 4 chiffres, plus large ensuite", (tester) async {
+      for (final value in [0, 8, 99, 4444, 9999]) {
+        expect(await fieldWidth(tester, value), 96, reason: '$value');
+      }
+      final five = await fieldWidth(tester, 10000);
+      expect(five, greaterThan(96));
+      expect(await fieldWidth(tester, 999999), greaterThan(five));
+      // Ne change pas d'un chiffre à l'autre : les ronds ne sautent pas.
+      expect(
+        await fieldWidth(tester, 111111),
+        await fieldWidth(tester, 444444),
+      );
+    });
+
+    for (final scale in [1.0, 3.0]) {
+      testWidgets('999999 entier, 320×568, ×$scale, ronds compris', (
+        tester,
+      ) async {
+        await useScaledView(tester, scale: scale, width: 320, height: 568);
+        await tester.pumpWidget(
+          const _Host(max: 999999, initial: 999999, margin: 18),
+        );
+
+        expect(tester.takeException(), isNull);
+        final field = tester.getRect(find.byType(TextField));
+        final editable = tester.state<EditableTextState>(
+          find.byType(EditableText),
+        );
+        final value = editable.renderEditable;
+        // Le texte tient dans la place qu'il a : rien ne défile dedans.
+        expect(value.maxScrollExtent, 0);
+        expect(
+          value.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(value.size.width),
+        );
+        // À ×3 la valeur est agrandie autant que la place le permet.
+        final style = editable.widget.style.fontSize!;
+        final fontSize = value.textScaler.scale(style);
+        expect(fontSize, scale == 1 ? 30 : greaterThan(30));
+
+        final stepper = tester.getRect(find.byType(NumericAmountStepper));
+        expect(stepper.left, greaterThanOrEqualTo(18));
+        expect(stepper.right, lessThanOrEqualTo(320 - 18));
+        expect(field.center.dx, closeTo(160, 0.01));
+        for (final round
+            in find.byType(SheetRoundGlyph).evaluate().map((e) => e.size)) {
+          expect(round, const Size.square(40));
+        }
+      });
+    }
   });
 }

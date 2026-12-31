@@ -14,6 +14,7 @@ import '../../../../core/widgets/dashed_add_tile.dart';
 import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/sheet_menu_row.dart';
@@ -318,15 +319,6 @@ class _ReportBugSheetContentState
     revealErrorBanner(_errorBannerKey);
   }
 
-  Widget _fieldLabel(String text) => Text(
-    text,
-    style: AppTypography.body(
-      fontSize: 13,
-      fontWeight: FontWeight.w800,
-      color: AppColors.textSecondary,
-    ),
-  );
-
   /// Bloc « Capture d'écran » (spec B.1-B.7) : en-tête et mention de
   /// confidentialité toujours visibles, puis l'état courant (vide,
   /// préparation, image jointe), puis l'éventuelle erreur de choix d'image.
@@ -363,8 +355,7 @@ class _ReportBugSheetContentState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _fieldLabel(l10n.profileReportBugCaptureSectionTitle),
-        const SizedBox(height: AppSpacing.xs),
+        SheetFieldLabel(l10n.profileReportBugCaptureSectionTitle),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -379,10 +370,7 @@ class _ReportBugSheetContentState
             Expanded(
               child: Text(
                 l10n.profileReportBugCapturePrivacyNotice,
-                style: AppTypography.body(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
+                style: AppTypography.sheetHint,
               ),
             ),
           ],
@@ -430,8 +418,7 @@ class _ReportBugSheetContentState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _fieldLabel(l10n.profileReportBugFieldTitleLabel),
-                  const SizedBox(height: AppSpacing.xs),
+                  SheetFieldLabel(l10n.profileReportBugFieldTitleLabel),
                   TextFormField(
                     controller: _titleController,
                     minLines: 1,
@@ -441,8 +428,7 @@ class _ReportBugSheetContentState
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _fieldLabel(l10n.profileReportBugFieldDescriptionLabel),
-                  const SizedBox(height: AppSpacing.xs),
+                  SheetFieldLabel(l10n.profileReportBugFieldDescriptionLabel),
                   TextFormField(
                     controller: _descriptionController,
                     minLines: 3,
@@ -452,8 +438,7 @@ class _ReportBugSheetContentState
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  _fieldLabel(l10n.profileReportBugSeveritySectionTitle),
-                  const SizedBox(height: AppSpacing.xs),
+                  SheetFieldLabel(l10n.profileReportBugSeveritySectionTitle),
                   for (final (index, option) in severityOptions.indexed) ...[
                     if (index > 0) const SizedBox(height: AppSpacing.sm),
                     SelectableOptionTile(

@@ -296,7 +296,7 @@ void main() {
 
       expect(find.text('PRIX'), findsOneWidget);
       expect(find.text('15'), findsOneWidget);
-      expect(find.text('Retire la surcharge'), findsOneWidget);
+      expect(find.text('Retirer la surcharge'), findsOneWidget);
 
       await tester.tap(find.text('ENREGISTRER'));
       await tester.pumpAndSettle();
@@ -305,7 +305,7 @@ void main() {
       expect(result?.removedViaLink, isFalse);
     });
 
-    testWidgets('showPrice : « Retire la surcharge » ferme directement '
+    testWidgets('showPrice : « Retirer la surcharge » ferme directement '
         'avec un prix nul', (tester) async {
       ItemQuantitySheetResult? result;
       await tester.pumpWidget(
@@ -328,7 +328,7 @@ void main() {
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Retire la surcharge'));
+      await tester.tap(find.text('Retirer la surcharge'));
       await tester.pumpAndSettle();
 
       expect(result?.priceAmount, isNull);
@@ -336,7 +336,7 @@ void main() {
       expect(result?.removedViaLink, isTrue);
     });
 
-    testWidgets('showPrice sans surcharge existante : pas de lien « Retire '
+    testWidgets('showPrice sans surcharge existante : pas de lien « Retirer '
         'la surcharge »', (tester) async {
       await tester.pumpWidget(
         _app(
@@ -356,7 +356,7 @@ void main() {
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Retire la surcharge'), findsNothing);
+      expect(find.text('Retirer la surcharge'), findsNothing);
     });
   });
 

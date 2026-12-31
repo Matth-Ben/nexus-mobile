@@ -603,6 +603,8 @@ void main() {
         (fields.focusedBorder, AppColors.woodMedium),
         (fields.errorBorder, AppColors.accentBrick),
         (fields.focusedErrorBorder, AppColors.accentBrick),
+        // `V3SheetHistoire.dc.html:126`.
+        (fields.disabledBorder, AppColors.dividerMuted),
       ]) {
         expect(
           border,
@@ -635,6 +637,7 @@ void main() {
           borderSide: BorderSide(color: AppColors.woodLight, width: 2),
         ),
       );
+      expect(fields.disabledBorder, isNull);
     });
   });
 

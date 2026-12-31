@@ -83,7 +83,7 @@ void main() {
 
       // Rôle "MJ — sans personnage" : 1 tap pour ouvrir la sheet "Choisir ton
       // rôle", 1 tap pour choisir la ligne MJ (toujours en tête, voir
-      // group_create_screen.dart::_GmOptionRow) -- 2 taps au total pour ce
+      // group_role_tile.dart::GroupRoleTile) -- 2 taps au total pour ce
       // choix, raisonnable, mais la tuile de déclenchement
       // ("Choisir un personnage ou un rôle") ne dit pas explicitement
       // qu'elle ouvre un sélecteur de RÔLE autant que de personnage : un MJ

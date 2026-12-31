@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/display_text.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_field_label.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/characters/presentation/widgets/custom_item_form_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -490,10 +491,14 @@ void main() {
             expect(addBox.left - cancelBox.right, moreOrLessEquals(10));
             expect(addBox.right, lessThanOrEqualTo(320));
 
-            // Aucun texte sous 11 px, sauf les boutons V3 (8,5 : décision Q1)
-            // et le titre de la fenêtre (10 : `V3SheetPV.dc.html:297`).
+            // Aucun texte sous 11 px, sauf ceux des planches (décision Q1) :
+            // boutons V3 (8,5), titre de la fenêtre (10 :
+            // `V3SheetPV.dc.html:297`), libellés de champ (10 :
+            // `V3SheetHistoire.dc.html:101`).
             for (final element in find.byType(Text).evaluate()) {
               if (element.findAncestorWidgetOfExactType<SheetButton>() !=
+                      null ||
+                  element.findAncestorWidgetOfExactType<SheetFieldLabel>() !=
                       null ||
                   element.findAncestorWidgetOfExactType<DisplayText>()?.style ==
                       AppTypography.pixelSheetTitle) {

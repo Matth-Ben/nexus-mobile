@@ -11,6 +11,7 @@ import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/error_retry_state.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/sheet_menu_row.dart';
@@ -535,12 +536,7 @@ class _ItemCatalogPickerContentState
       if (widgets.isNotEmpty) {
         widgets.add(const SizedBox(height: AppSpacing.md));
       }
-      widgets.add(
-        _CatalogSectionHeader(
-          title: InventoryCategoryRules.labelFor(category).toUpperCase(),
-        ),
-      );
-      widgets.add(const SizedBox(height: AppSpacing.sm));
+      widgets.add(SheetFieldLabel(InventoryCategoryRules.labelFor(category)));
       for (var i = 0; i < categoryItems.length; i++) {
         if (i > 0) widgets.add(const SizedBox(height: AppSpacing.xs));
         final item = categoryItems[i];
@@ -617,23 +613,6 @@ class _CatalogOfflineState extends StatelessWidget {
             onPressed: onRetry,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _CatalogSectionHeader extends StatelessWidget {
-  const _CatalogSectionHeader({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: AppTypography.body(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textSecondary,
       ),
     );
   }
@@ -744,7 +723,7 @@ class ItemQuantitySheetResult {
   final num? priceAmount;
   final CurrencyKind? priceCurrency;
 
-  /// `true` : résultat produit par le lien « Retire la surcharge » plutôt
+  /// `true` : résultat produit par le lien « Retirer la surcharge » plutôt
   /// que par le bouton principal — l'appelant affiche alors
   /// `groupTreasureItemPriceOverrideRemovedSnack` plutôt que
   /// `groupTreasureUpdatedSnack` (spec du prix d'un objet modifiable, §2d).
@@ -858,7 +837,7 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
     );
   }
 
-  /// Lien « Retire la surcharge » (§2d) : aucune confirmation, ferme
+  /// Lien « Retirer la surcharge » (§2d) : aucune confirmation, ferme
   /// directement avec la quantité choisie et un prix nul — l'appelant
   /// affiche un snackbar dédié ([ItemQuantitySheetResult.removedViaLink]).
   void _removePriceOverride() {
@@ -890,14 +869,10 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
           ),
           if (widget.showPrice) ...[
             const SizedBox(height: 14),
-            Text(
-              l10n.customItemPriceSectionLabel.toUpperCase(),
-              semanticsLabel: l10n.customItemPriceSectionLabel,
-              style: AppTypography.cardTitle,
-            ),
+            SheetFieldLabel(l10n.customItemPriceSectionLabel),
             if (official != null)
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 child: Text(
                   l10n.itemPriceOverrideOfficialCaption(
                     l10n.itemPriceValue(
@@ -905,13 +880,9 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                       CurrencyKind.gold.unitLabel,
                     ),
                   ),
-                  style: AppTypography.body(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  ),
+                  style: AppTypography.sheetHint,
                 ),
               ),
-            const SizedBox(height: AppSpacing.xs),
             Center(
               child: NumericAmountStepper(
                 value: _priceAmount,
@@ -922,7 +893,7 @@ class _ItemQuantitySheetState extends State<ItemQuantitySheet> {
                 onChanged: (value) => setState(() => _priceAmount = value),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: 12),
             CurrencyPickerChips(
               value: _priceCurrency,
               onChanged: (value) => setState(() => _priceCurrency = value),
@@ -1089,15 +1060,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.addItemFlowCustomNameSectionLabel,
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          SheetFieldLabel(l10n.addItemFlowCustomNameSectionLabel),
           TextFormField(
             key: const Key('customItemNameField'),
             controller: _nameController,
@@ -1107,15 +1070,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.addItemFlowCustomDescriptionSectionLabel,
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          SheetFieldLabel(l10n.addItemFlowCustomDescriptionSectionLabel),
           TextFormField(
             key: const Key('customItemDescriptionField'),
             controller: _descriptionController,
@@ -1126,15 +1081,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.addItemFlowCustomTypeSectionLabel,
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          SheetFieldLabel(l10n.addItemFlowCustomTypeSectionLabel),
           SheetSegmentedControl<bool>(
             options: [
               SegmentedToggleOption(
@@ -1151,15 +1098,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
           ),
           if (_isWeapon) ...[
             const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.addItemFlowCustomDiceSectionLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.addItemFlowCustomDiceSectionLabel),
             Row(
               children: [
                 StepperCounter(
@@ -1186,6 +1125,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
                       for (final sides in _customDiceSidesOptions)
                         DropdownMenuItem(value: sides, child: Text('$sides')),
                     ],
+                    iconEnabledColor: AppColors.woodMedium,
                     onChanged: (value) =>
                         setState(() => _diceSides = value ?? _diceSides),
                   ),
@@ -1193,20 +1133,16 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.addItemFlowCustomDamageTypeSectionLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.addItemFlowCustomDamageTypeSectionLabel),
             DropdownButtonFormField<String>(
               key: const Key('customItemDamageTypeField'),
               initialValue: _damageType,
               isExpanded: true,
-              hint: Text(l10n.addItemFlowCustomDamageTypeHint),
+              hint: Text(
+                l10n.addItemFlowCustomDamageTypeHint,
+                style: const TextStyle(color: AppColors.textMuted),
+              ),
+              iconEnabledColor: AppColors.woodMedium,
               items: [
                 for (final entry in _customDamageTypeLabels(l10n).entries)
                   DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -1214,15 +1150,7 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
               onChanged: (value) => setState(() => _damageType = value),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text(
-              l10n.addItemFlowCustomPropertiesSectionLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.addItemFlowCustomPropertiesSectionLabel),
             TextFormField(
               key: const Key('customItemPropertiesField'),
               controller: _propertiesController,
@@ -1233,22 +1161,11 @@ class _CustomItemPickerContentState extends State<_CustomItemPickerContent> {
             const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.addItemFlowCustomPropertiesCaption,
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.sheetHint,
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Text(
-            l10n.addItemFlowCustomQuantitySectionLabel,
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          SheetFieldLabel(l10n.addItemFlowCustomQuantitySectionLabel),
           StepperCounter(
             value: _quantity,
             onIncrement: () => setState(() => _quantity++),

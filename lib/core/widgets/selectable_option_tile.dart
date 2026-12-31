@@ -4,6 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../theme/tile_surface.dart';
+import 'selection_radio.dart';
 
 /// Ligne de liste sélectionnable à choix exclusif, combinant les composants
 /// "Case à cocher / élément de liste sélectionnable" et "Bouton radio" de
@@ -162,40 +163,12 @@ class SelectableOptionTile extends StatelessWidget {
                   )
                 else
                   const SizedBox(width: AppSpacing.sm),
-                _RadioIndicator(selected: selected),
+                SelectionRadio(selected: selected),
               ],
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Bouton radio 20×20px du design système : bordure `wood.light` neutre à
-/// l'état non sélectionné ; fond `gold-end` + bordure `wood.dark` + coche
-/// blanche centrée à l'état sélectionné.
-class _RadioIndicator extends StatelessWidget {
-  const _RadioIndicator({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? AppColors.goldEnd : Colors.transparent,
-        border: Border.all(
-          color: selected ? AppColors.woodDark : AppColors.woodLight,
-          width: 2,
-        ),
-      ),
-      child: selected
-          ? const Icon(Icons.check, size: 14, color: Colors.white)
-          : null,
     );
   }
 }

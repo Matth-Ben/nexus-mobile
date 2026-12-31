@@ -1583,7 +1583,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de la sheet `widgets/change_email_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOUVELLE ADRESSE EMAIL'**
+  /// **'Nouvelle adresse email'**
   String get profileChangeEmailFieldLabel;
 
   /// Placeholder du champ e-mail de la sheet `widgets/change_email_sheet.dart`.
@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// Libellé du champ "nouveau mot de passe" de `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOUVEAU MOT DE PASSE'**
+  /// **'Nouveau mot de passe'**
   String get profileChangePasswordNewLabel;
 
   /// Placeholder (points masqués) des champs mot de passe de `widgets/change_password_sheet.dart`.
@@ -1649,7 +1649,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de confirmation de `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'CONFIRMER LE MOT DE PASSE'**
+  /// **'Confirmer le mot de passe'**
   String get profileChangePasswordConfirmLabel;
 
   /// Bouton d'annulation de la sheet `widgets/change_password_sheet.dart`.
@@ -1709,7 +1709,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de la sheet `widgets/edit_display_name_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOM D\'AFFICHAGE'**
+  /// **'Nom d\'affichage'**
   String get profileEditDisplayNameFieldLabel;
 
   /// Placeholder du champ de la sheet `widgets/edit_display_name_sheet.dart`.
@@ -1901,7 +1901,7 @@ abstract class AppLocalizations {
   /// Titre du bloc "CAPTURE D'ÉCRAN" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'CAPTURE D\'ÉCRAN'**
+  /// **'Capture d\'écran'**
   String get profileReportBugCaptureSectionTitle;
 
   /// Titre de la sheet `widgets/report_bug_sheet.dart`.
@@ -1913,7 +1913,7 @@ abstract class AppLocalizations {
   /// Libellé du champ "titre" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'TITRE'**
+  /// **'Titre'**
   String get profileReportBugFieldTitleLabel;
 
   /// Placeholder du champ "titre" de `widgets/report_bug_sheet.dart`.
@@ -1925,7 +1925,7 @@ abstract class AppLocalizations {
   /// Libellé du champ "description" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'DESCRIPTION'**
+  /// **'Description'**
   String get profileReportBugFieldDescriptionLabel;
 
   /// Placeholder du champ "description" de `widgets/report_bug_sheet.dart`.
@@ -1937,7 +1937,7 @@ abstract class AppLocalizations {
   /// Titre du sélecteur de sévérité de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'QUEL GENRE DE SOUCI ?'**
+  /// **'Quel genre de souci ?'**
   String get profileReportBugSeveritySectionTitle;
 
   /// Bouton d'annulation de la sheet `widgets/report_bug_sheet.dart`.
@@ -2162,16 +2162,16 @@ abstract class AppLocalizations {
   /// **'Filtrer et trier'**
   String get characterListFilterSheetTitle;
 
-  /// Libellé de la section "STATUT" de la sheet "Filtrer", déjà en majuscules.
+  /// Libellé de la section "Statut" de la sheet "Filtrer".
   ///
   /// In fr, this message translates to:
-  /// **'STATUT'**
+  /// **'Statut'**
   String get characterListFilterSheetStatusSection;
 
-  /// Libellé de la section "CLASSE" de la sheet "Filtrer", déjà en majuscules.
+  /// Libellé de la section "Classe" de la sheet "Filtrer".
   ///
   /// In fr, this message translates to:
-  /// **'CLASSE'**
+  /// **'Classe'**
   String get characterListFilterSheetClassSection;
 
   /// Libellé du bouton secondaire "Réinitialiser" de la sheet "Filtrer".
@@ -3029,16 +3029,16 @@ abstract class AppLocalizations {
   /// **'Ajouter une récompense'**
   String get addRewardSheetTitle;
 
-  /// Titre de la section "MONNAIE" de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de la section "Monnaie" de `add_reward_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'MONNAIE'**
+  /// **'Monnaie'**
   String get addRewardSheetCurrencyLabel;
 
-  /// Titre de la section "OBJETS" de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de la section "Objets" de `add_reward_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'OBJETS'**
+  /// **'Objets'**
   String get addRewardSheetItemsLabel;
 
   /// Libellé de la `DashedAddTile` "Ajouter un objet" de `add_reward_sheet.dart`.
@@ -5246,7 +5246,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Nom de l'objet" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'NOM DE L\'OBJET'**
+  /// **'Nom de l\'objet'**
   String get addItemFlowCustomNameSectionLabel;
 
   /// Texte d'indice du champ "Nom de l'objet" de la sheet "Objet personnalisé".
@@ -5258,7 +5258,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Description" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'DESCRIPTION'**
+  /// **'Description'**
   String get addItemFlowCustomDescriptionSectionLabel;
 
   /// Texte d'indice du champ "Description" de la sheet "Objet personnalisé".
@@ -5270,7 +5270,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Type d'objet" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'TYPE D\'OBJET'**
+  /// **'Type d\'objet'**
   String get addItemFlowCustomTypeSectionLabel;
 
   /// Option "Objet simple" du `SegmentedToggle` "Type d'objet" de la sheet "Objet personnalisé".
@@ -5288,7 +5288,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Dé de dégâts" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'DÉ DE DÉGÂTS'**
+  /// **'Dé de dégâts'**
   String get addItemFlowCustomDiceSectionLabel;
 
   /// Lettre "d" affichée entre le nombre de dés et le nombre de faces du dé de dégâts (notation D&D "NdM", ex. "1d8") — gardée telle quelle en anglais aussi, notation de dés internationale.
@@ -5300,7 +5300,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Type de dégâts" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'TYPE DE DÉGÂTS'**
+  /// **'Type de dégâts'**
   String get addItemFlowCustomDamageTypeSectionLabel;
 
   /// Texte d'indice du menu déroulant "Type de dégâts" de la sheet "Objet personnalisé", aucune valeur choisie.
@@ -5330,7 +5330,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Propriétés" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'PROPRIÉTÉS'**
+  /// **'Propriétés'**
   String get addItemFlowCustomPropertiesSectionLabel;
 
   /// Texte d'indice du champ "Propriétés" de la sheet "Objet personnalisé".
@@ -5348,7 +5348,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Quantité" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'QUANTITÉ'**
+  /// **'Quantité'**
   String get addItemFlowCustomQuantitySectionLabel;
 
   /// Bouton secondaire "Annuler" de la sheet "Objet personnalisé".
@@ -5720,19 +5720,19 @@ abstract class AppLocalizations {
   /// Intitulé du choix de la pièce source.
   ///
   /// In fr, this message translates to:
-  /// **'PIÈCE À CHANGER'**
+  /// **'Pièce à changer'**
   String get currencyConversionSheetFromLabel;
 
   /// Intitulé du choix de la pièce cible.
   ///
   /// In fr, this message translates to:
-  /// **'CONTRE'**
+  /// **'Contre'**
   String get currencyConversionSheetToLabel;
 
   /// Intitulé du champ de montant de la conversion.
   ///
   /// In fr, this message translates to:
-  /// **'MONTANT À CHANGER'**
+  /// **'Montant à changer'**
   String get currencyConversionSheetAmountLabel;
 
   /// Aperçu du résultat de la conversion avant validation.
@@ -6416,7 +6416,7 @@ abstract class AppLocalizations {
   /// Libellé du 1er des 9 champs (`appearanceText`).
   ///
   /// In fr, this message translates to:
-  /// **'APPARENCE PHYSIQUE'**
+  /// **'Apparence physique'**
   String get characterStoryEditSheetAppearanceLabel;
 
   /// Placeholder du 1er des 9 champs (`appearanceText`).
@@ -6428,7 +6428,7 @@ abstract class AppLocalizations {
   /// Libellé du 2e des 9 champs (`traitsText`).
   ///
   /// In fr, this message translates to:
-  /// **'TRAITS DE PERSONNALITÉ'**
+  /// **'Traits de personnalité'**
   String get characterStoryEditSheetTraitsLabel;
 
   /// Placeholder du 2e des 9 champs (`traitsText`).
@@ -6440,7 +6440,7 @@ abstract class AppLocalizations {
   /// Libellé du 3e des 9 champs (`idealsText`).
   ///
   /// In fr, this message translates to:
-  /// **'IDÉAUX'**
+  /// **'Idéaux'**
   String get characterStoryEditSheetIdealsLabel;
 
   /// Placeholder du 3e des 9 champs (`idealsText`).
@@ -6452,7 +6452,7 @@ abstract class AppLocalizations {
   /// Libellé du 4e des 9 champs (`bondsText`).
   ///
   /// In fr, this message translates to:
-  /// **'LIENS'**
+  /// **'Liens'**
   String get characterStoryEditSheetBondsLabel;
 
   /// Placeholder du 4e des 9 champs (`bondsText`).
@@ -6464,7 +6464,7 @@ abstract class AppLocalizations {
   /// Libellé du 5e des 9 champs (`flawsText`).
   ///
   /// In fr, this message translates to:
-  /// **'DÉFAUTS'**
+  /// **'Défauts'**
   String get characterStoryEditSheetFlawsLabel;
 
   /// Placeholder du 5e des 9 champs (`flawsText`).
@@ -6476,7 +6476,7 @@ abstract class AppLocalizations {
   /// Libellé du 6e des 9 champs (`backstoryText`).
   ///
   /// In fr, this message translates to:
-  /// **'HISTOIRE PERSONNELLE'**
+  /// **'Histoire personnelle'**
   String get characterStoryEditSheetBackstoryLabel;
 
   /// Placeholder du 6e des 9 champs (`backstoryText`).
@@ -6488,7 +6488,7 @@ abstract class AppLocalizations {
   /// Libellé du 7e des 9 champs (`alliesText`).
   ///
   /// In fr, this message translates to:
-  /// **'ALLIÉS'**
+  /// **'Alliés'**
   String get characterStoryEditSheetAlliesLabel;
 
   /// Placeholder du 7e des 9 champs (`alliesText`).
@@ -6500,7 +6500,7 @@ abstract class AppLocalizations {
   /// Libellé du 8e des 9 champs (`featuresText`).
   ///
   /// In fr, this message translates to:
-  /// **'PARTICULARITÉS'**
+  /// **'Particularités'**
   String get characterStoryEditSheetFeaturesLabel;
 
   /// Placeholder du 8e des 9 champs (`featuresText`).
@@ -6512,7 +6512,7 @@ abstract class AppLocalizations {
   /// Libellé du 9e des 9 champs (`treasureText`).
   ///
   /// In fr, this message translates to:
-  /// **'TRÉSOR'**
+  /// **'Trésor'**
   String get characterStoryEditSheetTreasureLabel;
 
   /// Placeholder du 9e des 9 champs (`treasureText`).
@@ -8175,7 +8175,7 @@ abstract class AppLocalizations {
   /// Libellé de la section de tri de la feuille de filtre (P18).
   ///
   /// In fr, this message translates to:
-  /// **'TRIER PAR'**
+  /// **'Trier par'**
   String get characterListFilterSheetSortSection;
 
   /// Option de tri « Par défaut » (P18).
@@ -8541,7 +8541,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de confirmation de la dissolution.
   ///
   /// In fr, this message translates to:
-  /// **'RETAPE LE NOM DU GROUPE POUR CONFIRMER'**
+  /// **'Retape le nom du groupe pour confirmer'**
   String get groupDissolveRetypeLabel;
 
   /// Indication du champ de confirmation de la dissolution.
@@ -9087,7 +9087,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la catégorie d'une arme personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CATÉGORIE D\'ARME'**
+  /// **'Catégorie d\'arme'**
   String get customItemWeaponCategorySectionLabel;
 
   /// Catégorie d'arme « courante » (valeur stockée : courante).
@@ -9111,7 +9111,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la portée d'une arme personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'PORTÉE'**
+  /// **'Portée'**
   String get customItemWeaponRangeSectionLabel;
 
   /// Portée « corps à corps » (valeur stockée : melee).
@@ -9141,7 +9141,7 @@ abstract class AppLocalizations {
   /// Libellé de section du bonus magique (+1 à +3).
   ///
   /// In fr, this message translates to:
-  /// **'BONUS MAGIQUE'**
+  /// **'Bonus magique'**
   String get customItemMagicBonusSectionLabel;
 
   /// Segment « aucun bonus magique ».
@@ -9153,7 +9153,7 @@ abstract class AppLocalizations {
   /// Libellé de section du poids d'un objet personnalisé.
   ///
   /// In fr, this message translates to:
-  /// **'POIDS (KG PAR UNITÉ)'**
+  /// **'Poids (kg par unité)'**
   String get customItemWeightSectionLabel;
 
   /// Exemple dans le champ poids.
@@ -9357,7 +9357,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la catégorie d'une armure personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CATÉGORIE D\'ARMURE'**
+  /// **'Catégorie d\'armure'**
   String get customItemArmorCategorySectionLabel;
 
   /// Catégorie d'armure « légère » (valeur stockée : legere).
@@ -9381,7 +9381,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la CA de base d'une armure personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CA DE BASE'**
+  /// **'CA de base'**
   String get customItemArmorClassSectionLabel;
 
   /// Exemple dans le champ CA de base.
@@ -9429,7 +9429,7 @@ abstract class AppLocalizations {
   /// Libellé de section du bonus de CA d'un bouclier personnalisé.
   ///
   /// In fr, this message translates to:
-  /// **'BONUS DE CA'**
+  /// **'Bonus de CA'**
   String get customItemShieldBonusSectionLabel;
 
   /// Exemple dans le champ bonus de CA du bouclier.
@@ -9661,7 +9661,7 @@ abstract class AppLocalizations {
   /// Lien « Retirer la surcharge » (tutoiement) de la section Prix de la sheet de quantité d'un objet du catalogue du butin — visible seulement si une surcharge existe déjà, aucune confirmation.
   ///
   /// In fr, this message translates to:
-  /// **'Retire la surcharge'**
+  /// **'Retirer la surcharge'**
   String get groupTreasureItemPriceOverrideRemoveLink;
 
   /// Snackbar après le lien « Retirer la surcharge » d'un objet du catalogue du butin.

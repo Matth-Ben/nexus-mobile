@@ -123,9 +123,8 @@ class ClassLevelRow extends StatelessWidget {
   }
 }
 
-/// Bouton radio "Classe de départ" étiqueté — même rendu visuel que le
-/// `_RadioIndicator` privé de `core/widgets/selectable_option_tile.dart`,
-/// dupliqué ici (widget privé lui aussi) plutôt que partagé : cette ligne a
+/// Bouton radio "Classe de départ" étiqueté — même rendu visuel que
+/// `core/widgets/selection_radio.dart`, dupliqué ici : cette ligne a
 /// PLUSIEURS zones interactives distinctes (compteur, radio, corbeille),
 /// contrairement à `SelectableOptionTile` (toute la tuile est une seule zone
 /// de tap) — voir la doc de classe de [ClassLevelRow].

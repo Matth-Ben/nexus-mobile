@@ -384,6 +384,33 @@ void main() {
       expect(find.byIcon(Icons.check), findsNWidgets(2 + 1));
     });
 
+    testWidgets('puce choisie : bord doré, sans changer de largeur (ticket '
+        'Project #7 #418)', (tester) async {
+      await _pump(tester, _detail());
+      await _openSheet(tester);
+      const key = ValueKey('spellFilterOption-level-1');
+      final frame = find
+          .descendant(of: find.byKey(key), matching: find.byType(Container))
+          .first;
+      BorderSide side() =>
+          ((tester.widget<Container>(frame).decoration! as BoxDecoration)
+                      .border!
+                  as Border)
+              .top;
+      final label = find.descendant(
+        of: find.byKey(key),
+        matching: find.byType(Text),
+      );
+      double textInset() =>
+          tester.getTopRight(find.byKey(key)).dx - tester.getTopRight(label).dx;
+
+      expect(side(), const BorderSide(color: AppColors.woodLight, width: 2));
+      final inset = textInset();
+      await _tapOption(tester, 'level-1');
+      expect(side(), const BorderSide(color: AppColors.goldEnd, width: 3));
+      expect(textInset(), inset);
+    });
+
     testWidgets('fermer sans appliquer ne change rien', (tester) async {
       await _pump(tester, _detail());
       await _openSheet(tester);

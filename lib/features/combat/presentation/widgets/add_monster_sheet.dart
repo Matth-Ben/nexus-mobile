@@ -6,6 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
@@ -152,15 +153,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
       content: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.combatMonsterName,
-            style: AppTypography.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
+          SheetFieldLabel(l10n.combatMonsterName),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
             child: Semantics(
@@ -204,14 +197,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  l10n.combatMonsterQuantity,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+                child: SheetFieldLabel(l10n.combatMonsterQuantity, gap: 0),
               ),
               StepperCounter(
                 value: _quantity,
@@ -234,10 +220,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
                 child: Text(
                   preview,
                   key: const Key('combatMonsterPreview'),
-                  style: AppTypography.body(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: AppTypography.sheetHint,
                 ),
               ),
             ),

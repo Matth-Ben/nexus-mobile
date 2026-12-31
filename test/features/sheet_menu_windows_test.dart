@@ -490,7 +490,13 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel(menu.title)),
+        // La page derrière peut porter le même libellé (n° 10).
+        tester.getSemantics(
+          find.descendant(
+            of: _window,
+            matching: find.bySemanticsLabel(menu.title),
+          ),
+        ),
         isSemantics(label: menu.title, isHeader: true),
       );
       if (menu.subtitle case final subtitle?) {

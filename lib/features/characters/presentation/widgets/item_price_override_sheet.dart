@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/sheet_button.dart';
@@ -142,7 +141,7 @@ class _ItemPriceOverrideSheetContentState
               onChanged: (value) => setState(() => _amount = value),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 12),
           CurrencyPickerChips(
             value: _currency,
             onChanged: (value) => setState(() => _currency = value),

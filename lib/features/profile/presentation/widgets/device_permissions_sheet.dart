@@ -1,7 +1,6 @@
 import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
@@ -39,7 +38,7 @@ class _DevicePermissionsSheetContent extends StatelessWidget {
       title: l10n.profileDevicePermissionsTitle,
       content: Text(
         l10n.profileDevicePermissionsBody,
-        style: AppTypography.body(fontSize: 13, color: AppColors.textSecondary),
+        style: AppTypography.sheetBody,
       ),
       footer: SheetFooter(
         right: SheetButton(

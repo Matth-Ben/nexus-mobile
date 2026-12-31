@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/connectivity_providers.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -138,15 +138,7 @@ class _ChangeEmailSheetContentState
               AlertBanner(key: _errorBannerKey, message: _errorMessage!),
               const SizedBox(height: AppSpacing.md),
             ],
-            Text(
-              l10n.profileChangeEmailFieldLabel,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
+            SheetFieldLabel(l10n.profileChangeEmailFieldLabel),
             TextFormField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
@@ -159,10 +151,7 @@ class _ChangeEmailSheetContentState
             const SizedBox(height: AppSpacing.xs),
             Text(
               l10n.profileChangeEmailCurrentAddress(widget.currentEmail),
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textMuted,
-              ),
+              style: AppTypography.sheetHint,
             ),
           ],
         ),

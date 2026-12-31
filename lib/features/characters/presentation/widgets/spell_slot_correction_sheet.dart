@@ -118,18 +118,12 @@ class _SpellSlotCorrectionSheetState
         children: [
           Text(
             l10n.spellSlotCorrectionHintRecover,
-            style: AppTypography.body(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.sheetBody,
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
             l10n.spellSlotCorrectionHintNoUndo,
-            style: AppTypography.body(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTypography.sheetBody,
           ),
           for (final slot in slots) ...[
             const SizedBox(height: AppSpacing.md),

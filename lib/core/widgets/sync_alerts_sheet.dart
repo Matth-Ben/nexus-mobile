@@ -182,10 +182,7 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
             focusNode: _introFocus,
             child: Text(
               l10n.syncAlertsSheetIntro,
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.sheetBody,
             ),
           ),
           if (alerts.length >= 2)

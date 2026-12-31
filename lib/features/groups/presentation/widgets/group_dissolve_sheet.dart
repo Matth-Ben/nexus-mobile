@@ -12,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -273,15 +274,7 @@ class _ConfirmStepBody extends StatelessWidget {
           AlertBanner(key: errorBannerKey, message: errorMessage!),
           const SizedBox(height: AppSpacing.md),
         ],
-        Text(
-          l10n.groupDissolveRetypeLabel,
-          style: AppTypography.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
+        SheetFieldLabel(l10n.groupDissolveRetypeLabel),
         TextFormField(
           controller: nameController,
           enabled: enabled,

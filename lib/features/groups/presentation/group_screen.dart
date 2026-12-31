@@ -438,7 +438,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
   Future<void> _editTreasureItem(GroupTreasureItem item) async {
     final l10n = AppLocalizations.of(context)!;
     final GroupTreasureItem updated;
-    // Lien « Retire la surcharge » (§2d) : snackbar dédié plutôt que le
+    // Lien « Retirer la surcharge » (§2d) : snackbar dédié plutôt que le
     // générique `groupTreasureUpdatedSnack`.
     var priceOverrideRemovedViaLink = false;
     if (item.isCustom) {
