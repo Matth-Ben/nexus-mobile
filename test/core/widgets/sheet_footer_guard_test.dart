@@ -95,8 +95,6 @@ const _looseButtons = {
   '$_groups/group_dissolve_sheet.dart': 2,
   // « Tout écarter », dans la liste.
   'lib/core/widgets/sync_alerts_sheet.dart': 1,
-  // « Garder comme élément personnalisé », choix avec coche.
-  'lib/features/xml_import/presentation/xml_import_review_screen.dart': 1,
 };
 
 final _oldControl = RegExp(

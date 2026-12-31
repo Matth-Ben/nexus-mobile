@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import '../../../core/widgets/display_text.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/tile_surface.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
@@ -13,7 +16,9 @@ import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/sheet_button.dart';
 import '../../../core/widgets/sheet_dialog.dart';
 import '../../../core/widgets/sheet_footer.dart';
-import '../../../core/widgets/sheet_header_bar.dart';
+import '../../../core/widgets/sheet_search_field.dart';
+import '../../../core/widgets/sheet_window.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_definitions.dart';
 import '../../character_creation/domain/character_creation_failure.dart';
 import '../../character_creation/domain/class_option.dart';
@@ -964,7 +969,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
             entries: [
               _CorrectableEntry(
                 rawValue: rawValue,
-                sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+                sheetTitle: 'Corriger : $title',
                 candidates: candidates,
                 onConfirm: (label) {
                   if (label != null) {
@@ -1010,7 +1015,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
             entries: [
               _CorrectableEntry(
                 rawValue: rawValue,
-                sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+                sheetTitle: 'Corriger : $title',
                 candidates: candidates,
                 onConfirm: (label) {
                   if (label != null) {
@@ -1051,7 +1056,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
             entries.add(
               _CorrectableEntry(
                 rawValue: rawValue,
-                sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+                sheetTitle: 'Corriger : $title',
                 candidates: candidates,
                 onConfirm: (label) {
                   if (label != null) confirmFor(groupId, index)(label);
@@ -1105,7 +1110,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
             entries.add(
               _CorrectableEntry(
                 rawValue: rawValue,
-                sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+                sheetTitle: 'Corriger : $title',
                 candidates: candidates,
                 onConfirm: (label) {
                   if (label != null) confirmFor(groupId, index)(label);
@@ -1187,7 +1192,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
           alertEntries.add(
             _CorrectableEntry(
               rawValue: rawValue,
-              sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+              sheetTitle: 'Corriger : $title',
               candidates: candidates,
               onConfirm: (label) {
                 if (label != null) {
@@ -1253,7 +1258,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
           alertEntries.add(
             _CorrectableEntry(
               rawValue: rawValue,
-              sheetTitle: 'CORRIGER : ${title.toUpperCase()}',
+              sheetTitle: 'Corriger : $title',
               candidates: candidates,
               onConfirm: (label) {
                 if (label != null) onCorrect(index)(label);
@@ -1288,11 +1293,8 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
       await _openSingleSheet(entries.single);
       return;
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: AppColors.woodDark.withValues(alpha: 0.55),
+    await showSheetWindow<void>(
+      context,
       builder: (sheetContext) => _GroupCorrectionSheet(
         title: cardTitle,
         entries: entries,
@@ -1305,11 +1307,8 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
   }
 
   Future<void> _openSingleSheet(_CorrectableEntry entry) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: AppColors.woodDark.withValues(alpha: 0.55),
+    await showSheetWindow<void>(
+      context,
       builder: (sheetContext) => _CorrectionBottomSheet(
         title: entry.sheetTitle,
         candidates: entry.candidates,
@@ -1710,98 +1709,83 @@ class _GroupCorrectionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetHeaderBar(title: 'CORRIGER : ${title.toUpperCase()}'),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                  0,
-                ),
-                itemCount: entries.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(height: AppSpacing.sm),
-                itemBuilder: (context, index) {
-                  final entry = entries[index];
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.parchmentCard,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(
-                        color: AppColors.woodLight,
-                        width: AppBorders.card,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            entry.rawValue,
-                            style: AppTypography.body(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () => onCorrectEntry(entry),
-                          child: Text(
-                            'Corriger',
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.accentBrick,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+    return SheetWindow(
+      title: 'Corriger : $title',
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          for (final entry in entries)
+            _GroupEntryRow(
+              entry: entry,
+              onCorrect: () => onCorrectEntry(entry),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                0,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
-              child: SheetFooter(
-                right: SheetButton(
-                  label: 'Tout garder comme éléments personnalisés',
-                  role: SheetButtonRole.secondary,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ),
-            ),
-          ],
+        ],
+      ),
+      footer: SheetFooter(
+        right: SheetButton(
+          label: 'Tout garder comme éléments personnalisés',
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
       ),
     );
   }
 }
 
-/// Bottom sheet de correction manuelle d'un champ unique — champ de
-/// recherche, liste de résultats avec bouton radio
-/// ([SelectableOptionTile], "case à cocher/élément de liste sélectionnable"
-/// du design système), fallback "Garder comme élément personnalisé" (bouton
-/// secondaire, sélectionnable au même titre qu'un candidat de la liste),
-/// bouton primaire "CONFIRMER" désactivé tant qu'aucun choix n'est fait —
-/// voir la spec visuelle de la tâche pour le détail complet.
+class _GroupEntryRow extends StatelessWidget {
+  const _GroupEntryRow({required this.entry, required this.onCorrect});
+
+  final _CorrectableEntry entry;
+  final VoidCallback onCorrect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: TileSurface.of(context),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              entry.rawValue,
+              style: AppTypography.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onCorrect,
+            child: Text(
+              'Corriger',
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.accentBrick,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet de correction manuelle d'un champ unique — recherche fixe,
+/// liste de résultats avec bouton radio ([SelectableOptionTile]), bouton
+/// "Confirmer" désactivé tant qu'aucun choix n'est fait.
+///
+/// "Garder comme élément personnalisé" est la première ligne de la liste,
+/// quelle que soit la recherche : il reste à portée sans parcourir les
+/// candidats, même quand aucun ne correspond (ticket Project #7 #418).
 class _CorrectionBottomSheet extends StatefulWidget {
   const _CorrectionBottomSheet({
     required this.title,
@@ -1822,12 +1806,14 @@ class _CorrectionBottomSheet extends StatefulWidget {
 
 class _CorrectionBottomSheetState extends State<_CorrectionBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String? _selectedCandidate;
   bool _keepAsIs = false;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -1864,100 +1850,59 @@ class _CorrectionBottomSheetState extends State<_CorrectionBottomSheet> {
     final filtered = _filtered;
     final canConfirm = _selectedCandidate != null || _keepAsIs;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SheetHeaderBar(title: widget.title),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextField(
-                        controller: _searchController,
-                        onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                          hintText: 'Rechercher...',
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      if (filtered.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppSpacing.md,
-                          ),
-                          child: Text(
-                            'Aucune correspondance trouvée.',
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        )
-                      else
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 260),
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: filtered.length,
-                            separatorBuilder: (context, index) =>
-                                const SizedBox(height: AppSpacing.xs),
-                            itemBuilder: (context, index) {
-                              final candidate = filtered[index];
-                              return SelectableOptionTile(
-                                title: candidate,
-                                selected: _selectedCandidate == candidate,
-                                onTap: () => _selectCandidate(candidate),
-                              );
-                            },
-                          ),
-                        ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SheetButton(
-                              label: 'Garder comme élément personnalisé',
-                              role: SheetButtonRole.secondary,
-                              onPressed: _selectKeepAsIs,
-                            ),
-                          ),
-                          if (_keepAsIs) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            const Icon(
-                              Icons.check_circle,
-                              color: AppColors.accentTeal,
-                            ),
-                          ],
-                        ],
-                      ),
-                      SheetFooter(
-                        right: SheetButton(
-                          label: 'Confirmer',
-                          role: SheetButtonRole.primary,
-                          onPressed: canConfirm ? _confirm : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return SheetWindow.search(
+      title: widget.title,
+      search: SheetSearchField(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: 'Rechercher...',
+        clearTooltip: AppLocalizations.of(context)!
+            .characterInventorySearchClear,
+        onChanged: (_) => setState(() {}),
+      ),
+      list: SliverList.separated(
+        // « Garder… », puis les candidats, ou le message à leur place.
+        itemCount: 1 + math.max(filtered.length, 1),
+        separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return SelectableOptionTile(
+              title: 'Garder comme élément personnalisé',
+              selected: _keepAsIs,
+              onTap: _selectKeepAsIs,
+            );
+          }
+          if (filtered.isEmpty) return const _NoMatchMessage();
+          final candidate = filtered[index - 1];
+          return SelectableOptionTile(
+            title: candidate,
+            selected: _selectedCandidate == candidate,
+            onTap: () => _selectCandidate(candidate),
+          );
+        },
+      ),
+      footer: SheetFooter(
+        right: SheetButton(
+          label: 'Confirmer',
+          role: SheetButtonRole.primary,
+          onPressed: canConfirm ? _confirm : null,
         ),
       ),
     );
   }
+}
+
+class _NoMatchMessage extends StatelessWidget {
+  const _NoMatchMessage();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+    child: Text(
+      'Aucune correspondance trouvée.',
+      style: AppTypography.body(fontSize: 13, color: AppColors.textSecondary),
+    ),
+  );
 }
 
 /// Overlay de sauvegarde en cours — scrim `wood.dark` 60% par-dessus l'écran,

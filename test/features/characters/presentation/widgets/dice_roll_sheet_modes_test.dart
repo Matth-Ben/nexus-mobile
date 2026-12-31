@@ -11,10 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
 import 'package:personnages/core/widgets/segmented_toggle.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/domain/dice_roller.dart';
 import 'package:personnages/features/characters/domain/saving_throw_calculator.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice_roll_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -409,7 +409,7 @@ void main() {
         expect(random.drawn, 2);
         expect(find.text('d20 (3) +3 = 6'), findsOneWidget);
         expect(find.text('20 NATUREL'), findsNothing);
-        final header = tester.getRect(find.byType(SheetHeaderBar));
+        final header = tester.getRect(find.byType(DiceSheetHeaderBar));
         expect(header.top, greaterThanOrEqualTo(0));
         expect(header.height, greaterThan(0));
         expect(find.text('FORCE'), findsOneWidget);

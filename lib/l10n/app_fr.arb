@@ -1017,7 +1017,7 @@
     "description": "Bouton de confirmation du dialogue `showRemoveAvatarConfirmationDialog`."
   },
 
-  "profileChangeEmailTitle": "ADRESSE EMAIL",
+  "profileChangeEmailTitle": "Adresse email",
   "@profileChangeEmailTitle": {
     "description": "Titre de la sheet `widgets/change_email_sheet.dart`."
   },
@@ -1064,7 +1064,7 @@
     "description": "Erreur générique de la sheet `widgets/change_email_sheet.dart`."
   },
 
-  "profileChangePasswordTitle": "MOT DE PASSE",
+  "profileChangePasswordTitle": "Mot de passe",
   "@profileChangePasswordTitle": {
     "description": "Titre de la sheet `widgets/change_password_sheet.dart`."
   },
@@ -1101,7 +1101,7 @@
     "description": "Erreur générique de la sheet `widgets/change_password_sheet.dart`."
   },
 
-  "profileDevicePermissionsTitle": "GESTION DES AUTORISATIONS APPAREIL",
+  "profileDevicePermissionsTitle": "Gestion des autorisations appareil",
   "@profileDevicePermissionsTitle": {
     "description": "Titre de la sheet `widgets/device_permissions_sheet.dart`."
   },
@@ -1114,7 +1114,7 @@
     "description": "Libellé du bouton de la sheet `widgets/device_permissions_sheet.dart` (`AppSettings.openAppSettings`)."
   },
 
-  "profileEditDisplayNameTitle": "PSEUDO",
+  "profileEditDisplayNameTitle": "Pseudo",
   "@profileEditDisplayNameTitle": {
     "description": "Titre de la sheet `widgets/edit_display_name_sheet.dart`."
   },
@@ -1147,7 +1147,7 @@
     "description": "Erreur générique de la sheet `widgets/edit_display_name_sheet.dart`."
   },
 
-  "profileExportDataTitle": "EXPORT DE MES DONNÉES",
+  "profileExportDataTitle": "Export de mes données",
   "@profileExportDataTitle": {
     "description": "Titre de la sheet `widgets/export_data_sheet.dart`."
   },
@@ -1252,7 +1252,7 @@
   "@profileReportBugCaptureSectionTitle": {
     "description": "Titre du bloc \"CAPTURE D'ÉCRAN\" de `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugTitle": "SIGNALER UN BUG",
+  "profileReportBugTitle": "Signaler un bug",
   "@profileReportBugTitle": {
     "description": "Titre de la sheet `widgets/report_bug_sheet.dart`."
   },
@@ -7092,7 +7092,7 @@
   "@groupSettingsDissolveCaption": {
     "description": "Légende sous « Dissoudre le groupe » (D228 : suppressions en cascade de DeepCore)."
   },
-  "groupDissolveSheetTitle": "DISSOUDRE LE GROUPE",
+  "groupDissolveSheetTitle": "Dissoudre le groupe",
   "@groupDissolveSheetTitle": {
     "description": "Titre de la feuille de dissolution."
   },
@@ -7214,9 +7214,9 @@
   "@groupJoinRoleHelp": {
     "description": "Aide sous « Qui te représente dans ce groupe ? » (correctif F01, D233). Le rôle cité doit reprendre exactement `groupJoinGameMasterRoleTitle`."
   },
-  "groupJoinRolePickerTitle": "CHOISIR TON RÔLE",
+  "groupJoinRolePickerTitle": "Choisir ton rôle",
   "@groupJoinRolePickerTitle": {
-    "description": "Titre de la feuille de choix du rôle (écran « Rejoindre un groupe », D233)."
+    "description": "Titre de la feuille de choix du rôle (écrans « Rejoindre un groupe » et « Créer un groupe »)."
   },
   "groupJoinGameMasterRoleTitle": "MJ — sans personnage",
   "@groupJoinGameMasterRoleTitle": {
@@ -7363,7 +7363,7 @@
   "@characterDetailNotCachedOfflineMessage": {
     "description": "`CharacterErrorCode.detailNotCachedOffline` (`domain/character_failure.dart`) — fiche ouverte hors ligne sans copie en cache (V5-5), à garder cohérent avec `SupabaseCharacterRepository.fetchCharacterDetail`."
   },
-  "syncAlertsSheetTitle": "ALERTES DE SYNCHRO",
+  "syncAlertsSheetTitle": "Alertes de synchro",
   "@syncAlertsSheetTitle": {
     "description": "Titre de la feuille listant les alertes de synchronisation."
   },
@@ -8014,7 +8014,7 @@
   "@groupTreasureCurrencyClaimFailed": {"description": "Snackbar quand aucune pièce n'a pu être récupérée (butin modifié entre-temps)."},
   "groupTreasureCurrencyClaimPartial": "Butin modifié entretemps : {currencies} non récupérées, le reste a été ajouté à ton inventaire.",
   "@groupTreasureCurrencyClaimPartial": {"description": "Snackbar d'une récupération de monnaie partielle.", "placeholders": {"currencies": {"type": "String"}}},
-  "groupTreasureClaimCurrencySheetTitle": "S'ATTRIBUER DE LA MONNAIE",
+  "groupTreasureClaimCurrencySheetTitle": "S'attribuer de la monnaie",
   "@groupTreasureClaimCurrencySheetTitle": {"description": "Titre de la sheet Répartir vers mon inventaire."},
   "groupTreasureClaimCurrencyCancelButton": "Annuler",
   "@groupTreasureClaimCurrencyCancelButton": {"description": "Sheet S'attribuer de la monnaie : bouton Annuler."},
@@ -8029,7 +8029,7 @@
   "freeDiceRollButtonLabel": "Lancer un dé",
   "@freeDiceRollButtonLabel": {"description": "Libellé d'accessibilité du bouton rond flottant « dé libre » (`free_dice_roll_button.dart`), posé au-dessus de la barre d'onglets de la fiche personnage, de l'écran de groupe et de la vue partagée en lecture seule — ouvre `showFreeDiceRollSheet`."},
   "freeDiceRollSheetTitle": "Lancer un dé",
-  "@freeDiceRollSheetTitle": {"description": "Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `SheetHeaderBar`."},
+  "@freeDiceRollSheetTitle": {"description": "Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `DiceSheetHeaderBar`."},
   "freeDiceRollSheetDiceTypeGroupLabel": "Type de dé",
   "@freeDiceRollSheetDiceTypeGroupLabel": {"description": "Libellé visible et d'accessibilité (conteneur `Semantics`) du sélecteur de type de dé (grille de 7 tuiles d4 à d100)."},
   "freeDiceRollSheetDieOptionLabel": "dé à {sides} faces",

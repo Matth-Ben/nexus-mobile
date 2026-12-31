@@ -14,7 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
@@ -206,8 +207,8 @@ void main() {
   );
 
   testWidgets(
-    'pendant la sauvegarde : "Enregistrer" en isLoading, "Annuler" et le X '
-    'du SheetHeaderBar désactivés',
+    'pendant la sauvegarde : "Enregistrer" en isLoading, "Annuler" et la '
+    'croix désactivés',
     (tester) async {
       final repository = await _pumpSheet(tester);
       repository.gateUpdateEmail = true;
@@ -225,8 +226,8 @@ void main() {
       );
       expect(secondaryButton.onPressed, isNull);
 
-      final header = tester.widget<SheetHeaderBar>(find.byType(SheetHeaderBar));
-      expect(header.closeEnabled, isFalse);
+      final window = tester.widget<SheetWindow>(find.byType(SheetWindow));
+      expect(window.closeEnabled, isFalse);
 
       repository.gate.complete();
       await tester.pumpAndSettle();
@@ -322,36 +323,33 @@ void main() {
   );
 
   group('D24 (`docs/dette-technique.md`) : texte agrandi sur petit écran', () {
-    // Hauteur réelle occupée par la sheet (du haut de sa barre de tête —
-    // toujours son premier élément — au bas de l'écran, où une bottom sheet
-    // est toujours ancrée, contenu court ou non).
-    double sheetHeight(WidgetTester tester, double screenHeight) =>
-        screenHeight - tester.getRect(find.byType(SheetHeaderBar)).top;
+    double sheetHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(SheetWindow)).height;
 
     testWidgets(
       'contenu court : la hauteur de la sheet suit son contenu, pas la '
-      'hauteur de l\'écran (`ConstrainedBox(maxHeight: 90 %)` n\'étire pas '
-      'un contenu court jusqu\'à son plafond)',
+      'hauteur de l\'écran (un contenu court n\'est pas étiré '
+      'jusqu\'à son plafond)',
       (tester) async {
         addTearDown(tester.view.reset);
 
         tester.view.physicalSize = const Size(320, 568);
         tester.view.devicePixelRatio = 1;
         await _pumpSheet(tester);
-        final heightOnSmallScreen = sheetHeight(tester, 568);
+        final heightOnSmallScreen = sheetHeight(tester);
 
         // Referme proprement la première sheet (non `isDismissible`, via sa
         // croix) avant d'en ouvrir une seconde sur un nouvel écran : sans
         // quoi la seconde `pumpWidget` remplace l'arbre pendant qu'une
         // route modale est encore en vol.
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         tester.view.physicalSize = const Size(320, 2000);
         await _pumpSheet(tester);
-        final heightOnTallScreen = sheetHeight(tester, 2000);
+        final heightOnTallScreen = sheetHeight(tester);
 
-        // Même contenu, plafonds de 90 % très différents (511 contre 1800) :
+        // Même contenu, plafonds très différents (548 contre 1980) :
         // une hauteur de sheet identique prouve qu'elle épouse son contenu
         // plutôt que de s'étirer vers son plafond.
         expect(heightOnTallScreen, moreOrLessEquals(heightOnSmallScreen));

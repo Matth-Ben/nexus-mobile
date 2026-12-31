@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/checkable_option_tile.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/dice_roller.dart';
@@ -23,6 +22,7 @@ import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/damage_roll_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/d20_roll_widgets.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/die_flight_layer.dart';
 import 'package:personnages/features/characters/presentation/widgets/weapon_attack_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -301,7 +301,7 @@ void main() {
 
       expect(
         find.descendant(
-          of: find.byType(SheetHeaderBar),
+          of: find.byType(DiceSheetHeaderBar),
           matching: find.text('ÉPÉE LONGUE'),
         ),
         findsOneWidget,

@@ -9,7 +9,7 @@ import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
 import '../../../auth/domain/auth_validators.dart';
@@ -30,14 +30,10 @@ Future<void> showChangeEmailSheet(
   BuildContext context, {
   required String currentEmail,
 }) async {
-  final sent = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    // Même rationale que `change_password_sheet.dart` : ne se ferme que via
-    // ses propres boutons, jamais par le voile/le swipe/le geste retour
-    // Android, qui contourneraient `closeEnabled: !_isSaving` pendant
-    // l'appel réseau `updateEmail`.
+  final sent = await showSheetWindow<bool>(
+    context,
+    // Le voile ne ferme jamais, et le glissement ignorerait `closeEnabled`
+    // pendant l'envoi.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) =>
@@ -123,123 +119,63 @@ class _ChangeEmailSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Voir `change_password_sheet.dart` pour le rationale complet de ce
-    // `PopScope`.
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: ConstrainedBox(
-            // Plafonne la hauteur de la sheet pour le contenu long (bandeau
-            // d'info + erreur + texte agrandi, voir `10-design-system.md`
-            // section 7) : au-delà, c'est la zone défilante ajoutée
-            // ci-dessous qui absorbe le débordement plutôt que l'écran.
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+    return Form(
+      key: _formKey,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
+      child: SheetWindow(
+        title: l10n.profileChangeEmailTitle,
+        closeEnabled: !_isSaving,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InfoBanner(
+              icon: Icons.mark_email_unread_outlined,
+              message: l10n.profileChangeEmailInfoBanner,
             ),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(color: AppColors.parchmentBg),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SheetHeaderBar(
-                      title: l10n.profileChangeEmailTitle,
-                      closeEnabled: !_isSaving,
-                    ),
-                    Flexible(
-                      // `SingleChildScrollView` n'a pas de paramètre
-                      // `shrinkWrap` (contrairement à `ListView`) : il n'en a
-                      // pas besoin — avec les contraintes lâches que lui
-                      // donne ce `Flexible`, il épouse déjà la hauteur de
-                      // son contenu, et ne défile que si le contenu dépasse
-                      // l'espace laissé par le `ConstrainedBox` ci-dessus.
-                      child: SingleChildScrollView(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.lg,
-                            AppSpacing.lg,
-                            AppSpacing.lg,
-                            0,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              InfoBanner(
-                                icon: Icons.mark_email_unread_outlined,
-                                message: l10n.profileChangeEmailInfoBanner,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              if (_errorMessage != null) ...[
-                                AlertBanner(message: _errorMessage!),
-                                const SizedBox(height: AppSpacing.md),
-                              ],
-                              Text(
-                                l10n.profileChangeEmailFieldLabel,
-                                style: AppTypography.body(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                autocorrect: false,
-                                decoration: InputDecoration(
-                                  hintText: l10n.profileChangeEmailHint,
-                                ),
-                                validator: (value) =>
-                                    AuthValidators.email(value, l10n),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                l10n.profileChangeEmailCurrentAddress(
-                                  widget.currentEmail,
-                                ),
-                                style: AppTypography.body(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                      ),
-                      child: SheetFooter(
-                        left: SheetButton(
-                          label: l10n.profileChangeEmailCancel,
-                          role: SheetButtonRole.secondary,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        right: SheetButton(
-                          label: l10n.profileChangeEmailSave,
-                          role: SheetButtonRole.primary,
-                          isLoading: _isSaving,
-                          onPressed: _submit,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            const SizedBox(height: AppSpacing.md),
+            if (_errorMessage != null) ...[
+              AlertBanner(message: _errorMessage!),
+              const SizedBox(height: AppSpacing.md),
+            ],
+            Text(
+              l10n.profileChangeEmailFieldLabel,
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textSecondary,
               ),
             ),
+            const SizedBox(height: AppSpacing.xs),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
+              decoration: InputDecoration(
+                hintText: l10n.profileChangeEmailHint,
+              ),
+              validator: (value) => AuthValidators.email(value, l10n),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              l10n.profileChangeEmailCurrentAddress(widget.currentEmail),
+              style: AppTypography.body(
+                fontSize: 12,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        ),
+        footer: SheetFooter(
+          left: SheetButton(
+            label: l10n.profileChangeEmailCancel,
+            role: SheetButtonRole.secondary,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          right: SheetButton(
+            label: l10n.profileChangeEmailSave,
+            role: SheetButtonRole.primary,
+            isLoading: _isSaving,
+            onPressed: _submit,
           ),
         ),
       ),

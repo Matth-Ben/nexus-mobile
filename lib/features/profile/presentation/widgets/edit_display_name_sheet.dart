@@ -6,10 +6,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/footer_scroll_view.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/domain/auth_failure.dart';
 import '../../../auth/presentation/providers/auth_providers.dart';
@@ -22,8 +21,8 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 /// réduite à un seul champ mono-ligne : le nom d'affichage
 /// (`user_metadata['full_name']`).
 ///
-/// Titre `SheetHeaderBar`/message de confirmation renommés "PSEUDO"/"Pseudo
-/// mis à jour." (spec direction-artistique du flux "Modifier le profil" à 4
+/// Titre/message de confirmation renommés "Pseudo"/"Pseudo mis à jour."
+/// (spec direction-artistique du flux "Modifier le profil" à 4
 /// lignes) — anciennement "MODIFIER LE PROFIL"/"Profil mis à jour.", quand
 /// cette sheet était le seul contenu de la tuile "Modifier le profil".
 ///
@@ -32,14 +31,10 @@ import '../../../auth/presentation/providers/auth_providers.dart';
 /// refermée avec succès (`pop(true)`), sur le [BuildContext] de l'écran
 /// appelant plutôt que celui — éphémère — de la sheet.
 Future<void> showEditDisplayNameSheet(BuildContext context) async {
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    // Même rationale que `character_story_edit_sheet.dart` : ne se ferme que
-    // via ses propres boutons, jamais par le voile/le swipe/le geste retour
-    // Android, qui contourneraient `closeEnabled: !_isSaving` pendant
-    // l'appel réseau `updateDisplayName`.
+  final saved = await showSheetWindow<bool>(
+    context,
+    // Le voile ne ferme jamais, et le glissement ignorerait `closeEnabled`
+    // pendant l'enregistrement.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) => const _EditDisplayNameSheetContent(),
@@ -138,89 +133,46 @@ class _EditDisplayNameSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Voir `character_story_edit_sheet.dart` pour le rationale complet de ce
-    // `PopScope` (seul garde-fou qui couvre le geste retour Android, chemin
-    // entièrement distinct du voile/du drag).
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: DecoratedBox(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SheetHeaderBar(
-                  title: l10n.profileEditDisplayNameTitle,
-                  closeEnabled: !_isSaving,
-                ),
-                Flexible(
-                  child: FooterScrollView(
-                    content: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        0,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_errorMessage != null) ...[
-                            AlertBanner(message: _errorMessage!),
-                            const SizedBox(height: AppSpacing.md),
-                          ],
-                          Text(
-                            l10n.profileEditDisplayNameFieldLabel,
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          TextFormField(
-                            controller: _controller,
-                            minLines: 1,
-                            maxLines: 1,
-                            decoration: InputDecoration(
-                              hintText: l10n.profileEditDisplayNameHint,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    footer: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                      ),
-                      child: SheetFooter(
-                        left: SheetButton(
-                          label: l10n.profileEditDisplayNameCancel,
-                          role: SheetButtonRole.secondary,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        right: SheetButton(
-                          label: l10n.profileEditDisplayNameSave,
-                          role: SheetButtonRole.primary,
-                          isLoading: _isSaving,
-                          onPressed: _submit,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+    return SheetWindow(
+      title: l10n.profileEditDisplayNameTitle,
+      closeEnabled: !_isSaving,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_errorMessage != null) ...[
+            AlertBanner(message: _errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Text(
+            l10n.profileEditDisplayNameFieldLabel,
+            style: AppTypography.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textSecondary,
             ),
           ),
+          const SizedBox(height: AppSpacing.xs),
+          TextFormField(
+            controller: _controller,
+            minLines: 1,
+            maxLines: 1,
+            decoration: InputDecoration(
+              hintText: l10n.profileEditDisplayNameHint,
+            ),
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.profileEditDisplayNameCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.profileEditDisplayNameSave,
+          role: SheetButtonRole.primary,
+          isLoading: _isSaving,
+          onPressed: _submit,
         ),
       ),
     );

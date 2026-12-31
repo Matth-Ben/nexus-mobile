@@ -457,7 +457,10 @@ Future<void> _open(
   if (menu.entry case final entry?) await _tap(tester, find.text(entry));
 }
 
-final _window = find.byType(SheetWindow);
+final _windows = find.byType(SheetWindow);
+
+/// Celle du dessus : la n° 10 s'ouvre par-dessus « Signaler un bug ».
+final _window = _windows.last;
 final _rows = find.descendant(of: _window, matching: find.byType(SheetMenuRow));
 
 /// Ligne au libellé [label] dans la fenêtre.
@@ -504,11 +507,12 @@ void main() {
       expect(last.right, 390 - 18);
       expect(844 - last.bottom, greaterThanOrEqualTo(24));
 
+      final below = _windows.evaluate().length - 1;
       await tester.tap(
         find.descendant(of: _window, matching: find.byType(SheetRoundButton)),
       );
       await tester.pumpAndSettle();
-      expect(_window, findsNothing);
+      expect(_windows, findsNWidgets(below));
       handle.dispose();
     });
 
@@ -612,7 +616,7 @@ void main() {
         await _tap(tester, _row(label));
 
         expect(results, [choice]);
-        expect(_window, findsNothing);
+        expect(_windows, findsNothing);
       });
     }
 
@@ -660,7 +664,7 @@ void main() {
           await _tap(tester, _row(label));
 
           expect(sources, [source]);
-          expect(_window, findsNothing);
+          expect(_windows, findsNothing);
         });
       }
     }
@@ -673,7 +677,7 @@ void main() {
         await _pump(tester, menu);
         await _tap(tester, _row('Utiliser une URL'));
 
-        expect(_window, findsNothing);
+        expect(_windows, findsNothing);
         expect(find.byType(TextField), findsOneWidget);
       });
     }
@@ -732,7 +736,7 @@ void main() {
         await _tap(tester, _row(label));
 
         expect(actions, [action]);
-        expect(_window, findsNothing);
+        expect(_windows, findsNothing);
       });
     }
   });

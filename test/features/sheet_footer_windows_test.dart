@@ -23,7 +23,6 @@ import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/sheet_segmented_control.dart';
-import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/core/widgets/sync_alerts_sheet.dart';
 import 'package:personnages/features/auth/presentation/widgets/forgot_password_dialog.dart';
 import 'package:personnages/features/character_creation/presentation/widgets/abandon_creation_flow.dart';
@@ -799,11 +798,6 @@ Future<double> _gapAbove(WidgetTester tester, _Window window, int index) async {
   return top - bottom;
 }
 
-/// Marge latérale de la fenêtre ouverte : celle du cadre V3, ou l'ancienne tant
-/// que la fenêtre n'est pas convertie (ticket Project #7 #418).
-double _sideMargin(WidgetTester tester) =>
-    tester.any(find.byType(SheetWindow)) ? AppSpacing.sheetSide : AppSpacing.lg;
-
 /// Critères 13 à 15 : boutons attendus, l'action à droite ou au-dessus, mêmes
 /// largeurs, écart de 10, 46 au moins, toute la largeur du contenu.
 void _expectFooters(WidgetTester tester, _Window window, {double? width}) {
@@ -813,9 +807,8 @@ void _expectFooters(WidgetTester tester, _Window window, {double? width}) {
     final footer = all.at(index);
     final frame = tester.getRect(footer);
     if (width != null) {
-      final side = _sideMargin(tester);
-      expect(frame.left, side);
-      expect(frame.width, width - 2 * side);
+      expect(frame.left, AppSpacing.sheetSide);
+      expect(frame.width, width - 2 * AppSpacing.sheetSide);
     }
     final right = tester.getRect(_button(expected.right, footer));
     expect(right.right, frame.right);
@@ -876,9 +869,7 @@ void main() {
             await _open(tester, _syncAlerts, width: width, scale: scale);
             expect(tester.takeException(), isNull, reason: '×$scale');
             final button = tester.getRect(_button('TOUT ÉCARTER'));
-            // La fenêtre réduit ses marges à ×3,0.
-            final margin = scale == 3 ? AppSpacing.xs : AppSpacing.md;
-            expect(button.width, width - 2 * margin);
+            expect(button.width, width - 2 * AppSpacing.sheetSide);
             _expectButtonsReadable(tester);
           }
           await tester.pumpWidget(const SizedBox.shrink());
@@ -1050,14 +1041,12 @@ void main() {
         // Marges de 18 du cadre V3 : 137 par bouton au lieu de 133 sur 320, de
         // quoi tenir encore en rangée à ×1,3.
         await _open(tester, window, width: 320, scale: 1.3);
-        if (tester.any(find.byType(SheetWindow))) {
-          expectRow();
-          await _open(tester, window, width: 320, scale: 1.5);
-        }
+        expectRow();
+        await _open(tester, window, width: 320, scale: 1.5);
         final save = tester.getRect(_button('ENREGISTRER'));
         final cancel = tester.getRect(_button('ANNULER'));
         expect(cancel.top - save.bottom, moreOrLessEquals(10));
-        expect(save.width, 320 - 2 * _sideMargin(tester));
+        expect(save.width, 320 - 2 * AppSpacing.sheetSide);
         expect(cancel.width, save.width);
         await tester.pumpWidget(const SizedBox.shrink());
       });

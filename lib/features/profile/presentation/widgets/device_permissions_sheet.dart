@@ -2,11 +2,10 @@ import 'package:app_settings/app_settings.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Ouvre la sheet "Gestion des autorisations appareil" (tuile éponyme de
@@ -24,10 +23,8 @@ import '../../../../l10n/app_localizations.dart';
 /// recettage direction-artistique du 13/09/2026) — la sheet reste librement
 /// fermable (voile/geste retour/`X`), aucun appel réseau à protéger.
 Future<void> showDevicePermissionsSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => const _DevicePermissionsSheetContent(),
   );
 }
@@ -38,58 +35,17 @@ class _DevicePermissionsSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetHeaderBar(title: l10n.profileDevicePermissionsTitle),
-            // `Flexible` + défilement : la barre de tête grandit avec un texte
-            // agrandi dans les réglages du téléphone, le corps ne doit alors
-            // jamais déborder du panneau sur petit écran (même principe que
-            // `step_help_sheet.dart`). Sans effet tant que tout tient.
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        0,
-                      ),
-                      child: Text(
-                        l10n.profileDevicePermissionsBody,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        0,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                      ),
-                      child: SheetFooter(
-                        right: SheetButton(
-                          label: l10n.profileDevicePermissionsOpenSettings,
-                          role: SheetButtonRole.primary,
-                          onPressed: () => AppSettings.openAppSettings(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+    return SheetWindow(
+      title: l10n.profileDevicePermissionsTitle,
+      content: Text(
+        l10n.profileDevicePermissionsBody,
+        style: AppTypography.body(fontSize: 13, color: AppColors.textSecondary),
+      ),
+      footer: SheetFooter(
+        right: SheetButton(
+          label: l10n.profileDevicePermissionsOpenSettings,
+          role: SheetButtonRole.primary,
+          onPressed: () => AppSettings.openAppSettings(),
         ),
       ),
     );

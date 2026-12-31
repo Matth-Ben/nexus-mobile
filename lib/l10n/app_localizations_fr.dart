@@ -872,7 +872,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileAvatarEditRemoveConfirmAction => 'Retirer';
 
   @override
-  String get profileChangeEmailTitle => 'ADRESSE EMAIL';
+  String get profileChangeEmailTitle => 'Adresse email';
 
   @override
   String get profileChangeEmailInfoBanner =>
@@ -908,7 +908,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d\'envoyer le nouvel email. Réessayez.';
 
   @override
-  String get profileChangePasswordTitle => 'MOT DE PASSE';
+  String get profileChangePasswordTitle => 'Mot de passe';
 
   @override
   String get profileChangePasswordNewLabel => 'NOUVEAU MOT DE PASSE';
@@ -938,7 +938,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get profileDevicePermissionsTitle =>
-      'GESTION DES AUTORISATIONS APPAREIL';
+      'Gestion des autorisations appareil';
 
   @override
   String get profileDevicePermissionsBody =>
@@ -948,7 +948,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileDevicePermissionsOpenSettings => 'Ouvrir les réglages';
 
   @override
-  String get profileEditDisplayNameTitle => 'PSEUDO';
+  String get profileEditDisplayNameTitle => 'Pseudo';
 
   @override
   String get profileEditDisplayNameFieldLabel => 'NOM D\'AFFICHAGE';
@@ -975,7 +975,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d\'enregistrer les modifications. Réessayez.';
 
   @override
-  String get profileExportDataTitle => 'EXPORT DE MES DONNÉES';
+  String get profileExportDataTitle => 'Export de mes données';
 
   @override
   String get profileExportDataDescription =>
@@ -1069,7 +1069,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileReportBugCaptureSectionTitle => 'CAPTURE D\'ÉCRAN';
 
   @override
-  String get profileReportBugTitle => 'SIGNALER UN BUG';
+  String get profileReportBugTitle => 'Signaler un bug';
 
   @override
   String get profileReportBugFieldTitleLabel => 'TITRE';
@@ -5321,7 +5321,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Réservé au créateur du groupe. Retire tous les membres et supprime le butin commun, les carnets de notes des joueurs et l\'historique des combats ; les personnages et leurs données restent intacts.';
 
   @override
-  String get groupDissolveSheetTitle => 'DISSOUDRE LE GROUPE';
+  String get groupDissolveSheetTitle => 'Dissoudre le groupe';
 
   @override
   String get groupDissolveWarningIntro =>
@@ -5431,7 +5431,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Choisis ton personnage, ou sélectionne « MJ — sans personnage » si tu animes la partie sans fiche.';
 
   @override
-  String get groupJoinRolePickerTitle => 'CHOISIR TON RÔLE';
+  String get groupJoinRolePickerTitle => 'Choisir ton rôle';
 
   @override
   String get groupJoinGameMasterRoleTitle => 'MJ — sans personnage';
@@ -5550,7 +5550,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette fiche n\'a jamais été ouverte sur cet appareil. Elle sera disponible hors ligne après une première ouverture en ligne.';
 
   @override
-  String get syncAlertsSheetTitle => 'ALERTES DE SYNCHRO';
+  String get syncAlertsSheetTitle => 'Alertes de synchro';
 
   @override
   String get syncAlertsSheetIntro =>
@@ -6147,7 +6147,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupTreasureClaimCurrencySheetTitle =>
-      'S\'ATTRIBUER DE LA MONNAIE';
+      'S\'attribuer de la monnaie';
 
   @override
   String get groupTreasureClaimCurrencyCancelButton => 'Annuler';

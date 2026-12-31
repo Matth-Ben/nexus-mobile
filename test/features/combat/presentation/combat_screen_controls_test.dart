@@ -84,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Éditer l\'initiative'));
     await tester.pumpAndSettle();
-    expect(find.text('Initiative de Gobelin 1'), findsOneWidget);
+    expect(find.text('INITIATIVE DE GOBELIN 1'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('combatInitiativeField')),
       '15',
@@ -99,7 +99,7 @@ void main() {
     final h = await open(tester);
     await tester.tap(find.text('Renseigner'));
     await tester.pumpAndSettle();
-    expect(find.text('Initiative de Brun'), findsOneWidget);
+    expect(find.text('INITIATIVE DE BRUN'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('combatInitiativeField')),
       '-3',

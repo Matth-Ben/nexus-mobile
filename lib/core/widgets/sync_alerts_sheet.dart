@@ -14,14 +14,13 @@ import '../sync/sync_clock_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 import 'sheet_button.dart';
-import 'sheet_header_bar.dart';
+import 'sheet_window.dart';
 import 'undo_snack_bar.dart';
 
-/// Part de la hauteur de l'écran que la feuille ne dépasse jamais.
-const double syncAlertsSheetMaxHeightFraction = 0.85;
-
-/// Échelle de police au-delà de laquelle les marges de la liste se réduisent.
+/// Échelle de police au-delà de laquelle la marge interne d'une carte se
+/// réduit.
 const double _denseScale = 2.2;
 
 /// Ouvre le panneau des alertes de synchronisation (conflits et modifications
@@ -34,50 +33,46 @@ const double _denseScale = 2.2;
 /// aux données d'un personnage (écarter une alerte = supprimer la ligne
 /// d'alerte, rien d'autre).
 Future<void> showSyncAlertsSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (_) => const _SyncAlertsSheet(),
   );
 }
 
-/// Hôte de la feuille : une zone transparente de
-/// [syncAlertsSheetMaxHeightFraction] de l'écran, dans laquelle le panneau
-/// (fond parchemin) occupe la hauteur de son contenu, collé en bas.
+/// Hôte de la feuille : une zone transparente de toute la hauteur, dans
+/// laquelle la [SheetWindow] occupe la hauteur de son contenu, collée en bas.
 ///
 /// Elle embarque son propre `ScaffoldMessenger` + `Scaffold` : un SnackBar
 /// montré par le `Scaffold` de l'écran en dessous serait caché par la feuille
 /// modale (ancrée en bas). Le SnackBar « Annuler » apparaît ainsi en bas de la
-/// feuille. La zone transparente au-dessus du panneau ferme la feuille au tap,
-/// comme le fond assombri.
+/// feuille. La zone transparente au-dessus du panneau recouvre le voile : elle
+/// ferme la feuille au tap, sous le même nom que lui.
 class _SyncAlertsSheet extends StatelessWidget {
   const _SyncAlertsSheet();
 
   @override
   Widget build(BuildContext context) {
-    final height =
-        MediaQuery.sizeOf(context).height * syncAlertsSheetMaxHeightFraction;
-    return SizedBox(
-      height: height,
-      child: ScaffoldMessenger(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: Stack(
-            children: [
-              Positioned.fill(
+    return ScaffoldMessenger(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                container: true,
+                label: MaterialLocalizations.of(context).scrimLabel,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => Navigator.of(context).pop(),
                   child: const SizedBox.expand(),
                 ),
               ),
-              const Align(
-                alignment: Alignment.bottomCenter,
-                child: _SyncAlertsPanel(),
-              ),
-            ],
-          ),
+            ),
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: _SyncAlertsPanel(),
+            ),
+          ],
         ),
       ),
     );
@@ -160,8 +155,9 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
     final alertsAsync = ref.watch(sortedSyncAlertsProvider);
     final known = ref.watch(knownCharacterIdsProvider);
     final now = ref.watch(syncClockProvider)();
-    // Très grande police sur écran étroit (320 dp à x3,0) : marges réduites
-    // pour que « emplacements » (12 lettres à 39 px) tienne sur une ligne.
+    // Très grande police sur écran étroit : marge interne des cartes réduite
+    // pour que « emplacements » (12 lettres) tienne sur une ligne. Celle de la
+    // fenêtre ne change jamais.
     final dense = MediaQuery.textScalerOf(context).scale(13) / 13 > _denseScale;
 
     final Widget body;
@@ -178,14 +174,9 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
         body: l10n.syncAlertsEmptyBody,
       );
     } else {
-      body = ListView(
-        shrinkWrap: true,
-        padding: EdgeInsets.fromLTRB(
-          dense ? AppSpacing.xs : AppSpacing.md,
-          AppSpacing.md,
-          dense ? AppSpacing.xs : AppSpacing.md,
-          AppSpacing.lg,
-        ),
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
         children: [
           Focus(
             focusNode: _introFocus,
@@ -197,16 +188,13 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          if (alerts.length >= 2) ...[
+          if (alerts.length >= 2)
             SheetButton(
               label: l10n.syncAlertsDismissAll,
               role: SheetButtonRole.secondary,
               onPressed: () => unawaited(_dismissAll(alerts)),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          for (final alert in alerts) ...[
+          for (final alert in alerts)
             _AlertCard(
               key: ValueKey('syncAlertCard-${alert.id}'),
               alert: alert,
@@ -215,26 +203,11 @@ class _SyncAlertsPanelState extends ConsumerState<_SyncAlertsPanel> {
               orphan: known != null && !known.contains(alert.characterId),
               onDismiss: () => unawaited(_dismiss(alert)),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
         ],
       );
     }
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.parchmentBg),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetHeaderBar(title: l10n.syncAlertsSheetTitle),
-            Flexible(child: body),
-          ],
-        ),
-      ),
-    );
+    return SheetWindow(title: l10n.syncAlertsSheetTitle, content: body);
   }
 }
 
@@ -247,6 +220,10 @@ class _AlertCard extends StatelessWidget {
     required this.dense,
     super.key,
   });
+
+  /// À ×3 sur 320 dp, « emplacements » serait coupé même sans marge interne :
+  /// le texte de la carte s'arrête juste avant.
+  static const double _maxTextScale = 2.8;
 
   final SyncAlert alert;
   final DateTime now;
@@ -268,138 +245,144 @@ class _AlertCard extends StatelessWidget {
         ? l10n.syncAlertUnknownCharacter
         : alert.characterName;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          dense ? AppSpacing.xs : AppSpacing.sm,
-          AppSpacing.sm,
-          dense ? AppSpacing.xs : AppSpacing.sm,
-          AppSpacing.xs,
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: _maxTextScale,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: TileSurface.of(context),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: AppColors.woodLight,
+            width: AppBorders.card,
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Nœud sémantique de la carte : type + date + message complet
-            // (+ mention d'orpheline), d'un seul tenant.
-            Semantics(
-              container: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.xs,
-                    children: [
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            dense ? AppSpacing.xs : AppSpacing.sm,
+            AppSpacing.sm,
+            dense ? AppSpacing.xs : AppSpacing.sm,
+            AppSpacing.xs,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Nœud sémantique de la carte : type + date + message complet
+              // (+ mention d'orpheline), d'un seul tenant.
+              Semantics(
+                container: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              isConflict
+                                  ? Icons.sync_problem
+                                  : Icons.cancel_outlined,
+                              size: 18,
+                              color: AppColors.accentBrick,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Flexible(
+                              child: Text(
+                                kindLabel,
+                                style: AppTypography.body(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          when,
+                          style: AppTypography.body(
+                            fontSize: 12,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      message,
+                      style: AppTypography.body(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if (orphan) ...[
+                      const SizedBox(height: AppSpacing.xs),
                       Row(
-                        mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            isConflict
-                                ? Icons.sync_problem
-                                : Icons.cancel_outlined,
-                            size: 18,
-                            color: AppColors.accentBrick,
+                          const Padding(
+                            padding: EdgeInsets.only(top: 1),
+                            child: Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: AppColors.textMuted,
+                            ),
                           ),
                           const SizedBox(width: AppSpacing.xs),
-                          Flexible(
+                          Expanded(
                             child: Text(
-                              kindLabel,
+                              l10n.syncAlertsOrphan,
                               style: AppTypography.body(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
+                                color: AppColors.textMuted,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      Text(
-                        when,
-                        style: AppTypography.body(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
                     ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    message,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (orphan) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 1),
-                          child: Icon(
-                            Icons.info_outline,
-                            size: 14,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: Text(
-                            l10n.syncAlertsOrphan,
-                            style: AppTypography.body(
-                              fontSize: 12,
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
-                ],
+                ),
               ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Semantics(
-                container: true,
-                button: true,
-                label: l10n.syncAlertsDismissSemantics(name),
-                excludeSemantics: true,
-                onTap: onDismiss,
-                child: Material(
-                  color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: InkWell(
-                    onTap: onDismiss,
+              Align(
+                alignment: Alignment.centerRight,
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: l10n.syncAlertsDismissSemantics(name),
+                  excludeSemantics: true,
+                  onTap: onDismiss,
+                  child: Material(
+                    color: Colors.transparent,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 44,
-                        minHeight: 44,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                          ),
-                          child: Text(
-                            l10n.syncAlertsDismiss,
-                            style: AppTypography.body(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary,
-                            ).copyWith(decoration: TextDecoration.underline),
+                    child: InkWell(
+                      onTap: onDismiss,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                            ),
+                            child: Text(
+                              l10n.syncAlertsDismiss,
+                              style: AppTypography.body(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textPrimary,
+                              ).copyWith(decoration: TextDecoration.underline),
+                            ),
                           ),
                         ),
                       ),
@@ -407,8 +390,8 @@ class _AlertCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -424,7 +407,7 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Semantics(
         liveRegion: true,
         container: true,
@@ -472,7 +455,7 @@ class _LoadError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
       child: Semantics(
         liveRegion: true,
         container: true,

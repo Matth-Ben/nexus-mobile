@@ -5,13 +5,13 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';
 import '../../domain/free_dice_range.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'damage_roll_sheet.dart';
+import 'dice/dice_sheet_header_bar.dart';
 
 /// Dés proposés par le sélecteur de type de dé, dans l'ordre d'affichage de
 /// la grille (`Wrap`, 2 rangées) — voir la doc de classe de
@@ -35,7 +35,7 @@ const int _maxModifier = 20;
 /// puis délègue l'affichage animé du résultat à [showDamageRollSheet].
 ///
 /// Même coquille que [showDiceRollSheet]/[showDamageRollSheet] (`
-/// SheetHeaderBar`, fond `AppColors.parchmentBg`) : ce dé n'est lié à aucun
+/// DiceSheetHeaderBar`, fond `AppColors.parchmentBg`) : ce dé n'est lié à aucun
 /// sort ni arme particulier, c'est un pur confort de jeu local (jamais écrit
 /// en base, jamais partagé).
 ///
@@ -121,7 +121,9 @@ class _FreeDiceRollSheetContentState extends State<_FreeDiceRollSheetContent> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SheetHeaderBar(title: l10n.freeDiceRollSheetTitle.toUpperCase()),
+            DiceSheetHeaderBar(
+              title: l10n.freeDiceRollSheetTitle.toUpperCase(),
+            ),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.lg),

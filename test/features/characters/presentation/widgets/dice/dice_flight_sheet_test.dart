@@ -14,11 +14,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/domain/dice3d/dice_flight_simulator.dart';
 import 'package:personnages/features/characters/domain/dice3d/die_math.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/dice_haptics.dart';
 import 'package:personnages/features/characters/domain/dice3d/d20_orientation.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/die_flight.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/die_flight_runner.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/die_flight_layer.dart';
@@ -685,7 +685,7 @@ void main() {
         'tablette', (tester) async {
       await _open(tester, random: _Seq([7]), size: const Size(900, 1000));
       expect(
-        tester.getSize(find.byType(SheetHeaderBar)).width,
+        tester.getSize(find.byType(DiceSheetHeaderBar)).width,
         lessThanOrEqualTo(640),
       );
     });

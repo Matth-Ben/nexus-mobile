@@ -785,7 +785,7 @@ SettingsListCard(
     test('accepte un DisplayText hors carte/badge ; limite connue (D403) : '
         'plus profond que deux niveaux hors title:, ou dans un builder', () {
       const src = '''
-SheetHeaderBar(title: DisplayText('TITRE')),
+SheetWindow(title: DisplayText('TITRE')),
 SegmentedToggle(child: DisplayText('SEG')),
 _InfoCard(child: Column(children: [Padding(padding: p, child: Center(child: DisplayText('X')))])),
 _FooCard(builder: (c) { return DisplayText('Y'); }),

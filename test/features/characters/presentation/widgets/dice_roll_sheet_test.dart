@@ -7,7 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/display_text.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice_roll_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -210,14 +210,14 @@ void main() {
     );
 
     expect(find.text('20 NATUREL'), findsOneWidget);
-    final header = tester.getRect(find.byType(SheetHeaderBar));
+    final header = tester.getRect(find.byType(DiceSheetHeaderBar));
     // Titre en police display : plafonné à x1,3 (et non x2,0 comme le corps,
     // que ce test exerce par le texte de la sheet) ; la barre mesure donc
     // exactement son minimum de 56 px et le titre reste dans la barre.
     expect(header.height, 56);
     final title = tester.getRect(
       find.descendant(
-        of: find.byType(SheetHeaderBar),
+        of: find.byType(DiceSheetHeaderBar),
         matching: find.byType(DisplayText),
       ),
     );

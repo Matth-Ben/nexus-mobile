@@ -503,11 +503,8 @@ void main() {
     // rejoindre), robuste quel que soit l'état déjà résolu.
     await tester.tap(find.byIcon(Icons.chevron_right));
     await pumpUntilSettled(tester, attempts: 4);
-    await scrollUntilVisibleThenTap(
-      tester,
-      find.byType(ListView).first,
-      characterName,
-    );
+    // Fenêtre de rôle : toutes les lignes sont construites, `tapText` y défile.
+    await tapText(tester, characterName);
     await pumpUntilSettled(tester, attempts: 4);
     await tapText(tester, 'REJOINDRE');
     await pumpUntilSettled(tester, attempts: 6);

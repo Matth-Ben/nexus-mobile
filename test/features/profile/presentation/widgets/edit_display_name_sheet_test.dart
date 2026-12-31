@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
@@ -207,8 +207,8 @@ void main() {
   });
 
   testWidgets(
-    'pendant la sauvegarde : "Enregistrer" en isLoading, "Annuler" et le X '
-    'du SheetHeaderBar désactivés (closeEnabled: false)',
+    'pendant la sauvegarde : "Enregistrer" en isLoading, "Annuler" et la '
+    'croix désactivés (closeEnabled: false)',
     (tester) async {
       final repository = await _pumpSheet(tester);
       repository.gateUpdateDisplayName = true;
@@ -224,8 +224,8 @@ void main() {
       );
       expect(secondaryButton.onPressed, isNull);
 
-      final header = tester.widget<SheetHeaderBar>(find.byType(SheetHeaderBar));
-      expect(header.closeEnabled, isFalse);
+      final window = tester.widget<SheetWindow>(find.byType(SheetWindow));
+      expect(window.closeEnabled, isFalse);
 
       repository.gate.complete();
       await tester.pumpAndSettle();

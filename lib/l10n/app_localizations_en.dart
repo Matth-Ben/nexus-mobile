@@ -859,7 +859,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAvatarEditRemoveConfirmAction => 'Remove';
 
   @override
-  String get profileChangeEmailTitle => 'EMAIL ADDRESS';
+  String get profileChangeEmailTitle => 'Email address';
 
   @override
   String get profileChangeEmailInfoBanner =>
@@ -895,7 +895,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t send the new email. Please try again.';
 
   @override
-  String get profileChangePasswordTitle => 'PASSWORD';
+  String get profileChangePasswordTitle => 'Password';
 
   @override
   String get profileChangePasswordNewLabel => 'NEW PASSWORD';
@@ -924,7 +924,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t update the password. Please try again.';
 
   @override
-  String get profileDevicePermissionsTitle => 'DEVICE PERMISSIONS MANAGEMENT';
+  String get profileDevicePermissionsTitle => 'Device permissions management';
 
   @override
   String get profileDevicePermissionsBody =>
@@ -934,7 +934,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileDevicePermissionsOpenSettings => 'Open settings';
 
   @override
-  String get profileEditDisplayNameTitle => 'NICKNAME';
+  String get profileEditDisplayNameTitle => 'Nickname';
 
   @override
   String get profileEditDisplayNameFieldLabel => 'DISPLAY NAME';
@@ -960,7 +960,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t save the changes. Please try again.';
 
   @override
-  String get profileExportDataTitle => 'EXPORT MY DATA';
+  String get profileExportDataTitle => 'Export my data';
 
   @override
   String get profileExportDataDescription =>
@@ -1054,7 +1054,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReportBugCaptureSectionTitle => 'SCREENSHOT';
 
   @override
-  String get profileReportBugTitle => 'REPORT A BUG';
+  String get profileReportBugTitle => 'Report a bug';
 
   @override
   String get profileReportBugFieldTitleLabel => 'TITLE';
@@ -5272,7 +5272,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Group creator only. Removes every member and deletes the shared loot, the players\' notebooks and the combat history; characters and their data stay intact.';
 
   @override
-  String get groupDissolveSheetTitle => 'DISSOLVE GROUP';
+  String get groupDissolveSheetTitle => 'Dissolve group';
 
   @override
   String get groupDissolveWarningIntro =>
@@ -5380,7 +5380,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose your character, or select “GM — no character” if you run the game without a sheet.';
 
   @override
-  String get groupJoinRolePickerTitle => 'CHOOSE YOUR ROLE';
+  String get groupJoinRolePickerTitle => 'Choose your role';
 
   @override
   String get groupJoinGameMasterRoleTitle => 'GM — no character';
@@ -5495,7 +5495,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This sheet has never been opened on this device. It will be available offline after you open it once while online.';
 
   @override
-  String get syncAlertsSheetTitle => 'SYNC ALERTS';
+  String get syncAlertsSheetTitle => 'Sync alerts';
 
   @override
   String get syncAlertsSheetIntro =>
@@ -6087,7 +6087,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupTreasureClaimCurrencySheetTitle => 'CLAIM CURRENCY';
+  String get groupTreasureClaimCurrencySheetTitle => 'Claim currency';
 
   @override
   String get groupTreasureClaimCurrencyCancelButton => 'Cancel';

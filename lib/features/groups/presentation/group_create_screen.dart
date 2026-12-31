@@ -7,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/tile_surface.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/sheet_header_bar.dart';
+import '../../../core/widgets/sheet_window.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../characters/domain/character_failure.dart';
 import '../../characters/domain/character_summary.dart';
@@ -101,85 +102,66 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
     });
   }
 
-  /// Ouvre la sheet "CHOISIR TON RÔLE" (tap sur [_RoleSelectorTile]) — même
-  /// gabarit de sheet "mode liste" que `character_class_filter_sheet.dart`
-  /// (`SheetHeaderBar` + `ListView` occupant 75 % de la hauteur). La ligne MJ
-  /// ([_GmOptionRow]) est toujours en première position, toujours
+  /// Ouvre la sheet "Choisir ton rôle" (tap sur [_RoleSelectorTile]). La ligne
+  /// MJ ([_GmOptionRow]) est toujours en première position, toujours
   /// sélectionnable ; seule la zone SOUS elle reflète l'état de
   /// [charactersAsync] (chargement/erreur/liste/vide) — voir la doc de
   /// classe.
   Future<void> _openRolePicker(
     AsyncValue<List<CharacterSummary>> charactersAsync,
   ) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: FractionallySizedBox(
-          heightFactor: 0.75,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              children: [
-                const SheetHeaderBar(title: 'CHOISIR TON RÔLE'),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    children: [
-                      _GmOptionRow(
-                        selected: _joinAsGameMaster,
-                        onTap: () {
-                          _selectGameMaster();
-                          Navigator.of(sheetContext).pop();
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      charactersAsync.when(
-                        data: (characters) => characters.isEmpty
-                            ? const _NoCharacterNote()
-                            : Column(
-                                children: [
-                                  for (final character in characters) ...[
-                                    _SelectableCharacterRow(
-                                      character: character,
-                                      selected:
-                                          !_joinAsGameMaster &&
-                                          character.id == _selectedCharacterId,
-                                      onTap: () {
-                                        _selectCharacter(character.id);
-                                        Navigator.of(sheetContext).pop();
-                                      },
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-                                  ],
-                                ],
-                              ),
-                        loading: () => const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.lg,
-                          ),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.woodMedium,
-                            ),
-                          ),
+    final l10n = AppLocalizations.of(context)!;
+    return showSheetWindow<void>(
+      context,
+      builder: (sheetContext) => SheetWindow(
+        title: l10n.groupJoinRolePickerTitle,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.md,
+          children: [
+            _GmOptionRow(
+              selected: _joinAsGameMaster,
+              onTap: () {
+                _selectGameMaster();
+                Navigator.of(sheetContext).pop();
+              },
+            ),
+            ...charactersAsync.when(
+              data: (characters) => characters.isEmpty
+                  ? const [_NoCharacterNote()]
+                  : [
+                      for (final character in characters)
+                        _SelectableCharacterRow(
+                          character: character,
+                          selected:
+                              !_joinAsGameMaster &&
+                              character.id == _selectedCharacterId,
+                          onTap: () {
+                            _selectCharacter(character.id);
+                            Navigator.of(sheetContext).pop();
+                          },
                         ),
-                        error: (error, stackTrace) => _ErrorState(
-                          message: error is CharacterFailure
-                              ? error.localized(context)
-                              : AppLocalizations.of(context)!
-                                    .characterLoadFailedErrorMessage,
-                          onRetry: () => ref.invalidate(charactersProvider),
-                        ),
-                      ),
                     ],
+              loading: () => const [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.woodMedium,
+                    ),
                   ),
                 ),
               ],
+              error: (error, stackTrace) => [
+                _ErrorState(
+                  message: error is CharacterFailure
+                      ? error.localized(context)
+                      : l10n.characterLoadFailedErrorMessage,
+                  onRetry: () => ref.invalidate(charactersProvider),
+                ),
+              ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -403,10 +385,10 @@ class _SelectableCharacterRow extends StatelessWidget {
   }
 }
 
-/// Ligne "MJ — sans personnage" de la sheet "CHOISIR TON RÔLE" — toujours en
+/// Ligne "MJ — sans personnage" de la sheet "Choisir ton rôle" — toujours en
 /// première position, toujours sélectionnable indépendamment de l'état de
 /// `charactersProvider` (voir la doc de classe de [GroupCreateScreen]). Même
-/// gabarit visuel que [_SelectableCharacterRow] (`parchment.card`/
+/// gabarit visuel que [_SelectableCharacterRow] (fond [TileSurface], bordure
 /// `wood.light` 2px, statique, ne change pas de couleur à la sélection — seul
 /// le radio change), même tuile 44×44 que [_RoleSelectorTile]. Pas de
 /// sous-titre sur cet écran (voir `group_join_screen.dart::_GmOptionRow` pour
@@ -427,7 +409,7 @@ class _GmOptionRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.parchmentCard,
+            color: TileSurface.of(context),
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: AppColors.woodLight,
@@ -654,9 +636,9 @@ class _CreatingGroupOverlay extends StatelessWidget {
 }
 
 /// Note compacte "aucun personnage" affichée SOUS [_GmOptionRow] dans la
-/// sheet "CHOISIR TON RÔLE" — remplace l'ancien `_EmptyState` (grand état
+/// sheet "Choisir ton rôle" — remplace l'ancien `_EmptyState` (grand état
 /// centré qui remplaçait tout le bloc de sélection, y compris la tuile) :
-/// même gabarit que [_InviteCodeNote] (boîte `parchment.card`/`wood.light`/
+/// même gabarit que [_InviteCodeNote] (boîte bordée `wood.light`/
 /// `radius.sm`, icône + texte sur une ligne), voir la doc de classe de
 /// [GroupCreateScreen].
 class _NoCharacterNote extends StatelessWidget {
@@ -667,7 +649,7 @@ class _NoCharacterNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
+        color: TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
       ),

@@ -14,7 +14,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/selectable_option_tile.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
 import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
@@ -65,6 +70,7 @@ import 'package:personnages/features/xml_import/data/xml_import_repository.dart'
 import 'package:personnages/features/xml_import/domain/xml_import_save_data.dart';
 import 'package:personnages/features/xml_import/presentation/providers/xml_import_providers.dart';
 import 'package:personnages/features/xml_import/presentation/xml_import_review_screen.dart';
+import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
 import '../../../support/phone_window_checks.dart';
@@ -907,6 +913,9 @@ void main() {
     return UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
+        locale: const Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: GoRouter(
           initialLocation: '/import',
           routes: [
@@ -1392,7 +1401,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('CORRIGER : RACE'), findsOneWidget);
 
-      await tester.tap(find.text('GARDER COMME ÉLÉMENT PERSONNALISÉ'));
+      await tester.tap(find.text('Garder comme élément personnalisé'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('CONFIRMER'));
       await tester.pumpAndSettle();
@@ -1422,7 +1431,7 @@ void main() {
 
       await tester.tap(find.textContaining('Race non reconnu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('GARDER COMME ÉLÉMENT PERSONNALISÉ'));
+      await tester.tap(find.text('Garder comme élément personnalisé'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('CONFIRMER'));
       await tester.pumpAndSettle();
@@ -1457,7 +1466,7 @@ void main() {
       // attente du `Completer` (jamais résolu à ce stade).
       await tester.tap(find.textContaining('Race non reconnu'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('GARDER COMME ÉLÉMENT PERSONNALISÉ'));
+      await tester.tap(find.text('Garder comme élément personnalisé'));
       await tester.pumpAndSettle();
       // `pump` explicite plutôt que `pumpAndSettle` à partir d'ici : la
       // carte "en cours" affiche un `CircularProgressIndicator` indéterminé
@@ -1502,6 +1511,20 @@ void main() {
     },
   );
 
+  /// Touche la carte d'alerte [alert], où qu'elle soit dans la page.
+  Future<void> openFrom(WidgetTester tester, String alert) async {
+    final card = find.textContaining(alert);
+    await tester.dragUntilVisible(
+      card,
+      find.byType(Scrollable).first,
+      const Offset(0, -100),
+    );
+    await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+  }
+
   // Plafond de la police pixel (D192, PR 2) : x2,0 et x3,0 sur 320/360 dp,
   // sans débordement, mot coupé ni display sous 11 px (voir
   // `display_scale_helpers.dart`).
@@ -1517,20 +1540,11 @@ void main() {
       await useScaledView(tester, scale: scale, width: width, height: 844);
       await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
       await tester.pumpAndSettle();
-      final card = find.textContaining(alert);
-      await tester.dragUntilVisible(
-        card,
-        find.byType(Scrollable).first,
-        const Offset(0, -100),
-      );
-      await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
-      await tester.pumpAndSettle();
-      await tester.tap(card);
-      await tester.pumpAndSettle();
+      await openFrom(tester, alert);
     }
 
     void expectReadable(WidgetTester tester, Finder button, double width) {
-      expect(tester.getSize(button).width, width - 44);
+      expect(tester.getSize(button).width, width - 2 * AppSpacing.sheetSide);
       final label = tester.renderObject<RenderParagraph>(
         find.descendant(of: button, matching: find.byType(RichText)),
       );
@@ -1554,7 +1568,9 @@ void main() {
       });
 
       testWidgets('un seul champ, écran ${width.toInt()}, de ×1 à ×3 : '
-          'CONFIRMER à 14 sous le choix', (tester) async {
+          '« Garder… » en tête de la liste, CONFIRMER dans le pied', (
+        tester,
+      ) async {
         for (final scale in [1.0, 1.3, 2.0, 3.0]) {
           await openAlert(
             tester,
@@ -1563,19 +1579,210 @@ void main() {
             scale: scale,
           );
           expect(tester.takeException(), isNull, reason: '×$scale');
-          final keep = secondarySheetButton(
-            'GARDER COMME ÉLÉMENT PERSONNALISÉ',
+          expectReadable(tester, primarySheetButton('CONFIRMER'), width);
+          final keep = find.widgetWithText(
+            SelectableOptionTile,
+            'Garder comme élément personnalisé',
           );
-          final confirm = primarySheetButton('CONFIRMER');
-          expectReadable(tester, keep, width);
-          expectReadable(tester, confirm, width);
+          expect(keep.hitTestable(), findsOneWidget);
           expect(
-            tester.getRect(confirm).top - tester.getRect(keep).bottom,
-            moreOrLessEquals(14),
+            tester
+                .widgetList<SelectableOptionTile>(
+                  find.byType(SelectableOptionTile),
+                )
+                .first,
+            tester.widget(keep),
           );
         }
       });
     }
+  });
+
+  // Fenêtres n° 60 et 61 du tableau de #418 ; les autres du lot 4 sont dans
+  // `test/features/sheet_app_windows_test.dart`.
+  group('fenêtres de correction au cadre V3', () {
+    final window = find.byType(SheetWindow);
+    final keep = find.widgetWithText(
+      SelectableOptionTile,
+      'Garder comme élément personnalisé',
+    );
+
+    /// Faute de place, la page dessous déborde déjà (hors #418) : seules les
+    /// erreurs de la fenêtre comptent.
+    void ignorePageOverflow() {
+      final previous = FlutterError.onError!;
+      FlutterError.onError = (details) {
+        final culprit = details.informationCollector
+            ?.call()
+            .map((node) => node.value)
+            .whereType<RenderObject>()
+            .firstOrNull;
+        final frames = {
+          for (final element in window.evaluate()) element.renderObject,
+        };
+        RenderObject? ancestor = culprit;
+        while (ancestor != null && !frames.contains(ancestor)) {
+          ancestor = ancestor.parent;
+        }
+        if (culprit == null || ancestor != null) previous(details);
+      };
+      addTearDown(() => FlutterError.onError = previous);
+    }
+
+    /// Ouvre la fenêtre de [alert] sur chaque téléphone, de ×1 à ×3.
+    Future<void> forEachPhone(
+      WidgetTester tester,
+      String alert,
+      Future<void> Function(String reason) check,
+    ) async {
+      for (final size in phoneSizes) {
+        for (final scale in [1.0, 1.5, 3.0]) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await useScaledView(
+            tester,
+            scale: 1,
+            width: size.width,
+            height: size.height,
+          );
+          ignorePageOverflow();
+          usePhoneMargins(tester);
+          await tester.pumpWidget(
+            buildTestWidget(xmlSource: _multipleAlertsXml),
+          );
+          await tester.pumpAndSettle();
+          await openFrom(tester, alert);
+          // À ×3, la page n'aurait plus la place de montrer la carte à toucher.
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          await tester.pumpAndSettle();
+          final reason = '${size.width}x${size.height}, ×$scale';
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(
+            tester.getRect(window).top,
+            greaterThanOrEqualTo(24 + SheetWindow.defaultTopGap - 0.01),
+            reason: reason,
+          );
+          await check(reason);
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+
+    Future<void> expectReachable(
+      WidgetTester tester,
+      Finder finder,
+      String reason,
+    ) async {
+      // Centré : à ×3 clavier ouvert, une ligne dépasse la hauteur visible.
+      await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+      await tester.pumpAndSettle();
+      expect(finder.hitTestable(), findsOneWidget, reason: reason);
+    }
+
+    testWidgets('n° 60 et 61 : titres lus en casse normale', (tester) async {
+      final semantics = tester.ensureSemantics();
+      growTestViewport(tester);
+      await tester.pumpWidget(buildTestWidget(xmlSource: _multipleAlertsXml));
+      await tester.pumpAndSettle();
+      for (final (alert, title) in [
+        ('non catalogués', 'Corriger : Objets'),
+        ('Alignement non reconnu', 'Corriger : Alignement'),
+      ]) {
+        await openFrom(tester, alert);
+        expect(find.text(title.toUpperCase()), findsOneWidget);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(title)),
+          isSemantics(label: title, isHeader: true),
+        );
+        await tester.tap(find.byType(SheetRoundButton));
+        await tester.pumpAndSettle();
+        expect(window, findsNothing);
+      }
+      semantics.dispose();
+    });
+
+    testWidgets('n° 60 : tout atteignable sur de petits téléphones', (
+      tester,
+    ) async {
+      await forEachPhone(tester, 'non catalogués', (reason) async {
+        await expectFooterReachable(tester, [
+          secondarySheetButton('TOUT GARDER COMME ÉLÉMENTS PERSONNALISÉS'),
+        ], reason: reason);
+        final correct = find.descendant(
+          of: window,
+          matching: find.text('Corriger'),
+        );
+        expect(correct, findsNWidgets(2));
+        await expectReachable(tester, correct.last, reason);
+      });
+    });
+
+    testWidgets('n° 61 : tout atteignable sur de petits téléphones, clavier '
+        'fermé puis ouvert, avec et sans résultat', (tester) async {
+      await forEachPhone(tester, 'Alignement non reconnu', (reason) async {
+        final confirm = [primarySheetButton('CONFIRMER')];
+        await expectFooterReachable(tester, confirm, reason: reason);
+        await expectReachable(tester, keep, reason);
+        // La liste ne construit que ce qui est proche de l'écran.
+        final list = find
+            .descendant(
+              of: find.byType(CustomScrollView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.text('Neutre'),
+          60,
+          scrollable: list,
+        );
+        await expectReachable(tester, find.text('Neutre'), reason);
+
+        final field = find.byType(TextField);
+        await tester.ensureVisible(field);
+        await openKeyboardOn(tester, field);
+        final keyboard = '$reason, clavier ouvert';
+        expect(tester.takeException(), isNull, reason: keyboard);
+        expectCaretVisible(tester, field, reason: keyboard);
+        await expectFooterReachable(tester, confirm, reason: keyboard);
+
+        await tester.enterText(field, 'zzz');
+        await tester.pumpAndSettle();
+        await expectReachable(tester, keep, keyboard);
+        await tester.scrollUntilVisible(
+          find.text('Aucune correspondance trouvée.'),
+          60,
+          scrollable: list,
+        );
+        await expectReachable(
+          tester,
+          find.text('Aucune correspondance trouvée.'),
+          keyboard,
+        );
+      });
+    });
+
+    testWidgets('n° 61 : « Garder comme élément personnalisé » se choisit même '
+        'sans résultat', (tester) async {
+      growTestViewport(tester);
+      await tester.pumpWidget(
+        buildTestWidget(xmlSource: _raceAndClassUnresolvedXml),
+      );
+      await tester.pumpAndSettle();
+      await openFrom(tester, 'Race non reconnu');
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SelectableOptionTile), findsOneWidget);
+      final confirm = primarySheetButton('CONFIRMER');
+      expect(tester.widget<SheetButton>(confirm).onPressed, isNull);
+      await tester.tap(keep);
+      await tester.pumpAndSettle();
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
+
+      expect(window, findsNothing);
+      expect(fakePlaceholderCatalogRepository.findOrCreateRaceCallCount, 1);
+      expect(find.text('Donnée incomplète'), findsOneWidget);
+    });
   });
 
   group(

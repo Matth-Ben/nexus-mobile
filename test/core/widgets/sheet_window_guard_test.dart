@@ -6,67 +6,47 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 const _characters = 'lib/features/characters/presentation/widgets';
-const _combat = 'lib/features/combat/presentation/widgets';
-const _groups = 'lib/features/groups/presentation';
-const _profile = 'lib/features/profile/presentation/widgets';
 
-/// Appels à `showModalBottomSheet` admis pour de bon.
-const _permanent = {
-  // Le cadre lui-même.
-  'lib/core/widgets/sheet_window.dart': 1,
-  // Fenêtres de dé, refaites par #429 et #430.
-  '$_characters/damage_roll_sheet.dart': 1,
-  '$_characters/dice_roll_sheet.dart': 1,
-  '$_characters/free_dice_roll_sheet.dart': 1,
-  '$_characters/weapon_attack_sheet.dart': 1,
-};
+/// Les 4 fenêtres de dé, refaites par #429 et #430.
+const _dice = [
+  '$_characters/damage_roll_sheet.dart',
+  '$_characters/dice_roll_sheet.dart',
+  '$_characters/free_dice_roll_sheet.dart',
+  '$_characters/weapon_attack_sheet.dart',
+];
 
-/// Fenêtres pas encore au modèle. Chaque lot de #418 en retire ; en ajouter une
-/// est une erreur.
-const _toConvert = {
-  // Lot 4.
-  '$_combat/add_monster_sheet.dart': 1,
-  '$_combat/initiative_sheet.dart': 1,
-  '$_groups/group_create_screen.dart': 1,
-  '$_groups/group_join_screen.dart': 1,
-  '$_groups/widgets/claim_group_treasure_currency_sheet.dart': 1,
-  '$_groups/widgets/group_dissolve_sheet.dart': 1,
-  '$_profile/change_email_sheet.dart': 1,
-  '$_profile/change_password_sheet.dart': 1,
-  '$_profile/device_permissions_sheet.dart': 1,
-  '$_profile/edit_display_name_sheet.dart': 1,
-  '$_profile/export_data_sheet.dart': 1,
-  '$_profile/report_bug_sheet.dart': 1,
-  'lib/core/widgets/sync_alerts_sheet.dart': 1,
-  'lib/features/xml_import/presentation/xml_import_review_screen.dart': 2,
-};
+const _diceHeader = '$_characters/dice/dice_sheet_header_bar.dart';
 
-/// L'appel, ou la fonction passée telle quelle.
-final _call = RegExp(r'\bshowModalBottomSheet\b');
+/// Usages de [name] par fichier de `lib/`, commentaires exclus.
+Map<String, int> _usages(String name) {
+  final word = RegExp('\\b$name\\b');
+  return {
+    for (final file in Directory('lib').listSync(recursive: true))
+      if (file is File && file.path.endsWith('.dart'))
+        if (_countIn(file, word) case final count when count > 0)
+          file.path.replaceAll(r'\', '/'): count,
+  };
+}
 
-/// Appels par fichier de `lib/`, commentaires exclus.
-Map<String, int> _calls() => {
-  for (final file in Directory('lib').listSync(recursive: true))
-    if (file is File && file.path.endsWith('.dart'))
-      if (_countIn(file) case final count when count > 0)
-        file.path.replaceAll(r'\', '/'): count,
-};
-
-int _countIn(File file) => file
+int _countIn(File file, RegExp word) => file
     .readAsLinesSync()
     .where((line) => !line.trimLeft().startsWith('//'))
-    .expand(_call.allMatches)
+    .expand(word.allMatches)
     .length;
 
 void main() {
-  test('`showModalBottomSheet` : le cadre, les dés, et les fenêtres restant à '
-      'convertir', () {
+  test('`showModalBottomSheet` : le cadre et les 4 fenêtres de dé', () {
+    expect(_usages('showModalBottomSheet'), {
+      'lib/core/widgets/sheet_window.dart': 1,
+      for (final path in _dice) path: 1,
+    }, reason: 'fenêtre basse : `showSheetWindow` et `SheetWindow`');
+  });
+
+  test('`DiceSheetHeaderBar` : réservée aux 4 fenêtres de dé', () {
     expect(
-      _calls(),
-      {..._permanent, ..._toConvert},
-      reason:
-          'fenêtre basse : `showSheetWindow` et `SheetWindow`. Fenêtre '
-          'convertie : la retirer de `_toConvert`.',
+      _usages('DiceSheetHeaderBar').keys.toSet()..remove(_diceHeader),
+      _dice.toSet(),
+      reason: 'ailleurs, le titre est celui de `SheetWindow`',
     );
   });
 }

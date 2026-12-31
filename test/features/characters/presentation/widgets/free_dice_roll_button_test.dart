@@ -10,7 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -103,7 +103,7 @@ void main() {
       await tester.tap(find.byType(FreeDiceRollButton));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SheetHeaderBar), findsOneWidget);
+      expect(find.byType(DiceSheetHeaderBar), findsOneWidget);
       expect(find.text('LANCER UN DÉ'), findsOneWidget);
     });
   });

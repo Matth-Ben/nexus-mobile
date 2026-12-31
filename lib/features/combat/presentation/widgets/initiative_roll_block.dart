@@ -61,7 +61,8 @@ class InitiativeRollBlock extends StatelessWidget {
   Future<void> _roll(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final total = await opener(
-      context,
+      // Au-dessus de la fenêtre : la feuille de dé n'hérite pas de son thème.
+      Navigator.of(context).context,
       label: l10n.combatInitiativeField,
       modifier: modifier,
       useResultLabel: l10n.combatUseRoll,

@@ -2111,7 +2111,10 @@ void main() {
 
         await tester.tap(find.text(l10n.groupJoinNoCharacter));
         await tester.pumpAndSettle();
-        expect(find.text(l10n.groupJoinRolePickerTitle), findsOneWidget);
+        expect(
+          find.text(l10n.groupJoinRolePickerTitle.toUpperCase()),
+          findsOneWidget,
+        );
         expect(find.text(l10n.groupJoinGameMasterRoleTitle), findsOneWidget);
         expect(find.text(l10n.groupJoinGameMasterRoleSubtitle), findsOneWidget);
         // Tuile du rôle et note sous la ligne MJ.
@@ -2119,7 +2122,10 @@ void main() {
 
         await tester.tap(find.text(l10n.groupJoinGameMasterRoleTitle));
         await tester.pumpAndSettle();
-        expect(find.text(l10n.groupJoinRolePickerTitle), findsNothing);
+        expect(
+          find.text(l10n.groupJoinRolePickerTitle.toUpperCase()),
+          findsNothing,
+        );
         expect(find.text(l10n.groupJoinGameMasterRoleTitle), findsOneWidget);
         expect(find.text(l10n.groupJoinGameMasterRoleSubtitle), findsOneWidget);
       });

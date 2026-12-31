@@ -26,6 +26,8 @@ import 'package:personnages/core/sync/sync_alerts_panel_providers.dart';
 import 'package:personnages/core/sync/sync_clock_provider.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/core/widgets/sync_alerts_sheet.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
@@ -812,7 +814,7 @@ void main() {
       );
     });
 
-    testWidgets('hauteur : plafonnée à 85 % de l\'écran, contenu '
+    testWidgets('hauteur : plafonnée à 20 du haut de l\'écran, contenu '
         'défilant, fermeture par la croix', (tester) async {
       for (var i = 0; i < 12; i++) {
         await add(tester, name: 'Perso$i', characterId: 'c$i');
@@ -820,30 +822,64 @@ void main() {
       await pumpApp(tester, size: const Size(360, 640));
       await open(tester);
 
-      final panel = tester.getRect(
-        find
-            .ancestor(
-              of: find.text('ALERTES DE SYNCHRO'),
-              matching: find.byType(DecoratedBox),
-            )
-            .first,
-      );
-      expect(panel.height, lessThanOrEqualTo(640 * 0.85 + 0.5));
+      final panel = tester.getRect(find.byType(SheetWindow));
+      expect(panel.top, SheetWindow.defaultTopGap);
       expect(panel.bottom, closeTo(640, 0.5));
       // Tout reste atteignable en défilant.
       await tester.dragUntilVisible(
         find.textContaining('PV de Perso0'),
-        find.byType(ListView),
+        find.byType(SingleChildScrollView),
         const Offset(0, -100),
       );
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('ALERTES DE SYNCHRO'), findsNothing);
       await finish(tester);
     });
+  });
+
+  testWidgets('un toucher au-dessus de la fenêtre la ferme, comme le voile', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await add(tester);
+    await pumpApp(tester);
+    await open(tester);
+    // Le voile, puis la zone qui le recouvre.
+    expect(find.bySemanticsLabel('Fond'), findsNWidgets(2));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Fond').last),
+      isSemantics(label: 'Fond', hasTapAction: true),
+    );
+
+    await tester.tapAt(
+      tester.getRect(find.byType(SheetWindow)).topCenter - const Offset(0, 20),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(SheetWindow), findsNothing);
+    await finish(tester);
+    semantics.dispose();
+  });
+
+  testWidgets('après « Écarter », le focus va à l\'introduction', (
+    tester,
+  ) async {
+    await add(tester, name: 'Aria');
+    await add(tester, name: 'Borin');
+    await pumpApp(tester);
+    await open(tester);
+
+    await tester.tap(find.text('Écarter').first);
+    await flushDb(tester);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final intro = find.textContaining('Ces messages signalent');
+    expect(Focus.of(tester.element(intro)).hasPrimaryFocus, isTrue);
+    await finish(tester);
   });
 
   group('grandes polices sur 320x568', () {
@@ -881,26 +917,14 @@ void main() {
           await open(tester);
           expect(tester.takeException(), isNull);
 
-          final panel = tester.getRect(
-            find
-                .ancestor(
-                  of: find.text(
-                    locale.languageCode == 'fr'
-                        ? 'ALERTES DE SYNCHRO'
-                        : 'SYNC ALERTS',
-                  ),
-                  matching: find.byType(DecoratedBox),
-                )
-                .first,
-          );
-          expect(panel.height, lessThanOrEqualTo(568 * 0.85 + 0.5));
+          final panel = tester.getRect(find.byType(SheetWindow));
+          expect(panel.top, greaterThanOrEqualTo(SheetWindow.defaultTopGap));
 
-          // On parcourt toute la liste (les cartes hors écran ne sont pas
-          // construites) : à chaque pas, aucun mot coupé (chaque paragraphe
-          // est au moins aussi large que son plus long mot) et chaque
+          // On parcourt toute la liste : à chaque pas, aucun mot coupé (chaque
+          // paragraphe est au moins aussi large que son plus long mot) et chaque
           // « Écarter » visible a une cible >= 44 dans l'écran.
           final dismiss = locale.languageCode == 'fr' ? 'Écarter' : 'Dismiss';
-          final list = find.byType(ListView);
+          final list = find.byType(SingleChildScrollView);
           final cards = find.byWidgetPredicate(
             (w) =>
                 w.key is ValueKey<String> &&

@@ -15,8 +15,8 @@ import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/segmented_tab_bar.dart';
 import 'package:personnages/core/widgets/segmented_toggle.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 
 import 'display_scale_helpers.dart';
 
@@ -67,7 +67,11 @@ void main() {
       'UN',
       1.3,
     ),
-    'SheetHeaderBar': (const SheetHeaderBar(title: 'Titre'), 'Titre', 1.3),
+    'DiceSheetHeaderBar': (
+      const DiceSheetHeaderBar(title: 'Titre'),
+      'Titre',
+      1.3,
+    ),
     'WoodBackHeader': (
       WoodBackHeader(title: 'Fiche', onBack: () {}),
       'Fiche',

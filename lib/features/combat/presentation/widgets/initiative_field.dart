@@ -126,27 +126,18 @@ class InitiativeField extends StatelessWidget {
     );
   }
 
+  /// Champ du thème des fenêtres, sauf hors bornes.
   InputDecoration _decoration(bool invalid) {
-    OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      borderSide: BorderSide(color: color, width: 1.5),
+    if (!invalid) return const InputDecoration(isDense: true);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.tile),
+      borderSide: const BorderSide(color: AppColors.accentBrick, width: 1.5),
     );
     return InputDecoration(
-      filled: true,
-      fillColor: invalid
-          ? AppColors.alertBannerBackground
-          : AppColors.parchmentCard,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.sm,
-      ),
-      enabledBorder: border(
-        invalid ? AppColors.accentBrick : AppColors.woodLight,
-      ),
-      focusedBorder: border(
-        invalid ? AppColors.accentBrick : AppColors.woodMedium,
-      ),
+      fillColor: AppColors.alertBannerBackground,
+      enabledBorder: border,
+      focusedBorder: border,
     );
   }
 }

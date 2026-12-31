@@ -9,7 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../providers/data_export_providers.dart';
 
@@ -28,14 +28,10 @@ import '../providers/data_export_providers.dart';
 /// son propre [BuildContext], pas celui — éphémère — de la sheet), étendu
 /// ici avec une étape de partage intermédiaire.
 Future<void> showExportDataSheet(BuildContext context) async {
-  final filePath = await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    // Même rationale que `report_bug_sheet.dart`/`change_password_sheet.dart` :
-    // ne se ferme que via ses propres boutons, jamais par le voile/le swipe/
-    // le geste retour Android, qui contourneraient `closeEnabled:
-    // !_isGenerating` pendant la génération.
+  final filePath = await showSheetWindow<String>(
+    context,
+    // Le voile ne ferme jamais, et le glissement ignorerait `closeEnabled`
+    // pendant la génération.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) => const _ExportDataSheetContent(),
@@ -106,95 +102,36 @@ class _ExportDataSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Voir `change_password_sheet.dart` pour le rationale complet de ce
-    // `PopScope` (seul garde-fou qui couvre le geste retour Android, chemin
-    // entièrement distinct du voile/du drag bloqués par
-    // `isDismissible`/`enableDrag` de `showExportDataSheet`).
-    return PopScope(
-      canPop: !_isGenerating,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: ConstrainedBox(
-            // Plafonne la hauteur de la sheet pour le contenu long (erreur +
-            // texte agrandi, voir `10-design-system.md` section 7) : au-delà,
-            // c'est la zone défilante ajoutée ci-dessous qui absorbe le
-            // débordement plutôt que l'écran.
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-            ),
-            child: DecoratedBox(
-              decoration: const BoxDecoration(color: AppColors.parchmentBg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SheetHeaderBar(
-                    title: l10n.profileExportDataTitle,
-                    closeEnabled: !_isGenerating,
-                  ),
-                  Flexible(
-                    // `SingleChildScrollView` n'a pas de paramètre
-                    // `shrinkWrap` (contrairement à `ListView`) : il n'en a
-                    // pas besoin — avec les contraintes lâches que lui donne
-                    // ce `Flexible`, il épouse déjà la hauteur de son
-                    // contenu, et ne défile que si le contenu dépasse
-                    // l'espace laissé par le `ConstrainedBox` ci-dessus.
-                    child: SingleChildScrollView(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                          0,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_errorMessage != null) ...[
-                              AlertBanner(message: _errorMessage!),
-                              const SizedBox(height: AppSpacing.md),
-                            ],
-                            Text(
-                              l10n.profileExportDataDescription,
-                              style: AppTypography.body(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: SheetFooter(
-                      left: SheetButton(
-                        label: l10n.profileExportDataCancel,
-                        role: SheetButtonRole.secondary,
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      right: SheetButton(
-                        label: l10n.profileExportDataGenerate,
-                        role: SheetButtonRole.primary,
-                        isLoading: _isGenerating,
-                        onPressed: _generate,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return SheetWindow(
+      title: l10n.profileExportDataTitle,
+      closeEnabled: !_isGenerating,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_errorMessage != null) ...[
+            AlertBanner(message: _errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          Text(
+            l10n.profileExportDataDescription,
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
             ),
           ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.profileExportDataCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.profileExportDataGenerate,
+          role: SheetButtonRole.primary,
+          isLoading: _isGenerating,
+          onPressed: _generate,
         ),
       ),
     );

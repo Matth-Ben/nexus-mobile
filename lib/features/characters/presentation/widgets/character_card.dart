@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/dashed_border_painter.dart';
 import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/portrait_frame.dart';
@@ -93,7 +94,7 @@ class CharacterCard extends StatelessWidget {
             ? AppColors.woodDark
             // 94 % d'opacité sur fond "scène", comme spécifié au design
             // système pour ce composant.
-            : AppColors.parchmentCard.withValues(alpha: 0.94),
+            : TileSurface.of(context).withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppRadius.md),
         // Bordure pointillée (variante "archivée") dessinée séparément par
         // [DashedBorderPainter] ci-dessous plutôt qu'ici : `Border` ne

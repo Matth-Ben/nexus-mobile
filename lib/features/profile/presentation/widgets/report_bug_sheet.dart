@@ -7,15 +7,14 @@ import '../../../../core/network/connectivity_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/compact_action_button.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/sheet_menu_row.dart';
 import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -47,14 +46,10 @@ Future<void> showReportBugSheet(
   BuildContext context, {
   String? characterId,
 }) async {
-  final sent = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    // Même rationale que `character_story_edit_sheet.dart` : ne se ferme que
-    // via ses propres boutons, jamais par le voile/le swipe/le geste retour
-    // Android, qui contourneraient `closeEnabled: !_isSaving` pendant
-    // l'appel réseau `submitReport`.
+  final sent = await showSheetWindow<bool>(
+    context,
+    // Le voile ne ferme jamais, et le glissement ignorerait `closeEnabled`
+    // pendant l'envoi.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) => _ReportBugSheetContent(characterId: characterId),
@@ -134,10 +129,8 @@ String _captureErrorMessageFor(
   };
 }
 
-/// Gabarit B autoportant (`showModalBottomSheet`, `isScrollControlled: true`,
-/// [KeyboardSafeSheetHeight] à 0,92) : `SheetHeaderBar`, 2 champs texte +
-/// sélecteur de sévérité + capture d'écran facultative, pied fixe
-/// "Annuler"/"Envoyer".
+/// 2 champs texte, sélecteur de sévérité et capture d'écran facultative, à
+/// hauteur maximale ; pied "Annuler"/"Envoyer".
 ///
 /// Capture : choisie via `bugReportScreenshotPickerProvider` (sheet de
 /// source empilée sur celle-ci, qui reste ouverte), préparée (JPEG
@@ -166,9 +159,7 @@ class _ReportBugSheetContentState
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
 
-  /// Ramène le bandeau d'erreur d'envoi (en tête du défilement) dans le
-  /// champ quand l'envoi échoue depuis le bas de la sheet.
-  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _errorBannerKey = GlobalKey();
   String _severity = _defaultSeverityValue;
   bool _isSaving = false;
   String? _errorMessage;
@@ -192,7 +183,6 @@ class _ReportBugSheetContentState
     _titleController.dispose();
     _descriptionController.removeListener(_handleChanged);
     _descriptionController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 
@@ -282,11 +272,7 @@ class _ReportBugSheetContentState
     // pour cette écriture.
     if (!await ref.read(connectivityCheckerProvider).hasConnection()) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.profileReportBugOfflineMessage;
-      });
-      _scrollToErrorBanner();
+      _fail(l10n.profileReportBugOfflineMessage);
       return;
     }
 
@@ -305,13 +291,11 @@ class _ReportBugSheetContentState
     } on BugReportFailure catch (failure) {
       debugPrint('ReportBugSheet._submit: échec: ${failure.message}');
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = failure.kind == BugReportFailureKind.screenshotUpload
+      _fail(
+        failure.kind == BugReportFailureKind.screenshotUpload
             ? l10n.profileReportBugScreenshotUploadError
-            : l10n.profileReportBugGenericError;
-      });
-      _scrollToErrorBanner();
+            : l10n.profileReportBugGenericError,
+      );
     } catch (error) {
       // Voir la documentation de `profileReportBugGenericError` : le détail
       // de l'échec (`BugReportFailure.message`, une exception réseau...)
@@ -319,22 +303,36 @@ class _ReportBugSheetContentState
       // diagnostic.
       debugPrint('ReportBugSheet._submit: erreur inattendue: $error');
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.profileReportBugGenericError;
-      });
-      _scrollToErrorBanner();
+      _fail(l10n.profileReportBugGenericError);
     }
   }
 
-  void _scrollToErrorBanner() {
-    if (!mounted || !_scrollController.hasClients) return;
-    _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
+  /// Affiche l'échec de l'envoi. Son bandeau est en tête du contenu, le joueur
+  /// peut être tout en bas : il est ramené à l'écran une fois construit.
+  void _fail(String message) {
+    setState(() {
+      _isSaving = false;
+      _errorMessage = message;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final banner = _errorBannerKey.currentContext;
+      if (banner == null) return;
+      Scrollable.ensureVisible(
+        banner,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
   }
+
+  Widget _fieldLabel(String text) => Text(
+    text,
+    style: AppTypography.body(
+      fontSize: 13,
+      fontWeight: FontWeight.w800,
+      color: AppColors.textSecondary,
+    ),
+  );
 
   /// Bloc « Capture d'écran » (spec B.1-B.7) : en-tête et mention de
   /// confidentialité toujours visibles, puis l'état courant (vide,
@@ -372,14 +370,7 @@ class _ReportBugSheetContentState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.profileReportBugCaptureSectionTitle,
-          style: AppTypography.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textSecondary,
-          ),
-        ),
+        _fieldLabel(l10n.profileReportBugCaptureSectionTitle),
         const SizedBox(height: AppSpacing.xs),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -420,159 +411,85 @@ class _ReportBugSheetContentState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final severityOptions = _severityOptions(l10n);
-    // Voir `character_story_edit_sheet.dart` pour le rationale complet de ce
-    // `PopScope` (seul garde-fou qui couvre le geste retour Android, chemin
-    // entièrement distinct du voile/du drag bloqués par
-    // `isDismissible`/`enableDrag` de `showReportBugSheet`).
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: KeyboardSafeSheetHeight(
-          heightFactor: 0.92,
-          child: Container(
-            color: AppColors.parchmentBg,
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: l10n.profileReportBugTitle,
-                  closeEnabled: !_isSaving,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_errorMessage != null) ...[
-                          Semantics(
-                            liveRegion: true,
-                            child: AlertBanner(message: _errorMessage!),
-                          ),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        // Pendant l'envoi : champs texte + sélecteur de
-                        // sévérité grisés et non interactifs — au-delà du
-                        // pattern strict des 2 sheets précédentes (qui ne
-                        // désactivent que boutons/en-tête, jamais les champs
-                        // eux-mêmes), justifié ici par la présence d'un
-                        // sélecteur plus risqué à toucher par erreur pendant
-                        // l'attente réseau (spec direction-artistique de la
-                        // tâche, explicitement non rétroactive aux 2 sheets
-                        // existantes).
-                        IgnorePointer(
-                          key: const Key('reportBugFieldsIgnorePointer'),
-                          ignoring: _isSaving,
-                          child: Opacity(
-                            opacity: _isSaving ? 0.6 : 1,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.profileReportBugFieldTitleLabel,
-                                  style: AppTypography.body(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                TextFormField(
-                                  controller: _titleController,
-                                  minLines: 1,
-                                  maxLines: 1,
-                                  decoration: InputDecoration(
-                                    hintText:
-                                        l10n.profileReportBugFieldTitleHint,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  l10n.profileReportBugFieldDescriptionLabel,
-                                  style: AppTypography.body(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                TextFormField(
-                                  controller: _descriptionController,
-                                  minLines: 3,
-                                  maxLines: null,
-                                  decoration: InputDecoration(
-                                    hintText: l10n
-                                        .profileReportBugFieldDescriptionHint,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  l10n.profileReportBugSeveritySectionTitle,
-                                  style: AppTypography.body(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                for (
-                                  var i = 0;
-                                  i < severityOptions.length;
-                                  i++
-                                ) ...[
-                                  if (i > 0)
-                                    const SizedBox(height: AppSpacing.sm),
-                                  SelectableOptionTile(
-                                    title: severityOptions[i].title,
-                                    subtitle: severityOptions[i].subtitle,
-                                    subtitleMaxLines: null,
-                                    selected:
-                                        _severity == severityOptions[i].value,
-                                    onTap: () => _selectSeverity(
-                                      severityOptions[i].value,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: AppSpacing.md),
-                                _buildCaptureSection(l10n),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+    return SheetWindow(
+      title: l10n.profileReportBugTitle,
+      closeEnabled: !_isSaving,
+      expand: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_errorMessage != null) ...[
+            Semantics(
+              key: _errorBannerKey,
+              liveRegion: true,
+              child: AlertBanner(message: _errorMessage!),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          // Pendant l'envoi : champs, sévérité et capture grisés et inertes,
+          // un sélecteur se touche trop facilement par erreur pendant
+          // l'attente.
+          IgnorePointer(
+            key: const Key('reportBugFieldsIgnorePointer'),
+            ignoring: _isSaving,
+            child: Opacity(
+              opacity: _isSaving ? 0.6 : 1,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fieldLabel(l10n.profileReportBugFieldTitleLabel),
+                  const SizedBox(height: AppSpacing.xs),
+                  TextFormField(
+                    controller: _titleController,
+                    minLines: 1,
+                    maxLines: 1,
+                    decoration: InputDecoration(
+                      hintText: l10n.profileReportBugFieldTitleHint,
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    left: SheetButton(
-                      label: l10n.profileReportBugCancel,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    right: SheetButton(
-                      label: l10n.profileReportBugSend,
-                      role: SheetButtonRole.primary,
-                      isLoading: _isSaving,
-                      onPressed: _canSubmit ? _submit : null,
+                  const SizedBox(height: AppSpacing.md),
+                  _fieldLabel(l10n.profileReportBugFieldDescriptionLabel),
+                  const SizedBox(height: AppSpacing.xs),
+                  TextFormField(
+                    controller: _descriptionController,
+                    minLines: 3,
+                    maxLines: null,
+                    decoration: InputDecoration(
+                      hintText: l10n.profileReportBugFieldDescriptionHint,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.md),
+                  _fieldLabel(l10n.profileReportBugSeveritySectionTitle),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (final (index, option) in severityOptions.indexed) ...[
+                    if (index > 0) const SizedBox(height: AppSpacing.sm),
+                    SelectableOptionTile(
+                      title: option.title,
+                      subtitle: option.subtitle,
+                      subtitleMaxLines: null,
+                      selected: _severity == option.value,
+                      onTap: () => _selectSeverity(option.value),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  _buildCaptureSection(l10n),
+                ],
+              ),
             ),
           ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.profileReportBugCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.profileReportBugSend,
+          role: SheetButtonRole.primary,
+          isLoading: _isSaving,
+          onPressed: _canSubmit ? _submit : null,
         ),
       ),
     );
@@ -631,7 +548,7 @@ class _CapturePreparingFrame extends StatelessWidget {
           height: 48,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: AppColors.parchmentCard,
+            color: TileSurface.of(context),
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(
               color: AppColors.woodLight,
@@ -692,7 +609,7 @@ class _CaptureAttachedCard extends StatelessWidget {
       key: const Key('reportBugCaptureAttached'),
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
+        color: TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
       ),

@@ -4,10 +4,9 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/currency_kind.dart';
 import '../../domain/group_treasure.dart';
@@ -28,7 +27,7 @@ const List<CurrencyKind> _currencyFieldsOrder = [
   CurrencyKind.electrum,
 ];
 
-/// Sheet "S'ATTRIBUER DE LA MONNAIE" — variante de `add_reward_sheet.dart`
+/// Sheet "S'attribuer de la monnaie" — variante de `add_reward_sheet.dart`
 /// section "MONNAIE" (même grille de 5 champs), chaque champ plafonné au
 /// solde courant du butin commun ([treasure]) plutôt qu'un montant à
 /// ajouter — voir `docs/cahier-des-charges/12-partage-et-groupes.md` section
@@ -40,10 +39,8 @@ Future<void> showClaimGroupTreasureCurrencySheet(
   required GroupTreasure treasure,
   required ClaimGroupTreasureCurrencyCallback onApply,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => _ClaimGroupTreasureCurrencySheetContent(
       treasure: treasure,
       onApply: onApply,
@@ -120,87 +117,44 @@ class _ClaimGroupTreasureCurrencySheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.6,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.groupTreasureClaimCurrencySheetTitle),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          for (var i = 0; i < 3; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: _ClaimCurrencyField(
-                                currency: _currencyFieldsOrder[i],
-                                controller:
-                                    _controllers[_currencyFieldsOrder[i]]!,
-                                max: _maxFor(_currencyFieldsOrder[i]),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          for (var i = 3; i < 5; i++) ...[
-                            if (i > 3) const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: _ClaimCurrencyField(
-                                currency: _currencyFieldsOrder[i],
-                                controller:
-                                    _controllers[_currencyFieldsOrder[i]]!,
-                                max: _maxFor(_currencyFieldsOrder[i]),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: SheetFooter(
-                  left: SheetButton(
-                    label: l10n.groupTreasureClaimCurrencyCancelButton,
-                    role: SheetButtonRole.secondary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  right: SheetButton(
-                    label: l10n.groupTreasureClaimButton,
-                    role: SheetButtonRole.primary,
-                    onPressed: _canApply ? _submit : null,
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return SheetWindow(
+      title: l10n.groupTreasureClaimCurrencySheetTitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.sm,
+        children: [
+          _buildFields(_currencyFieldsOrder.take(3)),
+          _buildFields(_currencyFieldsOrder.skip(3)),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.groupTreasureClaimCurrencyCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.groupTreasureClaimButton,
+          role: SheetButtonRole.primary,
+          onPressed: _canApply ? _submit : null,
         ),
       ),
     );
   }
+
+  Widget _buildFields(Iterable<CurrencyKind> currencies) => Row(
+    spacing: AppSpacing.sm,
+    children: [
+      for (final currency in currencies)
+        Expanded(
+          child: _ClaimCurrencyField(
+            currency: currency,
+            controller: _controllers[currency]!,
+            max: _maxFor(currency),
+          ),
+        ),
+    ],
+  );
 }
 
 /// Champ de monnaie plafonné à [max] (solde courant du butin) : toute saisie

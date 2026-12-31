@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
-import '../theme/app_spacing.dart';
-import '../theme/app_typography.dart';
-import 'display_text.dart';
+import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/theme/app_typography.dart';
+import '../../../../../core/widgets/display_text.dart';
 
 /// Hauteur minimale de la barre : celle qu'elle avait quand elle était à
 /// hauteur fixe, conservée pour tout titre qui y tient avec ses marges.
@@ -21,13 +21,11 @@ const int _titleMaxLines = 3;
 /// Côté de la zone de tap du bouton de fermeture.
 const double _closeButtonSize = 44;
 
-/// Barre de tête de bottom sheet (fond `wood.medium`, hauteur minimale 56px,
-/// titre `font.display` majuscules, icône fermeture zone de tap 44×44) —
-/// composant partagé (`core/widgets/`), extrait de
-/// `features/xml_import/presentation/xml_import_review_screen.dart`
-/// (`_SheetHeaderBar`, gabarit B "mode liste"/"pleine page" du design
-/// système) : 3e usage identique (panneaux "Infos" sort/aptitude de la fiche
-/// personnage), factorisé ici plutôt que dupliqué une 3e fois.
+/// Barre de tête des 4 fenêtres de dé (fond `wood.medium`, hauteur minimale
+/// 56px, titre `font.display` majuscules, icône fermeture zone de tap 44×44),
+/// et d'elles seules : toute autre fenêtre basse passe par `SheetWindow`. Leurs
+/// planches sont plein écran, elle disparaît avec les tickets Project #7 #429
+/// et #430.
 ///
 /// La barre n'a pas de hauteur fixe : elle grandit avec le titre (titre long,
 /// ou texte agrandi dans les réglages du téléphone) au lieu de le rogner. À
@@ -36,24 +34,10 @@ const double _closeButtonSize = 44;
 /// tronqué par une ellipse — un lecteur d'écran annonce quand même le titre
 /// complet. Le bouton de fermeture reste ancré en haut, à la position qu'il
 /// occupe dans une barre de 56px : il ne se recentre pas quand elle grandit.
-class SheetHeaderBar extends StatelessWidget {
-  const SheetHeaderBar({
-    required this.title,
-    this.closeEnabled = true,
-    super.key,
-  });
+class DiceSheetHeaderBar extends StatelessWidget {
+  const DiceSheetHeaderBar({required this.title, super.key});
 
   final String title;
-
-  /// Désactive le bouton de fermeture (X) sans rien changer visuellement au
-  /// reste de la barre — ajouté pour l'éditeur "Histoire" de la fiche
-  /// personnage (`presentation/widgets/character_story_edit_sheet.dart`),
-  /// qui doit empêcher un tap sur le X d'interrompre un `await` de
-  /// sauvegarde en cours (la sheet reste ouverte le temps de l'appel
-  /// réseau, voir sa documentation de classe). `true` par défaut :
-  /// rétrocompatible avec les usages existants, qui ne passent jamais ce
-  /// paramètre.
-  final bool closeEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -107,9 +91,7 @@ class SheetHeaderBar extends StatelessWidget {
               width: _closeButtonSize,
               height: _closeButtonSize,
               child: IconButton(
-                onPressed: closeEnabled
-                    ? () => Navigator.of(context).pop()
-                    : null,
+                onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close, color: AppColors.textOnWood),
               ),
             ),

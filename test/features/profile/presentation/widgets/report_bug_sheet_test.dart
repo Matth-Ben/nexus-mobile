@@ -18,10 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/alert_banner.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/core/widgets/sheet_footer.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/core/widgets/dashed_add_tile.dart';
 import 'package:personnages/features/bug_report/data/bug_report_repository.dart';
 import 'package:personnages/features/bug_report/data/bug_report_screenshot_picker.dart';
@@ -31,6 +33,8 @@ import 'package:personnages/features/bug_report/presentation/providers/bug_repor
 import 'package:personnages/features/profile/presentation/widgets/report_bug_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/phone_window_checks.dart';
 import '../../../../support/sheet_button_finders.dart';
 
 class _FakeBugReportRepository implements BugReportRepository {
@@ -329,49 +333,50 @@ void main() {
     },
   );
 
-  testWidgets('pendant l\'envoi : "Envoyer" en isLoading, "Annuler" et le X du '
-      'SheetHeaderBar désactivés, champs/tuiles grisés-non-interactifs', (
-    tester,
-  ) async {
-    final repository = await _pumpSheet(tester);
-    repository.gateSubmitReport = true;
+  testWidgets(
+    'pendant l\'envoi : "Envoyer" en isLoading, "Annuler" et la croix '
+    'désactivés, champs/tuiles grisés-non-interactifs',
+    (tester) async {
+      final repository = await _pumpSheet(tester);
+      repository.gateSubmitReport = true;
 
-    await tester.enterText(find.byType(TextFormField).first, 'Titre');
-    await tester.enterText(find.byType(TextFormField).last, 'Description.');
-    await tester.pump();
-    await tester.tap(primarySheetButton('ENVOYER'));
-    await tester.pump();
+      await tester.enterText(find.byType(TextFormField).first, 'Titre');
+      await tester.enterText(find.byType(TextFormField).last, 'Description.');
+      await tester.pump();
+      await tester.tap(primarySheetButton('ENVOYER'));
+      await tester.pump();
 
-    // `isLoading: true` remplace le libellé "ENVOYER" par un indicateur
-    // de chargement (voir `SheetButton`) : recherche par type, pas par
-    // texte, une fois l'envoi démarré.
-    final primaryButton = tester.widget<SheetButton>(primarySheetButton());
-    expect(primaryButton.isLoading, isTrue);
+      // `isLoading: true` remplace le libellé "ENVOYER" par un indicateur
+      // de chargement (voir `SheetButton`) : recherche par type, pas par
+      // texte, une fois l'envoi démarré.
+      final primaryButton = tester.widget<SheetButton>(primarySheetButton());
+      expect(primaryButton.isLoading, isTrue);
 
-    final secondaryButton = tester.widget<SheetButton>(
-      secondarySheetButton('ANNULER'),
-    );
-    expect(secondaryButton.onPressed, isNull);
+      final secondaryButton = tester.widget<SheetButton>(
+        secondarySheetButton('ANNULER'),
+      );
+      expect(secondaryButton.onPressed, isNull);
 
-    final header = tester.widget<SheetHeaderBar>(find.byType(SheetHeaderBar));
-    expect(header.closeEnabled, isFalse);
+      final window = tester.widget<SheetWindow>(find.byType(SheetWindow));
+      expect(window.closeEnabled, isFalse);
 
-    final ignorePointer = tester.widget<IgnorePointer>(
-      find.byKey(const Key('reportBugFieldsIgnorePointer')),
-    );
-    expect(ignorePointer.ignoring, isTrue);
+      final ignorePointer = tester.widget<IgnorePointer>(
+        find.byKey(const Key('reportBugFieldsIgnorePointer')),
+      );
+      expect(ignorePointer.ignoring, isTrue);
 
-    // Tenter de sélectionner une autre sévérité pendant l'envoi ne doit
-    // rien changer : `IgnorePointer` bloque déjà le tap, mais on vérifie
-    // aussi qu'aucun deuxième appel réseau n'est déclenché par un tap
-    // "en dessous" par erreur.
-    await tester.tap(find.text('Ça bloque tout'), warnIfMissed: false);
-    await tester.pump();
-    expect(repository.submitReportCallCount, 1);
+      // Tenter de sélectionner une autre sévérité pendant l'envoi ne doit
+      // rien changer : `IgnorePointer` bloque déjà le tap, mais on vérifie
+      // aussi qu'aucun deuxième appel réseau n'est déclenché par un tap
+      // "en dessous" par erreur.
+      await tester.tap(find.text('Ça bloque tout'), warnIfMissed: false);
+      await tester.pump();
+      expect(repository.submitReportCallCount, 1);
 
-    repository.gate.complete();
-    await tester.pumpAndSettle();
-  });
+      repository.gate.complete();
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets(
     'aucune connexion réseau : bandeau hors-ligne, sheet reste ouverte, '
@@ -1040,18 +1045,10 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.92)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier. Les 2 champs de cette
-  // sheet sont proches du haut (contrairement aux sheets "note"/"journal",
-  // champ unique en bas) : un écran réduit (400×600) et un clavier occupant
-  // les 2/3 (400) sont nécessaires pour exposer réellement la régression
-  // (rejoué contre l'ancien `FractionallySizedBox` : échoue bien, champ à
-  // 204 au-delà des 200 autorisés — un clavier plus petit ne la détectait
-  // pas, le champ restant déjà au-dessus par la seule disposition du
-  // contenu).
-  testWidgets('clavier ouvert (champ Description) : reste entièrement visible '
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : très peu de place
+  // au-dessus du clavier (200). Le champ peut dépasser, pas la ligne où l'on
+  // écrit.
+  testWidgets('clavier ouvert (champ Description) : le curseur reste visible '
       'au-dessus du clavier simulé', (tester) async {
     tester.view.physicalSize = const Size(400, 600);
     tester.view.devicePixelRatio = 1;
@@ -1068,11 +1065,7 @@ void main() {
     addTearDown(tester.view.resetViewInsets);
     await tester.pumpAndSettle();
 
-    const keyboardTop = 600 - 400;
-    expect(
-      tester.getBottomRight(descriptionField).dy,
-      lessThanOrEqualTo(keyboardTop),
-    );
+    expectCaretVisible(tester, descriptionField);
   });
 }
 
@@ -1354,8 +1347,7 @@ void _captureEdgeCaseTests() {
 }
 
 /// Envoi déclenché depuis le bas de la sheet (défilement non nul) : le
-/// bandeau d'erreur, en tête, doit revenir dans le champ, annoncé en
-/// `liveRegion`.
+/// bandeau d'erreur, en tête, doit revenir à l'écran, annoncé en `liveRegion`.
 void _scrollBackToBannerTests() {
   for (final MapEntry(key: label, value: (connected, error))
       in <String, (bool, Object?)>{
@@ -1364,8 +1356,8 @@ void _scrollBackToBannerTests() {
         'erreur inattendue': (true, Exception('boom')),
       }.entries) {
     testWidgets(
-      'échec d\'envoi ($label) depuis le bas : défilement ramené en haut, '
-      'bandeau visible en liveRegion',
+      'échec d\'envoi ($label) depuis le bas : bandeau ramené en entier entre '
+      'le titre et le pied, en liveRegion',
       (tester) async {
         final repository = await _pumpSheet(tester, connected: connected);
         repository.errorToThrow = error;
@@ -1373,20 +1365,23 @@ void _scrollBackToBannerTests() {
         await tester.ensureVisible(find.text('Ajouter une capture'));
         await tester.pumpAndSettle();
 
-        final scrollable = tester.state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byType(SingleChildScrollView),
-                matching: find.byType(Scrollable),
-              )
-              .first,
+        final scrollable = Scrollable.of(
+          tester.element(find.text('Ajouter une capture')),
         );
-        expect(scrollable.position.pixels, greaterThan(0));
+        expect(scrollable.position.pixels, greaterThan(100));
 
         await _tapSend(tester);
 
-        expect(scrollable.position.pixels, 0);
         expect(find.byType(AlertBanner), findsOneWidget);
+        final banner = tester.getRect(find.byType(AlertBanner));
+        expect(
+          banner.top,
+          greaterThan(tester.getRect(find.text('SIGNALER UN BUG')).bottom),
+        );
+        expect(
+          banner.bottom,
+          lessThan(tester.getRect(find.byType(SheetFooter)).top),
+        );
         expect(
           find.ancestor(
             of: find.byType(AlertBanner),
@@ -1399,6 +1394,27 @@ void _scrollBackToBannerTests() {
       },
     );
   }
+
+  testWidgets('petit téléphone, texte ×3, capture jointe : le début du bandeau '
+      'revient sous le titre, la capture reste jointe', (tester) async {
+    await useScaledView(tester, scale: 3, width: 320, height: 568);
+    usePhoneMargins(tester);
+    final repository = await _pumpSheet(tester);
+    repository.errorToThrow = const BugReportFailure(
+      'x',
+      kind: BugReportFailureKind.screenshotUpload,
+    );
+    await _fillFields(tester);
+    await _attachCapture(tester);
+    await _tapSend(tester);
+
+    final banner = tester.getRect(find.byType(AlertBanner));
+    final title = tester.getRect(find.text('SIGNALER UN BUG'));
+    expect(banner.top, greaterThan(title.bottom));
+    expect(banner.top, lessThan(title.bottom + AppSpacing.lg));
+    expect(find.text('Capture jointe'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _fillFields(WidgetTester tester) async {

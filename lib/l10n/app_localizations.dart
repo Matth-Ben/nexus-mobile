@@ -1571,7 +1571,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/change_email_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'ADRESSE EMAIL'**
+  /// **'Adresse email'**
   String get profileChangeEmailTitle;
 
   /// `InfoBanner` permanent de la sheet `widgets/change_email_sheet.dart`.
@@ -1631,7 +1631,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'MOT DE PASSE'**
+  /// **'Mot de passe'**
   String get profileChangePasswordTitle;
 
   /// Libellé du champ "nouveau mot de passe" de `widgets/change_password_sheet.dart`.
@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/device_permissions_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'GESTION DES AUTORISATIONS APPAREIL'**
+  /// **'Gestion des autorisations appareil'**
   String get profileDevicePermissionsTitle;
 
   /// Corps de texte statique de la sheet `widgets/device_permissions_sheet.dart`.
@@ -1703,7 +1703,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/edit_display_name_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'PSEUDO'**
+  /// **'Pseudo'**
   String get profileEditDisplayNameTitle;
 
   /// Libellé du champ de la sheet `widgets/edit_display_name_sheet.dart`.
@@ -1751,7 +1751,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/export_data_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'EXPORT DE MES DONNÉES'**
+  /// **'Export de mes données'**
   String get profileExportDataTitle;
 
   /// Texte d'explication de la sheet `widgets/export_data_sheet.dart`.
@@ -1907,7 +1907,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'SIGNALER UN BUG'**
+  /// **'Signaler un bug'**
   String get profileReportBugTitle;
 
   /// Libellé du champ "titre" de `widgets/report_bug_sheet.dart`.
@@ -8487,7 +8487,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille de dissolution.
   ///
   /// In fr, this message translates to:
-  /// **'DISSOUDRE LE GROUPE'**
+  /// **'Dissoudre le groupe'**
   String get groupDissolveSheetTitle;
 
   /// Introduction de l'avertissement de dissolution (bandeau d'alerte), suivie de la liste des suppressions (D228).
@@ -8652,10 +8652,10 @@ abstract class AppLocalizations {
   /// **'Choisis ton personnage, ou sélectionne « MJ — sans personnage » si tu animes la partie sans fiche.'**
   String get groupJoinRoleHelp;
 
-  /// Titre de la feuille de choix du rôle (écran « Rejoindre un groupe », D233).
+  /// Titre de la feuille de choix du rôle (écrans « Rejoindre un groupe » et « Créer un groupe »).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR TON RÔLE'**
+  /// **'Choisir ton rôle'**
   String get groupJoinRolePickerTitle;
 
   /// Rôle « MJ sans personnage » : tuile du rôle choisi et ligne de la feuille de choix (écran « Rejoindre un groupe », D233).
@@ -8841,7 +8841,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille listant les alertes de synchronisation.
   ///
   /// In fr, this message translates to:
-  /// **'ALERTES DE SYNCHRO'**
+  /// **'Alertes de synchro'**
   String get syncAlertsSheetTitle;
 
   /// Texte d'introduction de la feuille des alertes de synchronisation.
@@ -9775,7 +9775,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet Répartir vers mon inventaire.
   ///
   /// In fr, this message translates to:
-  /// **'S\'ATTRIBUER DE LA MONNAIE'**
+  /// **'S\'attribuer de la monnaie'**
   String get groupTreasureClaimCurrencySheetTitle;
 
   /// Sheet S'attribuer de la monnaie : bouton Annuler.
@@ -9808,7 +9808,7 @@ abstract class AppLocalizations {
   /// **'Lancer un dé'**
   String get freeDiceRollButtonLabel;
 
-  /// Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `SheetHeaderBar`.
+  /// Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `DiceSheetHeaderBar`.
   ///
   /// In fr, this message translates to:
   /// **'Lancer un dé'**

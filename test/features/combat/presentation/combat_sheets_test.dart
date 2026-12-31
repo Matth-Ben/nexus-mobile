@@ -68,7 +68,7 @@ void main() {
     testWidgets('titre nominatif, champ vide : Enregistrer désactivé, sans '
         'erreur', (tester) async {
       await _pump(tester, sheet());
-      expect(find.text('Initiative de Brun'), findsOneWidget);
+      expect(find.text('INITIATIVE DE BRUN'), findsOneWidget);
       expect(_canSubmit(tester), isFalse);
       expect(find.text('Entre -20 et 60'), findsNothing);
     });
@@ -162,7 +162,7 @@ void main() {
     testWidgets('anglais et ×3,0 sans débordement', (tester) async {
       await _pump(tester, sheet(), scale: 3, locale: const Locale('en'));
       expect(tester.takeException(), isNull);
-      expect(find.text('Brun\'s initiative'), findsOneWidget);
+      expect(find.text('BRUN\'S INITIATIVE'), findsOneWidget);
     });
   });
 
@@ -359,7 +359,7 @@ void main() {
       await setName(tester, 'Goblin');
       await plus(tester, 7, 'Increase quantity');
       expect(tester.takeException(), isNull);
-      expect(find.text('Add a monster'), findsOneWidget);
+      expect(find.text('ADD A MONSTER'), findsOneWidget);
       expect(
         find.text('Will be added: Goblin 1 … Goblin 8 (8 monsters)'),
         findsOneWidget,

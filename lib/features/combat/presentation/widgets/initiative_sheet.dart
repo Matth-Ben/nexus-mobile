@@ -5,7 +5,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/initiative_input.dart';
 import '../combat_announcer.dart';
@@ -23,7 +23,7 @@ import 'initiative_roll_block.dart';
 /// - MJ (PNJ ou ligne d'un autre) : [rollModifier] = 0, pas d'aide.
 /// - [rollModifier] `null` : pas de lanceur (modificateur inconnu).
 /// - [primaryLabel] remplace « Enregistrer » (ex. « Envoyer au MJ ») et
-///   [helpText] ajoute une aide 12 `textSecondary` au-dessus des boutons.
+///   [helpText] ajoute une aide 12 `textSecondary` en fin de contenu.
 ///
 /// Renvoie l'initiative saisie, ou `null` si annulée.
 Future<int?> showInitiativeSheet(
@@ -37,10 +37,8 @@ Future<int?> showInitiativeSheet(
   String? primaryLabel,
   String? helpText,
 }) {
-  return showModalBottomSheet<int>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.parchmentBg,
+  return showSheetWindow<int>(
+    context,
     builder: (_) => InitiativeSheet(
       participantName: participantName,
       initial: initial,
@@ -77,7 +75,7 @@ class InitiativeSheet extends StatefulWidget {
   /// Libellé du bouton primaire (défaut : « Enregistrer »).
   final String? primaryLabel;
 
-  /// Aide affichée au-dessus des boutons (`null` : aucune).
+  /// Aide affichée en fin de contenu (`null` : aucune).
   final String? helpText;
 
   @override
@@ -104,69 +102,53 @@ class _InitiativeSheetState extends State<InitiativeSheet> {
     final l10n = AppLocalizations.of(context)!;
     final valid = _input.status == InitiativeInputStatus.valid;
     final rollModifier = widget.rollModifier;
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetHeaderBar(
-              title: l10n.combatInitiativeSheetTitle(widget.participantName),
+    final helpText = widget.helpText;
+    return SheetWindow(
+      title: l10n.combatInitiativeSheetTitle(widget.participantName),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InitiativeField(
+            controller: _controller,
+            focusNode: _focus,
+            onChanged: () => setState(() {}),
+          ),
+          if (rollModifier != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            InitiativeRollBlock(
+              controller: _controller,
+              focusNode: _focus,
+              modifier: rollModifier,
+              showDexHelp: widget.showDexHelp,
+              announcer: widget.announcer,
+              opener: widget.rollOpener,
+              onChanged: () => setState(() {}),
             ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  InitiativeField(
-                    controller: _controller,
-                    focusNode: _focus,
-                    onChanged: () => setState(() {}),
-                  ),
-                  if (rollModifier != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    InitiativeRollBlock(
-                      controller: _controller,
-                      focusNode: _focus,
-                      modifier: rollModifier,
-                      showDexHelp: widget.showDexHelp,
-                      announcer: widget.announcer,
-                      opener: widget.rollOpener,
-                      onChanged: () => setState(() {}),
-                    ),
-                  ],
-                  if (widget.helpText != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      widget.helpText!,
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                  SheetFooter(
-                    left: SheetButton(
-                      label: l10n.combatCancel,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    right: SheetButton(
-                      label: widget.primaryLabel ?? l10n.combatSave,
-                      role: SheetButtonRole.primary,
-                      onPressed: valid
-                          ? () => Navigator.of(context).pop(_input.value)
-                          : null,
-                    ),
-                  ),
-                ],
+          ],
+          if (helpText != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              helpText,
+              style: AppTypography.body(
+                fontSize: 12,
+                color: AppColors.textSecondary,
               ),
             ),
           ],
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.combatCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: widget.primaryLabel ?? l10n.combatSave,
+          role: SheetButtonRole.primary,
+          onPressed: valid
+              ? () => Navigator.of(context).pop(_input.value)
+              : null,
         ),
       ),
     );
