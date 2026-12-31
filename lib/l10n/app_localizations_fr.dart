@@ -1803,12 +1803,41 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get restSheetLongHelpText =>
-      'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.';
+      'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes.';
 
   @override
-  String restSheetAfterRestHpLabel(int maxHp) {
-    return 'PV après repos : $maxHp / $maxHp';
+  String get restSheetLongHelpTextWithoutSpellSlots =>
+      'Restaure les PV au maximum et recharge toutes les aptitudes.';
+
+  @override
+  String get restSheetAfterRestHpTileLabel => 'PV après repos';
+
+  @override
+  String get restSheetSpellSlotsTileLabel => 'Emplacements';
+
+  @override
+  String get restSheetSpellSlotsTileValue => 'Tous récupérés';
+
+  @override
+  String get restSheetHitDiceSectionTitle => 'Dés de vie';
+
+  @override
+  String restSheetHitDiceTileValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count récupérés',
+      one: '1 récupéré',
+      zero: '0 récupéré',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get restSheetTemporaryHpTileLabel => 'PV temporaires';
+
+  @override
+  String get restSheetTemporaryHpTileValue => 'Retirés';
 
   @override
   String restSheetHitDiceAvailableLabel(int remaining, int total, int hitDie) {
@@ -1840,11 +1869,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'PV déjà au maximum : ce repos ne restaurera aucun PV supplémentaire.';
 
   @override
-  String get restSheetHpRestoredTitle => 'PV restaurés';
+  String get restSheetHpRestoredTileLabel => 'PV restaurés';
 
   @override
-  String restSheetHpRestoredSubtitle(int currentHp, int newHp, int gain) {
-    return '$currentHp → $newHp (+$gain)';
+  String restSheetHpRestoredTileValue(int gain) {
+    String _temp0 = intl.Intl.pluralLogic(
+      gain,
+      locale: localeName,
+      other: '+$gain',
+      zero: 'Aucun',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1853,23 +1888,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String restSheetPoolStatusLabel(
-    String className,
-    int available,
-    int total,
-    int hitDie,
-  ) {
-    return '$className — dés de vie disponibles : $available/$total (d$hitDie)';
-  }
-
-  @override
   String restSheetRecoveredAllocationTitle(int count) {
     return 'Dés de vie récupérés : $count — répartissez-les entre vos classes';
   }
 
   @override
-  String restSheetRecoveredPoolLabel(String className, int hitDie, int spent) {
-    return '$className (d$hitDie) — $spent dépensé(s)';
+  String restSheetSpentDiceLabel(int spent) {
+    return '$spent dépensé(s)';
   }
 
   @override
@@ -6140,8 +6165,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hpAdjustmentSheetPreviewEmpty => 'Saisissez un montant';
 
   @override
-  String hpAdjustmentSheetPreviewChange(int from, int to) {
-    return '$from PV → $to PV';
+  String hpAdjustmentSheetPreviewHpBefore(int hp) {
+    return '$hp PV';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewHpAfter(int hp) {
+    return '→ $hp PV';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempLostFirst(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'les $count PV temporaires partent d\'abord',
+      one: 'le PV temporaire part d\'abord',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6171,8 +6212,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String hpAdjustmentSheetPreviewTempChange(int from, int to) {
-    return 'PV temporaires : $from → $to';
+  String hpAdjustmentSheetPreviewTempBefore(int temp) {
+    return 'PV temporaires : $temp';
+  }
+
+  @override
+  String hpAdjustmentSheetPreviewTempAfter(int temp) {
+    return '→ $temp';
   }
 
   @override

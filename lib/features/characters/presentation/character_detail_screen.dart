@@ -2108,6 +2108,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       hasPactMagic: detail.classes.any(
         (row) => row.className == CharacterClass.warlock.frenchName,
       ),
+      temporaryHp: effective.temporaryHp,
+      hasSpellSlots:
+          detail.spellSlots.any((slot) => slot.total > 0) ||
+          (detail.pactSpellSlot?.total ?? 0) > 0,
       attunement: AttunementRules.restOptionsOf(effective),
       initialAttunementItemId: attuneItemId,
       onApply: (result) => _applyRestFromSheet(detail, result),

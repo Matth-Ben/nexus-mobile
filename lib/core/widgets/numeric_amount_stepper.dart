@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,6 +7,9 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'amount_input.dart';
+import 'sheet_control_surface.dart';
+import 'sheet_glyph.dart';
+import 'sheet_round_button.dart';
 
 /// Variante opt-in de [StepperCounter] pour les montants qui peuvent être
 /// grands (PV, monnaies) : même habillage de boutons +/- (carrés
@@ -18,6 +23,9 @@ import 'amount_input.dart';
 /// Contrôlé : le parent possède [value] et le met à jour dans [onChanged].
 /// Si [max] diminue sous la valeur courante, c'est au parent de la ramener
 /// dans les bornes (le champ suit [value]).
+///
+/// [NumericAmountStepper.sheet] : rendu des fenêtres de la Fiche V3, mêmes
+/// comportements.
 class NumericAmountStepper extends StatefulWidget {
   const NumericAmountStepper({
     required this.value,
@@ -28,7 +36,26 @@ class NumericAmountStepper extends StatefulWidget {
     this.fieldLabel,
     this.autofocus = false,
     super.key,
-  });
+  }) : _isSheet = false;
+
+  /// Rendu de `V3SheetPV.dc.html:308-311` (ticket Project #7 #417) : ronds de
+  /// 40, champ de 96×56 dont la valeur fait 30. La valeur s'agrandit jusqu'à
+  /// ×1,5 et le champ avec elle ; les ronds ne grandissent pas.
+  ///
+  /// Toucher la valeur ouvre le clavier et la sélectionne : la saisie la
+  /// remplace.
+  const NumericAmountStepper.sheet({
+    required this.value,
+    required this.max,
+    required this.onChanged,
+    required this.decrementLabel,
+    required this.incrementLabel,
+    this.fieldLabel,
+    this.autofocus = false,
+    super.key,
+  }) : _isSheet = true;
+
+  final bool _isSheet;
 
   final int value;
 
@@ -54,6 +81,7 @@ class NumericAmountStepper extends StatefulWidget {
 class _NumericAmountStepperState extends State<NumericAmountStepper> {
   late final TextEditingController _controller;
   final AmountRepeater _repeater = AmountRepeater();
+  final FocusNode _focusNode = FocusNode();
 
   /// Dernière valeur connue, à jour même entre deux taps rapprochés avant
   /// que le parent ait reconstruit ce widget.
@@ -64,6 +92,7 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
     super.initState();
     _latest = widget.value;
     _controller = TextEditingController(text: _format(widget.value));
+    if (widget._isSheet) _focusNode.addListener(_handleFocusChanged);
   }
 
   @override
@@ -77,12 +106,28 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
   void dispose() {
     _repeater.dispose();
     _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
   /// Champ vide pour 0 (le hint "0" s'affiche), pour que la saisie d'un
   /// premier chiffre ne donne pas "05".
   static String _format(int value) => value == 0 ? '' : '$value';
+
+  void _selectAll() => _controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: _controller.text.length,
+  );
+
+  void _handleFocusChanged() {
+    if (_focusNode.hasFocus) _selectAll();
+  }
+
+  /// Le champ garde le focus quand le joueur ferme le clavier : le toucher de
+  /// nouveau rouvre le clavier sans changer de focus.
+  void _handleTap() {
+    if (MediaQuery.viewInsetsOf(context).bottom == 0) _selectAll();
+  }
 
   void _setText(int value) {
     final text = _format(value);
@@ -140,45 +185,25 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
 
   @override
   Widget build(BuildContext context) {
+    final isSheet = widget._isSheet;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      // Les cases des ronds débordent leur dessin de 2 : 18 à l'œil.
+      spacing: isSheet ? 16 : 0,
       children: [
         _RepeatButton(
           icon: Icons.remove,
+          glyph: isSheet ? SheetGlyph.minus : null,
           semanticLabel: widget.decrementLabel,
           enabled: widget.value > 0,
           onStep: () => _step(-1),
           onRepeatStart: () => _startRepeat(-1),
           onRepeatStop: _repeater.stop,
         ),
-        SizedBox(
-          width: 112,
-          child: Semantics(
-            label: widget.fieldLabel,
-            textField: true,
-            child: TextField(
-              controller: _controller,
-              autofocus: widget.autofocus,
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              inputFormatters: amountInputFormatters(max: widget.max),
-              onChanged: _handleTextChanged,
-              style: AppTypography.body(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-              decoration: const InputDecoration(
-                hintText: '0',
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.sm,
-                ),
-              ),
-            ),
-          ),
-        ),
+        isSheet ? _buildSheetField(context) : _buildField(),
         _RepeatButton(
           icon: Icons.add,
+          glyph: isSheet ? SheetGlyph.plus : null,
           semanticLabel: widget.incrementLabel,
           enabled: widget.value < widget.max,
           onStep: () => _step(1),
@@ -188,6 +213,94 @@ class _NumericAmountStepperState extends State<NumericAmountStepper> {
       ],
     );
   }
+
+  Widget _buildField() => SizedBox(
+    width: 112,
+    child: _buildTextField(
+      style: AppTypography.body(fontSize: 18, fontWeight: FontWeight.w800),
+      decoration: const InputDecoration(
+        hintText: '0',
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm,
+        ),
+      ),
+    ),
+  );
+
+  static const Size _sheetFieldSize = Size(96, 56);
+  static const double _sheetMaxScale = 1.5;
+
+  /// Place que Flutter garde à droite de la valeur pour le curseur : la même à
+  /// gauche, pour qu'elle soit centrée.
+  static const double _caretMargin = 3;
+
+  Widget _buildSheetField(BuildContext context) {
+    final style = AppTypography.amountValue;
+    final fontSize = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _sheetMaxScale)
+        .scale(style.fontSize!);
+    final size = _sheetFieldSize * math.max(1, fontSize / style.fontSize!);
+    // Le cadre d'un `TextField` suit son texte : ces marges lui donnent la
+    // hauteur voulue, valeur au milieu.
+    final verticalPadding = (size.height - fontSize * style.height!) / 2;
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      borderSide: BorderSide(color: color, width: AppBorders.card),
+    );
+    return SizedBox.fromSize(
+      size: size,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _sheetMaxScale,
+        child: _buildTextField(
+          style: style,
+          onTap: _handleTap,
+          decoration: InputDecoration(
+            hint: Padding(
+              padding: const EdgeInsets.only(right: _caretMargin),
+              child: Text(
+                '0',
+                textAlign: TextAlign.center,
+                style: style.copyWith(color: AppColors.textMuted),
+              ),
+            ),
+            fillColor: AppColors.parchmentBg,
+            filled: true,
+            isDense: true,
+            contentPadding: EdgeInsets.fromLTRB(
+              _caretMargin,
+              verticalPadding,
+              0,
+              verticalPadding,
+            ),
+            enabledBorder: border(AppColors.woodLight),
+            focusedBorder: border(AppColors.woodMedium),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextStyle style,
+    required InputDecoration decoration,
+    VoidCallback? onTap,
+  }) => Semantics(
+    label: widget.fieldLabel,
+    textField: true,
+    child: TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      autofocus: widget.autofocus,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      inputFormatters: amountInputFormatters(max: widget.max),
+      onChanged: _handleTextChanged,
+      onTap: onTap,
+      style: style,
+      decoration: decoration,
+    ),
+  );
 }
 
 class _RepeatButton extends StatefulWidget {
@@ -198,9 +311,14 @@ class _RepeatButton extends StatefulWidget {
     required this.onStep,
     required this.onRepeatStart,
     required this.onRepeatStop,
+    this.glyph,
   });
 
   final IconData icon;
+
+  /// Bouton rond de la Fiche V3, à la place du carré et de son [icon].
+  final SheetGlyph? glyph;
+
   final String semanticLabel;
   final bool enabled;
   final VoidCallback onStep;
@@ -214,6 +332,8 @@ class _RepeatButton extends StatefulWidget {
 class _RepeatButtonState extends State<_RepeatButton> {
   static const double _tapTargetSize = 44;
   static const double _visualSize = 28;
+  static const double _roundSize = 40;
+  static const double _glyphSize = 16;
 
   /// État "pressé" sobre (tap ou appui long en cours) : fond
   /// `parchment.card`, bordure `wood.medium`.
@@ -232,8 +352,12 @@ class _RepeatButtonState extends State<_RepeatButton> {
   @override
   Widget build(BuildContext context) {
     final pressed = _pressed && widget.enabled;
+    final glyph = widget.glyph;
+    final disabledOpacity = glyph == null
+        ? 0.4
+        : SheetControlSurface.disabledOpacity;
     return Opacity(
-      opacity: widget.enabled ? 1 : 0.4,
+      opacity: widget.enabled ? 1 : disabledOpacity,
       child: Semantics(
         button: true,
         enabled: widget.enabled,
@@ -256,28 +380,35 @@ class _RepeatButtonState extends State<_RepeatButton> {
               width: _tapTargetSize,
               height: _tapTargetSize,
               child: Center(
-                child: Container(
-                  width: _visualSize,
-                  height: _visualSize,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: pressed
-                        ? AppColors.parchmentCard
-                        : AppColors.parchmentCardAlt,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(
-                      color: pressed
-                          ? AppColors.woodMedium
-                          : AppColors.woodLight,
-                      width: 1.5,
-                    ),
-                  ),
-                  child: Icon(
-                    widget.icon,
-                    size: 16,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+                child: glyph == null
+                    ? Container(
+                        width: _visualSize,
+                        height: _visualSize,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: pressed
+                              ? AppColors.parchmentCard
+                              : AppColors.parchmentCardAlt,
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          border: Border.all(
+                            color: pressed
+                                ? AppColors.woodMedium
+                                : AppColors.woodLight,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Icon(
+                          widget.icon,
+                          size: _glyphSize,
+                          color: AppColors.textSecondary,
+                        ),
+                      )
+                    : SheetRoundGlyph(
+                        glyph: glyph,
+                        diameter: _roundSize,
+                        glyphSize: _glyphSize,
+                        pressed: pressed,
+                      ),
               ),
             ),
           ),

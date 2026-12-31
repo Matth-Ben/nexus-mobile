@@ -752,6 +752,68 @@ void main() {
     );
   });
 
+  group('SheetSubCard(wraps: true) (ticket Project #7 #417)', () {
+    const trailing = SizedBox(key: Key('trailing'), width: 124, height: 44);
+    Rect trailingRect(WidgetTester tester) =>
+        tester.getRect(find.byKey(const Key('trailing')));
+    void expectWhole(WidgetTester tester, String text) => expect(
+      tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          )
+          .didExceedMaxLines,
+      isFalse,
+      reason: text,
+    );
+
+    testWidgets('texte sur plusieurs lignes sans ellipse, trailing à 10', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const SheetSubCard(
+          title: _longTitle,
+          subtitle: _longSubtitle,
+          wraps: true,
+          trailing: trailing,
+        ),
+      );
+      expectWhole(tester, _longTitle);
+      expectWhole(tester, _longSubtitle);
+      final texts = tester.getRect(
+        find
+            .ancestor(
+              of: find.text(_longTitle),
+              matching: find.byType(Expanded),
+            )
+            .first,
+      );
+      expect(trailingRect(tester).left - texts.right, 10);
+    });
+
+    testWidgets('×1,5 : trailing 6 sous le texte, calé à gauche', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pump(
+        tester,
+        const SheetSubCard(
+          title: 'Guerrier',
+          subtitle: 'Sous-titre',
+          wraps: true,
+          trailing: trailing,
+        ),
+      );
+      final subtitle = tester.getRect(find.text('Sous-titre'));
+      expect(trailingRect(tester).left, subtitle.left);
+      expect(trailingRect(tester).top - subtitle.bottom, closeTo(6, 0.01));
+    });
+  });
+
   // Dans un `ListView`, deux éléments à la suite, comme dans une carte : sans
   // nœud propre, tout se fond en un seul élément cliquable.
   group('lecteur d’écran', () {

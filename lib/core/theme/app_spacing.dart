@@ -29,6 +29,13 @@ abstract final class AppSpacing {
   /// Project #7 #416) : `V3AptSuite.dc.html:181` (`gap:5px`).
   static const double chipGap = 5;
 
+  /// Marges d'une fenêtre de la Fiche V3 (ticket Project #7 #417) :
+  /// `V3SheetPV.dc.html:295` (`padding:8px 18px 24px`). [sheetTop] se compte
+  /// sous la bordure haute.
+  static const double sheetSide = 18;
+  static const double sheetTop = 8;
+  static const double sheetBottom = 24;
+
   /// Marges du contenu d'une page de la Fiche V3 ([pageTop] en haut,
   /// [pageSide] sur les côtés, rien en bas), `V3Perso.dc.html:31`.
   static const EdgeInsets pagePadding = EdgeInsets.fromLTRB(

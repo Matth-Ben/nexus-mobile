@@ -14,6 +14,11 @@ import '../theme/app_typography.dart';
 /// [AppTypography.rowTitle] et sous-titre [AppTypography.rowSubtitle] sur
 /// une ligne chacun (ellipse), puis [trailing] (jauge, bouton…).
 ///
+/// [wraps] : variante des fenêtres, dont [trailing] est un compteur (ticket
+/// Project #7 #417). Le texte passe à la ligne sans ellipse, [trailing] est à
+/// 10, et passe sous le texte, calé à gauche, en grande police
+/// ([AppTypography.isStackedText]).
+///
 /// [onTap] : toute la sous-carte est la zone de tap. Pour un lecteur d'écran,
 /// elle est un élément à part, annoncé alors comme bouton ; un bouton placé
 /// dans [trailing] reste un élément distinct.
@@ -24,12 +29,18 @@ class SheetSubCard extends StatelessWidget {
     this.leading,
     this.trailing,
     this.showBottomGap = true,
+    this.wraps = false,
     this.onTap,
     super.key,
   });
 
   /// Marge sous la sous-carte (`margin-bottom:6px`).
   static const double bottomGap = 6;
+
+  /// Écart entre le texte et [trailing], sur la rangée puis empilés, quand
+  /// [wraps].
+  static const double _wrapsGap = AppSpacing.sm;
+  static const double _stackedGap = 6;
 
   final String title;
   final String? subtitle;
@@ -41,6 +52,8 @@ class SheetSubCard extends StatelessWidget {
   /// `SheetCardPadding.grid`.
   final bool showBottomGap;
 
+  final bool wraps;
+
   final VoidCallback? onTap;
 
   @override
@@ -49,6 +62,9 @@ class SheetSubCard extends StatelessWidget {
     final trailing = this.trailing;
     final subtitle = this.subtitle;
     final radius = BorderRadius.circular(AppRadius.subCard);
+    final stacked = wraps && AppTypography.isStackedText(context);
+    final maxLines = wraps ? null : 1;
+    final overflow = wraps ? null : TextOverflow.ellipsis;
 
     Widget body = Container(
       padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
@@ -67,21 +83,29 @@ class SheetSubCard extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: maxLines,
+                  overflow: overflow,
                   style: AppTypography.rowTitle,
                 ),
                 if (subtitle != null && subtitle.isNotEmpty)
                   Text(
                     subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: maxLines,
+                    overflow: overflow,
                     style: AppTypography.rowSubtitle,
+                  ),
+                if (trailing != null && stacked)
+                  Padding(
+                    padding: const EdgeInsets.only(top: _stackedGap),
+                    child: trailing,
                   ),
               ],
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 9), trailing],
+          if (trailing != null && !stacked) ...[
+            SizedBox(width: wraps ? _wrapsGap : 9),
+            trailing,
+          ],
         ],
       ),
     );

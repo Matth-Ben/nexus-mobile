@@ -210,6 +210,15 @@ abstract final class AppColors {
   /// `V3DeResultat.dc.html:345`, `rgba(0,0,0,0.3)`).
   static const Color darkSecondaryButton = Color(0x4D000000);
 
+  /// Voile derrière une fenêtre de la Fiche V3 (ticket Project #7 #417,
+  /// `V3SheetPV.dc.html:294`, `rgba(20,12,6,0.55)`).
+  static const Color sheetBarrier = Color(0x8C140C06);
+
+  /// Ombre diffuse d'une fenêtre de la Fiche V3 (ticket Project #7 #417,
+  /// `V3SheetPV.dc.html:295`, `rgba(0,0,0,0.35)`), voir `AppShadows.sheet`.
+  /// Même valeur que [darkSegmentedTrack], rôle distinct.
+  static const Color sheetShadow = Color(0x59000000);
+
   // Bouton primaire : ombre portée basse ("effet pressable").
   static const Color primaryButtonShadow = Color(0xFF7A4D1F);
 

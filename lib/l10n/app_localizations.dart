@@ -2963,7 +2963,7 @@ abstract class AppLocalizations {
   /// **'Bientôt disponible : la lecture hors ligne de tes personnages arrive avec une prochaine mise à jour. Pour l\'instant, une connexion est nécessaire pour charger tes personnages.'**
   String get connectionErrorStateContinueOfflineTooltip;
 
-  /// Titre de `hp_adjustment_sheet.dart` (bouton crayon du bandeau PV).
+  /// Titre de `hp_adjustment_sheet.dart`, affiché en majuscules par `SheetWindow`.
   ///
   /// In fr, this message translates to:
   /// **'Ajuster les PV'**
@@ -3053,7 +3053,7 @@ abstract class AppLocalizations {
   /// **'{name} × {quantity}'**
   String addRewardSheetItemQuantityLabel(String name, int quantity);
 
-  /// Titre de `rest_sheet.dart` (lien "Prendre un repos").
+  /// Titre de `rest_sheet.dart`, affiché en majuscules par `SheetWindow`.
   ///
   /// In fr, this message translates to:
   /// **'Repos'**
@@ -3119,108 +3119,139 @@ abstract class AppLocalizations {
   /// **'Vos sorts préparés restent les mêmes après le repos.'**
   String get restSheetKeepListHelper;
 
-  /// Texte d'aide du repos long dans `rest_sheet.dart::_RestHelpBlock`.
+  /// Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage qui a des emplacements de sorts. « Toutes les aptitudes » couvre les sorts innés, dons et traits raciaux ; dés de vie et PV temporaires sont dans des tuiles.
   ///
   /// In fr, this message translates to:
-  /// **'Restaure tous vos PV, retire les PV temporaires, récupère la moitié de vos dés de vie (au moins 1) et recharge vos emplacements de sorts, sorts innés, aptitudes de classe, dons et traits raciaux à usage limité.'**
+  /// **'Restaure les PV au maximum, réinitialise les emplacements de sorts et recharge toutes les aptitudes.'**
   String get restSheetLongHelpText;
 
-  /// Ligne "PV après repos" du repos long dans `rest_sheet.dart::_RestHelpBlock` — `maxHp` répété volontairement (le repos long restaure toujours au maximum).
+  /// Texte d'aide du repos long dans `rest_sheet.dart`, pour un personnage sans emplacement de sorts.
   ///
   /// In fr, this message translates to:
-  /// **'PV après repos : {maxHp} / {maxHp}'**
-  String restSheetAfterRestHpLabel(int maxHp);
+  /// **'Restaure les PV au maximum et recharge toutes les aptitudes.'**
+  String get restSheetLongHelpTextWithoutSpellSlots;
 
-  /// Ligne d'état des dés de vie du repos court mono-classe dans `rest_sheet.dart::_ShortRestHitDiceBlock`.
+  /// Libellé de la tuile des PV une fois le repos appliqué (« 38 / 38 »), court et long, dans `rest_sheet.dart`. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV après repos'**
+  String get restSheetAfterRestHpTileLabel;
+
+  /// Libellé de la tuile des emplacements de sorts du repos long dans `rest_sheet.dart`. Affiché en majuscules, place courte.
+  ///
+  /// In fr, this message translates to:
+  /// **'Emplacements'**
+  String get restSheetSpellSlotsTileLabel;
+
+  /// Valeur de la tuile `restSheetSpellSlotsTileLabel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous récupérés'**
+  String get restSheetSpellSlotsTileValue;
+
+  /// Dans `rest_sheet.dart` : titre de la section des dés de vie et libellé de la tuile des dés récupérés au repos long. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dés de vie'**
+  String get restSheetHitDiceSectionTitle;
+
+  /// Valeur de la tuile des dés de vie récupérés au repos long dans `rest_sheet.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 récupéré} =1{1 récupéré} other{{count} récupérés}}'**
+  String restSheetHitDiceTileValue(int count);
+
+  /// Libellé de la tuile des PV temporaires du repos long dans `rest_sheet.dart`, affichée seulement s'il y en a. Affiché en majuscules.
+  ///
+  /// In fr, this message translates to:
+  /// **'PV temporaires'**
+  String get restSheetTemporaryHpTileLabel;
+
+  /// Valeur de la tuile `restSheetTemporaryHpTileLabel`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirés'**
+  String get restSheetTemporaryHpTileValue;
+
+  /// Sous-titre de la carte d'une classe au repos court, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Dés de vie disponibles : {remaining}/{total} (d{hitDie})'**
   String restSheetHitDiceAvailableLabel(int remaining, int total, int hitDie);
 
-  /// Libellé "Dés à dépenser" du stepper de `rest_sheet.dart` (mono-classe et multiclasse).
+  /// Libellé des compteurs de dés du repos court dans `rest_sheet_hit_dice.dart` : titre de la carte avec une seule classe, à droite du titre de section avec plusieurs.
   ///
   /// In fr, this message translates to:
   /// **'Dés à dépenser'**
   String get restSheetDiceToSpendLabel;
 
-  /// Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet.dart::_ShortRestHitDiceBlock`.
+  /// Message affiché quand aucun dé de vie n'est disponible, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun dé de vie disponible. Le repos court reste gratuit — aucune action supplémentaire requise.'**
   String get restSheetNoHitDiceAvailable;
 
-  /// Segment "Lancer les dés" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`.
+  /// Segment "Lancer les dés" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Lancer les dés'**
   String get restSheetRollMethodOption;
 
-  /// Segment "Valeur moyenne" du `SegmentedToggle` de méthode de jet de `rest_sheet.dart`.
+  /// Segment "Valeur moyenne" du sélecteur de méthode de jet de `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Valeur moyenne'**
   String get restSheetAverageMethodOption;
 
-  /// Lien "Relancer les dés" de `rest_sheet.dart`, affiché en méthode "Lancer les dés".
+  /// Lien "Relancer les dés" de `rest_sheet_hit_dice.dart`, affiché en méthode "Lancer les dés".
   ///
   /// In fr, this message translates to:
   /// **'Relancer les dés'**
   String get restSheetRerollLink;
 
-  /// Rappel de la formule de valeur moyenne, affiché en méthode "Valeur moyenne" dans `rest_sheet.dart`.
+  /// Rappel de la formule de valeur moyenne, affiché en méthode "Valeur moyenne" dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'(moitié du dé arrondie au supérieur, +1, par dé)'**
   String get restSheetAverageFormulaHint;
 
-  /// `InfoBanner` affichée quand les PV sont déjà au maximum lors d'un repos court, dans `rest_sheet.dart`.
+  /// `SheetNote` affichée quand des dés sont dépensés alors que les PV sont déjà au maximum, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'PV déjà au maximum : ce repos ne restaurera aucun PV supplémentaire.'**
   String get restSheetAlreadyMaxHpMessage;
 
-  /// Titre de la `GainRow` "PV restaurés" du repos court dans `rest_sheet.dart`.
+  /// Libellé de la tuile des PV regagnés au repos court dans `rest_sheet.dart`. Affiché en majuscules.
   ///
   /// In fr, this message translates to:
   /// **'PV restaurés'**
-  String get restSheetHpRestoredTitle;
+  String get restSheetHpRestoredTileLabel;
 
-  /// Sous-titre de la `GainRow` "PV restaurés" du repos court dans `rest_sheet.dart`.
+  /// Valeur de la tuile `restSheetHpRestoredTileLabel` : PV réellement regagnés, plafonnés au maximum.
   ///
   /// In fr, this message translates to:
-  /// **'{currentHp} → {newHp} (+{gain})'**
-  String restSheetHpRestoredSubtitle(int currentHp, int newHp, int gain);
+  /// **'{gain, plural, =0{Aucun} other{+{gain}}}'**
+  String restSheetHpRestoredTileValue(int gain);
 
-  /// En-tête du bloc de jet par classe, repos court multiclassé, dans `rest_sheet.dart::_MulticlassShortRestHitDiceBlock`.
+  /// Classe et son dé, dans `rest_sheet_hit_dice.dart` : au-dessus de ses résultats au repos court multiclassé, titre de sa carte dans la répartition du repos long.
   ///
   /// In fr, this message translates to:
   /// **'{className} (d{hitDie})'**
   String restSheetPoolRolledLabel(String className, int hitDie);
 
-  /// Ligne d'état des dés de vie d'UN pool, repos court multiclassé, dans `rest_sheet.dart::_PoolSpendRow`.
-  ///
-  /// In fr, this message translates to:
-  /// **'{className} — dés de vie disponibles : {available}/{total} (d{hitDie})'**
-  String restSheetPoolStatusLabel(
-    String className,
-    int available,
-    int total,
-    int hitDie,
-  );
-
-  /// Titre de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// Consigne de la répartition des dés de vie récupérés, repos long multiclassé, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Dés de vie récupérés : {count} — répartissez-les entre vos classes'**
   String restSheetRecoveredAllocationTitle(int count);
 
-  /// Ligne d'UN pool de la répartition des dés de vie récupérés, dans `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// Sous-titre de la carte d'une classe dans la répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'{className} (d{hitDie}) — {spent} dépensé(s)'**
-  String restSheetRecoveredPoolLabel(String className, int hitDie, int spent);
+  /// **'{spent} dépensé(s)'**
+  String restSheetSpentDiceLabel(int spent);
 
-  /// Ligne "Reste à répartir" de `rest_sheet.dart::_LongRestRecoveryChoice`.
+  /// À droite du titre de la section, répartition des dés de vie récupérés, dans `rest_sheet_hit_dice.dart`.
   ///
   /// In fr, this message translates to:
   /// **'Reste à répartir : {remaining}'**
@@ -9771,55 +9802,73 @@ abstract class AppLocalizations {
   /// **'Montant {amount}'**
   String hpAdjustmentSheetQuickAmountLabel(int amount);
 
-  /// Aperçu de la feuille PV quand le montant vaut 0.
+  /// Aperçu de la feuille PV quand le montant vaut 0, suivi de « · Max 9999 ».
   ///
   /// In fr, this message translates to:
   /// **'Saisissez un montant'**
   String get hpAdjustmentSheetPreviewEmpty;
 
-  /// Aperçu principal de la feuille PV (dégâts ou soins qui changent les PV actuels).
+  /// Aperçu de la feuille PV, partie « départ » : PV actuels, suivis du résultat (`hpAdjustmentSheetPreviewHpAfter`) dans une autre couleur.
   ///
   /// In fr, this message translates to:
-  /// **'{from} PV → {to} PV'**
-  String hpAdjustmentSheetPreviewChange(int from, int to);
+  /// **'{hp} PV'**
+  String hpAdjustmentSheetPreviewHpBefore(int hp);
 
-  /// Aperçu principal de la feuille PV quand des dégâts sont entièrement absorbés par les PV temporaires.
+  /// Aperçu de la feuille PV, partie « résultat » : PV après les dégâts ou les soins.
+  ///
+  /// In fr, this message translates to:
+  /// **'→ {hp} PV'**
+  String hpAdjustmentSheetPreviewHpAfter(int hp);
+
+  /// Aperçu de la feuille PV, note après « · » : les dégâts emportent tous les PV temporaires puis des PV. Un lecteur d'écran lit à la place `hpAdjustmentSheetPreviewTempAbsorbed`, plus complet.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{le PV temporaire part d\'abord} other{les {count} PV temporaires partent d\'abord}}'**
+  String hpAdjustmentSheetPreviewTempLostFirst(int count);
+
+  /// Aperçu de la feuille PV quand des dégâts ne changent pas les PV (absorbés par les PV temporaires, ou déjà à 0).
   ///
   /// In fr, this message translates to:
   /// **'{hp} PV (inchangés)'**
   String hpAdjustmentSheetPreviewUnchanged(int hp);
 
-  /// Aperçu principal de la feuille PV : soins alors que les PV sont déjà au maximum.
+  /// Aperçu de la feuille PV : soins alors que les PV sont déjà au maximum.
   ///
   /// In fr, this message translates to:
   /// **'{hp} PV (déjà au maximum)'**
   String hpAdjustmentSheetPreviewAlreadyMax(int hp);
 
-  /// Aperçu secondaire de la feuille PV : PV temporaires consommés par des dégâts.
+  /// Aperçu de la feuille PV, note après « · » : PV temporaires consommés par des dégâts entièrement absorbés. Lu aussi par un lecteur d'écran dès que des PV temporaires sont consommés.
   ///
   /// In fr, this message translates to:
   /// **'{absorbed, plural, =1{1 PV temporaire absorbé} other{{absorbed} PV temporaires absorbés}} ({from} → {to})'**
   String hpAdjustmentSheetPreviewTempAbsorbed(int absorbed, int from, int to);
 
-  /// Aperçu secondaire de la feuille PV : soins plafonnés au maximum de PV.
+  /// Aperçu de la feuille PV, note après « · » : soins plafonnés au maximum de PV.
   ///
   /// In fr, this message translates to:
   /// **'Maximum atteint ({max})'**
   String hpAdjustmentSheetPreviewMaxReached(int max);
 
-  /// Aperçu principal de la feuille PV en mode PV temporaires quand le nouveau montant remplace l'actuel.
+  /// Aperçu de la feuille PV en mode PV temporaires, partie « départ » : PV temporaires actuels, suivis du résultat (`hpAdjustmentSheetPreviewTempAfter`) dans une autre couleur.
   ///
   /// In fr, this message translates to:
-  /// **'PV temporaires : {from} → {to}'**
-  String hpAdjustmentSheetPreviewTempChange(int from, int to);
+  /// **'PV temporaires : {temp}'**
+  String hpAdjustmentSheetPreviewTempBefore(int temp);
 
-  /// Aperçu principal de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.
+  /// Aperçu de la feuille PV en mode PV temporaires, partie « résultat » : le nouveau montant remplace l'actuel.
+  ///
+  /// In fr, this message translates to:
+  /// **'→ {temp}'**
+  String hpAdjustmentSheetPreviewTempAfter(int temp);
+
+  /// Aperçu de la feuille PV en mode PV temporaires quand le montant saisi ne dépasse pas l'actuel.
   ///
   /// In fr, this message translates to:
   /// **'PV temporaires : {temp} (inchangés)'**
   String hpAdjustmentSheetPreviewTempUnchanged(int temp);
 
-  /// Aperçu secondaire de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
+  /// Seconde ligne de l'aperçu de la feuille PV : explique pourquoi « Ajouter » est désactivé (montant inférieur ou égal aux PV temporaires actuels).
   ///
   /// In fr, this message translates to:
   /// **'Les PV temporaires ne se cumulent pas : vous gardez le total le plus élevé.'**
@@ -9855,7 +9904,7 @@ abstract class AppLocalizations {
   /// **'Résultat entre {min} et {max}'**
   String freeDiceRollSheetRangeSemantics(int min, int max);
 
-  /// Texte d'aide du repos court (`rest_sheet.dart::_RestHelpBlock`), sous la bascule, quand au moins un pool de dés de vie est connu.
+  /// Texte d'aide du repos court (`rest_sheet.dart`), sous la bascule, quand au moins un pool de dés de vie est connu.
   ///
   /// In fr, this message translates to:
   /// **'Recharge les aptitudes de classe, dons et traits raciaux qui se récupèrent au repos court. Vous pouvez dépenser des dés de vie pour regagner des PV.'**

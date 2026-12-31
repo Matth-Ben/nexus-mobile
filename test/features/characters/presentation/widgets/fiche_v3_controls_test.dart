@@ -254,15 +254,14 @@ void main() {
 
       final cancel = tester.getRect(_button('ANNULER'));
       final apply = tester.getRect(_button('INFLIGER'));
-      expect(cancel.size, const Size(168, 46));
-      expect(apply.size, const Size(168, 46));
+      expect(cancel.size, const Size(172, 46));
+      expect(apply.size, const Size(172, 46));
       expect(apply.left - cancel.right, 10);
       final preview = tester.getRect(
-        find.byKey(const Key('hpAdjustmentPreviewSecondary')),
+        find.byKey(const Key('hpAdjustmentPreviewPrimary')),
       );
       expect(apply.top - preview.bottom, 14);
-      // Marge basse de la fenêtre inchangée.
-      expect(844 - apply.bottom, 22);
+      expect(844 - apply.bottom, 24);
     });
 
     testWidgets('Repos : ANNULER / APPLIQUER, 14 sous le contenu', (
@@ -278,7 +277,7 @@ void main() {
         find.text('Vos sorts préparés restent les mêmes après le repos.'),
       );
       expect(apply.top - help.bottom, 14);
-      expect(844 - apply.bottom, 22);
+      expect(844 - apply.bottom, 24);
     });
 
     testWidgets('États : ANNULER / ENREGISTRER, 14 sous la liste, « Tout '

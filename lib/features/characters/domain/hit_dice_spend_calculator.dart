@@ -4,8 +4,7 @@ import 'hit_die_method.dart';
 import 'level_up_hit_points_calculator.dart';
 
 /// Calcul du gain de PV pour la règle RAW 5e "dépenser un dé de vie" au
-/// repos court (`presentation/widgets/rest_sheet.dart`, branche
-/// `RestType.short` de `_RestHelpBlock`).
+/// repos court (`presentation/widgets/rest_sheet.dart`, `RestType.short`).
 ///
 /// Réutilise [LevelUpHitPointsCalculator.rollHitDie]/
 /// [LevelUpHitPointsCalculator.averageValue] tels quels pour le tirage/la

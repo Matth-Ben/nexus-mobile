@@ -13,6 +13,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_info_tile.dart';
+import 'package:personnages/core/widgets/sheet_note.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
 import 'package:personnages/features/characters/domain/hit_dice_pool.dart';
 import 'package:personnages/features/characters/domain/rest_type.dart';
@@ -54,6 +56,8 @@ void main() {
     RestType initialType = RestType.long,
     bool canChangePreparedSpells = false,
     bool hasPactMagic = false,
+    int temporaryHp = 0,
+    bool hasSpellSlots = false,
     required ValueChanged<RestSheetResult> onApply,
     Locale locale = const Locale('fr'),
   }) async {
@@ -89,6 +93,8 @@ void main() {
                   initialType: initialType,
                   canChangePreparedSpells: canChangePreparedSpells,
                   hasPactMagic: hasPactMagic,
+                  temporaryHp: temporaryHp,
+                  hasSpellSlots: hasSpellSlots,
                   onApply: onApply,
                 ),
                 child: const Text('Ouvrir'),
@@ -138,27 +144,43 @@ void main() {
   int diceStepperValue(WidgetTester tester) =>
       tester.widget<StepperCounter>(find.byType(StepperCounter)).value;
 
+  /// Tuiles affichées, dans l'ordre : libellé -> valeur.
+  Map<String, String> tilesOf(WidgetTester tester) => {
+    for (final tile in tester.widgetList<SheetInfoTile>(
+      find.byType(SheetInfoTile),
+    ))
+      tile.label: tile.value,
+  };
+
+  /// Rond « + » (ou « − ») d'un compteur : `onTap` nul quand il est désactivé.
+  InkWell stepperInkWell(WidgetTester tester, String label, [int index = 0]) =>
+      tester.widget<InkWell>(
+        find.descendant(
+          of: find.bySemanticsLabel(label).at(index),
+          matching: find.byType(InkWell),
+        ),
+      );
+
   testWidgets(
     'affiche le titre, les PV actuels, et "Repos long" sélectionné par '
     'défaut avec son bloc d\'aide (PV après repos inclus)',
     (tester) async {
       await pumpSheet(tester, currentHp: 12, maxHp: 30, onApply: (_) {});
 
-      expect(find.text('Repos'), findsOneWidget);
+      expect(find.text('REPOS'), findsOneWidget);
       expect(find.text('PV actuels : 12 / 30'), findsOneWidget);
       expect(find.text('REPOS COURT'), findsOneWidget);
       expect(find.text('REPOS LONG'), findsOneWidget);
 
       expect(
         find.text(
-          'Restaure tous vos PV, retire les PV temporaires, récupère la '
-          'moitié de vos dés de vie (au moins 1) et recharge vos '
-          'emplacements de sorts, sorts innés, aptitudes de classe, dons et '
-          'traits raciaux à usage limité.',
+          'Restaure les PV au maximum et recharge toutes les aptitudes.',
         ),
         findsOneWidget,
       );
-      expect(find.text('PV après repos : 30 / 30'), findsOneWidget);
+      expect(find.text('PV APRÈS REPOS'), findsOneWidget);
+      expect(find.text('30 / 30'), findsOneWidget);
+      expect(tilesOf(tester), {'PV après repos': '30 / 30'});
       // Bloc d'aide "repos court" pas affiché tant que ce segment n'est pas
       // sélectionné.
       expect(find.textContaining('Dés de vie disponibles'), findsNothing);
@@ -184,10 +206,14 @@ void main() {
         expect(find.text('Dés à dépenser'), findsOneWidget);
         expect(find.byType(StepperCounter), findsOneWidget);
         expect(diceStepperValue(tester), 0);
-        expect(find.textContaining('PV après repos'), findsNothing);
+        expect(find.textContaining('Restaure les PV'), findsNothing);
         expect(find.textContaining('emplacements de sorts'), findsNothing);
-        // Aucun dé sélectionné : pas de bloc de jet (c).
-        expect(find.text('PV restaurés'), findsNothing);
+        // Aucun dé sélectionné : pas de bloc de jet, les tuiles sont déjà là.
+        expect(find.text('LANCER LES DÉS'), findsNothing);
+        expect(tilesOf(tester), {
+          'PV après repos': '12 / 30',
+          'PV restaurés': 'Aucun',
+        });
       },
     );
 
@@ -215,20 +241,8 @@ void main() {
           findsOneWidget,
         );
 
-        final incrementInkWell = tester.widget<InkWell>(
-          find.ancestor(
-            of: find.bySemanticsLabel('Augmenter'),
-            matching: find.byType(InkWell),
-          ),
-        );
-        expect(incrementInkWell.onTap, isNull);
-        final decrementInkWell = tester.widget<InkWell>(
-          find.ancestor(
-            of: find.bySemanticsLabel('Diminuer'),
-            matching: find.byType(InkWell),
-          ),
-        );
-        expect(decrementInkWell.onTap, isNull);
+        expect(stepperInkWell(tester, 'Augmenter').onTap, isNull);
+        expect(stepperInkWell(tester, 'Diminuer').onTap, isNull);
       },
     );
 
@@ -248,14 +262,8 @@ void main() {
       await tapDiceIncrement(tester, 2);
       expect(diceStepperValue(tester), 2);
 
-      final incrementInkWell = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.bySemanticsLabel('Augmenter'),
-          matching: find.byType(InkWell),
-        ),
-      );
       expect(
-        incrementInkWell.onTap,
+        stepperInkWell(tester, 'Augmenter').onTap,
         isNull,
         reason: 'Plafonné à `remaining` (2 ici), jamais au-delà.',
       );
@@ -266,13 +274,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Diminuer'));
       await tester.pumpAndSettle();
       expect(diceStepperValue(tester), 0);
-      final decrementInkWell = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.bySemanticsLabel('Diminuer'),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(decrementInkWell.onTap, isNull);
+      expect(stepperInkWell(tester, 'Diminuer').onTap, isNull);
     });
 
     testWidgets(
@@ -305,8 +307,11 @@ void main() {
 
         // Gain : 5 (moyenne) + 2 (modificateur Con) = 7, sous le plafond
         // (10 -> 17).
-        expect(find.text('PV restaurés'), findsOneWidget);
-        expect(find.text('10 → 17 (+7)'), findsOneWidget);
+        expect(find.text('PV RESTAURÉS'), findsOneWidget);
+        expect(tilesOf(tester), {
+          'PV après repos': '17 / 30',
+          'PV restaurés': '+7',
+        });
       },
     );
 
@@ -331,7 +336,10 @@ void main() {
 
         await tester.tap(find.text('VALEUR MOYENNE'));
         await tester.pumpAndSettle();
-        expect(find.text('10 → 17 (+7)'), findsOneWidget);
+        expect(tilesOf(tester), {
+          'PV après repos': '17 / 30',
+          'PV restaurés': '+7',
+        });
         expect(find.text('Relancer les dés'), findsNothing);
 
         await tester.tap(find.text('LANCER LES DÉS'));
@@ -370,7 +378,7 @@ void main() {
     );
 
     testWidgets(
-      'gain plafonné à maxHp : le GainRow reflète le delta réel, jamais la '
+      'gain plafonné à maxHp : les tuiles reflètent le delta réel, jamais la '
       'somme brute des dés',
       (tester) async {
         await openShortRest(
@@ -390,13 +398,16 @@ void main() {
 
         // Brut : 5 (moyenne d8) + 5 (modificateur) = 10, mais seulement 3
         // PV de marge avant `maxHp`.
-        expect(find.text('27 → 30 (+3)'), findsOneWidget);
+        expect(tilesOf(tester), {
+          'PV après repos': '30 / 30',
+          'PV restaurés': '+3',
+        });
       },
     );
 
     testWidgets(
-      'PV déjà au maximum : affiche le bandeau dédié au-dessus du GainRow, '
-      'gain à 0, sans empêcher la dépense de dés',
+      'PV déjà au maximum : affiche la note dédiée sous les dés, gain à 0, '
+      'sans empêcher la dépense de dés',
       (tester) async {
         await openShortRest(
           tester,
@@ -409,18 +420,23 @@ void main() {
           onApply: (_) {},
         );
 
+        expect(find.byType(SheetNote), findsNothing);
         await tapDiceIncrement(tester);
         await tester.tap(find.text('VALEUR MOYENNE'));
         await tester.pumpAndSettle();
 
         expect(
-          find.text(
+          find.widgetWithText(
+            SheetNote,
             'PV déjà au maximum : ce repos ne restaurera aucun PV '
             'supplémentaire.',
           ),
           findsOneWidget,
         );
-        expect(find.text('30 → 30 (+0)'), findsOneWidget);
+        expect(tilesOf(tester), {
+          'PV après repos': '30 / 30',
+          'PV restaurés': 'Aucun',
+        });
       },
     );
 
@@ -497,7 +513,11 @@ void main() {
       expect(find.textContaining('Dés de vie disponibles'), findsNothing);
       expect(find.text('Dés à dépenser'), findsNothing);
       expect(find.byType(StepperCounter), findsNothing);
-      expect(find.text('PV restaurés'), findsNothing);
+      expect(find.text('DÉS DE VIE'), findsNothing);
+      expect(tilesOf(tester), {
+        'PV après repos': '12 / 30',
+        'PV restaurés': 'Aucun',
+      });
     },
   );
 
@@ -524,7 +544,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(applied, RestType.short);
-      expect(find.text('Repos'), findsNothing);
+      expect(find.text('REPOS'), findsNothing);
     },
   );
 
@@ -582,7 +602,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(applyCallCount, 0);
-    expect(find.text('Repos'), findsNothing);
+    expect(find.text('REPOS'), findsNothing);
   });
 
   group('repos long : garder ou changer les sorts préparés', () {
@@ -695,18 +715,16 @@ void main() {
         onApply: (_) {},
       );
 
-      expect(
-        find.text('Guerrier — dés de vie disponibles : 4/5 (d10)'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Magicien — dés de vie disponibles : 3/3 (d6)'),
-        findsOneWidget,
-      );
-      expect(find.text('Dés à dépenser'), findsNWidgets(2));
+      expect(find.text('Guerrier'), findsOneWidget);
+      expect(find.text('Dés de vie disponibles : 4/5 (d10)'), findsOneWidget);
+      expect(find.text('Magicien'), findsOneWidget);
+      expect(find.text('Dés de vie disponibles : 3/3 (d6)'), findsOneWidget);
+      // Une seule fois, à droite du titre de la section.
+      expect(find.text('Dés à dépenser'), findsOneWidget);
       expect(find.byType(StepperCounter), findsNWidgets(2));
-      // Aucun dé sélectionné : pas de méthode de jet ni de gain affichés.
-      expect(find.text('PV restaurés'), findsNothing);
+      // Aucun dé sélectionné : pas de méthode de jet, gain nul.
+      expect(find.text('LANCER LES DÉS'), findsNothing);
+      expect(tilesOf(tester)['PV restaurés'], 'Aucun');
     });
 
     testWidgets('dépenser un dé de chaque classe transmet les deux entrées '
@@ -774,21 +792,9 @@ void main() {
         await tester.tap(find.bySemanticsLabel('Augmenter').at(0));
         await tester.pumpAndSettle();
       }
-      final guerrierIncrement = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.bySemanticsLabel('Augmenter').at(0),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(guerrierIncrement.onTap, isNull);
+      expect(stepperInkWell(tester, 'Augmenter').onTap, isNull);
       // Magicien (3 disponibles) reste libre d'incrémenter.
-      final magicienIncrement = tester.widget<InkWell>(
-        find.ancestor(
-          of: find.bySemanticsLabel('Augmenter').at(1),
-          matching: find.byType(InkWell),
-        ),
-      );
-      expect(magicienIncrement.onTap, isNotNull);
+      expect(stepperInkWell(tester, 'Augmenter', 1).onTap, isNotNull);
     });
   });
 
@@ -865,8 +871,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Guerrier (d10) — 3 dépensé(s)'), findsOneWidget);
-      expect(find.text('Magicien (d6) — 2 dépensé(s)'), findsOneWidget);
+      expect(find.text('Guerrier (d10)'), findsOneWidget);
+      expect(find.text('3 dépensé(s)'), findsOneWidget);
+      expect(find.text('Magicien (d6)'), findsOneWidget);
+      expect(find.text('2 dépensé(s)'), findsOneWidget);
       // Répartition par défaut (ordre des pools) : Guerrier plafonné à son
       // propre dépensé (3), le reste du budget (1) va au Magicien.
       expect(find.text('Reste à répartir : 0'), findsOneWidget);
@@ -971,7 +979,7 @@ void main() {
         locale: const Locale('en'),
       );
 
-      expect(find.text('Rest'), findsOneWidget);
+      expect(find.text('REST'), findsOneWidget);
       expect(find.text('Current HP: 12 / 30'), findsOneWidget);
       expect(find.text('SHORT REST'), findsOneWidget);
       expect(find.text('LONG REST'), findsOneWidget);
@@ -1054,14 +1062,14 @@ void main() {
         hitDie: 8,
         hitDiceTotal: 3,
         hasPactMagic: true,
+        hasSpellSlots: true,
         onApply: (_) {},
         locale: const Locale('en'),
       );
       expect(
         find.text(
-          'Restores all your HP, removes temporary HP, recovers half of your '
-          'hit dice (at least 1) and recharges your spell slots, innate '
-          'spells, and limited-use class features, feats and racial traits.',
+          'Restores HP to maximum, resets spell slots and recharges all '
+          'features.',
         ),
         findsOneWidget,
       );

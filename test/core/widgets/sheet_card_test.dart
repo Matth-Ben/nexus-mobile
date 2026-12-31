@@ -242,6 +242,21 @@ void main() {
       expect(tester.getRect(find.text(meta)).left - title.right, closeTo(8, 1));
     });
 
+    testWidgets('wraps : méta trop longue en entier, sur plusieurs lignes', (
+      tester,
+    ) async {
+      const meta = 'Artificier · Forgeron de guerre · Magicien · Évocation';
+      await pumpHeader(
+        tester,
+        title: 'Classe',
+        trailing: const SheetCardMeta(meta, wraps: true),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(paragraph(tester, meta).didExceedMaxLines, isFalse);
+      expect(tester.getSize(find.text(meta)).height, greaterThan(20));
+    });
+
     testWidgets('titre sur plusieurs lignes : la méta reste centrée en hauteur '
         'sur le titre', (tester) async {
       const title = 'Invocations & aptitudes à usage limité par repos long';

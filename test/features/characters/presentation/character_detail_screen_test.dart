@@ -2286,7 +2286,7 @@ void main() {
     await tester.tap(find.byKey(const Key('characterHpPill')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ajuster les PV'), findsOneWidget);
+    expect(find.text('AJUSTER LES PV'), findsOneWidget);
     expect(find.text('DÉGÂTS'), findsOneWidget);
     expect(find.text('SOINS'), findsOneWidget);
   });
@@ -2878,12 +2878,69 @@ void main() {
       await tester.tap(find.text('Repos'));
       await tester.pumpAndSettle();
 
-      // 2 : le libellé du bouton "Repos" (ticket Project #7 #346, point 7 :
+      // Le libellé du bouton "Repos" (ticket Project #7 #346, point 7 :
       // `RestPillButton` n'affiche plus "REPOS" en majuscules) reste monté
-      // sous la feuille, en plus du titre "Repos" de `RestSheet` lui-même.
-      expect(find.text('Repos'), findsNWidgets(2));
+      // sous la feuille, dont le titre est en majuscules.
+      expect(find.text('Repos'), findsOneWidget);
+      expect(find.text('REPOS'), findsOneWidget);
       expect(find.text('PV actuels : 18 / 30'), findsOneWidget);
     });
+
+    // Ticket Project #7 #417 : le repos long n'annonce que ce que le
+    // personnage a vraiment.
+    const slot = CharacterSpellSlot(level: 1, total: 4, used: 1);
+    const spentSlots = CharacterSpellSlot(level: 1, total: 0, used: 0);
+    for (final (name, detail, expected) in [
+      ('ni emplacement ni PV temporaires', _baseDetail, <String>[]),
+      (
+        'emplacements de sorts',
+        _baseDetail.copyWith(spellSlots: const [slot]),
+        ['EMPLACEMENTS'],
+      ),
+      (
+        'lignes d\'emplacements à 0',
+        _baseDetail.copyWith(spellSlots: const [spentSlots]),
+        <String>[],
+      ),
+      (
+        'magie de pacte seule',
+        _baseDetail.copyWith(pactSpellSlot: slot),
+        ['EMPLACEMENTS'],
+      ),
+      (
+        'PV temporaires',
+        _baseDetail.copyWith(temporaryHp: 5),
+        ['PV TEMPORAIRES'],
+      ),
+    ]) {
+      testWidgets('tuiles du repos long : $name', (tester) async {
+        fakeRepository.detailToReturn = detail;
+        await pumpDetail(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Repos'));
+        await tester.pumpAndSettle();
+
+        final sheet = find.byType(BottomSheet);
+        expect(
+          find.descendant(of: sheet, matching: find.text('PV APRÈS REPOS')),
+          findsOneWidget,
+        );
+        for (final label in ['EMPLACEMENTS', 'PV TEMPORAIRES']) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(label)),
+            expected.contains(label) ? findsOneWidget : findsNothing,
+            reason: label,
+          );
+        }
+        expect(
+          find.descendant(
+            of: sheet,
+            matching: find.textContaining('réinitialise les emplacements'),
+          ),
+          expected.contains('EMPLACEMENTS') ? findsOneWidget : findsNothing,
+        );
+      });
+    }
 
     // Ticket Project #7 #358 (demande de Matthias du 16/12/2026) : annule
     // les 3 branchements des tickets #340/#350/#354 (largeur de "Repos"

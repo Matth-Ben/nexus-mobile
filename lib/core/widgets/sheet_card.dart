@@ -174,11 +174,16 @@ class SheetCardHeader extends StatelessWidget {
 }
 
 /// Méta à droite d'un titre de carte (« 6 objets ») :
-/// [AppTypography.cardMeta], une ligne. Nœud à part, lu juste après le titre.
+/// [AppTypography.cardMeta], une ligne sauf si [wraps]. Nœud à part, lu juste
+/// après le titre.
 class SheetCardMeta extends StatelessWidget {
-  const SheetCardMeta(this.text, {super.key});
+  const SheetCardMeta(this.text, {this.wraps = false, super.key});
 
   final String text;
+
+  /// `true` : passe à la ligne au lieu d'être coupé par une ellipse (compteur
+  /// d'une fenêtre, à lire en entier en grande police).
+  final bool wraps;
 
   @override
   Widget build(BuildContext context) {
@@ -186,8 +191,12 @@ class SheetCardMeta extends StatelessWidget {
       container: true,
       child: Text(
         text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        maxLines: wraps ? null : 1,
+        overflow: wraps ? null : TextOverflow.ellipsis,
+        // En grande police, la méta passe sous le titre, calée à gauche.
+        textAlign: wraps && !AppTypography.isStackedText(context)
+            ? TextAlign.end
+            : null,
         style: AppTypography.cardMeta,
       ),
     );
