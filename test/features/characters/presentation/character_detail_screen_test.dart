@@ -2351,7 +2351,7 @@ void main() {
       // voir `character_detail_row_mapper.dart`, jamais une forme genrée
       // comme "Magicienne" du reste de `_baseDetail`, pure fantaisie
       // narrative de ce fixture partagé) : nécessaire ici pour que l'onglet
-      // "Sorts" retombe sur l'état vide générique "AUCUN SORT" attendu par ce
+      // "Sorts" retombe sur l'état vide générique « Aucun sort » attendu par ce
       // test plutôt que sur l'état "cette classe ne lance pas de sorts" (voir
       // `character_spells_tab_body.dart`, qui reconnaît les classes lanceuses
       // par leur nom canonique).
@@ -2401,7 +2401,7 @@ void main() {
     // (seul onglet dans ce cas, voir `CharacterDetailTab.spells`) : 2
     // occurrences de "SORTS" à ce stade (bouton actif + bandeau), le titre
     // du bandeau est vérifié précisément via `WoodBackHeader`.
-    expect(find.text('AUCUN SORT'), findsOneWidget);
+    expect(find.text('Aucun sort'), findsOneWidget);
     expect(find.text('LES 18 COMPÉTENCES'), findsNothing);
     expect(find.text('SORTS'), findsNWidgets(2));
     expect(
@@ -2588,8 +2588,10 @@ void main() {
       }
     });
 
-    testWidgets('icône recherche de l\'onglet "Sorts" donne le focus au champ '
-        '"Rechercher un sort" de cet onglet', (tester) async {
+    testWidgets('icône recherche de l\'onglet "Sorts" ouvre le champ '
+        '"Rechercher un sort" de cet onglet et lui donne le focus', (
+      tester,
+    ) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         spells: const [
           CharacterSpellEntry(
@@ -2608,10 +2610,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final searchField = find.widgetWithText(TextField, 'Rechercher un sort');
-      expect(
-        tester.widget<TextField>(searchField).focusNode?.hasFocus,
-        isFalse,
-      );
+      expect(searchField, findsNothing);
 
       await tester.tap(find.byTooltip('Rechercher'));
       await tester.pumpAndSettle();
@@ -2661,6 +2660,58 @@ void main() {
         expect(find.text('Dague'), findsNothing);
       },
     );
+
+    testWidgets('onglets « Apt. » et « Sorts » : rechargement en échec, la '
+        'loupe disparaît avec le contenu, et revient avec lui', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        spells: const [
+          CharacterSpellEntry(
+            id: 1,
+            name: 'Bouclier',
+            level: 1,
+            school: 'Abjuration',
+            status: SpellStatus.known,
+          ),
+        ],
+      );
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      final loupe = find.byType(WoodHeaderIconButton);
+      for (final (tab, content) in [
+        ('APT.', 'LES 18 COMPÉTENCES'),
+        ('SORTS', 'Bouclier'),
+      ]) {
+        await tester.tap(find.text(tab).first);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsOneWidget, reason: tab);
+        expect(loupe, findsOneWidget, reason: tab);
+
+        fakeRepository.detailErrorToThrow = const CharacterFailure(
+          'Une erreur est survenue. Réessayez.',
+        );
+        invalidateDetail(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsNothing, reason: tab);
+        expect(loupe, findsNothing, reason: tab);
+
+        fakeRepository.detailErrorToThrow = null;
+        invalidateDetail(tester);
+        await tester.pumpAndSettle();
+        expect(find.text(content), findsOneWidget, reason: tab);
+        expect(loupe, findsOneWidget, reason: tab);
+      }
+    });
+
+    testWidgets('onglet « Sorts » sans aucun sort : pas de loupe', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = _baseDetail;
+      await pumpDetail(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SORTS'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WoodHeaderIconButton), findsNothing);
+    });
 
     testWidgets('onglet « Sac » : rechargement en échec, la loupe et le « + » '
         'disparaissent avec le contenu, et reviennent avec lui', (
@@ -3234,11 +3285,11 @@ void main() {
       expect(fakeRepository.castSpellCallCount, 1);
       expect(
         find.bySemanticsLabel('Niveau 1 : 1 sur 4 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('Niveau 2 : 0 sur 2 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
 
       await tester.tap(find.text('PERSO'));
@@ -3256,11 +3307,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.bySemanticsLabel('Niveau 1 : 4 sur 4 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
       expect(
         find.bySemanticsLabel('Niveau 2 : 2 sur 2 emplacements disponibles'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
     });
 
@@ -3669,7 +3720,7 @@ void main() {
         // sera rejoué au retour du réseau.
         expect(
           find.bySemanticsLabel('Niveau 1 : 1 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
       },
     );
@@ -3689,7 +3740,7 @@ void main() {
         await pumpSpellsTab(tester);
         expect(
           find.bySemanticsLabel('Niveau 1 : 1 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
 
         invalidateDetail(tester);
@@ -3697,15 +3748,14 @@ void main() {
 
         expect(
           find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
       },
     );
 
     // F18 (campagne « simulation utilisateur » du 09/11/2026) : hors ligne, le
     // compteur d'emplacements doit refléter la consommation en attente, sur
-    // les trois surfaces (carte, titre de groupe, pastilles) et pour
-    // plusieurs lancers d'affilée.
+    // la carte EMPLACEMENTS et pour plusieurs lancers d'affilée.
     group('hors ligne (F18) : consommation en attente affichée', () {
       Future<void> openSpellsTab(WidgetTester tester) async {
         await pumpDetail(tester);
@@ -3735,9 +3785,13 @@ void main() {
             spellSlots: slots,
           );
 
+      Finder remaining(int count) => find.bySemanticsLabel(
+        'Niveau 1 : $count sur 2 emplacements disponibles',
+      );
+
       testWidgets(
         "deux lancers hors ligne d'affilée : 2/2 -> 1/2 -> 0/2 sur la carte, "
-        'le titre du groupe et les pastilles, sans retour en arrière',
+        'sans retour en arrière',
         (tester) async {
           fakeRepository.castSpellOutcomeToReturn = WriteOutcome.queued;
           fakeRepository.detailToReturn = detailWithSlots(const [
@@ -3745,17 +3799,11 @@ void main() {
           ]);
           await openSpellsTab(tester);
 
-          expect(find.text('2/2'), findsOneWidget);
+          expect(remaining(2), findsOneWidget);
 
           await castBouclier(tester);
           expect(fakeRepository.lastCastSlotsUsed, 1);
-          expect(find.text('1/2'), findsOneWidget);
-          expect(
-            find.bySemanticsLabel(
-              'Niveau 1 : 1 sur 2 emplacements disponibles',
-            ),
-            findsNWidgets(2),
-          );
+          expect(remaining(1), findsOneWidget);
 
           await castBouclier(tester);
           expect(
@@ -3766,13 +3814,7 @@ void main() {
                 'de la valeur serveur périmée (0) : pas de double décompte '
                 'ni de perte.',
           );
-          expect(find.text('0/2'), findsOneWidget);
-          expect(
-            find.bySemanticsLabel(
-              'Niveau 1 : 0 sur 2 emplacements disponibles',
-            ),
-            findsNWidgets(2),
-          );
+          expect(remaining(0), findsOneWidget);
         },
       );
 
@@ -3786,7 +3828,7 @@ void main() {
           ]);
           await openSpellsTab(tester);
           await castBouclier(tester);
-          expect(find.text('1/2'), findsOneWidget);
+          expect(remaining(1), findsOneWidget);
 
           // Retour du réseau : le serveur porte désormais la valeur envoyée.
           fakeRepository.detailToReturn = detailWithSlots(const [
@@ -3795,13 +3837,13 @@ void main() {
           invalidateDetail(tester);
           await tester.pumpAndSettle();
 
-          expect(find.text('1/2'), findsOneWidget);
-          expect(find.text('0/2'), findsNothing);
+          expect(remaining(1), findsOneWidget);
+          expect(remaining(0), findsNothing);
 
           // Un lancer ultérieur repart bien de la valeur confirmée.
           await castBouclier(tester);
           expect(fakeRepository.lastCastSlotsUsed, 2);
-          expect(find.text('0/2'), findsOneWidget);
+          expect(remaining(0), findsOneWidget);
         },
       );
 
@@ -3866,7 +3908,7 @@ void main() {
         // sur la valeur optimiste jamais confirmée.
         expect(
           find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
           reason:
               "L'état optimiste (1 restant) ne doit pas rester affiché après "
               "l'échec de l'appel réseau.",

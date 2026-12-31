@@ -3550,14 +3550,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get currencyConversionSheetApplyButton => 'Changer';
 
   @override
-  String get characterSpellsSectionTitle => 'SORTS';
-
-  @override
-  String characterSpellsSectionPactLabel(int level) {
-    return 'Magie de pacte — Niveau $level';
-  }
-
-  @override
   String characterSpellsSectionPactSlotsSemanticLabel(
     int remaining,
     int total,
@@ -3581,12 +3573,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String characterSpellsSectionGrantBadgeSemanticLabel(String sourceLabel) {
-    return 'Toujours préparé, accordé par : $sourceLabel';
-  }
-
-  @override
-  String get characterSpellsSectionInnateBadgeLabel => 'INNÉ';
+  String get characterSpellsSectionInnateBadgeLabel => 'Inné';
 
   @override
   String get characterSpellsSectionInnateExhaustedLabel => 'Épuisé';
@@ -3610,14 +3597,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sort inné, épuisé, disponible après un repos long';
 
   @override
-  String get characterSpellsTabBodyLimitedUseFeaturesCardTitle =>
-      'INVOCATIONS & APTITUDES À USAGE LIMITÉ';
-
-  @override
   String get characterSpellsTabBodySearchHint => 'Rechercher un sort';
 
   @override
   String get characterSpellsTabBodySearchClearTooltip => 'Effacer';
+
+  @override
+  String get characterSpellsTabBodySearchCloseTooltip => 'Fermer la recherche';
 
   @override
   String get characterSpellsTabBodyNoMatchAllLabel => 'Aucun sort';
@@ -3640,7 +3626,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get characterSpellsTabBodyEmptyStateTitle => 'AUCUN SORT';
+  String get characterSpellsTabBodyEmptyStateTitle => 'Aucun sort';
 
   @override
   String get characterSpellsTabBodyEmptyStateBody =>
@@ -3651,15 +3637,82 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce personnage ne lance pas de sorts.';
 
   @override
-  String get characterSpellsTabBodyResourcesTitle => 'RESSOURCES';
-
-  @override
-  String get characterSpellsTabBodySlotsCardTitle => 'EMPLACEMENTS DE SORTS';
+  String get characterSpellsTabBodySlotsCardTitle => 'EMPLACEMENTS';
 
   @override
   String characterSpellsTabBodySlotsLevelLabel(int level) {
     return 'Niveau $level';
   }
+
+  @override
+  String get characterSpellsStatAttackLabel => 'ATTAQUE';
+
+  @override
+  String characterSpellsStatAttackSemantics(String value) {
+    return 'Attaque : $value';
+  }
+
+  @override
+  String get characterSpellsStatSaveDcLabel => 'DD DE SAUVEGARDE';
+
+  @override
+  String characterSpellsStatSaveDcSemantics(int value) {
+    return 'DD de sauvegarde : $value';
+  }
+
+  @override
+  String get characterSpellsStatAbilityLabel => 'CARACTÉRISTIQUE';
+
+  @override
+  String characterSpellsStatAbilitySemantics(String ability) {
+    return 'Caractéristique : $ability';
+  }
+
+  @override
+  String characterSpellsSlotLevelShortLabel(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String characterSpellsSlotPactShortLabel(int level) {
+    return 'Pacte niv. $level';
+  }
+
+  @override
+  String get characterSpellsCantripsMeta => 'toujours prêts';
+
+  @override
+  String characterSpellsSlotTotalMeta(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count emplacements',
+      one: '1 emplacement',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get characterSpellsMarkerAlwaysReady => 'Toujours prêt';
+
+  @override
+  String get characterSpellsMarkerPrepared => 'Préparé';
+
+  @override
+  String get characterSpellsMarkerUnprepared => 'Non préparé';
+
+  @override
+  String characterSpellsPrepareAction(String spellName) {
+    return 'Préparer $spellName';
+  }
+
+  @override
+  String characterSpellsUnprepareAction(String spellName) {
+    return 'Ne plus préparer $spellName';
+  }
+
+  @override
+  String get characterSpellsRitualSubtitle => 'rituel';
 
   @override
   String spellActionSheetTitle(String spellName) {
@@ -3777,21 +3830,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String spellPreparationCardOverLimitStatus(int overBy) {
-    return 'Limite dépassée de $overBy';
+    return 'limite dépassée de $overBy';
   }
 
   @override
-  String get spellPreparationCardLimitReachedStatus => 'Limite atteinte';
+  String get spellPreparationCardLimitReachedStatus => 'limite atteinte';
 
   @override
   String spellPreparationCardRemainingToPrepareStatus(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: 'Encore $remaining sorts à préparer',
-      one: 'Encore 1 sort à préparer',
-    );
-    return '$_temp0';
+    return 'encore $remaining à choisir';
   }
 
   @override
@@ -3812,7 +3859,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get spellPreparationCardInfoEntryPrepareBody =>
-      'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, grisés, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».';
+      'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, marqués d\'un rond pointillé, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».';
 
   @override
   String get spellPreparationCardInfoEntryHowManyTitle => 'Combien de sorts ?';
@@ -3857,11 +3904,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get prepareSpellsSheetTitle => 'PRÉPARER MES SORTS';
-
-  @override
-  String prepareSpellsSheetClassLabel(String className) {
-    return 'SORTS PRÉPARÉS — $className';
-  }
 
   @override
   String get prepareSpellsSheetSearchHint => 'Rechercher un sort';
@@ -4583,9 +4625,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get characterSpellsSectionConcentrationSemanticLabel =>
       'Concentration';
-
-  @override
-  String get spellSlotCorrectionOpenButton => 'Corriger';
 
   @override
   String get spellSlotCorrectionSheetTitle => 'Corriger les emplacements';
@@ -5943,12 +5982,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get updateBannerCompactSemantics =>
       'Nouvelle version disponible. Ouvrir la page de mise à jour.';
-
-  @override
-  String get characterSpellsSectionRitualBadgeLabel => 'R';
-
-  @override
-  String get characterSpellsSectionRitualSemanticLabel => 'Rituel';
 
   @override
   String get spellInfoPanelRitualLabel => 'Rituel';

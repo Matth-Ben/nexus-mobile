@@ -18,6 +18,7 @@ import 'package:personnages/features/characters/domain/prepared_spells_limit.dar
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/presentation/widgets/prepare_spells_sheet.dart';
+import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/sheet_button_finders.dart';
@@ -69,6 +70,9 @@ const _granted = CharacterSpellEntry(
   grantSource: SpellGrantSource.domain,
   isPersisted: false,
 );
+
+/// Décompte lu dans un texte enrichi qui porte aussi le statut.
+Finder _count(String text) => find.textContaining(text, findRichText: true);
 
 void main() {
   List<CharacterSpellEntry> toggled = [];
@@ -302,14 +306,14 @@ void main() {
         classLimits: [_classLimit('Clerc', 2)],
       );
 
-      expect(find.text('SORTS PRÉPARÉS'), findsOneWidget);
-      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('SORTS\u00A0PRÉPARÉS'), findsOneWidget);
+      expect(_count('1 / 2'), findsOneWidget);
 
       await tester.tap(find.text('Soins'));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 / 2'), findsOneWidget);
-      expect(find.text('Limite atteinte'), findsOneWidget);
+      expect(_count('2 / 2'), findsOneWidget);
+      expect(_count('limite atteinte'), findsOneWidget);
     },
   );
 
@@ -318,7 +322,7 @@ void main() {
   ) async {
     await pumpSheet(tester, spells: const [_prepared, _unprepared]);
 
-    expect(find.text('SORTS PRÉPARÉS'), findsNothing);
+    expect(find.byType(PreparedSpellsCounter), findsNothing);
   });
 
   group(
@@ -354,10 +358,10 @@ void main() {
           classLimits: classLimits,
         );
 
-        expect(find.text('SORTS PRÉPARÉS — CLERC'), findsOneWidget);
-        expect(find.text('0 / 2'), findsOneWidget);
-        expect(find.text('SORTS PRÉPARÉS — PALADIN'), findsOneWidget);
-        expect(find.text('0 / 1'), findsOneWidget);
+        expect(find.text('Clerc'), findsOneWidget);
+        expect(_count('0 / 2'), findsOneWidget);
+        expect(find.text('Paladin'), findsOneWidget);
+        expect(_count('0 / 1'), findsOneWidget);
       });
 
       testWidgets(
@@ -372,8 +376,8 @@ void main() {
           await tester.tap(find.text('Bénédiction'));
           await tester.pumpAndSettle();
 
-          expect(find.text('1 / 2'), findsOneWidget);
-          expect(find.text('0 / 1'), findsOneWidget);
+          expect(_count('1 / 2'), findsOneWidget);
+          expect(_count('0 / 1'), findsOneWidget);
         },
       );
 
@@ -595,12 +599,12 @@ void main() {
         classLimits: [_classLimit('Clerc', 4)],
       );
 
-      expect(find.text('1 / 4'), findsOneWidget);
+      expect(_count('1 / 4'), findsOneWidget);
 
       await tester.tap(find.text('Soins'));
       await tester.pumpAndSettle();
 
-      expect(find.text('2 / 4'), findsOneWidget);
+      expect(_count('2 / 4'), findsOneWidget);
       expect(toggled.map((spell) => spell.name), ['Soins']);
     });
 
@@ -708,7 +712,7 @@ void main() {
         classLimits: [_classLimit('Clerc', 4)],
       );
 
-      expect(find.text('1 / 4'), findsOneWidget);
+      expect(_count('1 / 4'), findsOneWidget);
     });
 
     testWidgets('introuvable par la recherche', (tester) async {
@@ -815,7 +819,7 @@ void main() {
 
       expect(find.text('PREPARE MY SPELLS'), findsOneWidget);
       expect(find.text('Search for a spell'), findsOneWidget);
-      expect(find.text('PREPARED SPELLS'), findsOneWidget);
+      expect(find.text('PREPARED\u00A0SPELLS'), findsOneWidget);
       expect(find.byTooltip('Description of Bénédiction'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'zzzzz');

@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
+import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/app_launch.dart';
@@ -98,7 +99,7 @@ void main() {
         currentFilter(),
         isNotNull,
         reason:
-            'carte PRÉPARATION DES SORTS attendue pour un Clerc '
+            'carte SORTS PRÉPARÉS attendue pour un Clerc '
             '(classe a preparation)',
       );
 
@@ -181,7 +182,7 @@ void main() {
       }
 
       expect(
-        find.text('PRÉPARATION DES SORTS'),
+        find.byType(SpellPreparationCard),
         findsNothing,
         reason:
             'cas 3 : un Ensorceleur seul (sorts connus, jamais prepares) ne '

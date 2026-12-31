@@ -1,8 +1,8 @@
-// Tests de widget de la ligne d'un sort inné de niveau >= 1 dans l'onglet
-// "Sorts" (`presentation/widgets/character_spells_section.dart`, D08) :
-// pastille « INNÉ », marqueur d'usage (pastille pleine / « Épuisé »), mise en
-// page sur deux lignes aux grandes polices, sémantique — spec validée par
-// l'agent `direction-artistique`.
+// Tests de widget de la ligne d'un sort inné dans l'onglet « Sorts »
+// (`presentation/widgets/character_spells_section.dart`, D08, habillage du
+// ticket #417) : pastille d'origine à côté du nom (la race, ou « Inné »),
+// marqueur d'usage à droite d'un sort de niveau >= 1 (point / « Épuisé »),
+// rond de statut, sémantique.
 //
 // Monté via `CharacterSpellsTabBody` (la ligne `_SpellRow` est privée), comme
 // `character_spells_tab_body_test.dart`. App en portrait uniquement.
@@ -17,11 +17,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/theme/app_spacing.dart';
+import 'package:personnages/core/widgets/sheet_badge.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_action_sheet.dart';
@@ -31,6 +33,7 @@ import 'package:personnages/l10n/app_localizations_fr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/spell_row_finders.dart';
 
 const _availableLabel =
     'Sort inné, sans emplacement, 1 utilisation restante sur 1, repos long';
@@ -93,9 +96,11 @@ const _unprepared = CharacterSpellEntry(
 CharacterDetail _detail(
   List<CharacterSpellEntry> spells, {
   List<CharacterSpellSlot> spellSlots = const [],
+  String? raceName,
 }) => CharacterDetail(
   id: '1',
   name: 'Test',
+  raceName: raceName,
   classes: const [_clerc],
   currentHp: 10,
   maxHp: 10,
@@ -148,8 +153,8 @@ Finder _goldDots() => find.byWidgetPredicate((widget) {
       decoration.color == AppColors.goldEnd;
 });
 
-/// Marqueur « disponible » d'un sort inné : les pastilles pleines `goldEnd`
-/// hors pastilles d'emplacements du titre de groupe ([SpellSlotDots]).
+/// Marqueur « disponible » d'un sort inné : les points pleins `goldEnd` hors
+/// points d'emplacements ([SpellSlotDots]).
 Finder _usageDotsOutsideSlotDots(WidgetTester tester) {
   final insideSlotDots = find
       .descendant(of: find.byType(SpellSlotDots), matching: _goldDots())
@@ -168,82 +173,72 @@ void main() {
   });
 
   group('ligne d\'un sort inné de niveau >= 1', () {
-    testWidgets('disponible : pastille « INNÉ » aux tokens de la pastille '
-        'd\'octroi, pastille pleine 8x8 goldEnd à 4 px, pas de « Épuisé »', (
-      tester,
-    ) async {
+    testWidgets('disponible : pastille « Inné » collée au nom, point de 9 à '
+        'droite avant le chevron, cadenas', (tester) async {
       await _pump(tester, _detail(const [_innate]));
 
-      final badgeText = tester.widget<Text>(find.text('INNÉ'));
-      // Tokens de `SheetBadge` plein (`V3Sorts.dc.html:72`, ticket #416).
-      expect(badgeText.style!.fontSize, 10);
-      expect(badgeText.style!.color, AppColors.textPrimary);
-      final badge = tester.widget<Container>(
-        find
-            .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
-            .first,
-      );
-      final decoration = badge.decoration! as BoxDecoration;
-      expect(decoration.color, AppColors.parchmentCardAlt);
-      expect(decoration.borderRadius, BorderRadius.circular(AppRadius.badge));
+      final badge = find.byKey(const ValueKey('spellOriginBadge'));
+      expect(tester.widget<SheetBadge>(badge).label, 'Inné');
       expect(
-        decoration.border,
-        Border.all(color: AppColors.dividerMuted, width: 1),
+        tester.getRect(badge).left -
+            tester.getRect(find.text('Ténèbres')).right,
+        inInclusiveRange(3, 5),
       );
-      expect(
-        badge.padding,
-        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      );
-      // Sans icône (contrairement à la pastille d'octroi et son cadenas).
-      expect(find.byIcon(Icons.lock_outline), findsNothing);
 
       final dots = _usageDotsOutsideSlotDots(tester);
       expect(dots, findsOneWidget);
-      expect(tester.getSize(dots), const Size(8, 8));
-      final badgeRect = tester.getRect(
-        find
-            .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
-            .first,
+      expect(tester.getSize(dots), const Size(9, 9));
+      final chevron = tester.getRect(
+        inSpellRow('Ténèbres', find.byIcon(Icons.chevron_right)),
       );
-      expect(tester.getRect(dots).left - badgeRect.right, AppSpacing.xs);
-      // À droite, en face du nom.
-      expect(
-        badgeRect.left,
-        greaterThan(tester.getRect(find.text('Ténèbres')).right),
-      );
+      expect(chevron.left - tester.getRect(dots).right, 6);
       expect(find.text('Épuisé'), findsNothing);
-      // Aucun libellé de préparation pour un sort inné.
-      expect(find.text('PRÉPARÉ'), findsNothing);
-      expect(find.text('NON PRÉPARÉ'), findsNothing);
+      expect(spellMarkerGlyph(tester, 'Ténèbres'), SheetGlyph.lock);
+      expect(spellToggleEnabled(tester, 'Ténèbres'), isNull);
     });
 
-    testWidgets('épuisé : « Épuisé » en accentBrick 11/600 à la place de la '
-        'pastille, ligne non atténuée', (tester) async {
-      await _pump(tester, _detail(const [_innateSpent]));
+    testWidgets(
+      'épuisé : pastille brique « Épuisé » à la place du point, ligne '
+      'non atténuée',
+      (tester) async {
+        await _pump(tester, _detail(const [_innateSpent]));
 
-      expect(find.text('INNÉ'), findsOneWidget);
-      expect(_usageDotsOutsideSlotDots(tester), findsNothing);
-      final spent = tester.widget<Text>(find.text('Épuisé'));
-      expect(spent.style!.fontSize, 11);
-      expect(spent.style!.fontWeight, FontWeight.w600);
-      expect(spent.style!.color, AppColors.accentBrick);
-      final badgeRect = tester.getRect(
-        find
-            .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
-            .first,
-      );
-      expect(
-        tester.getRect(find.text('Épuisé')).left - badgeRect.right,
-        AppSpacing.xs,
-      );
+        expect(find.text('Inné'), findsOneWidget);
+        expect(_usageDotsOutsideSlotDots(tester), findsNothing);
+        final spent = tester.widget<SheetBadge>(
+          find.ancestor(
+            of: find.text('Épuisé'),
+            matching: find.byType(SheetBadge),
+          ),
+        );
+        expect(spent.variant, SheetBadgeVariant.brick);
+        expect(inSpellRow('Ténèbres', find.byType(Opacity)), findsNothing);
+        expect(spellMarkerGlyph(tester, 'Ténèbres'), SheetGlyph.lock);
+      },
+    );
 
-      // L'opacité à 50 % reste réservée à « non préparé ».
-      final opacity = tester.widget<Opacity>(
-        find
-            .ancestor(of: find.text('Ténèbres'), matching: find.byType(Opacity))
-            .first,
+    testWidgets('origine : nom de la race quand la ligne de race est connue, '
+        '« Inné » sinon', (tester) async {
+      const racial = CharacterSpellEntry(
+        id: 30,
+        name: 'Lumière',
+        level: 0,
+        school: 'Évocation',
+        status: SpellStatus.innate,
+        racialInnate: RacialInnateSpellTraits(),
       );
-      expect(opacity.opacity, 1);
+      String label() => tester
+          .widget<SheetBadge>(find.byKey(const ValueKey('spellOriginBadge')))
+          .label;
+
+      // Sort mineur compris.
+      await _pump(tester, _detail(const [racial], raceName: 'Aasimar'));
+      expect(label(), 'Aasimar');
+      await _pump(tester, _detail(const [racial]));
+      expect(label(), 'Inné');
+      // Import XML : sort inné sans ligne de race correspondante.
+      await _pump(tester, _detail(const [_innate], raceName: 'Aasimar'));
+      expect(label(), 'Inné');
     });
 
     testWidgets('épuisé : garde sa place alphabétique dans son groupe, entre '
@@ -266,28 +261,31 @@ void main() {
       expect(topOf('Zone de vérité'), lessThan(topOf('Silence')));
     });
 
-    testWidgets('sort mineur inné : ni pastille « INNÉ », ni marqueur', (
-      tester,
-    ) async {
-      await _pump(tester, _detail(const [_innateCantrip]));
+    testWidgets(
+      'sort mineur inné : pastille d\'origine, sans marqueur d\'usage',
+      (tester) async {
+        await _pump(tester, _detail(const [_innateCantrip]));
 
-      expect(find.text('Lumières dansantes'), findsOneWidget);
-      expect(find.text('INNÉ'), findsNothing);
-      expect(find.text('Épuisé'), findsNothing);
-      expect(_usageDotsOutsideSlotDots(tester), findsNothing);
-    });
+        expect(
+          inSpellRow('Lumières dansantes', find.text('Inné')),
+          findsOneWidget,
+        );
+        expect(find.text('Épuisé'), findsNothing);
+        expect(_usageDotsOutsideSlotDots(tester), findsNothing);
+      },
+    );
 
-    testWidgets('sort ordinaire : ni pastille « INNÉ », ni marqueur', (
+    testWidgets('sort ordinaire : ni pastille d\'origine, ni marqueur', (
       tester,
     ) async {
       await _pump(tester, _detail(const [_preparedBefore]));
 
-      expect(find.text('INNÉ'), findsNothing);
+      expect(find.byKey(const ValueKey('spellOriginBadge')), findsNothing);
       expect(_usageDotsOutsideSlotDots(tester), findsNothing);
     });
 
-    testWidgets('les pastilles d\'emplacements du titre de groupe sont les '
-        'mêmes que le sort inné soit disponible ou épuisé', (tester) async {
+    testWidgets('les points d\'emplacements sont les mêmes que le sort inné '
+        'soit disponible ou épuisé', (tester) async {
       final semanticsHandle = tester.ensureSemantics();
       const slots = [CharacterSpellSlot(level: 2, total: 2, used: 1)];
 
@@ -295,7 +293,7 @@ void main() {
         await _pump(tester, _detail([spell], spellSlots: slots));
         expect(
           find.bySemanticsLabel('Niveau 2 : 1 sur 2 emplacements disponibles'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
       }
 
@@ -304,15 +302,11 @@ void main() {
   });
 
   group('sémantique', () {
-    testWidgets('disponible : un seul nœud pour pastille + marqueur', (
-      tester,
-    ) async {
+    testWidgets('disponible : marqueur lu une fois', (tester) async {
       final semanticsHandle = tester.ensureSemantics();
       await _pump(tester, _detail(const [_innate]));
 
       expect(find.bySemanticsLabel(RegExp(_availableLabel)), findsOneWidget);
-      // Le texte « INNÉ » n'est pas annoncé en plus (excludeSemantics).
-      expect(find.bySemanticsLabel(RegExp('INNÉ')), findsNothing);
 
       semanticsHandle.dispose();
     });
@@ -325,7 +319,6 @@ void main() {
 
       expect(find.bySemanticsLabel(RegExp(_spentLabel)), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(_availableLabel)), findsNothing);
-      expect(find.bySemanticsLabel(RegExp('INNÉ')), findsNothing);
       expect(find.bySemanticsLabel(RegExp('^Épuisé')), findsNothing);
 
       semanticsHandle.dispose();
@@ -374,116 +367,45 @@ void main() {
       innateUsesSpent: 1,
     );
 
-    Finder badgeOf() => find
-        .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
-        .first;
-
-    testWidgets('échelle 1.0 : une seule ligne, pastille en face du nom', (
-      tester,
-    ) async {
-      _useScreen(tester, const Size(320, 568), 1);
-      await _pump(tester, _detail(const [_innate]));
-      expect(tester.takeException(), isNull);
-
-      final name = tester.getRect(find.text('Ténèbres'));
-      final badge = tester.getRect(badgeOf());
-      expect(badge.left, greaterThan(name.right));
-      expect(badge.center.dy, closeTo(name.center.dy, 2));
-      expect(tester.widget<Text>(find.text('Ténèbres')).maxLines, 1);
-    });
-
-    testWidgets('échelle 1.29 : encore une seule ligne (seuil à 1.3)', (
-      tester,
-    ) async {
-      _useScreen(tester, const Size(320, 568), 1.29);
-      await _pump(tester, _detail(const [_innate]));
-      expect(tester.takeException(), isNull);
-
-      expect(
-        tester.getRect(badgeOf()).left,
-        greaterThan(tester.getRect(find.text('Ténèbres')).right),
-      );
-    });
-
-    // Pas d'échelle 3.0 ici : sur 320 px de large, le TITRE du groupe
-    // (« Niveau 2 », hors périmètre) déborde déjà avec la police de test,
-    // indépendamment de la ligne de sort — voir le test du plafond à 2.0
-    // ci-dessous pour l'échelle 3.0.
-    for (final textScale in [1.3, 2.0]) {
+    for (final textScale in [1.0, 1.3, 2.0, 3.0]) {
       for (final spell in const [longNamed, longNamedSpent]) {
         final state = spell.innateUsesSpent == 0 ? 'disponible' : 'épuisé';
 
         testWidgets('320x568, échelle $textScale, $state, nom très long avec '
-            'dé : deux lignes sans débordement — nom sur 2 lignes max avec '
-            'ellipse, pastille et marqueur dessous, alignés à gauche', (
+            'dé : rien ne déborde, pastilles et dé dans l\'écran', (
           tester,
         ) async {
           _useScreen(tester, const Size(320, 568), textScale);
           await _pump(tester, _detail([spell]));
+          await tester.scrollUntilVisible(
+            inSpellRow(spell.name, find.text('8d6')),
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
           expect(tester.takeException(), isNull);
 
-          final nameText = tester.widget<Text>(find.text(spell.name));
-          expect(nameText.maxLines, 2);
-          expect(nameText.overflow, TextOverflow.ellipsis);
-
-          final name = tester.getRect(find.text(spell.name));
-          final badge = tester.getRect(badgeOf());
-          expect(badge.left, name.left);
-          expect(badge.top, greaterThanOrEqualTo(name.bottom));
-          expect(badge.right, lessThanOrEqualTo(320));
-          // Le dé reste sur la première ligne, avec le nom.
-          final dice = tester.getRect(find.text('8d6'));
-          expect(dice.bottom, lessThanOrEqualTo(badge.top));
-          expect(dice.right, lessThanOrEqualTo(320));
-
-          if (spell.innateUsesSpent > 0) {
-            final spent = tester.getRect(find.text('Épuisé'));
-            expect(spent.left - badge.right, AppSpacing.xs);
-            expect(spent.right, lessThanOrEqualTo(320));
-          } else {
-            final dot = tester.getRect(_usageDotsOutsideSlotDots(tester));
-            expect(dot.left - badge.right, AppSpacing.xs);
+          for (final finder in [
+            find.byKey(const ValueKey('spellOriginBadge')),
+            find.text('8d6'),
+            if (spell.innateUsesSpent > 0)
+              find.text('Épuisé')
+            else
+              _usageDotsOutsideSlotDots(tester),
+          ]) {
+            expect(tester.getRect(finder).right, lessThanOrEqualTo(320));
           }
         });
       }
     }
 
-    testWidgets('deux lignes : la pastille est à AppSpacing.xs sous la ligne '
-        'du nom', (tester) async {
-      _useScreen(tester, const Size(320, 568), 1.3);
-      await _pump(tester, _detail(const [_innate]));
+    testWidgets('empilée : le nom garde toutes ses lignes, sans ellipse', (
+      tester,
+    ) async {
+      _useScreen(tester, const Size(320, 1600), 2);
+      await _pump(tester, _detail(const [longNamed]));
 
-      final name = tester.getRect(find.text('Ténèbres'));
-      final badge = tester.getRect(badgeOf());
-      expect(badge.top - name.bottom, AppSpacing.xs);
-    });
-
-    testWidgets('pastille et marqueur plafonnés à l\'échelle 2.0, le nom '
-        'continue de suivre l\'échelle système', (tester) async {
-      // Écran portrait large : à 390 px, le titre du groupe (hors
-      // périmètre) déborde de 4 px à l'échelle 3.0 avec la police de test.
-      _useScreen(tester, const Size(430, 932), 3);
-      await _pump(tester, _detail(const [_innateSpent]));
-      expect(tester.takeException(), isNull);
-
-      double scaled(Finder finder, double fontSize) =>
-          MediaQuery.textScalerOf(tester.element(finder)).scale(fontSize);
-      expect(scaled(find.text('INNÉ'), 10), 20);
-      expect(scaled(find.text('Épuisé'), 11), 22);
-      expect(scaled(find.text('Ténèbres'), 13), 39);
-    });
-
-    testWidgets('un sort ordinaire reste sur une seule ligne à l\'échelle '
-        '1.3 (mise en page propre aux sorts innés)', (tester) async {
-      _useScreen(tester, const Size(320, 568), 1.3);
-      await _pump(tester, _detail(const [_preparedBefore]));
-      expect(tester.takeException(), isNull);
-
-      expect(tester.widget<Text>(find.text('Aide')).maxLines, 1);
-      expect(
-        tester.getRect(find.text('PRÉPARÉ')).left,
-        greaterThan(tester.getRect(find.text('Aide')).right),
-      );
+      final name = tester.widget<Text>(find.text(longNamed.name));
+      expect(name.maxLines, isNull);
     });
   });
 
@@ -560,7 +482,7 @@ void main() {
         actionsDisabled: true,
       );
 
-      expect(find.text('INNÉ'), findsOneWidget);
+      expect(find.text('Inné'), findsOneWidget);
       expect(find.text('Épuisé'), findsOneWidget);
 
       await tester.tap(find.text('Ténèbres'));
@@ -590,42 +512,27 @@ void main() {
       hasInnateRoute: true,
     );
 
-    testWidgets('échelle 1.0 : pastille « INNÉ » ET libellé de préparation '
-        'coexistent sur la ligne (aucune ne masque l\'autre)', (tester) async {
+    testWidgets('préparé par sa classe : pastille « Inné », usage et rond '
+        'doré qui dé-prépare la route ordinaire', (tester) async {
       await _pump(tester, _detail(const [dualRoute]));
 
-      expect(find.text('INNÉ'), findsOneWidget);
-      expect(find.text('PRÉPARÉ'), findsOneWidget);
+      expect(inSpellRow('Thaumaturgie', find.text('Inné')), findsOneWidget);
+      expect(_usageDotsOutsideSlotDots(tester), findsOneWidget);
+      expect(spellMarkerGlyph(tester, 'Thaumaturgie'), SheetGlyph.bookmark);
+      expect(spellToggleEnabled(tester, 'Thaumaturgie'), isTrue);
     });
 
-    testWidgets('statut "connu" (non préparé) : pastille « INNÉ » toujours '
-        'présente, libellé "NON PRÉPARÉ" aussi — la route innée ne dépend '
-        'pas de l\'état de préparation de la route ordinaire', (tester) async {
+    testWidgets('non préparé par sa classe : rond pointillé, la route innée ne '
+        'dépend pas de la préparation', (tester) async {
       await _pump(tester, _detail(const [dualRouteUnprepared]));
 
-      expect(find.text('INNÉ'), findsOneWidget);
-      expect(find.text('NON PRÉPARÉ'), findsOneWidget);
-    });
-
-    testWidgets('grandes polices (deux lignes) : pastille « INNÉ » ET '
-        'libellé de préparation passent ensemble sous le nom, aucun n\'est '
-        'perdu', (tester) async {
-      _useScreen(tester, const Size(320, 568), 1.3);
-      await _pump(tester, _detail(const [dualRoute]));
-      expect(tester.takeException(), isNull);
-
-      expect(find.text('INNÉ'), findsOneWidget);
-      expect(find.text('PRÉPARÉ'), findsOneWidget);
-      final badge = tester.getRect(
-        find
-            .ancestor(of: find.text('INNÉ'), matching: find.byType(Container))
-            .first,
+      expect(inSpellRow('Thaumaturgie', find.text('Inné')), findsOneWidget);
+      expect(_usageDotsOutsideSlotDots(tester), findsOneWidget);
+      expect(
+        spellMarkerGlyph(tester, 'Thaumaturgie'),
+        SheetGlyph.bookmarkOutline,
       );
-      final prepared = tester.getRect(find.text('PRÉPARÉ'));
-      // Les deux badges sont bien sur la même (seconde) ligne, sous le nom.
-      final name = tester.getRect(find.text('Thaumaturgie'));
-      expect(badge.top, greaterThanOrEqualTo(name.bottom));
-      expect(prepared.left, greaterThan(badge.right));
+      expect(spellToggleEnabled(tester, 'Thaumaturgie'), isTrue);
     });
 
     testWidgets('tap puis « Lancer (sort inné) » : lance sans emplacement, '
@@ -692,12 +599,12 @@ void main() {
   group('locale anglaise', () {
     // Même rationale que les autres lots du chantier "traduction de l'app"
     // Phase B : vérifie qu'un texte anglais s'affiche réellement.
-    testWidgets('pastille « INNATE » et marqueur en anglais', (tester) async {
+    testWidgets('pastille « Innate » et marqueur en anglais', (tester) async {
       final semanticsHandle = tester.ensureSemantics();
 
       await _pump(tester, _detail(const [_innate]), locale: const Locale('en'));
 
-      expect(find.text('INNATE'), findsOneWidget);
+      expect(find.text('Innate'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
           RegExp(

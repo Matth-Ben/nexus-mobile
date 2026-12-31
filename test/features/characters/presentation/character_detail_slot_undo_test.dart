@@ -17,6 +17,7 @@ import 'package:personnages/features/characters/presentation/character_detail_sc
 import 'package:personnages/features/characters/presentation/providers/character_detail_provider.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_slot_used_snack_bar.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/fake_slot_repository.dart';
@@ -283,7 +284,7 @@ void main() {
       final repository = await _pump(tester, wizardDetail(level3Used: 1));
       await _cast(tester, 'Boule de feu'); // used 2
       // Correction : +1 (rend un emplacement) -> used 1.
-      await tester.tap(find.text('Corriger'));
+      await tester.tap(find.byKey(CharacterSpellSlotsCard.correctionKey));
       await tester.pumpAndSettle();
       await tester.tap(
         find.bySemanticsLabel(
@@ -308,7 +309,7 @@ void main() {
       final handle = tester.ensureSemantics();
       final repository = await _pump(tester, wizardDetail(level3Used: 1));
       await _cast(tester, 'Boule de feu'); // used 2
-      await tester.tap(find.text('Corriger'));
+      await tester.tap(find.byKey(CharacterSpellSlotsCard.correctionKey));
       await tester.pumpAndSettle();
       Finder plus() => find.bySemanticsLabel(
         RegExp(r'Niveau 3 : \d restants sur 2\. Ajouter un emplacement'),

@@ -21,6 +21,8 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/core/widgets/wood_header_icon_button.dart';
@@ -33,6 +35,7 @@ import 'package:personnages/features/characters/domain/character_class_choice.da
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/character_gallery_photo.dart';
@@ -45,6 +48,7 @@ import 'package:personnages/features/characters/presentation/providers/proficien
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
@@ -54,6 +58,7 @@ import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
+import '../../../support/spell_row_finders.dart';
 
 import 'package:personnages/core/widgets/wood_back_header.dart';
 
@@ -95,6 +100,19 @@ class _EmptyProficiencyCatalogRepository
   @override
   Future<ProficiencyCatalog> fetchCatalog() async => const ProficiencyCatalog();
 }
+
+/// Une classe connue des règles de préparation : sans elle, pas de carte
+/// « SORTS PRÉPARÉS » ni de filtre.
+const _preparingClass = [
+  CharacterDetailClassRow(
+    classId: 1,
+    hitDie: 6,
+    className: 'Magicien',
+    level: 5,
+    isPrimary: true,
+    savingThrowProficiencies: ['int', 'wis'],
+  ),
+];
 
 const _baseDetail = CharacterDetail(
   id: 'char-1',
@@ -617,7 +635,7 @@ void main() {
 
   // Sort inné de niveau >= 1 (D08) : pastille et marqueur affichés d'après
   // `innate_uses_spent`, sans aucune action.
-  testWidgets('onglet Sorts : un sort inné épuisé affiche « INNÉ » et '
+  testWidgets('onglet Sorts : un sort inné épuisé affiche « Inné » et '
       '« Épuisé », un sort inné disponible sa pastille, aucun tap', (
     tester,
   ) async {
@@ -646,7 +664,8 @@ void main() {
     await tester.tap(find.text('SORTS'));
     await tester.pumpAndSettle();
 
-    expect(find.text('INNÉ'), findsNWidgets(2));
+    // Sans donnée de race sur le sort : « Inné », pas le nom de la race.
+    expect(find.text('Inné'), findsNWidgets(2));
     expect(find.text('Épuisé'), findsOneWidget);
 
     await tester.tap(find.text('Ténèbres'));
@@ -708,6 +727,107 @@ void main() {
       expect(find.text('LANCER'), findsNothing);
     },
   );
+
+  group('onglet Sorts en lecture seule (ticket Project #7 #417)', () {
+    final search = find.byTooltip('Rechercher');
+    final spells = _baseDetail.copyWith(
+      classes: _preparingClass,
+      spells: const [
+        CharacterSpellEntry(
+          id: 1,
+          name: 'Bouclier',
+          level: 1,
+          school: 'Abjuration',
+          status: SpellStatus.prepared,
+        ),
+        CharacterSpellEntry(
+          id: 2,
+          name: 'Alarme',
+          level: 1,
+          school: 'Abjuration',
+          status: SpellStatus.known,
+        ),
+      ],
+      spellSlots: const [CharacterSpellSlot(level: 1, total: 4, used: 2)],
+    );
+
+    Future<void> openSpells(WidgetTester tester) async {
+      await pumpSharedView(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SORTS'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('ronds, emplacements et préparation affichés, sans crayon ni '
+        'bascule : le rond ouvre le détail', (tester) async {
+      fakeRepository.detailToReturn = spells;
+      await openSpells(tester);
+
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
+      expect(find.byKey(CharacterSpellSlotsCard.correctionKey), findsNothing);
+      expect(find.text('SORTS\u00A0PRÉPARÉS'), findsOneWidget);
+      expect(spellMarkerGlyph(tester, 'Bouclier'), SheetGlyph.bookmark);
+      expect(spellMarkerGlyph(tester, 'Alarme'), SheetGlyph.bookmarkOutline);
+      expect(spellToggleEnabled(tester, 'Bouclier'), isNull);
+      expect(spellToggleEnabled(tester, 'Alarme'), isNull);
+      expect(find.byTooltip('Préparer Alarme'), findsNothing);
+
+      await tester.tapAt(
+        tester.getCenter(inSpellRow('Alarme', find.byType(SheetRowMarker))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('ALARME'), findsOneWidget);
+      expect(find.text('Préparer ce sort'), findsNothing);
+      expect(find.text('LANCER'), findsNothing);
+    });
+
+    testWidgets('loupe d’en-tête : ouvre le champ et ses filtres, le fermer '
+        'les efface', (tester) async {
+      fakeRepository.detailToReturn = spells;
+      await openSpells(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(const Key('spellFilterButton')), findsNothing);
+
+      await tester.tap(search);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('spellFilterButton')), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'ala');
+      await tester.pumpAndSettle();
+      expect(spellNamesInOrder(tester), ['Alarme']);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      expect(spellNamesInOrder(tester), ['Bouclier', 'Alarme']);
+    });
+
+    testWidgets('sans sort : pas de loupe, « Aucun sort »', (tester) async {
+      fakeRepository.detailToReturn = _baseDetail.copyWith(
+        classes: _preparingClass,
+      );
+      await openSpells(tester);
+      expect(find.text('Aucun sort'), findsOneWidget);
+      expect(search, findsNothing);
+    });
+
+    testWidgets('rechargement en échec : la loupe disparaît avec le contenu', (
+      tester,
+    ) async {
+      fakeRepository.detailToReturn = spells;
+      await openSpells(tester);
+      expect(search, findsOneWidget);
+
+      fakeRepository.errorToThrow = const CharacterFailure('Hors ligne.');
+      ProviderScope.containerOf(
+        tester.element(find.byType(SharedCharacterViewScreen)),
+      ).invalidate(sharedCharacterProvider);
+      await tester.pumpAndSettle();
+      expect(find.text('Bouclier'), findsNothing);
+      expect(search, findsNothing);
+    });
+  });
 
   // BUG CORRIGE (qa-testeur a trouve le defaut le 29/10/2026, corrige par
   // dev-flutter le meme jour) -- trappe de regression permanente, conservee
@@ -789,6 +909,7 @@ void main() {
           'spell_preparation_filter_preference': 'prepared',
         });
         fakeRepository.detailToReturn = _baseDetail.copyWith(
+          classes: _preparingClass,
           spells: const [cantrip, preparedSpell, unpreparedSpell],
         );
 
@@ -797,7 +918,7 @@ void main() {
         await tester.tap(find.text('SORTS'));
         await tester.pumpAndSettle();
 
-        expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
+        expect(find.text('SORTS\u00A0PRÉPARÉS'), findsOneWidget);
         expect(find.text('Bouclier'), findsOneWidget);
         expect(find.text('Lumière'), findsOneWidget);
         if (find.text('Projectile magique').evaluate().isNotEmpty) {
@@ -823,6 +944,7 @@ void main() {
         'partagée démarre sur "Tous", même comportement que l\'ancien état '
         'local', (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
+        classes: _preparingClass,
         spells: const [cantrip, preparedSpell, unpreparedSpell],
       );
 

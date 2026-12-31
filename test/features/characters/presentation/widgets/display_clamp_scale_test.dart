@@ -113,7 +113,6 @@ Widget _spellsTab(CharacterDetail detail) => CharacterSpellsTabBody(
   detail: detail,
   onCastSpell: (_, _) {},
   onTogglePrepared: (_) {},
-  onUseFeature: (_) {},
 );
 
 /// Aucun mot coupé dans la carte affichée, titre compris (toutes polices).
@@ -246,7 +245,8 @@ void main() {
     scroll: false,
   );
 
-  // V3-1 : carte « PRÉPARATION DES SORTS » et compteur « SORTS PRÉPARÉS 2/2 ».
+  // Carte « SORTS PRÉPARÉS » et onglet Sorts : aucun texte en police pixel
+  // depuis le ticket #417.
   displayScaleMatrix(
     'carte préparation des sorts (V3-1)',
     () => SpellPreparationCard(
@@ -261,12 +261,9 @@ void main() {
         ),
       ],
     ),
-    // Le titre du compteur : les filtres sont des pastilles en police corps
-    // depuis le ticket #417 (grande police : `fiche_v3_controls_test.dart`).
-    minDisplayTexts: 1,
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
-
-  // V3-1 : onglet Sorts (EMPLACEMENTS DE SORTS, sections de sorts).
   displayScaleMatrix(
     'onglet Sorts (V3-1)',
     () => _spellsTab(
@@ -292,12 +289,15 @@ void main() {
       ),
     ),
     scroll: false,
-    minDisplayTexts: 2,
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
   displayScaleMatrix(
     'onglet Sorts sans sorts (état vide)',
     () => _spellsTab(_detail(classes: const [_wizard])),
     scroll: false,
+    minDisplayTexts: 0,
+    afterPump: _expectNoSplitWordInCard,
   );
 
   // V3-1 : inventaire, le nom de l'objet reste lisible (sur sa ligne).

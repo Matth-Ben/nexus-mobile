@@ -65,21 +65,17 @@ abstract final class SpellStatusFormatter {
 
   /// `true` si ce sort n'est pas préparé PAR LA CLASSE : un sort de niveau
   /// >= 1 simplement 'connu' — exactement les sorts pour lesquels [canCast]
-  /// est faux et [canTogglePrepared] vrai. Choisit l'icône à côté de « NON
-  /// PRÉPARÉ » dans l'onglet "Sorts" (voir
-  /// `presentation/widgets/character_spells_section.dart::_SpellRow`).
+  /// est faux et [canTogglePrepared] vrai.
   ///
-  /// La ligne grisée et le tri de cet onglet suivent, eux,
+  /// Le filtre et le tri de l'onglet "Sorts" suivent, eux,
   /// `InnateSpellUsage.awaitsPreparation`, qui part de cette règle mais
   /// exclut les sorts que le Legs fiélon 2024 tient préparés.
   static bool isUnprepared(CharacterSpellEntry spell) =>
       canTogglePrepared(spell) && spell.status == SpellStatus.known;
 
-  /// Libellé d'état de préparation affiché en face du nom du sort dans
-  /// l'onglet "Sorts" ("préparé"/"non préparé"), `null` pour un sort sans
-  /// notion de préparation à faire varier (sort mineur, inné, sort d'une
-  /// classe à sorts connus, accordé par une sous-classe — ce dernier porte
-  /// déjà sa pastille "DOMAINE"/"SERMENT").
+  /// Libellé d'état de préparation ("préparé"/"non préparé"), `null` pour un
+  /// sort sans notion de préparation à faire varier (sort mineur, inné, sort
+  /// d'une classe à sorts connus, accordé par une sous-classe).
   static String? preparationLabel(CharacterSpellEntry spell) {
     if (!canTogglePrepared(spell)) return null;
     return spell.status == SpellStatus.prepared ? 'préparé' : 'non préparé';

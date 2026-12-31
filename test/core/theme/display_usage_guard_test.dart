@@ -92,9 +92,6 @@ const Map<String, (int, String)> _pixelInCardOrBadgeExceptions = {
     1,
     'permanente : Connexion.dc.html, titre de carte en pixel 11 (planche)',
   ),
-  // Onglet Sorts.
-  'lib/features/characters/presentation/widgets/character_spells_tab_body.dart':
-      (1, '#423 (Sorts : carte des emplacements)'),
   // Onglet Histoire.
   'lib/features/characters/presentation/widgets/character_story_tab_body.dart':
       (1, '#426 (Histoire : cartes de champ)'),

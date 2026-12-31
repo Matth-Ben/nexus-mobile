@@ -91,6 +91,9 @@ class SheetSearchField extends StatelessWidget {
                 onChanged: onChanged,
                 autocorrect: false,
                 textInputAction: TextInputAction.search,
+                // Au focus, Flutter fait défiler la page jusqu'au curseur et
+                // cette marge : avec 20, il s'arrêterait 2 sous le haut de page.
+                scrollPadding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
                 style: AppTypography.searchInput,
                 decoration: InputDecoration(
                   isCollapsed: true,

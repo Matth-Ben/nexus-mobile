@@ -5758,18 +5758,6 @@ abstract class AppLocalizations {
   /// **'Changer'**
   String get currencyConversionSheetApplyButton;
 
-  /// Titre "SORTS" affiché au-dessus du bloc "Magie de pacte" dans `CharacterSpellsSection` (uniquement visible si le personnage a de la magie de pacte, voir `hasPact`).
-  ///
-  /// In fr, this message translates to:
-  /// **'SORTS'**
-  String get characterSpellsSectionTitle;
-
-  /// Libellé de `_PactSlotBanner`, à côté de l'icône de flamme.
-  ///
-  /// In fr, this message translates to:
-  /// **'Magie de pacte — Niveau {level}'**
-  String characterSpellsSectionPactLabel(int level);
-
   /// `Semantics.label` de `SpellSlotDots` pour un emplacement de pacte (`slot.isPact`).
   ///
   /// In fr, this message translates to:
@@ -5786,7 +5774,7 @@ abstract class AppLocalizations {
   /// **'Emplacements de sorts : {remaining} restants sur {total}'**
   String characterSpellsSectionSlotsSemanticLabel(int remaining, int total);
 
-  /// `Semantics.label` d'une ligne d'emplacements d'un niveau (carte des emplacements, compteur du titre de groupe de sorts).
+  /// `Semantics.label` d'un niveau de la carte des emplacements.
   ///
   /// In fr, this message translates to:
   /// **'Niveau {level} : {remaining} sur {total} emplacements disponibles'**
@@ -5796,19 +5784,13 @@ abstract class AppLocalizations {
     int total,
   );
 
-  /// `Semantics.label` de `_GrantBadge` — `sourceLabel` reste `SpellGrantSource.label` (domain, non traduit, voir le registre de dette technique).
+  /// Badge d'un sort inné dont la race n'est pas connue (import, ancien cache) ; sinon le badge porte le nom de la race.
   ///
   /// In fr, this message translates to:
-  /// **'Toujours préparé, accordé par : {sourceLabel}'**
-  String characterSpellsSectionGrantBadgeSemanticLabel(String sourceLabel);
-
-  /// Libellé de la pastille `_RowBadge` d'un sort inné (`_InnateUsage`).
-  ///
-  /// In fr, this message translates to:
-  /// **'INNÉ'**
+  /// **'Inné'**
   String get characterSpellsSectionInnateBadgeLabel;
 
-  /// Texte affiché à la place de la pastille pleine quand l'usage inné est épuisé (`_InnateUsage`).
+  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`).
   ///
   /// In fr, this message translates to:
   /// **'Épuisé'**
@@ -5829,12 +5811,6 @@ abstract class AppLocalizations {
   /// **'Sort inné, épuisé, disponible après un repos long'**
   String get characterSpellsSectionInnateExhaustedSemanticLabel;
 
-  /// Titre de `CharacterClassFeaturesCard` en pied de cet onglet (D142, registre de dette technique : point du titre littéral refermé par ce lot).
-  ///
-  /// In fr, this message translates to:
-  /// **'INVOCATIONS & APTITUDES À USAGE LIMITÉ'**
-  String get characterSpellsTabBodyLimitedUseFeaturesCardTitle;
-
   /// `hintText` du champ de recherche de l'onglet "Sorts".
   ///
   /// In fr, this message translates to:
@@ -5847,64 +5823,64 @@ abstract class AppLocalizations {
   /// **'Effacer'**
   String get characterSpellsTabBodySearchClearTooltip;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.all`.
+  /// Tooltip de la croix du champ de recherche de l'onglet "Sorts" quand il est vide : ferme le champ et retire les filtres.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer la recherche'**
+  String get characterSpellsTabBodySearchCloseTooltip;
+
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.all`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort'**
   String get characterSpellsTabBodyNoMatchAllLabel;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.prepared`.
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.prepared`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort préparé'**
   String get characterSpellsTabBodyNoMatchPreparedLabel;
 
-  /// Libellé "kind" de `_NoMatchState` pour le filtre `SpellPreparationFilter.unprepared`.
+  /// Libellé "kind" des messages sans résultat pour le filtre `SpellPreparationFilter.unprepared`.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort non préparé'**
   String get characterSpellsTabBodyNoMatchUnpreparedLabel;
 
-  /// Message de `_NoMatchState` quand la recherche est vide (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchAllLabel`).
+  /// Message quand le filtre de préparation ne laisse aucun sort (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchPreparedLabel`).
   ///
   /// In fr, this message translates to:
   /// **'{kind}.'**
   String characterSpellsTabBodyNoMatchMessageEmpty(String kind);
 
-  /// Message de `_NoMatchState` quand la recherche en cours ne donne aucun résultat.
+  /// Message quand la recherche en cours ne donne aucun résultat.
   ///
   /// In fr, this message translates to:
   /// **'{kind} pour « {query} ».'**
   String characterSpellsTabBodyNoMatchMessageQuery(String kind, String query);
 
-  /// Titre de `_EmptySpellsState` (aucun sort du tout sur la fiche).
+  /// Titre de la carte d'un lanceur sans aucun sort sur sa fiche.
   ///
   /// In fr, this message translates to:
-  /// **'AUCUN SORT'**
+  /// **'Aucun sort'**
   String get characterSpellsTabBodyEmptyStateTitle;
 
-  /// Sous-titre de `_EmptySpellsState`.
+  /// Texte de la carte d'un lanceur sans aucun sort sur sa fiche.
   ///
   /// In fr, this message translates to:
   /// **'Aucun sort sur cette fiche pour l\'instant. Pour les classes qui lancent des sorts, ils se choisissent depuis l\'assistant de création ou à la montée de niveau.'**
   String get characterSpellsTabBodyEmptyStateBody;
 
-  /// Message de `_NonCasterEmptyState` (classe sans emplacements de sorts).
+  /// Message de l'onglet "Sorts" d'un personnage qui ne lance pas de sorts.
   ///
   /// In fr, this message translates to:
   /// **'Ce personnage ne lance pas de sorts.'**
   String get characterSpellsTabBodyNonCasterMessage;
 
-  /// Titre de la carte des aptitudes à usage limité quand le personnage ne lance pas de sorts.
+  /// Titre de la carte des emplacements de sorts, en tête de sa première rangée.
   ///
   /// In fr, this message translates to:
-  /// **'RESSOURCES'**
-  String get characterSpellsTabBodyResourcesTitle;
-
-  /// Titre de la carte listant les emplacements de sorts de chaque niveau disponible.
-  ///
-  /// In fr, this message translates to:
-  /// **'EMPLACEMENTS DE SORTS'**
+  /// **'EMPLACEMENTS'**
   String get characterSpellsTabBodySlotsCardTitle;
 
   /// Libellé d'une ligne de pastilles de la carte des emplacements de sorts.
@@ -5912,6 +5888,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Niveau {level}'**
   String characterSpellsTabBodySlotsLevelLabel(int level);
+
+  /// Libellé de la tuile « bonus d'attaque des sorts » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'ATTAQUE'**
+  String get characterSpellsStatAttackLabel;
+
+  /// Libellé lecteur d'écran de la tuile ATTAQUE (`value` : bonus signé).
+  ///
+  /// In fr, this message translates to:
+  /// **'Attaque : {value}'**
+  String characterSpellsStatAttackSemantics(String value);
+
+  /// Libellé de la tuile « DD de sauvegarde des sorts » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'DD DE SAUVEGARDE'**
+  String get characterSpellsStatSaveDcLabel;
+
+  /// Libellé lecteur d'écran de la tuile DD DE SAUVEGARDE.
+  ///
+  /// In fr, this message translates to:
+  /// **'DD de sauvegarde : {value}'**
+  String characterSpellsStatSaveDcSemantics(int value);
+
+  /// Libellé de la tuile « caractéristique d'incantation » de l'onglet "Sorts".
+  ///
+  /// In fr, this message translates to:
+  /// **'CARACTÉRISTIQUE'**
+  String get characterSpellsStatAbilityLabel;
+
+  /// Libellé lecteur d'écran de la tuile CARACTÉRISTIQUE (`ability` : nom complet, ex. « Intelligence »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Caractéristique : {ability}'**
+  String characterSpellsStatAbilitySemantics(String ability);
+
+  /// Niveau d'emplacements dans la carte EMPLACEMENTS, devant ses points.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niv. {level}'**
+  String characterSpellsSlotLevelShortLabel(int level);
+
+  /// Emplacements de pacte (Occultiste) dans la carte EMPLACEMENTS, devant leurs points.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pacte niv. {level}'**
+  String characterSpellsSlotPactShortLabel(int level);
+
+  /// À droite du titre du groupe « Sorts mineurs ».
+  ///
+  /// In fr, this message translates to:
+  /// **'toujours prêts'**
+  String get characterSpellsCantripsMeta;
+
+  /// À droite du titre d'un groupe « Niveau N » : nombre total d'emplacements classiques de ce niveau, dépensés compris.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 emplacement} other{{count} emplacements}}'**
+  String characterSpellsSlotTotalMeta(int count);
+
+  /// Libellé lecteur d'écran du rond à cadenas d'un sort (sort mineur, accordé par une sous-classe, inné, ou d'une classe à sorts connus).
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours prêt'**
+  String get characterSpellsMarkerAlwaysReady;
+
+  /// Libellé lecteur d'écran du rond doré d'un sort préparé.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparé'**
+  String get characterSpellsMarkerPrepared;
+
+  /// Libellé lecteur d'écran du rond pointillé d'un sort à préparer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non préparé'**
+  String get characterSpellsMarkerUnprepared;
+
+  /// Bouton du rond pointillé d'un sort : le prépare.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparer {spellName}'**
+  String characterSpellsPrepareAction(String spellName);
+
+  /// Bouton du rond doré d'un sort : ne le prépare plus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus préparer {spellName}'**
+  String characterSpellsUnprepareAction(String spellName);
+
+  /// Mention d'un sort rituel dans le sous-titre de sa ligne (« Divination · action · rituel »).
+  ///
+  /// In fr, this message translates to:
+  /// **'rituel'**
+  String get characterSpellsRitualSubtitle;
 
   /// Titre de la sheet de choix d'emplacement (`_SpellSlotChoiceSheetContent`), `castSpellFlow`.
   ///
@@ -6073,7 +6145,7 @@ abstract class AppLocalizations {
   /// **'Composantes'**
   String get spellInfoPanelComponentsLabel;
 
-  /// Titre de `SpellPreparationCard`, réutilisé tel quel pour le titre de `showSpellPreparationInfoSheet` (même texte).
+  /// Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`).
   ///
   /// In fr, this message translates to:
   /// **'PRÉPARATION DES SORTS'**
@@ -6085,34 +6157,34 @@ abstract class AppLocalizations {
   /// **'Comment fonctionne la préparation des sorts ?'**
   String get spellPreparationCardInfoTooltip;
 
-  /// Libellé de `PreparedSpellsCounter` pour une classe donnée, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.
+  /// Base du `Semantics.label` du décompte d'une classe donnée, quand le personnage a plusieurs classes qui préparent (`PreparedSpellsCounter`).
   ///
   /// In fr, this message translates to:
   /// **'SORTS PRÉPARÉS — {className}'**
   String spellPreparationCardClassLabel(String className);
 
-  /// Libellé par défaut de `PreparedSpellsCounter` (rendu mono-classe historique).
+  /// Titre de `PreparedSpellsCounter`, et base du `Semantics.label` de son décompte quand une seule classe prépare.
   ///
   /// In fr, this message translates to:
   /// **'SORTS PRÉPARÉS'**
   String get spellPreparationCardDefaultLabel;
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count > limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count > limit`, à la suite du décompte (« 7 / 6 · limite dépassée de 1 »).
   ///
   /// In fr, this message translates to:
-  /// **'Limite dépassée de {overBy}'**
+  /// **'limite dépassée de {overBy}'**
   String spellPreparationCardOverLimitStatus(int overBy);
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count == limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count == limit`, à la suite du décompte.
   ///
   /// In fr, this message translates to:
-  /// **'Limite atteinte'**
+  /// **'limite atteinte'**
   String get spellPreparationCardLimitReachedStatus;
 
-  /// Phrase d'état de `PreparedSpellsCounter` quand `count < limit`.
+  /// Phrase d'état de `PreparedSpellsCounter` quand `count < limit`, à la suite du décompte (« 4 / 6 · encore 2 à choisir »).
   ///
   /// In fr, this message translates to:
-  /// **'{remaining, plural, =1{Encore 1 sort à préparer} other{Encore {remaining} sorts à préparer}}'**
+  /// **'encore {remaining} à choisir'**
   String spellPreparationCardRemainingToPrepareStatus(int remaining);
 
   /// Base du `Semantics.label` de `PreparedSpellsCounter` — complété par `spellPreparationCardCounterOverLimitSuffix` si la limite est dépassée.
@@ -6140,7 +6212,7 @@ abstract class AppLocalizations {
   /// Corps de la première entrée de `showSpellPreparationInfoSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, grisés, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».'**
+  /// **'Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, marqués d\'un rond pointillé, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».'**
   String get spellPreparationCardInfoEntryPrepareBody;
 
   /// Titre de la deuxième entrée de `showSpellPreparationInfoSheet`.
@@ -6208,12 +6280,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'PRÉPARER MES SORTS'**
   String get prepareSpellsSheetTitle;
-
-  /// Libellé de `PreparedSpellsCounter` pour une classe donnée dans `showPrepareSpellsSheet`, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.
-  ///
-  /// In fr, this message translates to:
-  /// **'SORTS PRÉPARÉS — {className}'**
-  String prepareSpellsSheetClassLabel(String className);
 
   /// `hintText` du champ de recherche de `showPrepareSpellsSheet`.
   ///
@@ -7353,13 +7419,7 @@ abstract class AppLocalizations {
   /// **'Concentration'**
   String get characterSpellsSectionConcentrationSemanticLabel;
 
-  /// Bouton de l'en-tête de la carte Emplacements qui ouvre la feuille de correction manuelle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Corriger'**
-  String get spellSlotCorrectionOpenButton;
-
-  /// Titre de la feuille de correction des emplacements.
+  /// Titre de la feuille de correction des emplacements, et infobulle du crayon qui l'ouvre.
   ///
   /// In fr, this message translates to:
   /// **'Corriger les emplacements'**
@@ -9453,18 +9513,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouvelle version disponible. Ouvrir la page de mise à jour.'**
   String get updateBannerCompactSemantics;
-
-  /// Lettre de la pastille « R » d'un sort rituel sur la ligne de sort.
-  ///
-  /// In fr, this message translates to:
-  /// **'R'**
-  String get characterSpellsSectionRitualBadgeLabel;
-
-  /// Libellé lecteur d'écran de la pastille « R » (sort rituel).
-  ///
-  /// In fr, this message translates to:
-  /// **'Rituel'**
-  String get characterSpellsSectionRitualSemanticLabel;
 
   /// Libellé de la ligne « Rituel » du panneau « Infos » d'un sort.
   ///

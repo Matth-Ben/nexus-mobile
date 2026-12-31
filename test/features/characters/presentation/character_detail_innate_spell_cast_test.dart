@@ -27,6 +27,7 @@ import 'package:personnages/features/characters/presentation/providers/character
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/spell_row_finders.dart';
 
 const _innateSpellId = 10;
 // D11 : message désormais affiché pour `setInnateSpellUsesSpent` hors ligne
@@ -277,9 +278,9 @@ void main() {
     final semanticsHandle = tester.ensureSemantics();
     final repository = await _pumpDetail(tester, _detail());
     await _openSpellsTab(tester);
-    expect(find.text('INNÉ'), findsOneWidget);
+    expect(inSpellRow('Ténèbres', find.text('Inné')), findsOneWidget);
     expect(find.text('Épuisé'), findsNothing);
-    expect(find.bySemanticsLabel(_slotsLabel), findsNWidgets(2));
+    expect(find.bySemanticsLabel(_slotsLabel), findsOneWidget);
 
     await _cast(tester, 'Ténèbres');
 
@@ -296,7 +297,7 @@ void main() {
     expect(find.text('ANNULER'), findsNothing);
     expect(find.text('Épuisé'), findsOneWidget);
     // Les pastilles d'emplacements du titre de groupe n'ont pas bougé.
-    expect(find.bySemanticsLabel(_slotsLabel), findsNWidgets(2));
+    expect(find.bySemanticsLabel(_slotsLabel), findsOneWidget);
 
     semanticsHandle.dispose();
   });
@@ -512,7 +513,7 @@ void main() {
 
       expect(repository.restTypes, [RestType.long]);
       expect(find.text('Épuisé'), findsNothing);
-      expect(find.text('INNÉ'), findsOneWidget);
+      expect(inSpellRow('Ténèbres', find.text('Inné')), findsOneWidget);
 
       await _cast(tester, 'Ténèbres');
       expect(repository.innateCalls, [
@@ -703,7 +704,7 @@ void main() {
         expect(repository.innateCalls, hasLength(1));
         await _openSpellsTab(tester);
         expect(find.text('Épuisé'), findsNothing);
-        expect(find.text('INNÉ'), findsOneWidget);
+        expect(inSpellRow('Ténèbres', find.text('Inné')), findsOneWidget);
       }
 
       // D11 : un lancer mis en file (hors ligne) n'est plus jamais annulé —
@@ -843,7 +844,7 @@ void main() {
           expect(repository.innateCalls, hasLength(1));
           await _openSpellsTab(tester);
           expect(find.text('Épuisé'), findsNothing);
-          expect(find.text('INNÉ'), findsOneWidget);
+          expect(inSpellRow('Ténèbres', find.text('Inné')), findsOneWidget);
 
           // Le sort se relance normalement.
           repository

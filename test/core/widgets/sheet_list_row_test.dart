@@ -588,9 +588,9 @@ void main() {
         tester,
         const Row(
           children: [
-            SheetRowMarker.gold(Icons.bookmark),
-            SheetRowMarker.teal(Icons.lock),
-            SheetRowMarker.dashed(icon: Icons.bookmark_border),
+            SheetRowMarker.gold(SheetGlyph.bookmark),
+            SheetRowMarker.teal(SheetGlyph.lock),
+            SheetRowMarker.dashed(glyph: SheetGlyph.bookmarkOutline),
           ],
         ),
       );
@@ -610,7 +610,11 @@ void main() {
                   .widget<CustomPaint>(
                     find.descendant(
                       of: dashed,
-                      matching: find.byType(CustomPaint),
+                      matching: find.byWidgetPredicate(
+                        (widget) =>
+                            widget is CustomPaint &&
+                            widget.painter is DashedBorderPainter,
+                      ),
                     ),
                   )
                   .painter!
@@ -619,12 +623,15 @@ void main() {
       expect(painter.strokeWidth, 1.5);
       expect(painter.shape, BoxShape.circle);
 
-      for (final (icon, size, color) in [
-        (Icons.bookmark, 13.0, AppColors.woodDark),
-        (Icons.lock, 12.0, AppColors.activeSlotBadgeText),
-        (Icons.bookmark_border, 13.0, AppColors.placeholder),
-      ]) {
-        final widget = tester.widget<Icon>(find.byIcon(icon));
+      for (final (index, (glyph, size, color)) in [
+        (SheetGlyph.bookmark, 13.0, AppColors.woodDark),
+        (SheetGlyph.lock, 12.0, AppColors.activeSlotBadgeText),
+        (SheetGlyph.bookmarkOutline, 13.0, AppColors.placeholder),
+      ].indexed) {
+        final widget = tester.widget<SheetGlyphIcon>(
+          find.byType(SheetGlyphIcon).at(index),
+        );
+        expect(widget.glyph, glyph);
         expect(widget.size, size);
         expect(widget.color, color);
       }
@@ -636,8 +643,8 @@ void main() {
         const Row(
           children: [
             SheetRowMarker.level('1'),
-            SheetRowMarker.gold(Icons.check),
-            SheetRowMarker.teal(Icons.check),
+            SheetRowMarker.gold(SheetGlyph.bookmark),
+            SheetRowMarker.teal(SheetGlyph.lock),
             SheetRowMarker.dashed(),
           ],
         ),
@@ -998,6 +1005,88 @@ void main() {
       expect(taps, ['ligne', 'ligne']);
       // Pas de réponse au double tap ni à l'appui long en attente.
       await tester.pumpAndSettle();
+    });
+
+    SheetListRow markerRow(List<String> taps, {bool enabled = true}) =>
+        SheetListRow(
+          title: 'Soins',
+          subtitle: 'Évocation · action · contact',
+          marker: const SheetRowMarker.gold(SheetGlyph.bookmark),
+          leadingAction: SheetRowLeadingAction(
+            key: const ValueKey('toggle'),
+            tooltip: 'Ne plus préparer Soins',
+            enabled: enabled,
+            onTap: () => taps.add('rond'),
+          ),
+          showChevron: true,
+          onTap: () => taps.add('ligne'),
+        );
+
+    testWidgets('rond de statut : son action sur toute la hauteur de la ligne, '
+        'sa largeur et ses écarts', (tester) async {
+      final taps = <String>[];
+      await pumpRow(tester, markerRow(taps), 1);
+      final marker = tester.getRect(find.byType(SheetRowMarker));
+      final row = tester.getRect(find.byType(SheetListRow));
+      expect(marker.size, const Size(26, 26));
+      expect(row.height, 37);
+      for (final point in [
+        marker.center,
+        Offset(marker.left - 8, marker.center.dy),
+        Offset(marker.right + 8, marker.center.dy),
+        Offset(marker.center.dx, row.top + 0.5),
+        Offset(marker.center.dx, row.bottom - 1.5),
+      ]) {
+        await tester.tapAt(point);
+      }
+      expect(taps, List.filled(5, 'rond'));
+      taps.clear();
+      await tester.tap(find.text('Soins'));
+      expect(taps, ['ligne']);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('enabled à false : tête à 0,6, bouton inactif, toucher sans '
+        'effet, même sur la ligne', (tester) async {
+      final handle = tester.ensureSemantics();
+      final taps = <String>[];
+      await pumpRow(tester, markerRow(taps), 1);
+      final toggle = find.byTooltip('Ne plus préparer Soins');
+      expect(
+        tester.getSemantics(toggle),
+        isSemantics(
+          tooltip: 'Ne plus préparer Soins',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          hasTapAction: true,
+        ),
+      );
+      Finder dimmed() => find.ancestor(
+        of: find.byType(SheetRowMarker),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 0.6,
+        ),
+      );
+      expect(dimmed(), findsNothing);
+
+      await pumpRow(tester, markerRow(taps, enabled: false), 1);
+      expect(dimmed(), findsOneWidget);
+      expect(
+        tester.getSemantics(toggle),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      await tester.tapAt(tester.getCenter(find.byType(SheetRowMarker)));
+      expect(taps, isEmpty);
+      await tester.tap(find.text('Soins'));
+      expect(taps, ['ligne']);
+      await tester.pumpAndSettle();
+      handle.dispose();
     });
 
     for (final scale in [1.5, 2.0, 3.0]) {

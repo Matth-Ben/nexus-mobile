@@ -3,139 +3,84 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/spell_list_filter.dart';
 import 'spell_filter_labels.dart';
 
-/// Au-delà de cette taille de police, le bouton « Filtres » passe sous le
-/// champ de recherche (pleine largeur) au lieu de rester à sa droite.
-const double _stackedTextScale = 1.3;
-
-const double _minTapSize = 44;
-
-/// Ligne « champ de recherche + bouton Filtres » de l'onglet « Sorts ».
-class SpellSearchRow extends StatelessWidget {
-  const SpellSearchRow({
-    required this.search,
-    required this.filter,
-    required this.onOpenFilters,
-    super.key,
-  });
-
-  final Widget search;
-  final SpellListFilter filter;
-  final VoidCallback onOpenFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    final stacked =
-        MediaQuery.textScalerOf(context).scale(1) > _stackedTextScale;
-    final button = SpellFilterButton(
-      count: filter.activeCount,
-      onPressed: onOpenFilters,
-      fullWidth: stacked,
-    );
-    if (stacked) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          search,
-          const SizedBox(height: AppSpacing.sm),
-          button,
-        ],
-      );
-    }
-    return Row(
-      children: [
-        Expanded(child: search),
-        const SizedBox(width: AppSpacing.sm),
-        button,
-      ],
-    );
-  }
-}
-
-/// Bouton « Filtres » (icône `tune`), avec pastille du nombre de filtres
-/// actifs. Le compte est aussi porté par le `Semantics`, la pastille seule
-/// n'étant pas un moyen suffisant de le transmettre.
+/// Bouton « Filtres » de l'onglet « Sorts », à droite du champ de recherche
+/// ouvert (ticket Project #7 #417, décision Q4) : 34×34 comme le champ, icône
+/// `tune` de 16 à toutes les tailles de police, zone de tap de 44×44.
+///
+/// Pastille du nombre de filtres actifs : le compte est aussi porté par le
+/// `Semantics`, la pastille seule n'étant pas un moyen suffisant de le
+/// transmettre.
 class SpellFilterButton extends StatelessWidget {
   const SpellFilterButton({
     required this.count,
     required this.onPressed,
-    this.fullWidth = false,
     super.key,
   });
 
+  static const double _size = SheetSearchField.minHeight;
+
   final int count;
   final VoidCallback onPressed;
-  final bool fullWidth;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final label = count > 0
-        ? l10n.spellFilterButtonActiveSemanticLabel(count)
-        : l10n.spellFilterButtonLabel;
-    final box = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(
-                color: AppColors.woodLight,
-                width: AppBorders.card,
-              ),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: InkWell(
-                key: const Key('spellFilterButton'),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                onTap: onPressed,
-                child: Center(
-                  child: fullWidth
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.tune,
-                              color: AppColors.textSecondary,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Flexible(
-                              child: Text(
-                                l10n.spellFilterButtonLabel,
-                                style: AppTypography.body(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : const Icon(Icons.tune, color: AppColors.textSecondary),
+    final radius = BorderRadius.circular(AppRadius.card);
+    return TapTargetExtender(
+      child: Semantics(
+        container: true,
+        button: true,
+        label: count > 0
+            ? l10n.spellFilterButtonActiveSemanticLabel(count)
+            : l10n.spellFilterButtonLabel,
+        excludeSemantics: true,
+        onTap: onPressed,
+        child: SizedBox.square(
+          dimension: _size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.parchmentCard,
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: AppColors.woodLight,
+                      width: AppBorders.card,
+                    ),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: const Key('spellFilterButton'),
+                      borderRadius: radius,
+                      onTap: onPressed,
+                      child: const Icon(
+                        Icons.tune,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              if (count > 0)
+                Positioned(
+                  top: -8,
+                  right: -8,
+                  child: IgnorePointer(child: _CountBadge(count: count)),
+                ),
+            ],
           ),
         ),
-        if (count > 0)
-          Positioned(top: -6, right: -6, child: _CountBadge(count: count)),
-      ],
-    );
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: fullWidth
-          ? SizedBox(height: 48, width: double.infinity, child: box)
-          : SizedBox(width: 48, height: 48, child: box),
+      ),
     );
   }
 }
@@ -176,8 +121,8 @@ class _CountBadge extends StatelessWidget {
   }
 }
 
-/// Ligne de puces récapitulatives des filtres actifs + « Tout effacer ».
-/// Absente (aucun widget) quand aucun filtre n'est actif.
+/// Puces récapitulatives des filtres actifs, puis « Tout effacer ». À ne
+/// monter que si [filter] est actif.
 class SpellActiveFiltersRow extends StatelessWidget {
   const SpellActiveFiltersRow({
     required this.filter,
@@ -185,67 +130,65 @@ class SpellActiveFiltersRow extends StatelessWidget {
     super.key,
   });
 
+  static const double _gap = 6;
+
   final SpellListFilter filter;
   final ValueChanged<SpellListFilter> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    if (!filter.isActive) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final levels = filter.levels.toList()..sort();
     final schools = filter.schools.toList()
       ..sort((a, b) => a.index.compareTo(b.index));
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm),
-      child: Wrap(
-        spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final level in levels)
-            _ActiveChip(
-              key: ValueKey('spellActiveFilter-level-$level'),
-              label: l10n.spellFilterLevelLabel(level),
-              onRemove: () => onChanged(
-                filter.copyWith(levels: {...filter.levels}..remove(level)),
-              ),
+    return Wrap(
+      spacing: _gap,
+      runSpacing: _gap,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final level in levels)
+          _ActiveChip(
+            key: ValueKey('spellActiveFilter-level-$level'),
+            label: l10n.spellFilterLevelLabel(level),
+            onRemove: () => onChanged(
+              filter.copyWith(levels: {...filter.levels}..remove(level)),
             ),
-          for (final school in schools)
-            _ActiveChip(
-              key: ValueKey('spellActiveFilter-school-${school.name}'),
-              label: l10n.spellFilterSchoolLabel(school),
-              onRemove: () => onChanged(
-                filter.copyWith(schools: {...filter.schools}..remove(school)),
-              ),
+          ),
+        for (final school in schools)
+          _ActiveChip(
+            key: ValueKey('spellActiveFilter-school-${school.name}'),
+            label: l10n.spellFilterSchoolLabel(school),
+            onRemove: () => onChanged(
+              filter.copyWith(schools: {...filter.schools}..remove(school)),
             ),
-          if (filter.concentration != SpellConcentrationFilter.all)
-            _ActiveChip(
-              key: const ValueKey('spellActiveFilter-concentration'),
-              label: l10n.spellFilterConcentrationLabel(filter.concentration),
-              onRemove: () => onChanged(
-                filter.copyWith(concentration: SpellConcentrationFilter.all),
-              ),
+          ),
+        if (filter.concentration != SpellConcentrationFilter.all)
+          _ActiveChip(
+            key: const ValueKey('spellActiveFilter-concentration'),
+            label: l10n.spellFilterConcentrationLabel(filter.concentration),
+            onRemove: () => onChanged(
+              filter.copyWith(concentration: SpellConcentrationFilter.all),
             ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: _minTapSize,
-              minWidth: _minTapSize,
-            ),
-            child: TextButton(
-              key: const Key('spellFilterClearAll'),
-              onPressed: () => onChanged(SpellListFilter.none),
-              child: Text(
-                l10n.spellFilterClearAll,
-                style: AppTypography.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+          ),
+        TapTargetExtender(
+          child: Semantics(
+            container: true,
+            button: true,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: const Key('spellFilterClearAll'),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                onTap: () => onChanged(SpellListFilter.none),
+                child: Text(
+                  l10n.spellFilterClearAll,
+                  style: AppTypography.cardMeta,
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -259,50 +202,38 @@ class _ActiveChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
-      container: true,
-      button: true,
-      excludeSemantics: true,
-      label: l10n.spellFilterRemoveSemanticLabel(label),
-      onTap: onRemove,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          onTap: onRemove,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: _minTapSize),
-            padding: const EdgeInsets.only(left: AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: AppColors.accentTeal,
-                width: AppBorders.card,
+    final radius = BorderRadius.circular(AppRadius.md);
+    return TapTargetExtender(
+      child: Semantics(
+        container: true,
+        button: true,
+        excludeSemantics: true,
+        label: l10n.spellFilterRemoveSemanticLabel(label),
+        onTap: onRemove,
+        child: Material(
+          color: AppColors.parchmentCard,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: AppColors.accentTeal, width: 1.5),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    label,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(
-                  width: _minTapSize - 12,
-                  height: _minTapSize - 4,
-                  child: Icon(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.xs,
+                children: [
+                  Flexible(child: Text(label, style: AppTypography.nameTag)),
+                  const Icon(
                     Icons.close,
-                    size: 16,
+                    size: 10,
                     color: AppColors.textSecondary,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

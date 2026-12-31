@@ -1,4 +1,5 @@
-// Filtres de l'onglet « Sorts » (P4) : bouton, feuille, puces récapitulatives,
+// Filtres de l'onglet « Sorts » (P4), à côté du champ ouvert par la loupe
+// (ticket #417) : bouton, feuille, puces récapitulatives,
 // état « aucun résultat », réinitialisation, accessibilité. Aucun favori ni
 // filtre rituel (décisions du 11/11/2026).
 
@@ -11,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
@@ -75,6 +78,7 @@ Widget _app({
   double scale = 1,
   Locale locale = const Locale('fr'),
   SpellCountAnnouncer? announcer,
+  CharacterSpellsTabController? controller,
 }) {
   return ProviderScope(
     child: MaterialApp(
@@ -92,6 +96,7 @@ Widget _app({
           onCastSpell: (_, _) {},
           onTogglePrepared: (_) {},
           announcer: announcer,
+          controller: controller,
         ),
       ),
     ),
@@ -105,14 +110,26 @@ Future<void> _pump(
   Locale locale = const Locale('fr'),
   SpellCountAnnouncer? announcer,
   Size size = const Size(390, 1600),
+  bool openSearch = true,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final controller = CharacterSpellsTabController();
   await tester.pumpWidget(
-    _app(detail: detail, scale: scale, locale: locale, announcer: announcer),
+    _app(
+      detail: detail,
+      scale: scale,
+      locale: locale,
+      announcer: announcer,
+      controller: controller,
+    ),
   );
   await tester.pumpAndSettle();
+  if (openSearch) {
+    controller.openSearch();
+    await tester.pumpAndSettle();
+  }
 }
 
 Future<void> _openSheet(WidgetTester tester) async {
@@ -264,7 +281,7 @@ void main() {
       expect(find.byType(SpellSlotDots), findsNWidgets(2));
       await _filter(tester, options: ['level-3', 'school-evocation']);
       expect(find.byType(SpellSlotDots), findsNWidgets(2));
-      expect(find.text('EMPLACEMENTS DE SORTS'), findsOneWidget);
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
 
       // Même sans aucun sort affiché.
       await _filter(tester, options: ['school-abjuration']);
@@ -275,14 +292,14 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _detail());
-      // Avant : « Niveau 1 » = carte Emplacements + bloc du niveau 1.
-      expect(find.text('Niveau 1'), findsNWidgets(2));
+      expect(find.text('NIVEAU 1'), findsOneWidget);
+      expect(find.text('SORTS MINEURS'), findsOneWidget);
       await _filter(tester, options: ['level-3']);
-      // Après : seule la ligne de la carte Emplacements reste ; le bloc du
-      // niveau 1 a disparu (et « Sorts mineurs » aussi).
-      expect(find.text('Niveau 1'), findsOneWidget);
-      expect(find.text('Sorts mineurs'), findsNothing);
-      expect(find.text('Niveau 3'), findsWidgets);
+      expect(find.text('NIVEAU 1'), findsNothing);
+      expect(find.text('SORTS MINEURS'), findsNothing);
+      expect(find.text('NIVEAU 3'), findsOneWidget);
+      // Les emplacements du niveau 1 restent affichés.
+      expect(find.text('Niv. 1'), findsOneWidget);
     });
   });
 
@@ -337,7 +354,12 @@ void main() {
       await _pump(tester, _detail());
       await _openSheet(tester);
       expect(
-        find.textContaining(RegExp('rituel|favori', caseSensitive: false)),
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.textContaining(
+            RegExp('rituel|favori', caseSensitive: false),
+          ),
+        ),
         findsNothing,
       );
       expect(find.byIcon(Icons.star), findsNothing);
@@ -363,7 +385,12 @@ void main() {
       await _pump(tester, _detail());
       await _openSheet(tester);
       await _tapOption(tester, 'level-1');
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byIcon(Icons.close),
+        ),
+      );
       await tester.pumpAndSettle();
       _expectVisible(_spells.map((s) => s.name).toList());
       expect(find.byKey(const Key('spellFilterClearAll')), findsNothing);
@@ -486,7 +513,7 @@ void main() {
         expect(find.text('Aucun sort ne correspond à ces filtres.'), findsOne);
         expect(find.byType(SpellSlotDots), findsNWidgets(2));
 
-        await tester.tap(find.text('RÉINITIALISER LES FILTRES'));
+        await tester.tap(find.text('Réinitialiser les filtres'));
         await tester.pumpAndSettle();
         _expectVisible(_spells.map((s) => s.name).toList());
         expect(
@@ -503,7 +530,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('Aucun sort pour « zzz ».'), findsOneWidget);
-      expect(find.text('RÉINITIALISER LES FILTRES'), findsNothing);
+      expect(find.text('Réinitialiser les filtres'), findsNothing);
       expect(
         find.text('Aucun sort ne correspond à ces filtres.'),
         findsNothing,
@@ -516,11 +543,39 @@ void main() {
       await _pump(tester, _detail(), locale: const Locale('en'));
       await _filter(tester, options: ['school-abjuration', 'level-3']);
       expect(find.text('No spell matches these filters.'), findsOneWidget);
-      expect(find.text('RESET FILTERS'), findsOneWidget);
+      expect(find.text('Reset filters'), findsOneWidget);
     });
   });
 
   group('portée du filtre', () {
+    testWidgets('fermer la recherche efface le texte et les filtres', (
+      tester,
+    ) async {
+      final announced = <String>[];
+      await _pump(
+        tester,
+        _detail(),
+        announcer: (_, text) => announced.add(text),
+      );
+      await _filter(tester, options: ['level-3']);
+      await tester.enterText(find.byType(TextField), 'vol');
+      await tester.pumpAndSettle();
+      _expectVisible(['Vol']);
+
+      // Une première croix vide le texte, la seconde ferme le champ.
+      await tester.tap(find.byTooltip('Effacer'));
+      await tester.pumpAndSettle();
+      _expectVisible(['Boule de feu', 'Vol']);
+      await tester.tap(find.byTooltip('Fermer la recherche'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byKey(const Key('spellFilterButton')), findsNothing);
+      expect(find.byKey(const Key('spellFilterClearAll')), findsNothing);
+      _expectVisible(_spells.map((s) => s.name).toList());
+      expect(announced.last, '6 sorts affichés');
+    });
+
     testWidgets('réinitialisé quand la fiche change de personnage', (
       tester,
     ) async {
@@ -596,18 +651,29 @@ void main() {
       expect(announced.last, '6 sorts affichés');
     });
 
-    testWidgets('cibles tactiles d\'au moins 44 dp', (tester) async {
+    testWidgets('bouton de 34 aligné sur le champ, zones de tap de 44', (
+      tester,
+    ) async {
       await _pump(tester, _detail());
-      final button = tester.getSize(find.byKey(const Key('spellFilterButton')));
-      expect(button.width, greaterThanOrEqualTo(48));
-      expect(button.height, greaterThanOrEqualTo(48));
-
       await _filter(tester, options: ['level-1']);
-      final chip = find.byKey(const ValueKey('spellActiveFilter-level-1'));
-      expect(tester.getSize(chip).height, greaterThanOrEqualTo(44));
-      final clear = find.byKey(const Key('spellFilterClearAll'));
-      expect(tester.getSize(clear).height, greaterThanOrEqualTo(44));
-      await _openSheet(tester);
+      // Le bouton « Filtres », une puce et « Tout effacer », plus petits que
+      // 44, prennent leur zone autour d'eux.
+      final button = tester.getRect(
+        find.ancestor(
+          of: find.byKey(const Key('spellFilterButton')),
+          matching: find.byType(TapTargetExtender),
+        ),
+      );
+      expect(button.size, const Size(34, 34));
+      final field = tester.getRect(find.byType(SheetSearchField));
+      expect(field.height, 34);
+      expect(field.top, button.top);
+      expect(button.left - field.right, 8);
+      expect(button.right, 390 - 16);
+
+      await tester.tapAt(button.centerRight + const Offset(4, 0));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
       for (final key in [
         'level-0',
         'level-1',
@@ -620,6 +686,22 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(44), reason: key);
         expect(size.width, greaterThanOrEqualTo(44), reason: key);
       }
+      await _applySheet(tester);
+
+      final chip = tester.getRect(
+        find.byKey(const ValueKey('spellActiveFilter-level-1')),
+      );
+      await tester.tapAt(chip.bottomCenter + const Offset(0, 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('spellFilterClearAll')), findsNothing);
+
+      await _filter(tester, options: ['level-1']);
+      final clear = tester.getRect(
+        find.byKey(const Key('spellFilterClearAll')),
+      );
+      await tester.tapAt(clear.bottomCenter + const Offset(0, 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('spellFilterClearAll')), findsNothing);
     });
 
     test('contraste du chiffre de la pastille au moins AA (4,5:1)', () {
@@ -648,12 +730,12 @@ void main() {
         scale: 2,
         size: const Size(360, 1800),
       );
-      // Le bouton passe sous le champ, pleine largeur.
-      final fieldBottom = tester.getBottomLeft(find.byType(TextField)).dy;
-      final buttonTop = tester
-          .getTopLeft(find.byKey(const Key('spellFilterButton')))
-          .dy;
-      expect(buttonTop, greaterThanOrEqualTo(fieldBottom));
+      // Le bouton reste une icône à droite du champ, à toutes les tailles.
+      final field = tester.getRect(find.byType(SheetSearchField));
+      final button = tester.getRect(find.byKey(const Key('spellFilterButton')));
+      expect(button.left, greaterThan(field.right));
+      expect(button.top, field.top);
+      expect(find.text('Filtres'), findsNothing);
 
       await _openSheet(tester);
       for (final school in [

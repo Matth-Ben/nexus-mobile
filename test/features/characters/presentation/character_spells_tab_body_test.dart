@@ -15,9 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/domain/spell_cast_block_reason.dart';
 import 'package:personnages/features/characters/data/character_spell_row_mapper.dart';
-import 'package:personnages/core/widgets/dice_type_badge.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
@@ -28,15 +28,16 @@ import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/providers/spell_preparation_filter_preference_provider.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
-import 'package:personnages/features/characters/presentation/widgets/class_feature_action_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_action_sheet.dart';
+import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/spell_row_finders.dart';
 
 /// Classe de départ par défaut : lanceuse de sorts (Magicien), pour que les
-/// tests portant sur le contenu/l'état vide "générique" (`AUCUN SORT`)
+/// tests portant sur le contenu/l'état vide "générique" (« Aucun sort »)
 /// n'atterrissent jamais sur l'état "cette classe ne lance pas de sorts" par
 /// défaut — voir le test dédié à ce second état ci-dessous.
 const _defaultClasses = [
@@ -76,20 +77,15 @@ CharacterDetail _detail({
 Future<void> _pump(
   WidgetTester tester,
   CharacterDetail detail, {
-  UseClassFeatureCallback? onUseFeature,
   CastSpellCallback? onCastSpell,
   ToggleSpellFlagCallback? onTogglePrepared,
   Locale locale = const Locale('fr'),
+  bool openSearch = false,
 }) async {
+  final controller = CharacterSpellsTabController();
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        // `CharacterClassFeaturesCard`/`class_feature_action_sheet.dart`/
-        // `class_feature_info_panel.dart` lisent `AppLocalizations.of
-        // (context)!` (chantier "traduction de l'app" Phase B, lot
-        // "Characters — classe/race/maîtrises") : sans ces delegates,
-        // l'appel renverrait `null` et le `!` planterait — ricochet trouvé
-        // en lançant la suite complète.
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
@@ -98,13 +94,23 @@ Future<void> _pump(
             detail: detail,
             onCastSpell: onCastSpell ?? (_, _) {},
             onTogglePrepared: onTogglePrepared ?? (_) {},
-            onUseFeature: onUseFeature,
+            controller: controller,
           ),
         ),
       ),
     ),
   );
+  if (openSearch) {
+    controller.openSearch();
+    await tester.pumpAndSettle();
+  }
 }
+
+/// Carte « SORTS PRÉPARÉS ».
+final Finder _preparedCard = find.byType(SpellPreparationCard);
+
+/// Décompte « 4 / 6 · … » lu dans la carte (un seul texte enrichi).
+Finder _count(String text) => find.textContaining(text, findRichText: true);
 
 void main() {
   // `CharacterSpellsTabBody` lit `sharedPreferencesProvider`
@@ -115,8 +121,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('la section sorts regroupe par niveau avec les pastilles '
-      'd\'emplacement', (tester) async {
+  testWidgets('une carte par niveau, les emplacements dans la leur', (
+    tester,
+  ) async {
     // find.bySemanticsLabel a besoin d'un arbre de sémantique actif — pas
     // construit par défaut dans un test de widget. `dispose()` doit être
     // appelé explicitement en fin de test (pas via `addTearDown`, qui
@@ -147,26 +154,22 @@ void main() {
       ),
     );
 
-    // Magicien avec un sort à préparer : carte de préparation en tête ; la
-    // carte "SORTS" ne porte plus que la magie de pacte (absente ici).
-    expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
+    // Magicien avec un sort à préparer : carte de préparation en tête.
+    expect(_preparedCard, findsOneWidget);
     expect(find.text('SORTS'), findsNothing);
-    expect(find.text('Sorts mineurs'), findsOneWidget);
+    expect(find.text('SORTS MINEURS'), findsOneWidget);
+    expect(find.text('toujours prêts'), findsOneWidget);
     expect(find.text('Lumière'), findsOneWidget);
-    expect(find.text('Niveau 1'), findsNWidgets(2));
+    expect(find.text('NIVEAU 1'), findsOneWidget);
+    expect(find.text('3 emplacements'), findsOneWidget);
     expect(find.text('Bouclier'), findsOneWidget);
-    // L'école ("(Évocation)"/"(Abjuration)") n'est plus affichée en bout de
-    // ligne depuis le recettage direction-artistique du 13/09.
-    expect(find.text('(Évocation)'), findsNothing);
-    expect(find.text('(Abjuration)'), findsNothing);
-    // Les emplacements de sorts sont rendus en pastilles graphiques (cercles
-    // pleins/vides), pas en glyphe Unicode coloré (contraste insuffisant,
-    // corrigé en revue direction-artistique — voir
-    // `character_spells_section.dart::_SpellSlotDots`) : on vérifie le
-    // libellé d'accessibilité plutôt qu'un `find.text` sur un caractère.
+    expect(spellSubtitle(tester, 'Lumière'), 'Évocation');
+    expect(spellSubtitle(tester, 'Bouclier'), 'Abjuration');
+    // Les points sont des cercles : c'est leur libellé d'accessibilité qui dit
+    // le nombre.
     expect(
       find.bySemanticsLabel('Niveau 1 : 2 sur 3 emplacements disponibles'),
-      findsNWidgets(2),
+      findsOneWidget,
     );
 
     semanticsHandle.dispose();
@@ -177,7 +180,7 @@ void main() {
   ) async {
     await _pump(tester, _detail());
 
-    expect(find.text('AUCUN SORT'), findsOneWidget);
+    expect(find.text('Aucun sort'), findsOneWidget);
     expect(find.text('SORTS'), findsNothing);
     expect(find.byIcon(Icons.auto_fix_high_outlined), findsOneWidget);
   });
@@ -204,7 +207,7 @@ void main() {
 
       expect(find.text('Ce personnage ne lance pas de sorts.'), findsOneWidget);
       expect(find.textContaining('archétype'), findsNothing);
-      expect(find.text('AUCUN SORT'), findsNothing);
+      expect(find.text('Aucun sort'), findsNothing);
     },
   );
 
@@ -229,7 +232,7 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
       expect(find.text('INFOS'), findsNothing);
       expect(find.text('LANCER'), findsNothing);
 
@@ -240,7 +243,7 @@ void main() {
     },
   );
 
-  group('ligne de sort : nom + dé, sans sous-titre de statut ni favori', () {
+  group('ligne de sort : rond de statut, dé, origine, sans favori', () {
     testWidgets('ni section "FAVORIS" ni étoile', (tester) async {
       await _pump(
         tester,
@@ -263,8 +266,8 @@ void main() {
       expect(find.byIcon(Icons.star_border), findsNothing);
     });
 
-    testWidgets('état "PRÉPARÉ"/"NON PRÉPARÉ" en face du nom, ligne non '
-        'préparée atténuée, sorts préparés en premier', (tester) async {
+    testWidgets('rond doré, pointillé ou cadenas ; aucun sort grisé ; sorts '
+        'préparés en premier', (tester) async {
       await _pump(
         tester,
         _detail(
@@ -294,18 +297,15 @@ void main() {
         ),
       );
 
-      // Un seul libellé de chaque : le sort mineur n'en porte aucun.
-      expect(find.text('PRÉPARÉ'), findsOneWidget);
-      expect(find.text('NON PRÉPARÉ'), findsOneWidget);
-
-      double opacityOf(String name) => tester
-          .widget<Opacity>(
-            find.ancestor(of: find.text(name), matching: find.byType(Opacity)),
-          )
-          .opacity;
-      expect(opacityOf('Bouclier'), 1);
-      expect(opacityOf('Lumière'), 1);
-      expect(opacityOf('Armure de mage'), lessThan(1));
+      expect(spellMarkerGlyph(tester, 'Bouclier'), SheetGlyph.bookmark);
+      expect(
+        spellMarkerGlyph(tester, 'Armure de mage'),
+        SheetGlyph.bookmarkOutline,
+      );
+      expect(spellMarkerGlyph(tester, 'Lumière'), SheetGlyph.lock);
+      for (final name in ['Bouclier', 'Armure de mage', 'Lumière']) {
+        expect(inSpellRow(name, find.byType(Opacity)), findsNothing);
+      }
 
       // "Bouclier" (préparé) avant "Armure de mage" (non préparé), malgré
       // l'ordre alphabétique.
@@ -315,8 +315,8 @@ void main() {
       );
     });
 
-    testWidgets('le dé de dégâts est collé au nom du sort, la pastille '
-        '"DOMAINE" en face à droite', (tester) async {
+    testWidgets('dé de dégâts en pastille à droite, origine de domaine dans '
+        'le sous-titre', (tester) async {
       await _pump(
         tester,
         _detail(
@@ -335,20 +335,19 @@ void main() {
         ),
       );
 
-      final nameRight = tester.getTopRight(find.text('Éclair traçant')).dx;
-      final diceRect = tester.getRect(find.byType(DiceTypeBadge));
-      final badgeLeft = tester.getTopLeft(find.text('DOMAINE')).dx;
-
-      // Dé immédiatement après le nom (simple gouttière), jamais repoussé à
-      // l'autre bout de la ligne.
-      expect(diceRect.left - nameRight, lessThan(16));
-      expect(badgeLeft, greaterThan(diceRect.right));
+      final row = tester.getRect(spellRow('Éclair traçant'));
+      final dice = tester.getRect(
+        inSpellRow('Éclair traçant', find.text('4d6')),
+      );
+      expect(dice.left, greaterThan(row.center.dx));
+      expect(spellSubtitle(tester, 'Éclair traçant'), 'Évocation · domaine');
+      expect(spellMarkerGlyph(tester, 'Éclair traçant'), SheetGlyph.lock);
     });
   });
 
   testWidgets(
-    'bloc "Magie de pacte" affiché quand pactSpellSlot non nul (total > 0), '
-    'pips en accentTeal',
+    'magie de pacte dans la carte EMPLACEMENTS quand pactSpellSlot non nul '
+    '(total > 0)',
     (tester) async {
       final semanticsHandle = tester.ensureSemantics();
 
@@ -373,8 +372,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Magie de pacte — Niveau 2'), findsOneWidget);
-      expect(find.byIcon(Icons.local_fire_department), findsOneWidget);
+      expect(find.text('Pacte niv. 2'), findsOneWidget);
       expect(
         find.bySemanticsLabel(
           'Emplacements de pacte : 1 restants sur 2 (niveau 2)',
@@ -386,7 +384,7 @@ void main() {
     },
   );
 
-  testWidgets('bloc "Magie de pacte" absent quand pactSpellSlot est null', (
+  testWidgets('ni pacte ni carte EMPLACEMENTS quand pactSpellSlot est null', (
     tester,
   ) async {
     await _pump(
@@ -404,12 +402,12 @@ void main() {
       ),
     );
 
-    expect(find.text('Magie de pacte'), findsNothing);
-    expect(find.byIcon(Icons.local_fire_department), findsNothing);
+    expect(find.textContaining('Pacte'), findsNothing);
+    expect(find.text('EMPLACEMENTS'), findsNothing);
   });
 
   testWidgets(
-    'bloc "Magie de pacte" absent quand pactSpellSlot.total vaut 0 (garde '
+    'ni pacte ni carte EMPLACEMENTS quand pactSpellSlot.total vaut 0 (garde '
     'défensive)',
     (tester) async {
       await _pump(
@@ -433,127 +431,32 @@ void main() {
         ),
       );
 
-      expect(find.byIcon(Icons.local_fire_department), findsNothing);
+      expect(find.textContaining('Pacte'), findsNothing);
+      expect(find.text('EMPLACEMENTS'), findsNothing);
     },
   );
 
-  group('carte "INVOCATIONS & APTITUDES À USAGE LIMITÉ" (recettage '
-      'direction-artistique du 13/09)', () {
-    testWidgets(
-      'affichée en pied d\'onglet, ne liste que les aptitudes non passives, '
-      'quand onUseFeature est fourni',
-      (tester) async {
-        await _pump(
-          tester,
-          _detail(
-            spells: const [
-              CharacterSpellEntry(
-                id: 1,
-                name: 'Bouclier',
-                level: 1,
-                school: 'Abjuration',
-                status: SpellStatus.known,
-              ),
-            ],
-            classFeatures: const [
-              CharacterClassFeature(
-                id: 1,
-                name: 'Invocation occulte',
-                level: 1,
-                usesMax: 1,
-                usesRemaining: 1,
-                restType: 'repos_long',
-              ),
-              CharacterClassFeature(id: 2, name: 'Aptitude passive', level: 1),
-            ],
-          ),
-          onUseFeature: (_) {},
-        );
-
-        expect(
-          find.text('INVOCATIONS & APTITUDES À USAGE LIMITÉ'),
-          findsOneWidget,
-        );
-        expect(find.text('Invocation occulte'), findsOneWidget);
-        expect(find.text('Aptitude passive'), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'absente quand onUseFeature est null (ex. vue en lecture seule)',
-      (tester) async {
-        await _pump(
-          tester,
-          _detail(
-            classFeatures: const [
-              CharacterClassFeature(
-                id: 1,
-                name: 'Invocation occulte',
-                level: 1,
-                usesMax: 1,
-                usesRemaining: 1,
-                restType: 'repos_long',
-              ),
-            ],
-          ),
-        );
-
-        expect(
-          find.text('INVOCATIONS & APTITUDES À USAGE LIMITÉ'),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets(
-      'absente quand aucune aptitude non passive n\'existe, même avec '
-      'onUseFeature fourni',
-      (tester) async {
-        await _pump(
-          tester,
-          _detail(
-            classFeatures: const [
-              CharacterClassFeature(id: 1, name: 'Aptitude passive', level: 1),
-            ],
-          ),
-          onUseFeature: (_) {},
-        );
-
-        expect(
-          find.text('INVOCATIONS & APTITUDES À USAGE LIMITÉ'),
-          findsNothing,
-        );
-      },
-    );
-
-    testWidgets('taper "Utiliser" appelle onUseFeature avec l\'aptitude', (
+  testWidgets('aucune aptitude à usage limité dans l\'onglet : elles sont dans '
+      'Apt. › Aptitudes (décision du 31/12/2026)', (tester) async {
+    await _pump(
       tester,
-    ) async {
-      CharacterClassFeature? used;
-      await _pump(
-        tester,
-        _detail(
-          classFeatures: const [
-            CharacterClassFeature(
-              id: 1,
-              name: 'Invocation occulte',
-              level: 1,
-              usesMax: 1,
-              usesRemaining: 1,
-              restType: 'repos_long',
-            ),
-          ],
-        ),
-        onUseFeature: (feature) => used = feature,
-      );
+      _detail(
+        classFeatures: const [
+          CharacterClassFeature(
+            id: 1,
+            name: 'Invocation occulte',
+            level: 1,
+            usesMax: 1,
+            usesRemaining: 1,
+            restType: 'repos_long',
+          ),
+        ],
+      ),
+    );
 
-      await tester.tap(find.text('Invocation occulte'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('UTILISER'));
-      await tester.pumpAndSettle();
-
-      expect(used?.id, 1);
-    });
+    expect(find.text('Invocation occulte'), findsNothing);
+    expect(find.text('RESSOURCES'), findsNothing);
+    expect(find.text('INVOCATIONS & APTITUDES À USAGE LIMITÉ'), findsNothing);
   });
 
   testWidgets(
@@ -624,19 +527,25 @@ void main() {
       ),
     ];
 
-    testWidgets('le champ de recherche est affiché dès qu\'au moins un sort '
-        'existe', (tester) async {
-      await _pump(tester, _detail(spells: spells));
+    testWidgets(
+      'ni champ ni bouton « Filtres » au repos ; la loupe les ouvre',
+      (tester) async {
+        await _pump(tester, _detail(spells: spells));
+        expect(find.byType(TextField), findsNothing);
+        expect(find.byKey(const Key('spellFilterButton')), findsNothing);
 
-      expect(
-        find.widgetWithText(TextField, 'Rechercher un sort'),
-        findsOneWidget,
-      );
-    });
+        await _pump(tester, _detail(spells: spells), openSearch: true);
+        expect(find.byKey(const Key('spellFilterButton')), findsOneWidget);
+        expect(
+          find.widgetWithText(TextField, 'Rechercher un sort'),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('le champ de recherche est absent des états vides (aucun '
-        'sort du tout)', (tester) async {
-      await _pump(tester, _detail());
+        'sort du tout), même si la loupe est appelée', (tester) async {
+      await _pump(tester, _detail(), openSearch: true);
 
       expect(find.byType(TextField), findsNothing);
     });
@@ -644,7 +553,7 @@ void main() {
     testWidgets(
       'taper dans le champ ne garde que les sorts dont le nom correspond',
       (tester) async {
-        await _pump(tester, _detail(spells: spells));
+        await _pump(tester, _detail(spells: spells), openSearch: true);
 
         await tester.enterText(
           find.widgetWithText(TextField, 'Rechercher un sort'),
@@ -658,10 +567,10 @@ void main() {
     );
 
     testWidgets(
-      'aucun sort ne correspond à la recherche : affiche un message dédié, '
-      'sans afficher la section "SORTS"',
+      'aucun sort ne correspond à la recherche : message dédié, dont le lien '
+      '« Effacer » rend la liste sans fermer le champ',
       (tester) async {
-        await _pump(tester, _detail(spells: spells));
+        await _pump(tester, _detail(spells: spells), openSearch: true);
 
         await tester.enterText(
           find.widgetWithText(TextField, 'Rechercher un sort'),
@@ -670,14 +579,19 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Aucun sort pour « zzzzz ».'), findsOneWidget);
-        expect(find.text('SORTS'), findsNothing);
+        expect(find.text('NIVEAU 1'), findsNothing);
+
+        await tester.tap(find.byKey(const Key('spellsSearchClear')));
+        await tester.pumpAndSettle();
+        expect(find.text('Bouclier'), findsOneWidget);
+        expect(find.byType(TextField), findsOneWidget);
       },
     );
 
     testWidgets('icône "×" efface la recherche et restaure la liste complète', (
       tester,
     ) async {
-      await _pump(tester, _detail(spells: spells));
+      await _pump(tester, _detail(spells: spells), openSearch: true);
 
       await tester.enterText(
         find.widgetWithText(TextField, 'Rechercher un sort'),
@@ -691,6 +605,12 @@ void main() {
 
       expect(find.text('Boule de feu'), findsOneWidget);
       expect(find.text('Bouclier'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
+
+      // Champ vide : la croix le ferme.
+      await tester.tap(find.byTooltip('Fermer la recherche'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
     });
   });
 
@@ -722,15 +642,18 @@ void main() {
     );
     const slots = [CharacterSpellSlot(level: 1, total: 2, used: 0)];
 
-    testWidgets('badge DOMAINE/SERMENT visible sur les sorts accordés '
-        'uniquement, sans sous-titre "toujours préparé"', (tester) async {
+    testWidgets('« domaine » / « serment » dans le sous-titre des sorts '
+        'accordés uniquement, avec le cadenas', (tester) async {
       await _pump(
         tester,
         _detail(spells: const [ordinary, granted, oath], spellSlots: slots),
       );
 
-      expect(find.text('DOMAINE'), findsOneWidget);
-      expect(find.text('SERMENT'), findsOneWidget);
+      expect(spellSubtitle(tester, 'Bénédiction'), 'Enchantement · domaine');
+      expect(spellSubtitle(tester, 'Faveur divine'), 'Évocation · serment');
+      expect(spellSubtitle(tester, 'Bouclier'), 'Abjuration');
+      expect(spellMarkerGlyph(tester, 'Bénédiction'), SheetGlyph.lock);
+      expect(spellMarkerGlyph(tester, 'Faveur divine'), SheetGlyph.lock);
       expect(find.textContaining('toujours préparé'), findsNothing);
     });
 
@@ -840,8 +763,8 @@ void main() {
         ),
       );
 
-      expect(find.text('SORTS PRÉPARÉS'), findsOneWidget);
-      expect(find.text('1 / 6'), findsOneWidget);
+      expect(_preparedCard, findsOneWidget);
+      expect(_count('1 / 6'), findsOneWidget);
     });
 
     testWidgets('limite atteinte : le compteur reste affiché et l action '
@@ -856,7 +779,7 @@ void main() {
         onTogglePrepared: toggled.add,
       );
       // Magicien niveau 1, Int 10 : limite 1, déjà atteinte.
-      expect(find.text('1 / 1'), findsOneWidget);
+      expect(_count('1 / 1'), findsOneWidget);
 
       await tester.tap(find.text('Projectile magique'));
       await tester.pumpAndSettle();
@@ -885,12 +808,8 @@ void main() {
       await _pump(tester, _detail(classes: classes, spells: spells));
 
       expect(find.text('Projectile magique'), findsOneWidget);
-      expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
-      expect(find.text('SORTS PRÉPARÉS'), findsNothing);
-      // Ni magie de pacte : la carte "SORTS" ne porterait plus que son titre
-      // tout seul, elle est donc entièrement masquée (demande utilisateur du
-      // 23/09/2026).
-      expect(find.text('SORTS'), findsNothing);
+      expect(_preparedCard, findsNothing);
+      expect(find.text('EMPLACEMENTS'), findsNothing);
     });
 
     testWidgets('limite dépassée : phrase d\'état dédiée', (tester) async {
@@ -909,8 +828,8 @@ void main() {
         ),
       );
 
-      expect(find.text('2 / 1'), findsOneWidget);
-      expect(find.text('Limite dépassée de 1'), findsOneWidget);
+      expect(_count('2 / 1'), findsOneWidget);
+      expect(_count('limite dépassée de 1'), findsOneWidget);
     });
 
     testWidgets('sous la limite : nombre de sorts restant à préparer', (
@@ -925,10 +844,10 @@ void main() {
         ),
       );
 
-      expect(find.text('Encore 5 sorts à préparer'), findsOneWidget);
+      expect(_count('encore 5 à choisir'), findsOneWidget);
     });
 
-    testWidgets('plusieurs classes qui préparent : aucun compteur', (
+    testWidgets('plusieurs classes qui préparent : un décompte par classe', (
       tester,
     ) async {
       await _pump(
@@ -938,11 +857,24 @@ void main() {
             classRow(1, 'Magicien', 3),
             classRow(3, 'Clerc', 2, primary: false),
           ],
-          spells: const [prepared],
+          abilityScores: const {'int': 16, 'wis': 14},
+          spells: const [
+            CharacterSpellEntry(
+              id: 10,
+              name: 'Bouclier',
+              level: 1,
+              school: 'Abjuration',
+              status: SpellStatus.prepared,
+              sourceClassIds: {1},
+            ),
+          ],
         ),
       );
 
-      expect(find.text('SORTS PRÉPARÉS'), findsNothing);
+      expect(find.text('Magicien'), findsOneWidget);
+      expect(_count('1 / 6'), findsOneWidget);
+      expect(find.text('Clerc'), findsOneWidget);
+      expect(_count('0 / 4'), findsOneWidget);
     });
   });
 
@@ -992,7 +924,7 @@ void main() {
         'plus de bouton "Ajouter un sort"', (tester) async {
       await _pump(tester, _detail(classes: [clerc()], spells: all));
 
-      expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
+      expect(_preparedCard, findsOneWidget);
       expect(find.text('Lumière'), findsOneWidget);
       expect(find.text('Bénédiction'), findsOneWidget);
       expect(find.text('Garde divine'), findsOneWidget);
@@ -1037,7 +969,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Aucun sort non préparé.'), findsOneWidget);
-      expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
+      expect(_preparedCard, findsOneWidget);
 
       await tester.tap(find.text('Tous'));
       await tester.pumpAndSettle();
@@ -1071,7 +1003,7 @@ void main() {
         'uniquement) : ni carte de préparation ni filtre', (tester) async {
       await _pump(tester, _detail(spells: const [cantrip]));
 
-      expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
+      expect(_preparedCard, findsNothing);
       expect(find.text('Non préparés'), findsNothing);
       expect(find.text('Lumière'), findsOneWidget);
     });
@@ -1103,32 +1035,30 @@ void main() {
       status: SpellStatus.prepared,
     );
     // Magicien niveau 1, Int 16 : limite 4. Aucun emplacement : le sort du
-    // legs reste lançable gratuitement, donc jamais atténué.
+    // legs reste lançable gratuitement, donc « toujours prêt ».
     final detail = _detail(
       abilityScores: const {'int': 16},
       spells: const [unprepared, prepared, legacy],
     );
 
-    testWidgets('ligne non atténuée et triée avec les préparés, libellé et '
-        'pastille inchangés, décompte de la classe inchangé', (tester) async {
+    testWidgets('cadenas, triée avec les préparés, pastille « Inné », '
+        'décompte de la classe inchangé', (tester) async {
       await _pump(tester, detail);
 
-      double opacityOf(String name) => tester
-          .widget<Opacity>(
-            find.ancestor(of: find.text(name), matching: find.byType(Opacity)),
-          )
-          .opacity;
-      expect(opacityOf('Rayon empoisonné'), 1);
-      expect(opacityOf('Sommeil'), 1);
-      expect(opacityOf('Armure de mage'), 0.5);
+      expect(spellMarkerGlyph(tester, 'Rayon empoisonné'), SheetGlyph.lock);
+      expect(spellMarkerGlyph(tester, 'Sommeil'), SheetGlyph.bookmark);
+      expect(
+        spellMarkerGlyph(tester, 'Armure de mage'),
+        SheetGlyph.bookmarkOutline,
+      );
 
       double topOf(String name) => tester.getTopLeft(find.text(name)).dy;
       expect(topOf('Rayon empoisonné'), lessThan(topOf('Sommeil')));
       expect(topOf('Sommeil'), lessThan(topOf('Armure de mage')));
 
-      expect(find.text('NON PRÉPARÉ'), findsNWidgets(2));
-      expect(find.text('INNÉ'), findsOneWidget);
-      expect(find.text('1 / 4'), findsOneWidget);
+      // La race n'est pas connue de cette fiche.
+      expect(inSpellRow('Rayon empoisonné', find.text('Inné')), findsOneWidget);
+      expect(_count('1 / 4'), findsOneWidget);
     });
 
     testWidgets('filtre "Préparés" : gardé ; le sort ordinaire non préparé '
@@ -1331,7 +1261,7 @@ void main() {
           ),
         );
 
-        expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
+        expect(_preparedCard, findsNothing);
         expect(find.text('Charme-personne'), findsOneWidget);
       },
     );
@@ -1404,14 +1334,8 @@ void main() {
       ),
     );
 
-    double opacityOf(WidgetTester tester, String name) => tester
-        .widget<Opacity>(
-          find.ancestor(of: find.text(name), matching: find.byType(Opacity)),
-        )
-        .opacity;
-
     testWidgets('Barde seul : ni carte de préparation, ni filtre, ni '
-        'compteur, ni note, ni libellé, ni ligne atténuée', (tester) async {
+        'compteur, ni note, que des cadenas', (tester) async {
       await _pump(
         tester,
         detailFor(
@@ -1425,8 +1349,7 @@ void main() {
         ),
       );
 
-      expect(find.text('PRÉPARATION DES SORTS'), findsNothing);
-      expect(find.text('SORTS PRÉPARÉS'), findsNothing);
+      expect(_preparedCard, findsNothing);
       expect(find.text('Tous'), findsNothing);
       expect(find.text('Préparés'), findsNothing);
       expect(find.text('Non préparés'), findsNothing);
@@ -1434,12 +1357,11 @@ void main() {
         find.byTooltip('Comment fonctionne la préparation des sorts ?'),
         findsNothing,
       );
-      expect(find.text('PRÉPARÉ'), findsNothing);
-      expect(find.text('NON PRÉPARÉ'), findsNothing);
 
-      expect(find.text('Moquerie cruelle'), findsOneWidget);
-      expect(opacityOf(tester, 'Charme-personne'), 1);
-      expect(opacityOf(tester, 'Héroïsme'), 1);
+      for (final name in ['Moquerie cruelle', 'Charme-personne', 'Héroïsme']) {
+        expect(spellMarkerGlyph(tester, name), SheetGlyph.lock, reason: name);
+        expect(spellToggleEnabled(tester, name), isNull, reason: name);
+      }
       // Ordre alphabétique simple : plus de bloc "non préparés" en fin de
       // niveau.
       expect(
@@ -1529,25 +1451,21 @@ void main() {
     };
 
     testWidgets('Barde + Clerc : la carte reste, le compteur ne compte que '
-        'les sorts de Clerc, les sorts de Barde sont sans libellé', (
+        'les sorts de Clerc, les sorts de Barde ont un cadenas', (
       tester,
     ) async {
       final detail = detailFor([barde, clerc], sources: mixedSources);
       await _pump(tester, detail);
 
-      expect(find.text('PRÉPARATION DES SORTS'), findsOneWidget);
-      expect(find.text('SORTS PRÉPARÉS'), findsOneWidget);
+      expect(_preparedCard, findsOneWidget);
       // Clerc niveau 3, Sag 14 : limite 5. Un seul sort compté
       // ("Bénédiction") : "Héroïsme" (Barde, 'préparé' en base) est exclu.
       expect(detail.preparedSpellCount, 1);
-      expect(find.text('1 / 5'), findsOneWidget);
-      // Un seul libellé de chaque : ceux des deux sorts de Clerc.
-      expect(find.text('PRÉPARÉ'), findsOneWidget);
-      expect(find.text('NON PRÉPARÉ'), findsOneWidget);
-      expect(opacityOf(tester, 'Charme-personne'), 1);
-      expect(opacityOf(tester, 'Héroïsme'), 1);
-      expect(opacityOf(tester, 'Bénédiction'), 1);
-      expect(opacityOf(tester, 'Soins'), lessThan(1));
+      expect(_count('1 / 5'), findsOneWidget);
+      expect(spellMarkerGlyph(tester, 'Bénédiction'), SheetGlyph.bookmark);
+      expect(spellMarkerGlyph(tester, 'Soins'), SheetGlyph.bookmarkOutline);
+      expect(spellMarkerGlyph(tester, 'Charme-personne'), SheetGlyph.lock);
+      expect(spellMarkerGlyph(tester, 'Héroïsme'), SheetGlyph.lock);
     });
 
     testWidgets('Barde + Clerc, filtre "Préparés" : les sorts de Barde sont '
@@ -1590,7 +1508,7 @@ void main() {
         'toujours à préparer', (tester) async {
       await _pump(tester, detailFor([barde, clerc], sources: mixedSources));
 
-      // La carte "Emplacements de sorts" pousse la ligne hors écran.
+      // Les cartes du haut poussent la ligne hors écran.
       await tester.ensureVisible(find.text('Soins'));
       await tester.pump();
       await tester.tap(find.text('Soins'));
@@ -1610,9 +1528,14 @@ void main() {
         '(comportement antérieur conservé)', (tester) async {
       await _pump(tester, detailFor([barde, clerc], sources: const {}));
 
-      // 11 et 13 'connu' : tous deux "NON PRÉPARÉ" faute d'origine.
-      expect(find.text('NON PRÉPARÉ'), findsNWidgets(2));
-      expect(opacityOf(tester, 'Charme-personne'), lessThan(1));
+      // 11 et 13 'connu' : tous deux à préparer faute d'origine.
+      for (final name in ['Charme-personne', 'Soins']) {
+        expect(
+          spellMarkerGlyph(tester, name),
+          SheetGlyph.bookmarkOutline,
+          reason: name,
+        );
+      }
     });
   });
 
@@ -1626,7 +1549,7 @@ void main() {
     testWidgets('état vide en anglais', (tester) async {
       await _pump(tester, _detail(), locale: const Locale('en'));
 
-      expect(find.text('NO SPELLS'), findsOneWidget);
+      expect(find.text('No spells'), findsOneWidget);
       expect(
         find.textContaining("No spell on this sheet yet."),
         findsOneWidget,
@@ -1655,8 +1578,7 @@ void main() {
     });
 
     testWidgets(
-      'champ de recherche, carte de préparation et carte des aptitudes à '
-      'usage limité en anglais',
+      'tuiles, emplacements, carte de préparation et recherche en anglais',
       (tester) async {
         await _pump(
           tester,
@@ -1677,24 +1599,24 @@ void main() {
                 status: SpellStatus.known,
               ),
             ],
-            classFeatures: const [
-              CharacterClassFeature(
-                id: 1,
-                name: 'Invocation occulte',
-                level: 1,
-                usesMax: 1,
-                usesRemaining: 1,
-                restType: 'repos_long',
-              ),
-            ],
+            spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
           ),
-          onUseFeature: (_) {},
+          openSearch: true,
           locale: const Locale('en'),
         );
 
         expect(find.text('Search for a spell'), findsOneWidget);
-        expect(find.text('SPELL PREPARATION'), findsOneWidget);
-        expect(find.text('INVOCATIONS & LIMITED-USE FEATURES'), findsOneWidget);
+        for (final text in [
+          'ATTACK',
+          'SAVE DC',
+          'ABILITY',
+          'SLOTS',
+          'always ready',
+          '2 slots',
+        ]) {
+          expect(find.text(text), findsOneWidget, reason: text);
+        }
+        expect(_count('0 / 1'), findsOneWidget);
 
         await tester.enterText(find.byType(TextField), 'zzzzz');
         await tester.pumpAndSettle();

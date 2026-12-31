@@ -1,18 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/widgets/display_text.dart';
-import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/rules/class_spellcasting_rule.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_message_card.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
-import '../../domain/character_spell_slot.dart';
+import '../../domain/character_spell_entry.dart';
+import '../../domain/innate_spell_usage.dart';
 import '../../domain/spell_list_filter.dart';
 import '../../domain/spell_name_filter.dart';
 import '../../domain/spell_preparation_filter.dart';
@@ -20,15 +21,14 @@ import '../../domain/spell_status_formatter.dart';
 import '../../domain/spells_by_level_grouper.dart';
 import '../../domain/unsupported_caster_subclasses.dart';
 import '../providers/spell_preparation_filter_preference_provider.dart';
-import 'character_class_features_card.dart';
+import 'character_spell_slots_card.dart';
+import 'character_spellcasting_tiles.dart';
 import 'character_spells_section.dart';
 import 'racial_spellcasting_ability_sheet.dart';
-import 'class_feature_action_sheet.dart';
 import 'spell_action_sheet.dart';
 import 'spell_filter_bar.dart';
 import 'spell_filter_sheet.dart';
 import 'spell_preparation_card.dart';
-import 'spell_slot_correction_button.dart';
 
 /// Annonce d'accessibilité du nombre de sorts affichés (remplaçable dans les
 /// tests).
@@ -42,88 +42,60 @@ void _defaultAnnouncer(BuildContext context, String text) {
   );
 }
 
-/// Contenu de l'onglet "Sorts" de la fiche personnage — scindé de l'onglet
-/// "Compétences" (voir `character_skills_tab_body.dart`) pour donner aux
-/// sorts leur propre onglet à part entière, spec validée par l'agent
-/// `direction-artistique`.
+/// Relie la loupe de l'en-tête bois à l'onglet Sorts affiché dessous
+/// ([CharacterSpellsTabBody.controller]), même principe que
+/// `CharacterInventoryTabController`. Sans onglet monté, ne fait rien.
+class CharacterSpellsTabController {
+  _CharacterSpellsTabBodyState? _target;
+
+  /// Remonte la page et ouvre le champ de recherche.
+  void openSearch() => _target?._openSearch();
+}
+
+/// Contenu de l'onglet « Sorts » de la fiche (`V3Sorts.dc.html`, ticket Project
+/// #7 #417) : tuiles d'incantation, emplacements, sorts préparés, puis une carte
+/// par niveau de sorts.
 ///
-/// [onCastSpell]/[actionsDisabled] délégués tels quels à
-/// [CharacterSpellsSection] — voir sa documentation de classe.
+/// La recherche et les filtres de niveau, d'école et de concentration
+/// (`domain/spell_list_filter.dart`) ne se montrent qu'à l'appui sur la loupe
+/// de l'en-tête ([controller]). Fermer le champ efface les deux : jamais de
+/// filtre actif sans que rien ne le dise. Ils vivent dans l'état local de
+/// l'onglet, jamais écrits sur disque ni en base ; les filtres sont oubliés
+/// quand la fiche affichée change de personnage. Ils se cumulent (ET) avec le
+/// filtre de préparation. Les emplacements ne sont jamais filtrés.
 ///
-/// `ConsumerStatefulWidget` (depuis l'ajout du champ de recherche, voir
-/// `domain/spell_name_filter.dart`, puis du filtre de préparation,
-/// `domain/spell_preparation_filter.dart`) plutôt qu'un état soulevé chez
-/// l'appelant : la recherche reste un pur confort d'affichage local à
-/// l'onglet, sans rien à persister ni à partager avec le reste de la fiche —
-/// même choix que la recherche de `character_list_screen.dart`. Le filtre de
-/// préparation, lui, est mémorisé comme préférence globale à l'appareil
-/// (demande utilisateur du 29/10/2026) via
-/// `providers/spell_preparation_filter_preference_provider.dart` — d'où le
-/// passage de `StatefulWidget` à `ConsumerStatefulWidget`, sans rien changer
-/// chez les appelants (déjà dans l'arbre Riverpod).
-///
-/// **Le filtre mémorisé est lu via `ref.watch` dans `build()`, jamais via un
-/// `ref.read` figé en `initState` mis en cache dans un champ local** — bug
-/// confirmé par `qa-testeur` le 29/10/2026
-/// (`shared_character_view_screen_test.dart`, groupe "filtre de préparation
-/// mémorisé sur l'appareil") : `SpellPreparationFilterPreferenceController`
-/// retombe "momentanément" sur [SpellPreparationFilter.all] tant que
-/// `sharedPreferencesProvider` n'a pas résolu — TOUJOURS le cas au tout
-/// premier `build()` de ce widget (au moins un microtask Dart). Un
-/// `ref.read` en `initState` capturait donc systématiquement ce retour à
-/// vide sans jamais se corriger ensuite, puisque rien ne réécoutait le
-/// provider une fois la vraie valeur disponible. Sur la fiche du
-/// propriétaire, ça ne se voyait presque jamais : `UpdateSuggestedBanner`
-/// (`character_list_screen.dart`) lit déjà `sharedPreferencesProvider` bien
-/// avant que le joueur n'atteigne cet onglet, qui trouvait donc
-/// généralement le provider déjà résolu. `shared_character_view_screen.dart`
-/// (lecteur anonyme) ne passe jamais par cet écran d'accueil — rien ne
-/// "préchauffe" le provider avant cet onglet, le défaut y était donc
-/// déterministe. `ref.watch` (sans champ local redondant, voir `build()`)
-/// corrige ça à la racine : la carte se mettra à jour d'elle-même dès que
-/// le provider résout, au prix d'un flash très bref sur "Tous" si ce
-/// provider n'a jamais encore été lu dans la session — même compromis
-/// documenté que `UpdateBannerDismissalController.build` dans
-/// `update_banner_dismissal_provider.dart`, jugé préférable à un
-/// `ref.listen` qui aurait dû dupliquer cette même logique de
-/// resynchronisation dans un champ local, pour le même résultat visuel.
-///
-/// **Filtres de sorts (P4)** : niveau, école et concentration
-/// (`domain/spell_list_filter.dart`), mémorisés uniquement dans l'état local
-/// de cet onglet, comme la recherche — par session et par onglet, jamais
-/// écrits sur disque ni en base, réinitialisés quand la fiche affichée change
-/// de personnage (`detail.id`). Ils se cumulent (ET) avec la recherche et avec
-/// le filtre de préparation ci-dessus, qui reste une préférence séparée. La
-/// carte Emplacements n'est jamais filtrée.
+/// **Le filtre de préparation, préférence globale à l'appareil (demande
+/// utilisateur du 29/10/2026), est lu par `ref.watch` dans `build()`, jamais
+/// par un `ref.read` figé en `initState`** :
+/// `SpellPreparationFilterPreferenceController` retombe sur
+/// [SpellPreparationFilter.all] tant que `sharedPreferencesProvider` n'a pas
+/// résolu, ce qui est toujours le cas au premier `build()` d'un lecteur
+/// anonyme (`shared_character_view_screen.dart`, rien n'y lit le provider
+/// avant cet onglet).
 class CharacterSpellsTabBody extends ConsumerStatefulWidget {
   const CharacterSpellsTabBody({
     required this.detail,
     required this.onCastSpell,
     required this.onTogglePrepared,
-    this.onUseFeature,
     this.onCorrectSlots,
     this.onChooseRacialSpellcastingAbility,
     this.actionsDisabled = false,
-    this.searchFocusNode,
+    this.controller,
     @visibleForTesting this.announcer,
     super.key,
   });
 
   final CharacterDetail detail;
   final CastSpellCallback onCastSpell;
+
+  /// Bascule de préparation d'un sort. Son `Future` tient le rond du sort
+  /// inactif jusqu'à la fiche à jour, ou à l'échec.
   final ToggleSpellFlagCallback onTogglePrepared;
 
-  /// Carte de pied "INVOCATIONS & APTITUDES À USAGE LIMITÉ" (recettage
-  /// direction-artistique du 13/09) : `null` masque entièrement cette carte
-  /// (ex. `shared_character_view_screen.dart`, vue en lecture seule — pas de
-  /// callback d'écriture à proposer à un lecteur anonyme), même convention
-  /// que les autres callbacks d'écriture de cet écran.
-  final UseClassFeatureCallback? onUseFeature;
-
-  /// Ouvre la feuille « Corriger les emplacements » (P9, bouton de l'en-tête
-  /// de la carte Emplacements). `null` masque le bouton (vue en lecture seule
-  /// d'une fiche partagée : aucune écriture à proposer) ; [actionsDisabled]
-  /// le désactive (repos ou écriture en cours).
+  /// Ouvre la feuille « Corriger les emplacements » (P9, crayon de la carte
+  /// EMPLACEMENTS). `null` masque le crayon (vue en lecture seule d'une fiche
+  /// partagée : aucune écriture à proposer) ; [actionsDisabled] le désactive
+  /// (repos ou écriture en cours).
   final VoidCallback? onCorrectSlots;
 
   /// Ouvre le choix de la caractéristique d'incantation des sorts innés
@@ -132,13 +104,11 @@ class CharacterSpellsTabBody extends ConsumerStatefulWidget {
   /// masque (vue en lecture seule d'une fiche partagée).
   final VoidCallback? onChooseRacialSpellcastingAbility;
 
+  /// Voir [CharacterSpellsSection.actionsDisabled].
   final bool actionsDisabled;
 
-  /// Focus programmatique du champ "Rechercher un sort" (icône loupe du
-  /// bandeau bois, voir `character_detail_screen.dart`) — `null` crée un
-  /// `FocusNode` entièrement interne, comportement inchangé pour les usages
-  /// qui n'en ont pas besoin.
-  final FocusNode? searchFocusNode;
+  /// Loupe de l'en-tête bois.
+  final CharacterSpellsTabController? controller;
 
   /// Annonce du nombre de sorts affichés après un changement de filtre
   /// (`null` : `SemanticsService`).
@@ -149,44 +119,111 @@ class CharacterSpellsTabBody extends ConsumerStatefulWidget {
       _CharacterSpellsTabBodyState();
 }
 
+/// Identité d'une ligne de sort : la vue partagée peut porter deux entrées du
+/// même sort, l'une innée et l'autre de classe.
+typedef _SpellKey = (int id, bool innateRoute);
+
 class _CharacterSpellsTabBodyState
     extends ConsumerState<CharacterSpellsTabBody> {
+  bool _searchOpen = false;
   final TextEditingController _searchController = TextEditingController();
-  FocusNode? _ownedFocusNode;
+  final FocusNode _searchFocusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
   SpellListFilter _filter = SpellListFilter.none;
   int _visibleSpellCount = 0;
 
-  FocusNode get _focusNode => widget.searchFocusNode ?? _ownedFocusNode!;
+  /// Bascules de préparation en cours, par sort. La valeur identifie l'envoi :
+  /// si le panneau « Infos » en lance un second, c'est lui qui libère le rond.
+  final Map<int, Object> _toggles = {};
+
+  /// Tri « préparés d'abord » figé tant que l'onglet reste affiché (décision
+  /// du 31/12/2026) : un sort préparé d'un appui sur son rond ne bouge pas sous
+  /// le doigt, un second appui au même endroit l'annule.
+  ///
+  /// [_sortedView] et [_sortedSpells] disent pour quoi il a été calculé ; il
+  /// est refait dès que l'un des deux change. Quitter l'onglet détruit cet
+  /// état, donc y revenir le refait aussi.
+  Object? _sortedView;
+  Set<_SpellKey> _sortedSpells = const {};
+  Set<_SpellKey> _awaitingAtSort = const {};
 
   @override
   void initState() {
     super.initState();
-    if (widget.searchFocusNode == null) _ownedFocusNode = FocusNode();
-    _searchController.addListener(_handleSearchChanged);
-  }
-
-  /// Persiste [filter] — la carte [SpellPreparationCard] se met à jour
-  /// elle-même dès que `build()` relit
-  /// `spellPreparationFilterPreferenceControllerProvider` (`ref.watch`,
-  /// aucun `setState` local nécessaire) : `setFilter` affecte son `state`
-  /// de façon synchrone avant d'écrire sur le disque (voir sa doc), donc
-  /// l'application est immédiate même sans attendre cette écriture.
-  void _handleFilterChanged(SpellPreparationFilter filter) {
-    unawaited(
-      ref
-          .read(spellPreparationFilterPreferenceControllerProvider.notifier)
-          .setFilter(filter),
-    );
+    widget.controller?._target = this;
   }
 
   @override
   void didUpdateWidget(CharacterSpellsTabBody oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Un autre personnage sous la même instance d'onglet : les filtres de
-    // l'ancien ne doivent pas suivre.
+    if (!identical(widget.controller, oldWidget.controller)) {
+      _detach(oldWidget.controller);
+      widget.controller?._target = this;
+    }
+    // Un autre personnage sous la même instance d'onglet : les filtres et les
+    // envois de l'ancien ne doivent pas suivre.
     if (oldWidget.detail.id != widget.detail.id) {
       _filter = SpellListFilter.none;
+      _toggles.clear();
     }
+    // Plus aucun sort : le champ disparaît, il ne doit pas revenir avec son
+    // texte au prochain ajout.
+    if (widget.detail.spells.isEmpty && _searchOpen) {
+      _resetSearch();
+      _filter = SpellListFilter.none;
+    }
+  }
+
+  @override
+  void dispose() {
+    _detach(widget.controller);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _detach(CharacterSpellsTabController? controller) {
+    if (identical(controller?._target, this)) controller?._target = null;
+  }
+
+  /// Remonte la page, ouvre le champ de recherche en premier bloc et lui donne
+  /// le focus. Déjà ouvert : y ramène.
+  void _openSearch() {
+    if (widget.detail.spells.isEmpty) return;
+    setState(() => _searchOpen = true);
+    if (_scrollController.hasClients) {
+      unawaited(
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        ),
+      );
+    }
+    // Champ pas encore construit : le focus est pris à sa construction.
+    _searchFocusNode.requestFocus();
+  }
+
+  void _resetSearch() {
+    _searchOpen = false;
+    _searchController.clear();
+    _searchFocusNode.unfocus();
+  }
+
+  void _closeSearch() {
+    setState(_resetSearch);
+    _setFilter(SpellListFilter.none);
+  }
+
+  /// Persiste [filter] : `setFilter` affecte son `state` avant d'écrire sur le
+  /// disque, l'affichage suit donc aussitôt.
+  void _setPreparationFilter(SpellPreparationFilter filter) {
+    unawaited(
+      ref
+          .read(spellPreparationFilterPreferenceControllerProvider.notifier)
+          .setFilter(filter),
+    );
   }
 
   /// Applique [filter] puis annonce le nombre de sorts affichés une fois
@@ -206,6 +243,8 @@ class _CharacterSpellsTabBodyState
   }
 
   Future<void> _openFilterSheet() async {
+    // Sinon le champ reprend le focus, et le clavier revient, à la fermeture.
+    _searchFocusNode.unfocus();
     final spells = widget.detail.spells;
     final result = await showSpellFilterSheet(
       context,
@@ -216,503 +255,266 @@ class _CharacterSpellsTabBodyState
     if (result != null && mounted) _setFilter(result);
   }
 
-  void _handleSearchChanged() {
-    if (mounted) setState(() {});
+  /// Le rond, le décompte et la jauge ne changent qu'avec la fiche : aucun état
+  /// optimiste, seulement le rond tenu inactif en attendant.
+  Future<void> _togglePrepared(CharacterSpellEntry spell) async {
+    final sending = Object();
+    setState(() => _toggles[spell.id] = sending);
+    try {
+      await widget.onTogglePrepared(spell);
+    } finally {
+      if (mounted && identical(_toggles[spell.id], sending)) {
+        setState(() => _toggles.remove(spell.id));
+      }
+    }
   }
 
-  @override
-  void dispose() {
-    _searchController.removeListener(_handleSearchChanged);
-    _searchController.dispose();
-    _ownedFocusNode?.dispose();
-    super.dispose();
+  static _SpellKey _keyOf(CharacterSpellEntry spell) =>
+      (spell.id, spell.hasInnateRoute);
+
+  /// Sorts visibles par niveau, dans l'ordre figé (voir [_sortedView]).
+  /// [view] : filtres et recherche affichés.
+  List<SpellLevelGroup> _sortedGroups(
+    List<CharacterSpellEntry> visibleSpells, {
+    required Object view,
+  }) {
+    final spells = {for (final spell in widget.detail.spells) _keyOf(spell)};
+    if (view != _sortedView || !setEquals(spells, _sortedSpells)) {
+      _sortedView = view;
+      _sortedSpells = spells;
+      _awaitingAtSort = {
+        for (final spell in widget.detail.spells)
+          if (InnateSpellUsage.awaitsPreparation(spell)) _keyOf(spell),
+      };
+    }
+    return SpellsByLevelGrouper.group(
+      visibleSpells,
+      preparedFirst: true,
+      awaitsPreparation: (spell) => _awaitingAtSort.contains(_keyOf(spell)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final detail = widget.detail;
-
-    // Carte de pied "INVOCATIONS & APTITUDES À USAGE LIMITÉ" (recettage
-    // direction-artistique du 13/09) : `null` (vue en lecture seule, voir
-    // `CharacterSpellsTabBody.onUseFeature`) masque entièrement la carte,
-    // même sans aptitude — aucune écriture ne peut être proposée sans
-    // callback pour l'exécuter.
-    final onUseFeature = widget.onUseFeature;
-    final limitedUseFeatures = [
-      for (final feature in detail.classFeatures)
-        if (!feature.isPassive) feature,
-    ];
-    final showLimitedUseCard =
-        onUseFeature != null && limitedUseFeatures.isNotEmpty;
-
-    final availableSlots = _availableSlotLevels(detail.spellSlots);
-    final hasPactSlots = (detail.pactSpellSlot?.total ?? 0) > 0;
-    final slotsCard = availableSlots.isNotEmpty
-        ? _SpellSlotsCard(
-            slots: availableSlots,
-            onCorrect: widget.onCorrectSlots,
-            correctEnabled: !widget.actionsDisabled,
-          )
-        : null;
-
-    if (detail.spells.isEmpty) {
-      // Un personnage qui a des emplacements (sous-classe lanceuse du
-      // Guerrier/Roublard, multiclassage...) se comporte comme un lanceur
-      // même si sa classe n'en est pas un par défaut ; la règle partagée
-      // `ClassSpellcastingRegistry` (création/montée de niveau) n'est pas
-      // modifiée.
-      final isSpellcaster =
-          availableSlots.isNotEmpty ||
-          hasPactSlots ||
-          detail.classes.any(
-            (classRow) =>
-                ClassSpellcastingRegistry.ruleForFrenchName(classRow.className)
-                    .isCaster,
-          );
-      if (!isSpellcaster) {
-        return ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            _NonCasterEmptyState(
-              unsupportedCaster: UnsupportedCasterSubclasses.anyMatches(
-                detail.classes,
-              ),
-            ),
-            if (showLimitedUseCard) ...[
-              const SizedBox(height: AppSpacing.md),
-              CharacterClassFeaturesCard(
-                features: limitedUseFeatures,
-                onUseFeature: onUseFeature,
-                actionsDisabled: widget.actionsDisabled,
-                title: l10n.characterSpellsTabBodyResourcesTitle,
-              ),
-            ],
-          ],
-        );
-      }
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          if (slotsCard != null) ...[
-            slotsCard,
-            const SizedBox(height: AppSpacing.md),
-          ],
-          const _EmptySpellsState(),
-          if (showLimitedUseCard) ...[
-            const SizedBox(height: AppSpacing.md),
-            CharacterClassFeaturesCard(
-              features: limitedUseFeatures,
-              onUseFeature: onUseFeature,
-              actionsDisabled: widget.actionsDisabled,
-              title: l10n.characterSpellsTabBodyLimitedUseFeaturesCardTitle,
-            ),
-          ],
-        ],
-      );
-    }
-
-    // Tous les sorts que le personnage possède/connaît sont affichés, y
-    // compris ceux restant à préparer (grisés, après les sorts préparés de
-    // leur niveau — voir `SpellsByLevelGrouper.group`) : pour les classes à
-    // préparation « liste complète » (Clerc/Druide/Paladin),
-    // `CharacterRepository` a déjà fusionné toute la liste de sorts de la
-    // classe dans `detail.spells`. Le filtre de [SpellPreparationCard]
-    // remplace l'ancien masquage par défaut + bouton "Ajouter un sort" —
-    // demande utilisateur du 06/10/2026.
-    final hasPreparation = detail.spells.any(
-      SpellStatusFormatter.canTogglePrepared,
+    final slots = CharacterSpellSlotsCard.availableSlots(
+      detail.spellSlots,
+      detail.pactSpellSlot,
     );
-    // `ref.watch` (pas `ref.read` en `initState`, bug confirmé par
-    // `qa-testeur` le 29/10/2026 — voir le commentaire de classe) : le
-    // provider retombe "momentanément" sur [SpellPreparationFilter.all] le
-    // temps que `sharedPreferencesProvider` résolve, TOUJOURS le cas au
-    // premier `build()` de ce widget. `ref.watch` permet au rebuild
-    // automatique de rattraper la vraie valeur mémorisée dès cette
-    // résolution — y compris sur `shared_character_view_screen.dart`, où
-    // rien d'autre dans l'arbre ne lit ce provider en amont pour le
-    // "préchauffer".
+    final statsByClass = detail.spellcastingStatsByClass;
+    final onChooseAbility = widget.onChooseRacialSpellcastingAbility;
+
+    // Tous les sorts que le personnage possède sont affichés, y compris ceux
+    // restant à préparer : pour les classes à préparation « liste complète »
+    // (Clerc/Druide/Paladin), `CharacterRepository` a déjà fusionné toute la
+    // liste de la classe dans `detail.spells`. C'est le filtre de
+    // [SpellPreparationCard] qui les masque.
+    final classLimits = detail.preparedSpellsByClass;
+    final hasPreparation =
+        classLimits.isNotEmpty &&
+        detail.spells.any(SpellStatusFormatter.canTogglePrepared);
     final preferredFilter = ref.watch(
       spellPreparationFilterPreferenceControllerProvider,
     );
+    // Sans la carte, rien ne montrerait qu'un filtre est actif.
     final preparationFilter = hasPreparation
         ? preferredFilter
         : SpellPreparationFilter.all;
-    final visibleSpells = _filter.apply(
-      preparationFilter.apply(
-        SpellNameFilter.apply(
-          spells: detail.spells,
-          query: _searchController.text,
+
+    final head = [
+      if (_searchOpen) _searchBlock(l10n),
+      if (onChooseAbility != null &&
+          detail.needsRacialSpellcastingAbilityChoice)
+        RacialSpellcastingAbilityBanner(
+          onChoose: onChooseAbility,
+          enabled: !widget.actionsDisabled,
         ),
-      ),
-    );
-    _visibleSpellCount = visibleSpells.length;
-    final spellGroups = SpellsByLevelGrouper.group(
-      visibleSpells,
-      preparedFirst: true,
-    );
-    final query = _searchController.text.trim();
+      if (statsByClass.isNotEmpty)
+        CharacterSpellcastingTiles(statsByClass: statsByClass),
+      if (slots.isNotEmpty)
+        CharacterSpellSlotsCard(
+          slots: slots,
+          onCorrect: widget.onCorrectSlots,
+          correctEnabled: !widget.actionsDisabled,
+        ),
+      if (hasPreparation)
+        SpellPreparationCard(
+          filter: preparationFilter,
+          onFilterChanged: _setPreparationFilter,
+          classLimits: classLimits,
+        ),
+    ];
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      controller: _scrollController,
+      padding: const EdgeInsets.only(bottom: AppSpacing.pageBottom),
       children: [
-        SpellSearchRow(
-          search: _SpellSearchField(
-            controller: _searchController,
-            focusNode: _focusNode,
+        // Hôte commun, marges et écarts compris : le crayon, le ⓘ, les puces et
+        // la croix de la recherche, plus petits que 44, prennent leur zone de
+        // tap autour d'eux.
+        TapTargetHost(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.pageSide,
+              AppSpacing.pageTop,
+              AppSpacing.pageSide,
+              head.isEmpty ? 0 : AppSpacing.blockGap,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: AppSpacing.blockGap,
+              children: head,
+            ),
           ),
-          filter: _filter,
-          onOpenFilters: _openFilterSheet,
         ),
-        SpellActiveFiltersRow(filter: _filter, onChanged: _setFilter),
-        const SizedBox(height: AppSpacing.md),
-        if (widget.onChooseRacialSpellcastingAbility != null &&
-            detail.needsRacialSpellcastingAbilityChoice) ...[
-          RacialSpellcastingAbilityBanner(
-            onChoose: widget.onChooseRacialSpellcastingAbility!,
-            enabled: !widget.actionsDisabled,
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (slotsCard != null) ...[
-          slotsCard,
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (hasPreparation) ...[
-          SpellPreparationCard(
-            filter: preparationFilter,
-            onFilterChanged: _handleFilterChanged,
-            classLimits: detail.preparedSpellsByClass,
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
-        if (spellGroups.isEmpty)
-          _NoMatchState(
-            query: query,
-            filter: preparationFilter,
-            spellFilterActive: _filter.isActive,
-            onResetSpellFilter: () => _setFilter(SpellListFilter.none),
-          )
-        else
-          CharacterSpellsSection(
-            groups: spellGroups,
-            spellSlots: detail.spellSlots,
-            pactSlot: detail.pactSpellSlot,
-            spellcastingStatsByClass: detail.spellcastingStatsByClass,
-            onCastSpell: widget.onCastSpell,
-            onTogglePrepared: widget.onTogglePrepared,
-            actionsDisabled: widget.actionsDisabled,
-            // Occultiste « pur » : pas de carte Emplacements, le bouton
-            // « Corriger » vit dans la carte « Magie de pacte ».
-            onCorrectSlots: availableSlots.isEmpty
-                ? widget.onCorrectSlots
-                : null,
-          ),
-        if (showLimitedUseCard) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterClassFeaturesCard(
-            features: limitedUseFeatures,
-            onUseFeature: onUseFeature,
-            actionsDisabled: widget.actionsDisabled,
-            title: l10n.characterSpellsTabBodyLimitedUseFeaturesCardTitle,
-          ),
-        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageSide),
+          child: detail.spells.isEmpty
+              ? _emptyCard(l10n, hasSlots: slots.isNotEmpty)
+              : _spellCards(l10n, preparationFilter),
+        ),
       ],
     );
   }
-}
 
-/// Champ "Rechercher un sort" — voir la maquette "Fiche — Sorts"
-/// (`docs/cahier-des-charges/09-maquettes-captures.md`). Habillage entièrement
-/// porté par `AppTheme.light.inputDecorationTheme`, même convention que
-/// `character_list_screen.dart::_SearchRow`.
-class _SpellSearchField extends StatelessWidget {
-  const _SpellSearchField({required this.controller, required this.focusNode});
+  /// Champ ouvert par la loupe, bouton « Filtres » à sa droite, puis les puces
+  /// des filtres actifs.
+  Widget _searchBlock(AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSpacing.blockGap,
+    children: [
+      Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: SheetSearchField(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              hintText: l10n.characterSpellsTabBodySearchHint,
+              clearTooltip: l10n.characterSpellsTabBodySearchClearTooltip,
+              closeTooltip: l10n.characterSpellsTabBodySearchCloseTooltip,
+              onChanged: (_) => setState(() {}),
+              onClose: _closeSearch,
+            ),
+          ),
+          SpellFilterButton(
+            count: _filter.activeCount,
+            onPressed: _openFilterSheet,
+          ),
+        ],
+      ),
+      if (_filter.isActive)
+        SpellActiveFiltersRow(filter: _filter, onChanged: _setFilter),
+    ],
+  );
 
-  final TextEditingController controller;
-  final FocusNode focusNode;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      style: AppTypography.body(color: AppColors.textPrimary),
-      decoration: InputDecoration(
-        hintText: l10n.characterSpellsTabBodySearchHint,
-        prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: l10n.characterSpellsTabBodySearchClearTooltip,
-                icon: const Icon(Icons.close, color: AppColors.textMuted),
-                onPressed: controller.clear,
-              ),
+  Widget _spellCards(
+    AppLocalizations l10n,
+    SpellPreparationFilter preparationFilter,
+  ) {
+    final detail = widget.detail;
+    final query = _searchController.text;
+    final visibleSpells = _filter.apply(
+      preparationFilter.apply(
+        SpellNameFilter.apply(spells: detail.spells, query: query),
       ),
     );
+    _visibleSpellCount = visibleSpells.length;
+    final groups = _sortedGroups(
+      visibleSpells,
+      view: (detail.id, preparationFilter, _filter, query),
+    );
+    if (groups.isEmpty) {
+      return _noMatchCard(l10n, preparationFilter, query.trim());
+    }
+    return CharacterSpellsSection(
+      groups: groups,
+      spellSlots: detail.spellSlots,
+      pactSlot: detail.pactSpellSlot,
+      spellcastingStatsByClass: detail.spellcastingStatsByClass,
+      raceName: detail.raceName,
+      togglingSpellIds: _toggles.keys.toSet(),
+      onCastSpell: widget.onCastSpell,
+      onTogglePrepared: _togglePrepared,
+      actionsDisabled: widget.actionsDisabled,
+    );
   }
-}
 
-/// Aucun sort à afficher alors que la fiche en a — distinct de
-/// [_EmptySpellsState] (aucun sort du tout) : soit rien ne correspond à la
-/// recherche en cours, soit le filtre de préparation ([filter]) ne laisse
-/// passer aucun sort. Pas de bouton "Réinitialiser" dédié (contrairement à
-/// `character_list_screen.dart::_SearchEmptyState`) : le champ de recherche
-/// et la bascule de filtre restent visibles juste au-dessus, sans navigation
-/// ni second geste nécessaire.
-class _NoMatchState extends StatelessWidget {
-  const _NoMatchState({
-    required this.query,
-    required this.filter,
-    required this.spellFilterActive,
-    required this.onResetSpellFilter,
-  });
+  /// Aucun sort sur la fiche.
+  ///
+  /// Un personnage qui a des emplacements (sous-classe lanceuse du
+  /// Guerrier/Roublard, multiclassage...) est un lanceur même si sa classe n'en
+  /// est pas un par défaut (`ClassSpellcastingRegistry`). Pour un tiers-lanceur
+  /// que l'app ne gère pas (Chevalier occulte, Escroc arcanique — V2-5), le
+  /// message dit la limite au lieu d'affirmer à tort que le personnage ne lance
+  /// pas de sorts.
+  Widget _emptyCard(AppLocalizations l10n, {required bool hasSlots}) {
+    final classes = widget.detail.classes;
+    final isSpellcaster =
+        hasSlots ||
+        classes.any(
+          (row) =>
+              ClassSpellcastingRegistry.ruleForFrenchName(row.className)
+                  .isCaster,
+        );
+    if (isSpellcaster) {
+      return SheetMessageCard(
+        icon: Icons.auto_fix_high_outlined,
+        title: l10n.characterSpellsTabBodyEmptyStateTitle,
+        message: l10n.characterSpellsTabBodyEmptyStateBody,
+      );
+    }
+    return SheetMessageCard(
+      icon: Icons.description_outlined,
+      message: UnsupportedCasterSubclasses.anyMatches(classes)
+          ? l10n.characterSpellsTabBodyUnsupportedCasterMessage
+          : l10n.characterSpellsTabBodyNonCasterMessage,
+    );
+  }
 
-  final String query;
-  final SpellPreparationFilter filter;
-
-  /// Des filtres de sorts (niveau/école/concentration) sont actifs : message
-  /// dédié et bouton « Réinitialiser les filtres ». Sinon, comportement
-  /// historique (recherche seule et/ou filtre de préparation).
-  final bool spellFilterActive;
-  final VoidCallback onResetSpellFilter;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    if (spellFilterActive) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(Icons.search_off, size: 40, color: AppColors.textMuted),
-            const SizedBox(height: AppSpacing.sm),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                l10n.spellFilterNoMatchMessage,
-                textAlign: TextAlign.center,
-                style: AppTypography.body(color: AppColors.textMuted),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SecondaryButton(
-              label: l10n.spellFilterNoMatchResetButton,
-              surface: SecondaryButtonSurface.parchment,
-              onPressed: onResetSpellFilter,
-            ),
-          ],
+  /// Des sorts existent, mais aucun ne passe : le lien lève ce qui les cache,
+  /// le filtre avancé d'abord, puis la recherche, puis le filtre de
+  /// préparation.
+  Widget _noMatchCard(
+    AppLocalizations l10n,
+    SpellPreparationFilter preparationFilter,
+    String query,
+  ) {
+    if (_filter.isActive) {
+      return Semantics(
+        container: true,
+        liveRegion: true,
+        child: SheetMessageCard(
+          message: l10n.spellFilterNoMatchMessage,
+          linkKey: const Key('spellsFilterReset'),
+          linkLabel: l10n.spellFilterNoMatchResetButton,
+          onTapLink: () => _setFilter(SpellListFilter.none),
         ),
       );
     }
-    final kind = switch (filter) {
+    final kind = switch (preparationFilter) {
       SpellPreparationFilter.all => l10n.characterSpellsTabBodyNoMatchAllLabel,
       SpellPreparationFilter.prepared =>
         l10n.characterSpellsTabBodyNoMatchPreparedLabel,
       SpellPreparationFilter.unprepared =>
         l10n.characterSpellsTabBodyNoMatchUnpreparedLabel,
     };
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              query.isEmpty ? Icons.bookmark_border : Icons.search_off,
-              size: 40,
-              color: AppColors.textMuted,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              query.isEmpty
-                  ? l10n.characterSpellsTabBodyNoMatchMessageEmpty(kind)
-                  : l10n.characterSpellsTabBodyNoMatchMessageQuery(kind, query),
-              textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// État vide (aucun sort sur la fiche) : même agencement (icône + titre +
-/// sous-titre centrés) que `_EmptyStoryState` de
-/// `character_story_tab_body.dart`.
-class _EmptySpellsState extends StatelessWidget {
-  const _EmptySpellsState();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.auto_fix_high_outlined,
-              size: 48,
-              color: AppColors.textMuted,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            DisplayText(
-              l10n.characterSpellsTabBodyEmptyStateTitle,
-              textAlign: TextAlign.center,
-              style: AppTypography.display(
-                fontSize: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l10n.characterSpellsTabBodyEmptyStateBody,
-              textAlign: TextAlign.center,
-              style: AppTypography.body(color: AppColors.textMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// État d'un personnage sans emplacements de sorts (ex. Barbare, Guerrier) :
-/// une phrase simple, les compteurs d'aptitudes (carte "Ressources") étant
-/// affichés en dessous par l'appelant. Pour un tiers-lanceur que l'app ne
-/// gère pas (Chevalier occulte, Escroc arcanique — V2-5), le message dit la
-/// limite au lieu d'affirmer à tort que le personnage ne lance pas de sorts.
-class _NonCasterEmptyState extends StatelessWidget {
-  const _NonCasterEmptyState({required this.unsupportedCaster});
-
-  final bool unsupportedCaster;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.description_outlined,
-            size: 48,
-            color: AppColors.textMuted,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            unsupportedCaster
-                ? l10n.characterSpellsTabBodyUnsupportedCasterMessage
-                : l10n.characterSpellsTabBodyNonCasterMessage,
-            textAlign: TextAlign.center,
-            style: AppTypography.body(color: AppColors.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Niveaux d'emplacements réellement disponibles (niveau >= 1, `total > 0`,
-/// hors magie de pacte, triés) — du niveau 1 jusqu'au niveau maximum du
-/// personnage, y compris ceux dont tous les emplacements sont dépensés.
-/// `detail.spellSlots` est déjà la table combinée en cas de multiclassage.
-List<CharacterSpellSlot> _availableSlotLevels(List<CharacterSpellSlot> slots) {
-  return [
-    for (final slot in slots)
-      if (!slot.isPact && slot.level >= 1 && slot.total > 0) slot,
-  ]..sort((a, b) => a.level.compareTo(b.level));
-}
-
-/// Carte "Emplacements de sorts" : une ligne de pastilles par niveau
-/// d'emplacement disponible (voir [_availableSlotLevels]), indépendamment
-/// des sorts connus (bug F15). `Wrap` pour ne jamais déborder à 320 px ou
-/// avec un texte système agrandi.
-///
-/// En-tête : titre + bouton « Corriger » ([onCorrect], P9) — ouvre la feuille
-/// de correction manuelle ; masqué si [onCorrect] est nul, désactivé si
-/// [correctEnabled] est faux. Un Occultiste « pur » (aucun emplacement
-/// classique, donc pas de carte) trouve ce bouton dans la carte « Magie de
-/// pacte » de [CharacterSpellsSection].
-class _SpellSlotsCard extends StatelessWidget {
-  const _SpellSlotsCard({
-    required this.slots,
-    required this.onCorrect,
-    required this.correctEnabled,
-  });
-
-  final List<CharacterSpellSlot> slots;
-  final VoidCallback? onCorrect;
-  final bool correctEnabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              DisplayText(
-                l10n.characterSpellsTabBodySlotsCardTitle,
-                style: AppTypography.display(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              if (onCorrect != null)
-                SpellSlotCorrectionButton(
-                  onPressed: correctEnabled ? onCorrect : null,
-                ),
-            ],
-          ),
-          for (final slot in slots) ...[
-            const SizedBox(height: AppSpacing.sm),
-            // Une seule annonce par ligne ; libellé + pastilles décoratifs
-            // pour le lecteur d'écran (`excludeSemantics`).
-            Semantics(
-              container: true,
-              excludeSemantics: true,
-              label: l10n.characterSpellsSectionSlotLevelSemanticLabel(
-                slot.level,
-                slot.remaining,
-                slot.total,
-              ),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  Text(
-                    l10n.characterSpellsTabBodySlotsLevelLabel(slot.level),
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  SpellSlotDots(slot: slot),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
+    if (query.isNotEmpty) {
+      return SheetMessageCard(
+        message: l10n.characterSpellsTabBodyNoMatchMessageQuery(kind, query),
+        linkKey: const Key('spellsSearchClear'),
+        linkLabel: l10n.characterSpellsTabBodySearchClearTooltip,
+        onTapLink: () => setState(_searchController.clear),
+      );
+    }
+    return SheetMessageCard(
+      message: l10n.characterSpellsTabBodyNoMatchMessageEmpty(kind),
+      linkKey: const Key('spellsFilterShowAll'),
+      linkLabel: l10n.characterInventoryTabBodyShowAllButton,
+      onTapLink: () => _setPreparationFilter(SpellPreparationFilter.all),
     );
   }
 }

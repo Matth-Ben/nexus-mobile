@@ -373,28 +373,6 @@ final _cards = <(String, SheetCardPadding, Widget Function())>[
     () => CharacterRaceChoicesCard(detail: _detail),
   ),
   (
-    'PRÉPARATION DES SORTS', // V3Sorts:52
-    SheetCardPadding.loose,
-    () => SpellPreparationCard(
-      filter: SpellPreparationFilter.all,
-      onFilterChanged: (_) {},
-      classLimits: const [
-        ClassPreparedSpells(
-          classId: 1,
-          className: 'Magicien',
-          limit: 7,
-          preparedCount: 2,
-        ),
-        ClassPreparedSpells(
-          classId: 2,
-          className: 'Artificier',
-          limit: 5,
-          preparedCount: 2,
-        ),
-      ],
-    ),
-  ),
-  (
     'APPARENCE PHYSIQUE', // V3Histoire:36
     SheetCardPadding.grid,
     () => CharacterAppearanceCard(detail: _detail),
@@ -465,12 +443,8 @@ void main() {
               .style,
           AppTypography.cardTitle,
         );
-        // L'en-tête ne dépasse 18 (12 + marge de 6) que pour l'icône ⓘ de 16
-        // de la préparation des sorts : pas de vide sous le titre.
-        expect(
-          tester.getSize(header).height,
-          title == 'PRÉPARATION DES SORTS' ? 22 : 18,
-        );
+        // 12 + marge de 6 : pas de vide sous le titre.
+        expect(tester.getSize(header).height, 18);
       });
 
       for (final scale in [2.0, 3.0]) {

@@ -1,20 +1,25 @@
-// Test d'intégration léger : vérifie que `_SpellRow` (via
-// `CharacterSpellsSection`) affiche bien un `DiceTypeBadge` quand la
-// description du sort contient un dé de dégâts détectable, et rien quand ce
-// n'est pas le cas — pas de reconstruction de la suite de tests complète de
-// cet écran (aucune suite existante à ce jour pour ce widget). Vérifie aussi
-// que l'écran applique la table d'exceptions par nom
-// (`SpellDamageDiceExceptions`, un cas par catégorie ; chaque entrée est
+// Dé de dégâts d'un sort sur sa ligne de l'onglet « Sorts »
+// (`CharacterSpellsSection`) : pastille pleine quand la description contient un
+// dé, rien sinon. Vérifie aussi que l'écran applique la table d'exceptions par
+// nom (`SpellDamageDiceExceptions`, un cas par catégorie ; chaque entrée est
 // couverte par `spell_damage_dice_extractor_test.dart`).
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
-import 'package:personnages/core/widgets/dice_type_badge.dart';
+import 'package:personnages/core/widgets/sheet_badge.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/characters/domain/spells_by_level_grouper.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+/// Pastille de dé, telle qu'écrite à droite de la ligne.
+Finder _dice(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is SheetBadge &&
+      widget.variant == SheetBadgeVariant.filled &&
+      widget.label == text,
+);
 
 void main() {
   Future<void> pump(WidgetTester tester, List<CharacterSpellEntry> spells) {
@@ -36,7 +41,7 @@ void main() {
   }
 
   testWidgets(
-    'un sort avec un dé de dégâts détectable affiche un DiceTypeBadge',
+    'un sort avec un dé de dégâts détectable l\'affiche en pastille pleine',
     (tester) async {
       await pump(tester, [
         const CharacterSpellEntry(
@@ -49,7 +54,7 @@ void main() {
         ),
       ]);
 
-      expect(find.byType(DiceTypeBadge), findsOneWidget);
+      expect(_dice('8d6'), findsOneWidget);
     },
   );
 
@@ -67,7 +72,7 @@ void main() {
       ),
     ]);
 
-    expect(find.byType(DiceTypeBadge), findsNothing);
+    expect(find.byType(SheetBadge), findsNothing);
   });
 
   group('table d\'exceptions (spec pastille-degats-sorts)', () {
@@ -87,7 +92,7 @@ void main() {
       ]);
 
       expect(find.text('Sommeil'), findsOneWidget);
-      expect(find.byType(DiceTypeBadge), findsNothing);
+      expect(find.byType(SheetBadge), findsNothing);
     });
 
     testWidgets('un sort remplacé affiche le dé imposé, pas le premier NdM', (
@@ -104,8 +109,7 @@ void main() {
         ),
       ]);
 
-      expect(find.byType(DiceTypeBadge), findsOneWidget);
-      expect(find.text('4d8'), findsOneWidget);
+      expect(_dice('4d8'), findsOneWidget);
       expect(find.text('2d6'), findsNothing);
     });
 
@@ -123,8 +127,7 @@ void main() {
         ),
       ]);
 
-      expect(find.byType(DiceTypeBadge), findsOneWidget);
-      expect(find.text('1d8'), findsOneWidget);
+      expect(_dice('1d8'), findsOneWidget);
     });
   });
 }

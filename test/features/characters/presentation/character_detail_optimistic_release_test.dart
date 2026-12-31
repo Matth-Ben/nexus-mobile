@@ -658,13 +658,13 @@ void main() {
       await pump(tester);
       connectivity.goOffline();
       await openTab(tester, 'SORTS');
-      expect(find.bySemanticsLabel(_slotsLabel1), findsNWidgets(2));
+      expect(find.bySemanticsLabel(_slotsLabel1), findsOneWidget);
       await castShield(tester);
-      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsNWidgets(2));
+      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsOneWidget);
 
       await invalidateDetail(tester);
 
-      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsNWidgets(2));
+      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsOneWidget);
       semantics.dispose();
       await drain(tester);
     });
@@ -675,11 +675,11 @@ void main() {
       connectivity.goOffline();
       await openTab(tester, 'SORTS');
       await castShield(tester);
-      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsNWidgets(2));
+      expect(find.bySemanticsLabel(_slotsLabel1Spent), findsOneWidget);
 
       await abandonAll(tester);
 
-      expect(find.bySemanticsLabel(_slotsLabel1), findsNWidgets(2));
+      expect(find.bySemanticsLabel(_slotsLabel1), findsOneWidget);
       semantics.dispose();
       await drain(tester);
     });

@@ -4710,19 +4710,6 @@
   "@currencyConversionSheetApplyButton": {
     "description": "Bouton primaire de validation de la conversion."
   },
-  "characterSpellsSectionTitle": "SORTS",
-  "@characterSpellsSectionTitle": {
-    "description": "Titre \"SORTS\" affiché au-dessus du bloc \"Magie de pacte\" dans `CharacterSpellsSection` (uniquement visible si le personnage a de la magie de pacte, voir `hasPact`)."
-  },
-  "characterSpellsSectionPactLabel": "Magie de pacte — Niveau {level}",
-  "@characterSpellsSectionPactLabel": {
-    "description": "Libellé de `_PactSlotBanner`, à côté de l'icône de flamme.",
-    "placeholders": {
-      "level": {
-        "type": "int"
-      }
-    }
-  },
   "characterSpellsSectionPactSlotsSemanticLabel": "Emplacements de pacte : {remaining} restants sur {total} (niveau {level})",
   "@characterSpellsSectionPactSlotsSemanticLabel": {
     "description": "`Semantics.label` de `SpellSlotDots` pour un emplacement de pacte (`slot.isPact`).",
@@ -4752,7 +4739,7 @@
   },
   "characterSpellsSectionSlotLevelSemanticLabel": "Niveau {level} : {remaining} sur {total} emplacements disponibles",
   "@characterSpellsSectionSlotLevelSemanticLabel": {
-    "description": "`Semantics.label` d'une ligne d'emplacements d'un niveau (carte des emplacements, compteur du titre de groupe de sorts).",
+    "description": "`Semantics.label` d'un niveau de la carte des emplacements.",
     "placeholders": {
       "level": {
         "type": "int"
@@ -4765,22 +4752,13 @@
       }
     }
   },
-  "characterSpellsSectionGrantBadgeSemanticLabel": "Toujours préparé, accordé par : {sourceLabel}",
-  "@characterSpellsSectionGrantBadgeSemanticLabel": {
-    "description": "`Semantics.label` de `_GrantBadge` — `sourceLabel` reste `SpellGrantSource.label` (domain, non traduit, voir le registre de dette technique).",
-    "placeholders": {
-      "sourceLabel": {
-        "type": "String"
-      }
-    }
-  },
-  "characterSpellsSectionInnateBadgeLabel": "INNÉ",
+  "characterSpellsSectionInnateBadgeLabel": "Inné",
   "@characterSpellsSectionInnateBadgeLabel": {
-    "description": "Libellé de la pastille `_RowBadge` d'un sort inné (`_InnateUsage`)."
+    "description": "Badge d'un sort inné dont la race n'est pas connue (import, ancien cache) ; sinon le badge porte le nom de la race."
   },
   "characterSpellsSectionInnateExhaustedLabel": "Épuisé",
   "@characterSpellsSectionInnateExhaustedLabel": {
-    "description": "Texte affiché à la place de la pastille pleine quand l'usage inné est épuisé (`_InnateUsage`)."
+    "description": "Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`)."
   },
   "characterSpellsSectionInnateAvailableSemanticLabel": "Sort inné, sans emplacement, {remaining, plural, =1{1 utilisation restante} other{{remaining} utilisations restantes}} sur {max}, repos long",
   "@characterSpellsSectionInnateAvailableSemanticLabel": {
@@ -4798,10 +4776,6 @@
   "@characterSpellsSectionInnateExhaustedSemanticLabel": {
     "description": "`Semantics.label` de `_InnateUsage` une fois l'usage épuisé."
   },
-  "characterSpellsTabBodyLimitedUseFeaturesCardTitle": "INVOCATIONS & APTITUDES À USAGE LIMITÉ",
-  "@characterSpellsTabBodyLimitedUseFeaturesCardTitle": {
-    "description": "Titre de `CharacterClassFeaturesCard` en pied de cet onglet (D142, registre de dette technique : point du titre littéral refermé par ce lot)."
-  },
   "characterSpellsTabBodySearchHint": "Rechercher un sort",
   "@characterSpellsTabBodySearchHint": {
     "description": "`hintText` du champ de recherche de l'onglet \"Sorts\"."
@@ -4810,21 +4784,25 @@
   "@characterSpellsTabBodySearchClearTooltip": {
     "description": "Tooltip du bouton d'effacement du champ de recherche de l'onglet \"Sorts\"."
   },
+  "characterSpellsTabBodySearchCloseTooltip": "Fermer la recherche",
+  "@characterSpellsTabBodySearchCloseTooltip": {
+    "description": "Tooltip de la croix du champ de recherche de l'onglet \"Sorts\" quand il est vide : ferme le champ et retire les filtres."
+  },
   "characterSpellsTabBodyNoMatchAllLabel": "Aucun sort",
   "@characterSpellsTabBodyNoMatchAllLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.all`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.all`."
   },
   "characterSpellsTabBodyNoMatchPreparedLabel": "Aucun sort préparé",
   "@characterSpellsTabBodyNoMatchPreparedLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.prepared`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.prepared`."
   },
   "characterSpellsTabBodyNoMatchUnpreparedLabel": "Aucun sort non préparé",
   "@characterSpellsTabBodyNoMatchUnpreparedLabel": {
-    "description": "Libellé \"kind\" de `_NoMatchState` pour le filtre `SpellPreparationFilter.unprepared`."
+    "description": "Libellé \"kind\" des messages sans résultat pour le filtre `SpellPreparationFilter.unprepared`."
   },
   "characterSpellsTabBodyNoMatchMessageEmpty": "{kind}.",
   "@characterSpellsTabBodyNoMatchMessageEmpty": {
-    "description": "Message de `_NoMatchState` quand la recherche est vide (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchAllLabel`).",
+    "description": "Message quand le filtre de préparation ne laisse aucun sort (`kind` déjà localisé, ex. `characterSpellsTabBodyNoMatchPreparedLabel`).",
     "placeholders": {
       "kind": {
         "type": "String"
@@ -4833,7 +4811,7 @@
   },
   "characterSpellsTabBodyNoMatchMessageQuery": "{kind} pour « {query} ».",
   "@characterSpellsTabBodyNoMatchMessageQuery": {
-    "description": "Message de `_NoMatchState` quand la recherche en cours ne donne aucun résultat.",
+    "description": "Message quand la recherche en cours ne donne aucun résultat.",
     "placeholders": {
       "kind": {
         "type": "String"
@@ -4843,25 +4821,21 @@
       }
     }
   },
-  "characterSpellsTabBodyEmptyStateTitle": "AUCUN SORT",
+  "characterSpellsTabBodyEmptyStateTitle": "Aucun sort",
   "@characterSpellsTabBodyEmptyStateTitle": {
-    "description": "Titre de `_EmptySpellsState` (aucun sort du tout sur la fiche)."
+    "description": "Titre de la carte d'un lanceur sans aucun sort sur sa fiche."
   },
   "characterSpellsTabBodyEmptyStateBody": "Aucun sort sur cette fiche pour l'instant. Pour les classes qui lancent des sorts, ils se choisissent depuis l'assistant de création ou à la montée de niveau.",
   "@characterSpellsTabBodyEmptyStateBody": {
-    "description": "Sous-titre de `_EmptySpellsState`."
+    "description": "Texte de la carte d'un lanceur sans aucun sort sur sa fiche."
   },
   "characterSpellsTabBodyNonCasterMessage": "Ce personnage ne lance pas de sorts.",
   "@characterSpellsTabBodyNonCasterMessage": {
-    "description": "Message de `_NonCasterEmptyState` (classe sans emplacements de sorts)."
+    "description": "Message de l'onglet \"Sorts\" d'un personnage qui ne lance pas de sorts."
   },
-  "characterSpellsTabBodyResourcesTitle": "RESSOURCES",
-  "@characterSpellsTabBodyResourcesTitle": {
-    "description": "Titre de la carte des aptitudes à usage limité quand le personnage ne lance pas de sorts."
-  },
-  "characterSpellsTabBodySlotsCardTitle": "EMPLACEMENTS DE SORTS",
+  "characterSpellsTabBodySlotsCardTitle": "EMPLACEMENTS",
   "@characterSpellsTabBodySlotsCardTitle": {
-    "description": "Titre de la carte listant les emplacements de sorts de chaque niveau disponible."
+    "description": "Titre de la carte des emplacements de sorts, en tête de sa première rangée."
   },
   "characterSpellsTabBodySlotsLevelLabel": "Niveau {level}",
   "@characterSpellsTabBodySlotsLevelLabel": {
@@ -4871,6 +4845,110 @@
         "type": "int"
       }
     }
+  },
+  "characterSpellsStatAttackLabel": "ATTAQUE",
+  "@characterSpellsStatAttackLabel": {
+    "description": "Libellé de la tuile « bonus d'attaque des sorts » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatAttackSemantics": "Attaque : {value}",
+  "@characterSpellsStatAttackSemantics": {
+    "description": "Libellé lecteur d'écran de la tuile ATTAQUE (`value` : bonus signé).",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsStatSaveDcLabel": "DD DE SAUVEGARDE",
+  "@characterSpellsStatSaveDcLabel": {
+    "description": "Libellé de la tuile « DD de sauvegarde des sorts » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatSaveDcSemantics": "DD de sauvegarde : {value}",
+  "@characterSpellsStatSaveDcSemantics": {
+    "description": "Libellé lecteur d'écran de la tuile DD DE SAUVEGARDE.",
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsStatAbilityLabel": "CARACTÉRISTIQUE",
+  "@characterSpellsStatAbilityLabel": {
+    "description": "Libellé de la tuile « caractéristique d'incantation » de l'onglet \"Sorts\"."
+  },
+  "characterSpellsStatAbilitySemantics": "Caractéristique : {ability}",
+  "@characterSpellsStatAbilitySemantics": {
+    "description": "Libellé lecteur d'écran de la tuile CARACTÉRISTIQUE (`ability` : nom complet, ex. « Intelligence »).",
+    "placeholders": {
+      "ability": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsSlotLevelShortLabel": "Niv. {level}",
+  "@characterSpellsSlotLevelShortLabel": {
+    "description": "Niveau d'emplacements dans la carte EMPLACEMENTS, devant ses points.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsSlotPactShortLabel": "Pacte niv. {level}",
+  "@characterSpellsSlotPactShortLabel": {
+    "description": "Emplacements de pacte (Occultiste) dans la carte EMPLACEMENTS, devant leurs points.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsCantripsMeta": "toujours prêts",
+  "@characterSpellsCantripsMeta": {
+    "description": "À droite du titre du groupe « Sorts mineurs »."
+  },
+  "characterSpellsSlotTotalMeta": "{count, plural, =1{1 emplacement} other{{count} emplacements}}",
+  "@characterSpellsSlotTotalMeta": {
+    "description": "À droite du titre d'un groupe « Niveau N » : nombre total d'emplacements classiques de ce niveau, dépensés compris.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "characterSpellsMarkerAlwaysReady": "Toujours prêt",
+  "@characterSpellsMarkerAlwaysReady": {
+    "description": "Libellé lecteur d'écran du rond à cadenas d'un sort (sort mineur, accordé par une sous-classe, inné, ou d'une classe à sorts connus)."
+  },
+  "characterSpellsMarkerPrepared": "Préparé",
+  "@characterSpellsMarkerPrepared": {
+    "description": "Libellé lecteur d'écran du rond doré d'un sort préparé."
+  },
+  "characterSpellsMarkerUnprepared": "Non préparé",
+  "@characterSpellsMarkerUnprepared": {
+    "description": "Libellé lecteur d'écran du rond pointillé d'un sort à préparer."
+  },
+  "characterSpellsPrepareAction": "Préparer {spellName}",
+  "@characterSpellsPrepareAction": {
+    "description": "Bouton du rond pointillé d'un sort : le prépare.",
+    "placeholders": {
+      "spellName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsUnprepareAction": "Ne plus préparer {spellName}",
+  "@characterSpellsUnprepareAction": {
+    "description": "Bouton du rond doré d'un sort : ne le prépare plus.",
+    "placeholders": {
+      "spellName": {
+        "type": "String"
+      }
+    }
+  },
+  "characterSpellsRitualSubtitle": "rituel",
+  "@characterSpellsRitualSubtitle": {
+    "description": "Mention d'un sort rituel dans le sous-titre de sa ligne (« Divination · action · rituel »)."
   },
   "spellActionSheetTitle": "Lancer {spellName}",
   "@spellActionSheetTitle": {
@@ -5030,7 +5108,7 @@
   },
   "spellPreparationCardTitle": "PRÉPARATION DES SORTS",
   "@spellPreparationCardTitle": {
-    "description": "Titre de `SpellPreparationCard`, réutilisé tel quel pour le titre de `showSpellPreparationInfoSheet` (même texte)."
+    "description": "Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`)."
   },
   "spellPreparationCardInfoTooltip": "Comment fonctionne la préparation des sorts ?",
   "@spellPreparationCardInfoTooltip": {
@@ -5038,7 +5116,7 @@
   },
   "spellPreparationCardClassLabel": "SORTS PRÉPARÉS — {className}",
   "@spellPreparationCardClassLabel": {
-    "description": "Libellé de `PreparedSpellsCounter` pour une classe donnée, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.",
+    "description": "Base du `Semantics.label` du décompte d'une classe donnée, quand le personnage a plusieurs classes qui préparent (`PreparedSpellsCounter`).",
     "placeholders": {
       "className": {
         "type": "String"
@@ -5047,24 +5125,24 @@
   },
   "spellPreparationCardDefaultLabel": "SORTS PRÉPARÉS",
   "@spellPreparationCardDefaultLabel": {
-    "description": "Libellé par défaut de `PreparedSpellsCounter` (rendu mono-classe historique)."
+    "description": "Titre de `PreparedSpellsCounter`, et base du `Semantics.label` de son décompte quand une seule classe prépare."
   },
-  "spellPreparationCardOverLimitStatus": "Limite dépassée de {overBy}",
+  "spellPreparationCardOverLimitStatus": "limite dépassée de {overBy}",
   "@spellPreparationCardOverLimitStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count > limit`.",
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count > limit`, à la suite du décompte (« 7 / 6 · limite dépassée de 1 »).",
     "placeholders": {
       "overBy": {
         "type": "int"
       }
     }
   },
-  "spellPreparationCardLimitReachedStatus": "Limite atteinte",
+  "spellPreparationCardLimitReachedStatus": "limite atteinte",
   "@spellPreparationCardLimitReachedStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count == limit`."
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count == limit`, à la suite du décompte."
   },
-  "spellPreparationCardRemainingToPrepareStatus": "{remaining, plural, =1{Encore 1 sort à préparer} other{Encore {remaining} sorts à préparer}}",
+  "spellPreparationCardRemainingToPrepareStatus": "encore {remaining} à choisir",
   "@spellPreparationCardRemainingToPrepareStatus": {
-    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count < limit`.",
+    "description": "Phrase d'état de `PreparedSpellsCounter` quand `count < limit`, à la suite du décompte (« 4 / 6 · encore 2 à choisir »).",
     "placeholders": {
       "remaining": {
         "type": "int"
@@ -5094,7 +5172,7 @@
   "@spellPreparationCardInfoEntryPrepareTitle": {
     "description": "Titre de la première entrée de `showSpellPreparationInfoSheet`."
   },
-  "spellPreparationCardInfoEntryPrepareBody": "Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, grisés, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».",
+  "spellPreparationCardInfoEntryPrepareBody": "Seuls les sorts préparés peuvent être lancés. Les sorts non préparés restent dans la liste, marqués d'un rond pointillé, après les sorts préparés. Touchez un sort puis « Préparer ce sort » ou « Ne plus préparer ».",
   "@spellPreparationCardInfoEntryPrepareBody": {
     "description": "Corps de la première entrée de `showSpellPreparationInfoSheet`."
   },
@@ -5156,15 +5234,6 @@
   "prepareSpellsSheetTitle": "PRÉPARER MES SORTS",
   "@prepareSpellsSheetTitle": {
     "description": "Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`)."
-  },
-  "prepareSpellsSheetClassLabel": "SORTS PRÉPARÉS — {className}",
-  "@prepareSpellsSheetClassLabel": {
-    "description": "Libellé de `PreparedSpellsCounter` pour une classe donnée dans `showPrepareSpellsSheet`, quand le personnage a plusieurs classes qui préparent — `className` déjà mis en majuscules par l'appelant.",
-    "placeholders": {
-      "className": {
-        "type": "String"
-      }
-    }
   },
   "prepareSpellsSheetSearchHint": "Rechercher un sort",
   "@prepareSpellsSheetSearchHint": {
@@ -6067,13 +6136,9 @@
   "@characterSpellsSectionConcentrationSemanticLabel": {
     "description": "Libellé lecteur d'écran de la pastille « C » d'un sort à concentration."
   },
-  "spellSlotCorrectionOpenButton": "Corriger",
-  "@spellSlotCorrectionOpenButton": {
-    "description": "Bouton de l'en-tête de la carte Emplacements qui ouvre la feuille de correction manuelle."
-  },
   "spellSlotCorrectionSheetTitle": "Corriger les emplacements",
   "@spellSlotCorrectionSheetTitle": {
-    "description": "Titre de la feuille de correction des emplacements."
+    "description": "Titre de la feuille de correction des emplacements, et infobulle du crayon qui l'ouvre."
   },
   "spellSlotCorrectionHintRecover": "Pour une Récupération arcanique, une Perle de pouvoir ou la magie de pacte.",
   "@spellSlotCorrectionHintRecover": {
@@ -7846,10 +7911,6 @@
   "@updateBannerCompactSemantics": {
     "description": "Sémantique (bouton unique) de la forme compacte de `UpdateSuggestedBanner`."
   },
-  "characterSpellsSectionRitualBadgeLabel": "R",
-  "@characterSpellsSectionRitualBadgeLabel": {"description": "Lettre de la pastille « R » d'un sort rituel sur la ligne de sort."},
-  "characterSpellsSectionRitualSemanticLabel": "Rituel",
-  "@characterSpellsSectionRitualSemanticLabel": {"description": "Libellé lecteur d'écran de la pastille « R » (sort rituel)."},
   "spellInfoPanelRitualLabel": "Rituel",
   "@spellInfoPanelRitualLabel": {"description": "Libellé de la ligne « Rituel » du panneau « Infos » d'un sort."},
   "spellInfoPanelRitualValue": "Oui · +10 min d'incantation",

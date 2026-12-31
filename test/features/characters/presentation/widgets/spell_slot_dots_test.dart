@@ -43,6 +43,16 @@ void main() {
 
     expect(_dots(), findsNWidgets(4));
     expect(_filledWith(tester, AppColors.goldEnd), 3);
+    // `V3Sorts.dc.html:47` : 9 de diamètre, 3 d'écart, bordure de 1,5.
+    final rects = [for (var i = 0; i < 4; i++) tester.getRect(_dots().at(i))];
+    expect(rects.first.size, const Size(9, 9));
+    expect(rects[1].left - rects[0].right, 3);
+    final borders = [
+      for (final dot in tester.widgetList<Container>(_dots()))
+        (dot.decoration! as BoxDecoration).border,
+    ];
+    expect(borders.first, Border.all(color: AppColors.woodLight, width: 1.5));
+    expect(borders.last, Border.all(color: AppColors.placeholder, width: 1.5));
   });
 
   testWidgets('tout dépensé : pastilles toutes vides, étiquette 0 restants', (

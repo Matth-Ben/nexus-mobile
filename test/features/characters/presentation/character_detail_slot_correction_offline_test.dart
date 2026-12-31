@@ -22,6 +22,7 @@ import 'package:personnages/features/characters/domain/character_spell_slot.dart
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -249,7 +250,7 @@ void main() {
     connectivity.goOffline();
     await tester.pump();
 
-    await tester.tap(find.text('Corriger'));
+    await tester.tap(find.byKey(CharacterSpellSlotsCard.correctionKey));
     await tester.pumpAndSettle();
     Finder remove() => find.bySemanticsLabel(
       RegExp(r'Niveau 3 : \d restants sur 2\. Retirer un emplacement'),

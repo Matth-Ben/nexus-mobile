@@ -9,11 +9,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
 import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_slot_correction_sheet.dart';
@@ -59,11 +61,11 @@ Future<FakeSlotRepository> _pump(
   return repository;
 }
 
-Future<void> _openSheet(
-  WidgetTester tester, {
-  String label = 'Corriger',
-}) async {
-  await tester.tap(find.text(label));
+/// Crayon de la carte EMPLACEMENTS.
+final Finder _pencil = find.byKey(CharacterSpellSlotsCard.correctionKey);
+
+Future<void> _openSheet(WidgetTester tester) async {
+  await tester.tap(_pencil);
   await tester.pumpAndSettle();
 }
 
@@ -240,13 +242,13 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('Occultiste pur : pas de carte Emplacements, le bouton '
-        '« Corriger » vit dans la carte « Magie de pacte », plafond = total du '
-        'pacte', (tester) async {
+    testWidgets('Occultiste pur : même carte EMPLACEMENTS et même crayon, '
+        'plafond = total du pacte', (tester) async {
       final handle = tester.ensureSemantics();
       final repository = await _pump(tester, warlockDetail());
-      expect(find.text('EMPLACEMENTS DE SORTS'), findsNothing);
-      expect(find.text('Corriger'), findsOneWidget);
+      expect(find.text('EMPLACEMENTS'), findsOneWidget);
+      expect(find.text('Pacte niv. 2'), findsOneWidget);
+      expect(_pencil, findsOneWidget);
       await _openSheet(tester);
 
       expect(_dotsInSheet(tester), hasLength(1));
@@ -298,7 +300,8 @@ void main() {
 
     testWidgets('en anglais', (tester) async {
       await _pump(tester, wizardDetail(), locale: const Locale('en'));
-      await _openSheet(tester, label: 'Correct');
+      expect(find.byTooltip('Correct spell slots'), findsOneWidget);
+      await _openSheet(tester);
 
       expect(find.text('CORRECT SPELL SLOTS'), findsOneWidget);
       expect(
@@ -335,14 +338,15 @@ void main() {
       );
     }
 
-    testWidgets('lecture seule (aucun callback) : pas de bouton « Corriger »', (
+    testWidgets('lecture seule (aucun callback) : pas de crayon', (
       tester,
     ) async {
       await pumpTab(tester);
-      expect(find.text('Corriger'), findsNothing);
+      expect(_pencil, findsNothing);
     });
 
-    testWidgets('repos / écriture en cours : bouton désactivé', (tester) async {
+    testWidgets('repos / écriture en cours : crayon désactivé', (tester) async {
+      final handle = tester.ensureSemantics();
       var opened = 0;
       await pumpTab(
         tester,
@@ -351,24 +355,38 @@ void main() {
       );
 
       expect(
-        tester.widget<TextButton>(find.byType(TextButton).first).onPressed,
-        isNull,
+        tester.getSemantics(_pencil),
+        isSemantics(
+          tooltip: 'Corriger les emplacements',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
       );
-      await tester.tap(find.text('Corriger'));
+      await tester.tap(_pencil);
       expect(opened, 0);
+      handle.dispose();
     });
 
-    testWidgets('actif : appelle le callback, cible d\'au moins 44×44', (
+    testWidgets('actif : appelle le callback, zone de tap d\'au moins 44×44', (
       tester,
     ) async {
       var opened = 0;
       await pumpTab(tester, onCorrectSlots: () => opened++);
 
-      final size = tester.getSize(find.byType(TextButton).first);
-      expect(size.width, greaterThanOrEqualTo(44));
-      expect(size.height, greaterThanOrEqualTo(44));
-      await tester.tap(find.text('Corriger'));
-      expect(opened, 1);
+      final glyph = tester.getCenter(
+        find.descendant(of: _pencil, matching: find.byType(SheetGlyphIcon)),
+      );
+      for (final offset in const [
+        Offset.zero,
+        Offset(-21, 0),
+        Offset(21, 0),
+        Offset(0, -21),
+        Offset(0, 21),
+      ]) {
+        await tester.tapAt(glyph + offset);
+      }
+      expect(opened, 5);
     });
 
     testWidgets('feuille : steppers désactivés quand un repos est en cours', (
@@ -455,10 +473,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // « Corriger » : un mot, donc une seule ligne (un mot coupé donnerait
-      // une hauteur double).
-      final correct = tester.getSize(find.text('Corriger'));
-      expect(correct.height, lessThan(13 * 2.0 * 1.7));
       await _openSheet(tester);
       expect(tester.takeException(), isNull);
 

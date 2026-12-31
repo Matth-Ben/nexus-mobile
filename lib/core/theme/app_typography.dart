@@ -365,6 +365,36 @@ abstract final class AppTypography {
     height: workSansNormalLineHeight,
   );
 
+  /// Niveau d'emplacements de sorts (« Niv. 1 ») : 11/700
+  /// (`V3Sorts.dc.html:47`, ticket Project #7 #417).
+  static TextStyle get spellSlotLevel => body(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Décompte des sorts préparés (« 4 / 6 ») : 12/800 (`V3Sorts.dc.html:56`,
+  /// ticket Project #7 #417 ; limite dépassée : [AppColors.accentBrick] au
+  /// point d'usage).
+  static TextStyle get preparedCount => body(
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Statut à la suite de [preparedCount] (« · encore 2 à choisir ») :
+  /// 10,5/600, [AppColors.textMuted] (`V3Sorts.dc.html:56`, ticket Project #7
+  /// #417).
+  static TextStyle get preparedStatus => body(
+    fontSize: 10.5,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    color: AppColors.textMuted,
+    height: workSansNormalLineHeight,
+  );
+
   /// Champ de recherche d'une page : 12/400 (`V3Apt.dc.html:36`, ticket
   /// Project #7 #416). L'invite passe en [AppColors.placeholder].
   static TextStyle get searchInput =>

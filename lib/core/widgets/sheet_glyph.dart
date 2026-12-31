@@ -42,6 +42,12 @@ enum SheetGlyph {
   /// Maîtrises d'armes et langues (`V3Apt.dc.html`, ticket Project #7 #417).
   sword,
   scroll,
+
+  /// Sort toujours prêt, sort non préparé, correction des emplacements
+  /// (`V3Sorts.dc.html`, ticket Project #7 #417).
+  lock,
+  bookmarkOutline,
+  pencil,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -409,6 +415,49 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..moveTo(10, 12.5)
         ..lineTo(15, 12.5),
       1.7,
+    ),
+  ],
+  // rect 6,11 12×9 r1,5 ; M8.5 11V8a3.5 3.5 0 017 0v3 (V3Sorts.dc.html:67)
+  SheetGlyph.lock => [
+    _fill(Path()..addRRect(_roundRect(6, 11, 12, 9, 1.5))),
+    _line(
+      Path()
+        ..moveTo(8.5, 11)
+        ..lineTo(8.5, 8)
+        ..arcToPoint(const Offset(15.5, 8), radius: const Radius.circular(3.5))
+        ..lineTo(15.5, 11),
+      2,
+      roundCap: false,
+    ),
+  ],
+  // M7 4h10v16l-5-4-5 4z (V3Sorts.dc.html:128)
+  SheetGlyph.bookmarkOutline => [
+    _line(
+      Path()
+        ..moveTo(7, 4)
+        ..lineTo(17, 4)
+        ..lineTo(17, 20)
+        ..lineTo(12, 16)
+        ..lineTo(7, 20)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+  ],
+  // M4 20l1-4 11-11 3 3-11 11z (V3Sorts.dc.html:49)
+  SheetGlyph.pencil => [
+    _line(
+      Path()
+        ..moveTo(4, 20)
+        ..lineTo(5, 16)
+        ..lineTo(16, 5)
+        ..lineTo(19, 8)
+        ..lineTo(8, 19)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
     ),
   ],
 };

@@ -199,6 +199,33 @@ void main() {
       ('skillBonus', AppTypography.skillBonus, 13, w8, 0, normal, c2b1a10),
       ('tagRowLabel', AppTypography.tagRowLabel, 10.5, w7, 0, normal, c6b4226),
       // V3Apt:36
+      (
+        'spellSlotLevel',
+        AppTypography.spellSlotLevel,
+        11,
+        w7,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      (
+        'preparedCount',
+        AppTypography.preparedCount,
+        12,
+        w8,
+        0,
+        normal,
+        c2b1a10,
+      ),
+      (
+        'preparedStatus',
+        AppTypography.preparedStatus,
+        10.5,
+        w6,
+        0,
+        normal,
+        c8a5a34,
+      ),
       ('searchInput', AppTypography.searchInput, 12, w4, 0, normal, c2b1a10),
       // V3Equip:119-120
       (

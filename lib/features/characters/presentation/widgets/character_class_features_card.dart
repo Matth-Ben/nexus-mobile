@@ -24,15 +24,6 @@ import 'limited_use_pips_row.dart';
 ///
 /// N'affiche rien tant que [features] est vide — appelant responsable de ne
 /// pas monter cette carte dans ce cas (voir `character_skills_tab_body.dart`).
-///
-/// [title] surchargeable (par défaut
-/// [AppLocalizations.characterClassFeaturesCardTitle] — valeur par défaut de
-/// paramètre non constante, car dépendante du contexte, voir [build]) —
-/// réutilisé tel quel par `character_spells_tab_body.dart` pour sa carte de
-/// pied "INVOCATIONS & APTITUDES À USAGE LIMITÉ" (recettage
-/// direction-artistique du 13/09), filtrée aux seules aptitudes non
-/// passives : même formatage de ligne que la carte "Aptitudes de classe" de
-/// l'onglet "Compétences", sans dupliquer [_FeatureRow].
 class CharacterClassFeaturesCard extends StatelessWidget {
   const CharacterClassFeaturesCard({
     required this.features,
@@ -41,7 +32,6 @@ class CharacterClassFeaturesCard extends StatelessWidget {
     this.onOpenMagicalTinkering,
     this.onOpenInfusionManagement,
     this.actionsDisabled = false,
-    this.title,
     super.key,
   });
 
@@ -53,9 +43,7 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   /// consommé UNIQUEMENT par la ligne dont [CharacterClassFeature
   /// .isConcurrencyCap] est vrai (au plus une à ce jour, voir sa
   /// documentation). `null` : repli défensif sur un plafond de 1 sans objet
-  /// actif plutôt qu'un crash (ne devrait arriver que pour un appelant qui
-  /// ne le fournit pas encore, ex. `character_spells_tab_body.dart`, dont le
-  /// filtre aux aptitudes non passives exclut de toute façon cette ligne).
+  /// actif plutôt qu'un crash.
   final MagicalTinkeringState? magicalTinkeringState;
 
   /// Callback de l'action "Utiliser" d'une aptitude dont
@@ -75,11 +63,6 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   /// convention que [onOpenMagicalTinkering]).
   final ValueChanged<CharacterClassFeature>? onOpenInfusionManagement;
 
-  /// `null` : résolu vers [AppLocalizations.characterClassFeaturesCardTitle]
-  /// dans [build] — un paramètre de constructeur `const` ne peut pas appeler
-  /// `AppLocalizations.of(context)!`, voir la doc de classe.
-  final String? title;
-
   /// `true` pendant qu'un repos (court ou long) est en cours d'application —
   /// voir `character_detail_screen.dart::_isApplyingRest` et la
   /// documentation de `character_spells_section.dart::actionsDisabled` pour
@@ -90,7 +73,7 @@ class CharacterClassFeaturesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SheetCard(
-      title: title ?? l10n.characterClassFeaturesCardTitle,
+      title: l10n.characterClassFeaturesCardTitle,
       padding: SheetCardPadding.tight,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -169,10 +169,9 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   final CharacterSkillsSearchController _skillsSearchController =
       CharacterSkillsSearchController();
 
-  /// Focus programmatique du champ "Rechercher un sort" de l'onglet "Sorts"
-  /// (icône loupe du bandeau bois, recettage direction-artistique du
-  /// 13/09) — voir `CharacterSpellsTabBody.searchFocusNode`.
-  final FocusNode _spellsSearchFocusNode = FocusNode();
+  /// Relie la loupe de l'en-tête à l'onglet Sorts.
+  final CharacterSpellsTabController _spellsController =
+      CharacterSpellsTabController();
 
   /// Relie la loupe et le « + » de l'en-tête à l'onglet Sac.
   final CharacterInventoryTabController _inventoryController =
@@ -200,7 +199,6 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     // lancer.
     _dismissUndoSnackBar();
     _skillsSearchFocusNode.dispose();
-    _spellsSearchFocusNode.dispose();
     super.dispose();
   }
 
@@ -2934,12 +2932,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
-  /// Bascule `character_spells.status` ('connu' ↔ 'préparé') — lien
-  /// "Préparer ce sort"/"Ne plus préparer" du panneau "Infos"
-  /// (`spell_info_panel.dart`), voir `domain/spell_status_formatter.dart`.
-  /// Même contrat que [_toggleDead]/[_toggleArchived] (jamais mis en file
-  /// d'attente hors-ligne), mais sur `character_spells` (identifié par
-  /// [CharacterSpellEntry.id], le `spells.id`) plutôt que `characters`.
+  /// Bascule `character_spells.status` ('connu' ↔ 'préparé') — rond d'une
+  /// ligne de l'onglet « Sorts », lien "Préparer ce sort"/"Ne plus préparer"
+  /// du panneau "Infos" (`spell_info_panel.dart`) et cases de
+  /// `showPrepareSpellsSheet`, voir `domain/spell_status_formatter.dart`. Se
+  /// termine une fois la fiche relue, ou à l'échec.
   Future<void> _toggleSpellPrepared(CharacterSpellEntry spell) async {
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
@@ -2953,11 +2950,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             prepared: spell.status != SpellStatus.prepared,
           );
       if (!mounted) return;
-      ref.invalidate(characterDetailProvider(widget.characterId));
       // T5a : hors ligne, le réglage est mis en file (état effectif relu).
       if (outcome == WriteOutcome.queued) {
         _showSnackBar(_offlineQueuedMessage(l10n));
       }
+      await _refreshCharacterDetail();
     } on CharacterFailure catch (failure) {
       _showSnackBar(failure.localizedWith(l10n));
     } catch (_) {
@@ -3656,26 +3653,31 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                         ),
                       ],
                     ),
+                    // Rechargement en échec : la dernière fiche est encore en
+                    // mémoire, mais l'écran d'erreur remplace l'onglet.
+                    CharacterDetailTab.skills ||
+                    CharacterDetailTab.spells ||
+                    CharacterDetailTab.inventory when detailAsync.hasError =>
+                      null,
                     CharacterDetailTab.skills => WoodHeaderIconButton(
                       glyph: SheetGlyph.search,
                       tooltip: l10n.characterDetailSearchTooltip,
                       onPressed: _skillsSearchController.requestFocus,
                     ),
-                    CharacterDetailTab.spells => WoodHeaderIconButton(
-                      glyph: SheetGlyph.search,
-                      tooltip: l10n.characterDetailSearchTooltip,
-                      onPressed: _spellsSearchFocusNode.requestFocus,
-                    ),
-                    // Rechargement en échec : la dernière fiche est encore en
-                    // mémoire, mais l'écran d'erreur remplace le Sac.
-                    CharacterDetailTab.inventory =>
-                      detailAsync.hasError
+                    CharacterDetailTab.spells =>
+                      currentDetail.spells.isEmpty
                           ? null
-                          : CharacterInventoryHeaderActions(
-                              controller: _inventoryController,
-                              showSearch: currentDetail.inventory.isNotEmpty,
-                              addEnabled: !_isWritingInventory,
+                          : WoodHeaderIconButton(
+                              glyph: SheetGlyph.search,
+                              tooltip: l10n.characterDetailSearchTooltip,
+                              onPressed: _spellsController.openSearch,
                             ),
+                    CharacterDetailTab.inventory =>
+                      CharacterInventoryHeaderActions(
+                        controller: _inventoryController,
+                        showSearch: currentDetail.inventory.isNotEmpty,
+                        addEnabled: !_isWritingInventory,
+                      ),
                     // Aucune icône sur l'onglet "Équip." (ticket Project #7
                     // #368, chantier "Fiche V3") : écran provisoire minimal,
                     // voir `character_equipment_tab_body.dart` — rien à
@@ -3765,13 +3767,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onCastSpell: (spell, slot) =>
             _castSpell(_effectiveDetail(detail), spell, slot),
         onTogglePrepared: _toggleSpellPrepared,
-        onUseFeature: (feature) =>
-            _useClassFeature(_effectiveDetail(detail), feature),
         onCorrectSlots: _openSlotCorrection,
         onChooseRacialSpellcastingAbility: () =>
             _chooseRacialSpellcastingAbility(detail),
         actionsDisabled: _isApplyingRest || _isCastingSpell || _isUsingFeature,
-        searchFocusNode: _spellsSearchFocusNode,
+        controller: _spellsController,
       ),
       CharacterDetailTab.inventory => CharacterInventoryTabBody(
         detail: detail,

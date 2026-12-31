@@ -167,4 +167,37 @@ void main() {
 
     expect(groups.single.spells, [legacy, preparedZ, unpreparedA]);
   });
+
+  test('awaitsPreparation : le tri suit le relevé fourni, pas le statut '
+      'courant', () {
+    CharacterSpellEntry spell(int id, String name, SpellStatus status) =>
+        CharacterSpellEntry(
+          id: id,
+          name: name,
+          level: 1,
+          school: '',
+          status: status,
+        );
+    final spells = [
+      spell(1, 'Armure de mage', SpellStatus.known),
+      spell(2, 'Bouclier', SpellStatus.prepared),
+    ];
+    List<String> names(bool Function(CharacterSpellEntry)? awaits) => [
+      for (final entry
+          in (awaits == null
+                  ? SpellsByLevelGrouper.group(spells, preparedFirst: true)
+                  : SpellsByLevelGrouper.group(
+                      spells,
+                      preparedFirst: true,
+                      awaitsPreparation: awaits,
+                    ))
+              .single
+              .spells)
+        entry.name,
+    ];
+
+    expect(names(null), ['Bouclier', 'Armure de mage']);
+    // Relevé pris quand c'était « Bouclier » qui restait à préparer.
+    expect(names((entry) => entry.id == 2), ['Armure de mage', 'Bouclier']);
+  });
 }

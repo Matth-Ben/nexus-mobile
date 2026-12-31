@@ -3509,14 +3509,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyConversionSheetApplyButton => 'Exchange';
 
   @override
-  String get characterSpellsSectionTitle => 'SPELLS';
-
-  @override
-  String characterSpellsSectionPactLabel(int level) {
-    return 'Pact magic — Level $level';
-  }
-
-  @override
   String characterSpellsSectionPactSlotsSemanticLabel(
     int remaining,
     int total,
@@ -3540,12 +3532,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String characterSpellsSectionGrantBadgeSemanticLabel(String sourceLabel) {
-    return 'Always prepared, granted by: $sourceLabel';
-  }
-
-  @override
-  String get characterSpellsSectionInnateBadgeLabel => 'INNATE';
+  String get characterSpellsSectionInnateBadgeLabel => 'Innate';
 
   @override
   String get characterSpellsSectionInnateExhaustedLabel => 'Spent';
@@ -3569,14 +3556,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Innate spell, spent, available after a long rest';
 
   @override
-  String get characterSpellsTabBodyLimitedUseFeaturesCardTitle =>
-      'INVOCATIONS & LIMITED-USE FEATURES';
-
-  @override
   String get characterSpellsTabBodySearchHint => 'Search for a spell';
 
   @override
   String get characterSpellsTabBodySearchClearTooltip => 'Clear';
+
+  @override
+  String get characterSpellsTabBodySearchCloseTooltip => 'Close search';
 
   @override
   String get characterSpellsTabBodyNoMatchAllLabel => 'No spell';
@@ -3599,7 +3585,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterSpellsTabBodyEmptyStateTitle => 'NO SPELLS';
+  String get characterSpellsTabBodyEmptyStateTitle => 'No spells';
 
   @override
   String get characterSpellsTabBodyEmptyStateBody =>
@@ -3610,15 +3596,82 @@ class AppLocalizationsEn extends AppLocalizations {
       'This character doesn\'t cast spells.';
 
   @override
-  String get characterSpellsTabBodyResourcesTitle => 'RESOURCES';
-
-  @override
-  String get characterSpellsTabBodySlotsCardTitle => 'SPELL SLOTS';
+  String get characterSpellsTabBodySlotsCardTitle => 'SLOTS';
 
   @override
   String characterSpellsTabBodySlotsLevelLabel(int level) {
     return 'Level $level';
   }
+
+  @override
+  String get characterSpellsStatAttackLabel => 'ATTACK';
+
+  @override
+  String characterSpellsStatAttackSemantics(String value) {
+    return 'Attack: $value';
+  }
+
+  @override
+  String get characterSpellsStatSaveDcLabel => 'SAVE DC';
+
+  @override
+  String characterSpellsStatSaveDcSemantics(int value) {
+    return 'Save DC: $value';
+  }
+
+  @override
+  String get characterSpellsStatAbilityLabel => 'ABILITY';
+
+  @override
+  String characterSpellsStatAbilitySemantics(String ability) {
+    return 'Ability: $ability';
+  }
+
+  @override
+  String characterSpellsSlotLevelShortLabel(int level) {
+    return 'Lvl. $level';
+  }
+
+  @override
+  String characterSpellsSlotPactShortLabel(int level) {
+    return 'Pact lvl. $level';
+  }
+
+  @override
+  String get characterSpellsCantripsMeta => 'always ready';
+
+  @override
+  String characterSpellsSlotTotalMeta(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count slots',
+      one: '1 slot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get characterSpellsMarkerAlwaysReady => 'Always ready';
+
+  @override
+  String get characterSpellsMarkerPrepared => 'Prepared';
+
+  @override
+  String get characterSpellsMarkerUnprepared => 'Not prepared';
+
+  @override
+  String characterSpellsPrepareAction(String spellName) {
+    return 'Prepare $spellName';
+  }
+
+  @override
+  String characterSpellsUnprepareAction(String spellName) {
+    return 'Stop preparing $spellName';
+  }
+
+  @override
+  String get characterSpellsRitualSubtitle => 'ritual';
 
   @override
   String spellActionSheetTitle(String spellName) {
@@ -3735,21 +3788,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spellPreparationCardOverLimitStatus(int overBy) {
-    return 'Limit exceeded by $overBy';
+    return 'over the limit by $overBy';
   }
 
   @override
-  String get spellPreparationCardLimitReachedStatus => 'Limit reached';
+  String get spellPreparationCardLimitReachedStatus => 'limit reached';
 
   @override
   String spellPreparationCardRemainingToPrepareStatus(int remaining) {
-    String _temp0 = intl.Intl.pluralLogic(
-      remaining,
-      locale: localeName,
-      other: '$remaining more spells to prepare',
-      one: '1 more spell to prepare',
-    );
-    return '$_temp0';
+    return '$remaining left to choose';
   }
 
   @override
@@ -3769,7 +3816,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spellPreparationCardInfoEntryPrepareBody =>
-      'Only prepared spells can be cast. Unprepared spells stay in the list, greyed out, after the prepared spells. Tap a spell, then “Prepare this spell” or “Stop preparing”.';
+      'Only prepared spells can be cast. Unprepared spells stay in the list, marked with a dashed circle, after the prepared spells. Tap a spell, then “Prepare this spell” or “Stop preparing”.';
 
   @override
   String get spellPreparationCardInfoEntryHowManyTitle => 'How many spells?';
@@ -3815,11 +3862,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prepareSpellsSheetTitle => 'PREPARE MY SPELLS';
-
-  @override
-  String prepareSpellsSheetClassLabel(String className) {
-    return 'PREPARED SPELLS — $className';
-  }
 
   @override
   String get prepareSpellsSheetSearchHint => 'Search for a spell';
@@ -4535,9 +4577,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterSpellsSectionConcentrationSemanticLabel =>
       'Concentration';
-
-  @override
-  String get spellSlotCorrectionOpenButton => 'Correct';
 
   @override
   String get spellSlotCorrectionSheetTitle => 'Correct spell slots';
@@ -5886,12 +5925,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateBannerCompactSemantics =>
       'New version available. Open the update page.';
-
-  @override
-  String get characterSpellsSectionRitualBadgeLabel => 'R';
-
-  @override
-  String get characterSpellsSectionRitualSemanticLabel => 'Ritual';
 
   @override
   String get spellInfoPanelRitualLabel => 'Ritual';

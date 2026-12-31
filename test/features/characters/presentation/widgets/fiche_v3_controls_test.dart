@@ -1,6 +1,6 @@
 // Contrôles V3 branchés sur les écrans (ticket Project #7 #417, critères 5, 8,
 // 13, 14, 17, 20 et 23 à 25 de la spec) : onglet Compétences, fenêtres PV, Repos
-// et États, pastilles de la carte « Préparation des sorts », bandeau de pacte.
+// et États, pastilles de la carte « SORTS PRÉPARÉS ».
 // Thème et polices de l'app. Les autres fenêtres sont dans
 // `test/features/sheet_footer_windows_test.dart`.
 //
@@ -13,7 +13,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
@@ -23,7 +22,6 @@ import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/sheet_segmented_control.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
-import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/hit_dice_pool.dart';
 import 'package:personnages/features/characters/domain/hp_adjustment.dart';
@@ -31,7 +29,6 @@ import 'package:personnages/features/characters/domain/prepared_spells_limit.dar
 import 'package:personnages/features/characters/domain/rest_type.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_skills_tab_body.dart';
-import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/characters/presentation/widgets/conditions_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/hp_adjustment_sheet.dart';
 import 'package:personnages/features/characters/presentation/widgets/rest_sheet.dart';
@@ -400,50 +397,6 @@ void main() {
     }
   });
 
-  // La ligne « Magie de pacte » débordait à droite en grande police.
-  group('bandeau de pacte : le libellé passe à la ligne', () {
-    for (final (width, scale) in [
-      (390.0, 1.0),
-      (320.0, 1.3),
-      (360.0, 2.0),
-      (320.0, 3.0),
-    ]) {
-      testWidgets('×$scale sur ${width.toInt()}', (tester) async {
-        await _pump(
-          tester,
-          SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: CharacterSpellsSection(
-              groups: const [],
-              spellSlots: const [],
-              pactSlot: const CharacterSpellSlot(
-                level: 2,
-                total: 2,
-                used: 0,
-                isPact: true,
-              ),
-              onCastSpell: (_, _) {},
-              onTogglePrepared: (_) {},
-            ),
-          ),
-          width: width,
-          scale: scale,
-        );
-
-        expect(tester.takeException(), isNull);
-        final dots = tester.getRect(find.byType(SpellSlotDots));
-        expect(
-          dots.right,
-          lessThanOrEqualTo(width - AppSpacing.lg - AppSpacing.md),
-        );
-        expect(
-          tester.getRect(find.textContaining('Magie de pacte')).right,
-          lessThan(dots.left),
-        );
-      });
-    }
-  });
-
   group('critères 23 à 25 : pastilles de la carte de préparation', () {
     Finder chip(SpellPreparationFilter filter) =>
         find.byKey(ValueKey('spellPreparationFilterChip-${filter.name}'));
@@ -525,29 +478,13 @@ void main() {
       expect(card.bottom - chips.first.bottom, moreOrLessEquals(10));
     });
 
-    testWidgets('multiclassé : 16 entre les compteurs, 8 sous le dernier', (
-      tester,
-    ) async {
+    testWidgets('multiclassé : 8 sous le dernier compteur', (tester) async {
       await pumpCard(tester, limits: [limit(1, 'Clerc'), limit(2, 'Paladin')]);
 
-      final counters = find.byType(PreparedSpellsCounter);
-      final first = tester.getRect(counters.at(0));
-      final last = tester.getRect(counters.at(1));
-      expect(last.top - first.bottom, moreOrLessEquals(16));
       expect(
-        tester.getRect(chip(SpellPreparationFilter.all)).top - last.bottom,
+        tester.getRect(chip(SpellPreparationFilter.all)).top -
+            tester.getRect(find.byType(PreparedSpellsCounter)).bottom,
         moreOrLessEquals(8),
-      );
-    });
-
-    testWidgets('aucun compteur : rien de plus que l’écart de l’en-tête', (
-      tester,
-    ) async {
-      await pumpCard(tester, limits: const []);
-
-      expect(
-        tester.getRect(chip(SpellPreparationFilter.all)).top,
-        tester.getRect(find.byType(SheetCardHeader)).bottom,
       );
     });
 
