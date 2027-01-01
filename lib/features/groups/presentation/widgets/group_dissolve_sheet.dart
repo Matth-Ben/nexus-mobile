@@ -10,10 +10,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../combat/presentation/providers/combat_providers.dart';
 import '../../domain/group_failure.dart';
@@ -55,10 +56,10 @@ Future<void> showGroupDissolveSheet(
   required String groupId,
   required String groupName,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
+    // Le voile ne ferme jamais, et le glissement ignorerait `closeEnabled`
+    // pendant la dissolution.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) =>
@@ -97,6 +98,7 @@ class _GroupDissolveSheetContentState
     extends ConsumerState<_GroupDissolveSheetContent> {
   _DissolveStep _step = _DissolveStep.warning;
   final TextEditingController _nameController = TextEditingController();
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isDissolving = false;
   String? _errorMessage;
 
@@ -139,6 +141,7 @@ class _GroupDissolveSheetContentState
         _isDissolving = false;
         _errorMessage = _dissolveFailureMessage(failure, l10n);
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     } catch (_) {
       if (!mounted) return;
@@ -146,6 +149,7 @@ class _GroupDissolveSheetContentState
         _isDissolving = false;
         _errorMessage = l10n.groupDissolveGenericError;
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     }
 
@@ -159,72 +163,39 @@ class _GroupDissolveSheetContentState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return PopScope(
-      canPop: !_isDissolving,
-      child: SafeArea(
-        top: false,
-        child: KeyboardSafeSheetHeight(
-          heightFactor: 0.92,
-          child: Container(
-            color: AppColors.parchmentBg,
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: l10n.groupDissolveSheetTitle,
-                  closeEnabled: !_isDissolving,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      0,
-                    ),
-                    child: switch (_step) {
-                      _DissolveStep.warning => const _WarningStepBody(),
-                      _DissolveStep.confirm => _ConfirmStepBody(
-                        nameController: _nameController,
-                        enabled: !_isDissolving,
-                        errorMessage: _errorMessage,
-                        onChanged: () => setState(() {}),
-                      ),
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    left: SheetButton(
-                      label: l10n.groupDissolveCancel,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    right: switch (_step) {
-                      _DissolveStep.warning => SheetButton(
-                        label: l10n.groupDissolveContinue,
-                        role: SheetButtonRole.destructive,
-                        onPressed: _goToConfirmStep,
-                      ),
-                      _DissolveStep.confirm => SheetButton(
-                        label: l10n.groupDissolveConfirm,
-                        role: SheetButtonRole.destructive,
-                        isLoading: _isDissolving,
-                        loadingLabel: l10n.groupDissolveInProgress,
-                        onPressed: _nameMatches ? _confirmDissolve : null,
-                      ),
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+    return SheetWindow(
+      title: l10n.groupDissolveSheetTitle,
+      closeEnabled: !_isDissolving,
+      content: switch (_step) {
+        _DissolveStep.warning => const _WarningStepBody(),
+        _DissolveStep.confirm => _ConfirmStepBody(
+          nameController: _nameController,
+          enabled: !_isDissolving,
+          errorMessage: _errorMessage,
+          errorBannerKey: _errorBannerKey,
+          onChanged: () => setState(() {}),
         ),
+      },
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.groupDissolveCancel,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: switch (_step) {
+          _DissolveStep.warning => SheetButton(
+            label: l10n.groupDissolveContinue,
+            role: SheetButtonRole.destructive,
+            onPressed: _goToConfirmStep,
+          ),
+          _DissolveStep.confirm => SheetButton(
+            label: l10n.groupDissolveConfirm,
+            role: SheetButtonRole.destructive,
+            isLoading: _isDissolving,
+            loadingLabel: l10n.groupDissolveInProgress,
+            onPressed: _nameMatches ? _confirmDissolve : null,
+          ),
+        },
       ),
     );
   }
@@ -283,12 +254,14 @@ class _ConfirmStepBody extends StatelessWidget {
     required this.nameController,
     required this.enabled,
     required this.errorMessage,
+    required this.errorBannerKey,
     required this.onChanged,
   });
 
   final TextEditingController nameController;
   final bool enabled;
   final String? errorMessage;
+  final GlobalKey errorBannerKey;
   final VoidCallback onChanged;
 
   @override
@@ -298,18 +271,10 @@ class _ConfirmStepBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (errorMessage != null) ...[
-          AlertBanner(message: errorMessage!),
+          AlertBanner(key: errorBannerKey, message: errorMessage!),
           const SizedBox(height: AppSpacing.md),
         ],
-        Text(
-          l10n.groupDissolveRetypeLabel,
-          style: AppTypography.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
+        SheetFieldLabel(l10n.groupDissolveRetypeLabel),
         TextFormField(
           controller: nameController,
           enabled: enabled,

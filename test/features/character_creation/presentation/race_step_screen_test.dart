@@ -49,6 +49,7 @@ import 'package:personnages/features/character_creation/presentation/providers/c
 import 'package:personnages/features/character_creation/presentation/providers/lineage_choice_providers.dart';
 import 'package:personnages/features/character_creation/presentation/race_step_screen.dart';
 import 'package:personnages/features/character_creation/presentation/widgets/draft_autosave_footer.dart';
+import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/sheet_button_finders.dart';
 import 'creation_scale_checks.dart';
@@ -382,7 +383,12 @@ void main() {
   Widget buildTestWidget() {
     return UncontrolledProviderScope(
       container: container,
-      child: MaterialApp.router(routerConfig: buildTestRouter()),
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        routerConfig: buildTestRouter(),
+      ),
     );
   }
 

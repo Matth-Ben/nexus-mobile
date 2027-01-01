@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
@@ -484,7 +484,7 @@ void main() {
 
   testWidgets(
     'pendant la sauvegarde : bouton "Enregistrer" en isLoading, "Annuler" '
-    'et le X du SheetHeaderBar désactivés',
+    'et la croix désactivés',
     (tester) async {
       final repository = await _pumpSheet(tester);
       repository.gateAdd = true;
@@ -502,8 +502,8 @@ void main() {
       );
       expect(secondaryButton.onPressed, isNull);
 
-      final header = tester.widget<SheetHeaderBar>(find.byType(SheetHeaderBar));
-      expect(header.closeEnabled, isFalse);
+      final window = tester.widget<SheetWindow>(find.byType(SheetWindow));
+      expect(window.closeEnabled, isFalse);
 
       repository.gate.complete();
       await tester.pumpAndSettle();
@@ -643,16 +643,8 @@ void main() {
     },
   );
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.7)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier, poussant le champ (seul
-  // champ de cette sheet, occupant toute la zone défilante) sous le
-  // clavier simulé. Écran 400×800 : 70 % sans clavier = 560, un clavier de
-  // 300 ne laisse que 500 de libre — assez pour forcer le rétrécissement de
-  // `KeyboardSafeSheetHeight` et distinguer ce correctif d'un simple
-  // padding fixe (même gabarit de test que
-  // `group_note_entry_edit_sheet_test.dart`, calque direct de cette sheet).
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : le champ, seul de la fenêtre,
+  // le plus exposé, reste au-dessus du clavier.
   testWidgets(
     'clavier ouvert : le champ reste entièrement visible au-dessus du '
     'clavier simulé',

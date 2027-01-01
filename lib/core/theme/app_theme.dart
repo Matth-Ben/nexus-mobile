@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
+import 'tile_surface.dart';
 
 /// Thème Material de "Nexus JDR — Personnages", assemblé à partir des tokens
 /// de `docs/cahier-des-charges/10-design-system.md`.
@@ -30,54 +31,15 @@ abstract final class AppTheme {
       error: AppColors.accentBrick,
     );
 
-    final inputBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      borderSide: const BorderSide(
-        color: AppColors.woodLight,
-        width: AppBorders.card,
-      ),
-    );
-
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.parchmentBg,
       textTheme: AppTypography.textTheme,
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
+      inputDecorationTheme: _inputDecorationTheme(
         fillColor: AppColors.parchmentCard,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.sm,
-        ),
-        constraints: const BoxConstraints(minHeight: 44),
-        hintStyle: AppTypography.body(color: AppColors.textMuted),
-        errorMaxLines: 2,
-        errorStyle: AppTypography.body(
-          fontSize: 12,
-          color: AppColors.accentBrick,
-          fontWeight: FontWeight.w600,
-        ),
-        border: inputBorder,
-        enabledBorder: inputBorder,
-        focusedBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(
-            color: AppColors.woodMedium,
-            width: AppBorders.card,
-          ),
-        ),
-        errorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(
-            color: AppColors.accentBrick,
-            width: AppBorders.card,
-          ),
-        ),
-        focusedErrorBorder: inputBorder.copyWith(
-          borderSide: const BorderSide(
-            color: AppColors.accentBrick,
-            width: AppBorders.card,
-          ),
-        ),
+        radius: AppRadius.sm,
+        borderWidth: AppBorders.card,
       ),
       // Le `textStyle` display ci-dessous n'est pas plafonné par le thème (un
       // `ThemeData` ne peut pas imposer un `TextScaler`) : tout `ElevatedButton`
@@ -103,6 +65,58 @@ abstract final class AppTheme {
           ),
         ),
       ),
+    );
+  }
+
+  /// [base] dans une fenêtre basse de la Fiche V3 (ticket Project #7 #418),
+  /// posé par `SheetWindow` et par elle seule. La feuille est en
+  /// [AppColors.parchmentCard] : champs (`V3SheetHistoire.dc.html:102`) et
+  /// tuiles ([TileSurface]) y passent en [AppColors.parchmentBg] pour se
+  /// détacher.
+  static ThemeData sheetWindow(ThemeData base) => base.copyWith(
+    inputDecorationTheme: _inputDecorationTheme(
+      fillColor: AppColors.parchmentBg,
+      radius: AppRadius.tile,
+      borderWidth: 1.5,
+      // `V3SheetHistoire.dc.html:126`. Sans lui, Material met un filet gris.
+      disabledBorderColor: AppColors.dividerMuted,
+    ),
+    extensions: const [TileSurface(AppColors.parchmentBg)],
+  );
+
+  static InputDecorationTheme _inputDecorationTheme({
+    required Color fillColor,
+    required double radius,
+    required double borderWidth,
+    Color? disabledBorderColor,
+  }) {
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radius),
+      borderSide: BorderSide(color: color, width: borderWidth),
+    );
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: fillColor,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.sm,
+      ),
+      constraints: const BoxConstraints(minHeight: 44),
+      hintStyle: AppTypography.body(color: AppColors.textMuted),
+      errorMaxLines: 2,
+      errorStyle: AppTypography.body(
+        fontSize: 12,
+        color: AppColors.accentBrick,
+        fontWeight: FontWeight.w600,
+      ),
+      border: border(AppColors.woodLight),
+      enabledBorder: border(AppColors.woodLight),
+      disabledBorder: disabledBorderColor == null
+          ? null
+          : border(disabledBorderColor),
+      focusedBorder: border(AppColors.woodMedium),
+      errorBorder: border(AppColors.accentBrick),
+      focusedErrorBorder: border(AppColors.accentBrick),
     );
   }
 }

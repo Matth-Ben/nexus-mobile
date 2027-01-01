@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_failure.dart';
@@ -45,15 +44,11 @@ Future<void> showCharacterStoryEditSheet(
   required CharacterDetail detail,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final saved = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    // La sheet ne doit se fermer que via ses propres boutons ("Annuler"/X du
-    // `SheetHeaderBar`) — jamais par le voile, le swipe-down ou le geste
-    // retour Android, qui contourneraient sinon le `closeEnabled: !_isSaving`
-    // pendant l'appel réseau `updateStoryFields` (voir la documentation de
-    // classe de [_CharacterStoryEditSheetContent]).
+  final saved = await showSheetWindow<bool>(
+    context,
+    // Ni voile ni glissement : une fermeture involontaire perdrait plusieurs
+    // paragraphes, et le glissement ignore `closeEnabled` pendant l'appel
+    // réseau.
     isDismissible: false,
     enableDrag: false,
     builder: (sheetContext) => _CharacterStoryEditSheetContent(
@@ -130,9 +125,8 @@ List<_StoryFieldSpec> _fieldSpecsFor(AppLocalizations l10n) => [
   ),
 ];
 
-/// Gabarit B autoportant (`showModalBottomSheet`, `isScrollControlled: true`,
-/// [KeyboardSafeSheetHeight] à 0,92) : `SheetHeaderBar`, 9 champs mono-colonne
-/// dans l'ordre canonique, pied fixe "Annuler"/"Enregistrer".
+/// [SheetWindow] autoportante à hauteur maximale (`V3SheetHistoire.dc.html`) :
+/// 9 champs mono-colonne dans l'ordre canonique, pied "Annuler"/"Enregistrer".
 ///
 /// `ConsumerStatefulWidget` — appelle elle-même
 /// `ref.read(characterRepositoryProvider).updateStoryFields(...)` au tap
@@ -161,6 +155,7 @@ class _CharacterStoryEditSheetContent extends ConsumerStatefulWidget {
 class _CharacterStoryEditSheetContentState
     extends ConsumerState<_CharacterStoryEditSheetContent> {
   late final List<TextEditingController> _controllers;
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -229,10 +224,7 @@ class _CharacterStoryEditSheetContentState
 
       if (outcome == WriteOutcome.rejectedOffline) {
         if (!mounted) return;
-        setState(() {
-          _isSaving = false;
-          _errorMessage = l10n.characterOfflineNotPersistedMessage;
-        });
+        _fail(l10n.characterOfflineNotPersistedMessage);
         return;
       }
 
@@ -247,97 +239,59 @@ class _CharacterStoryEditSheetContentState
       Navigator.of(context).pop(true);
     } on CharacterFailure catch (failure) {
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = failure.localized(context);
-      });
+      _fail(failure.localized(context));
     } catch (error) {
       debugPrint('CharacterStoryEditSheet._submit: erreur inattendue: $error');
       if (!mounted) return;
-      setState(() {
-        _isSaving = false;
-        _errorMessage = l10n.characterStoryEditSheetGenericErrorMessage;
-      });
+      _fail(l10n.characterStoryEditSheetGenericErrorMessage);
     }
+  }
+
+  /// Affiche l'échec. Son bandeau est en tête du contenu, le joueur peut être
+  /// en bas des 9 champs.
+  void _fail(String message) {
+    setState(() {
+      _isSaving = false;
+      _errorMessage = message;
+    });
+    revealErrorBanner(_errorBannerKey);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final fieldSpecs = _fieldSpecsFor(l10n);
-    // `isDismissible: false`/`enableDrag: false` (voir
-    // `showCharacterStoryEditSheet`) bloquent respectivement le tap sur le
-    // voile et le swipe-down, mais ni l'un ni l'autre ne bloque le geste
-    // retour Android (ni tout appel programmatique à `Navigator.maybePop`) :
-    // celui-ci passe par un mécanisme entièrement séparé
-    // (`ModalRoute.popDisposition`), jamais consulté par le voile ou le
-    // drag. D'où ce `PopScope` dédié, seule garde qui couvre ce chemin —
-    // `canPop: !_isSaving` reste cohérent avec `closeEnabled`/`onPressed`
-    // désactivés ailleurs dans ce widget pendant l'appel réseau.
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: KeyboardSafeSheetHeight(
-          heightFactor: 0.92,
-          child: Container(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: l10n.characterStoryEditSheetTitle,
-                  closeEnabled: !_isSaving,
-                ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_errorMessage != null) ...[
-                          AlertBanner(message: _errorMessage!),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        for (var i = 0; i < fieldSpecs.length; i++) ...[
-                          if (i > 0) const SizedBox(height: AppSpacing.md),
-                          _StoryTextFieldBlock(
-                            spec: fieldSpecs[i],
-                            controller: _controllers[i],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    left: SheetButton(
-                      label: l10n.characterStoryEditSheetCancelButton,
-                      role: SheetButtonRole.secondary,
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    right: SheetButton(
-                      label: l10n.characterStoryEditSheetSaveButton,
-                      role: SheetButtonRole.primary,
-                      isLoading: _isSaving,
-                      onPressed: _submit,
-                    ),
-                  ),
-                ),
-              ],
+    return SheetWindow(
+      title: l10n.characterStoryEditSheetTitle,
+      closeEnabled: !_isSaving,
+      expand: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_errorMessage != null) ...[
+            AlertBanner(key: _errorBannerKey, message: _errorMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          for (var i = 0; i < fieldSpecs.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.md),
+            _StoryTextFieldBlock(
+              spec: fieldSpecs[i],
+              controller: _controllers[i],
             ),
-          ),
+          ],
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.characterStoryEditSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.characterStoryEditSheetSaveButton,
+          role: SheetButtonRole.primary,
+          isLoading: _isSaving,
+          onPressed: _submit,
         ),
       ),
     );
@@ -361,15 +315,7 @@ class _StoryTextFieldBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          spec.label,
-          style: AppTypography.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
+        SheetFieldLabel(spec.label),
         TextFormField(
           controller: controller,
           minLines: 1,

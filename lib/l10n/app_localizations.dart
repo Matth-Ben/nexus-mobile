@@ -1514,6 +1514,12 @@ abstract class AppLocalizations {
   /// **'Impossible de préparer l\'image. Réessayez.'**
   String get profileAvatarCropPrepareImageError;
 
+  /// Titre du menu `showAvatarEditSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avatar'**
+  String get profileAvatarEditSheetTitle;
+
   /// Libellé de la ligne "Prendre une photo" de la sheet `widgets/avatar_edit_sheet.dart`.
   ///
   /// In fr, this message translates to:
@@ -1565,7 +1571,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/change_email_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'ADRESSE EMAIL'**
+  /// **'Adresse email'**
   String get profileChangeEmailTitle;
 
   /// `InfoBanner` permanent de la sheet `widgets/change_email_sheet.dart`.
@@ -1577,7 +1583,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de la sheet `widgets/change_email_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOUVELLE ADRESSE EMAIL'**
+  /// **'Nouvelle adresse email'**
   String get profileChangeEmailFieldLabel;
 
   /// Placeholder du champ e-mail de la sheet `widgets/change_email_sheet.dart`.
@@ -1625,13 +1631,13 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'MOT DE PASSE'**
+  /// **'Mot de passe'**
   String get profileChangePasswordTitle;
 
   /// Libellé du champ "nouveau mot de passe" de `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOUVEAU MOT DE PASSE'**
+  /// **'Nouveau mot de passe'**
   String get profileChangePasswordNewLabel;
 
   /// Placeholder (points masqués) des champs mot de passe de `widgets/change_password_sheet.dart`.
@@ -1643,7 +1649,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de confirmation de `widgets/change_password_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'CONFIRMER LE MOT DE PASSE'**
+  /// **'Confirmer le mot de passe'**
   String get profileChangePasswordConfirmLabel;
 
   /// Bouton d'annulation de la sheet `widgets/change_password_sheet.dart`.
@@ -1679,7 +1685,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/device_permissions_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'GESTION DES AUTORISATIONS APPAREIL'**
+  /// **'Gestion des autorisations appareil'**
   String get profileDevicePermissionsTitle;
 
   /// Corps de texte statique de la sheet `widgets/device_permissions_sheet.dart`.
@@ -1697,13 +1703,13 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/edit_display_name_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'PSEUDO'**
+  /// **'Pseudo'**
   String get profileEditDisplayNameTitle;
 
   /// Libellé du champ de la sheet `widgets/edit_display_name_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'NOM D\'AFFICHAGE'**
+  /// **'Nom d\'affichage'**
   String get profileEditDisplayNameFieldLabel;
 
   /// Placeholder du champ de la sheet `widgets/edit_display_name_sheet.dart`.
@@ -1745,7 +1751,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet `widgets/export_data_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'EXPORT DE MES DONNÉES'**
+  /// **'Export de mes données'**
   String get profileExportDataTitle;
 
   /// Texte d'explication de la sheet `widgets/export_data_sheet.dart`.
@@ -1895,19 +1901,19 @@ abstract class AppLocalizations {
   /// Titre du bloc "CAPTURE D'ÉCRAN" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'CAPTURE D\'ÉCRAN'**
+  /// **'Capture d\'écran'**
   String get profileReportBugCaptureSectionTitle;
 
   /// Titre de la sheet `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'SIGNALER UN BUG'**
+  /// **'Signaler un bug'**
   String get profileReportBugTitle;
 
   /// Libellé du champ "titre" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'TITRE'**
+  /// **'Titre'**
   String get profileReportBugFieldTitleLabel;
 
   /// Placeholder du champ "titre" de `widgets/report_bug_sheet.dart`.
@@ -1919,7 +1925,7 @@ abstract class AppLocalizations {
   /// Libellé du champ "description" de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'DESCRIPTION'**
+  /// **'Description'**
   String get profileReportBugFieldDescriptionLabel;
 
   /// Placeholder du champ "description" de `widgets/report_bug_sheet.dart`.
@@ -1931,7 +1937,7 @@ abstract class AppLocalizations {
   /// Titre du sélecteur de sévérité de `widgets/report_bug_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'QUEL GENRE DE SOUCI ?'**
+  /// **'Quel genre de souci ?'**
   String get profileReportBugSeveritySectionTitle;
 
   /// Bouton d'annulation de la sheet `widgets/report_bug_sheet.dart`.
@@ -1945,6 +1951,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Envoyer'**
   String get profileReportBugSend;
+
+  /// Titre du menu de choix de la capture jointe à un signalement (`report_bug_sheet.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Capture d\'écran'**
+  String get profileReportBugCaptureSheetTitle;
 
   /// Libellé de la ligne "Choisir dans la galerie" de la sheet de source de capture de `widgets/report_bug_sheet.dart`.
   ///
@@ -2144,22 +2156,22 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 personnage n\'a pas pu être supprimé} other{{count} personnages n\'ont pas pu être supprimés}}'**
   String characterListDeleteSelectionFailedLabel(int count);
 
-  /// Titre de la sheet "Filtrer" (`SheetHeaderBar`, `character_list_filter_sheet.dart`), déjà en majuscules.
+  /// Titre de la sheet "Filtrer et trier" (`character_list_filter_sheet.dart`), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'FILTRER ET TRIER'**
+  /// **'Filtrer et trier'**
   String get characterListFilterSheetTitle;
 
-  /// Libellé de la section "STATUT" de la sheet "Filtrer", déjà en majuscules.
+  /// Libellé de la section "Statut" de la sheet "Filtrer".
   ///
   /// In fr, this message translates to:
-  /// **'STATUT'**
+  /// **'Statut'**
   String get characterListFilterSheetStatusSection;
 
-  /// Libellé de la section "CLASSE" de la sheet "Filtrer", déjà en majuscules.
+  /// Libellé de la section "Classe" de la sheet "Filtrer".
   ///
   /// In fr, this message translates to:
-  /// **'CLASSE'**
+  /// **'Classe'**
   String get characterListFilterSheetClassSection;
 
   /// Libellé du bouton secondaire "Réinitialiser" de la sheet "Filtrer".
@@ -2741,6 +2753,12 @@ abstract class AppLocalizations {
   /// **'Classes & niveaux'**
   String get characterClassesSheetTitle;
 
+  /// Sous-titre de la fenêtre "Classes & niveaux" (`V3SheetClasses.dc.html:301`) : somme des niveaux de toutes les classes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niveau total {level}'**
+  String characterClassesSheetTotalLevel(int level);
+
   /// Badge affiché à côté du nom de la classe primaire dans la feuille "Classes & niveaux".
   ///
   /// In fr, this message translates to:
@@ -3005,22 +3023,22 @@ abstract class AppLocalizations {
   /// **'Ajouter'**
   String get hpAdjustmentSheetTemporaryApplyButton;
 
-  /// Titre (`SheetHeaderBar`) de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de `add_reward_sheet.dart`, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UNE RÉCOMPENSE'**
+  /// **'Ajouter une récompense'**
   String get addRewardSheetTitle;
 
-  /// Titre de la section "MONNAIE" de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de la section "Monnaie" de `add_reward_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'MONNAIE'**
+  /// **'Monnaie'**
   String get addRewardSheetCurrencyLabel;
 
-  /// Titre de la section "OBJETS" de `add_reward_sheet.dart`, déjà en majuscules.
+  /// Titre de la section "Objets" de `add_reward_sheet.dart`.
   ///
   /// In fr, this message translates to:
-  /// **'OBJETS'**
+  /// **'Objets'**
   String get addRewardSheetItemsLabel;
 
   /// Libellé de la `DashedAddTile` "Ajouter un objet" de `add_reward_sheet.dart`.
@@ -4643,7 +4661,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showPactWeaponPickerSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'FORME DE L\'ARME'**
+  /// **'Forme de l\'arme'**
   String get pactWeaponPickerSheetTitle;
 
   /// Texte d'indice du champ de recherche de `showPactWeaponPickerSheet`.
@@ -4673,7 +4691,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showWeaponSlotPickerSheet`.
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN SET'**
+  /// **'Choisir un set'**
   String get weaponSlotPickerSheetTitle;
 
   /// Texte affiché en fin de ligne pour un set sans arme équipée, `showWeaponSlotPickerSheet`.
@@ -4685,13 +4703,13 @@ abstract class AppLocalizations {
   /// Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action "Utiliser" de "Bricolage magique", ticket Project #7 #374).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN OBJET'**
+  /// **'Choisir un objet'**
   String get magicalTinkeringItemPickerSheetTitle;
 
   /// Titre de la sheet "Gérer mes infusions" (Artificier, ligne "Infusion d'objets" de la carte "Aptitudes de classe", ticket Project #7 #375, lève D93).
   ///
   /// In fr, this message translates to:
-  /// **'GÉRER MES INFUSIONS'**
+  /// **'Gérer mes infusions'**
   String get infusionManagementSheetTitle;
 
   /// Plafond affiché en tête de la sheet "Gérer mes infusions" (ticket Project #7 #375) : nombre d'objets portant actuellement une infusion active / plafond RAW par niveau d'Artificier (`domain/infused_items_cap.dart`).
@@ -4718,10 +4736,10 @@ abstract class AppLocalizations {
   /// **'Non assignée'**
   String get infusionManagementSheetUnassignedLabel;
 
-  /// Titre de la feuille "CHOISIR UN OBJET" de la sheet "Gérer mes infusions" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte).
+  /// Titre de la feuille "Choisir un objet" de la sheet "Gérer mes infusions" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR UN OBJET'**
+  /// **'Choisir un objet'**
   String get infusionItemPickerSheetTitle;
 
   /// Message affiché quand l'inventaire ne contient aucun objet non magique à infuser (ticket Project #7 #375) — même texte que `magicalTinkeringItemPickerSheetEmptyMessage`, clé dédiée.
@@ -5135,16 +5153,16 @@ abstract class AppLocalizations {
   /// **'Récompense'**
   String get addItemFlowRewardEntryLabel;
 
-  /// Titre de la sheet "Depuis le catalogue" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`).
+  /// Titre du menu `showAddItemEntrySheet` et de la sheet "Depuis le catalogue" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`).
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UN OBJET'**
+  /// **'Ajouter un objet'**
   String get addItemFlowCatalogTitleSingle;
 
   /// Titre de la sheet "Depuis le catalogue" en sélection multiple (`_ItemCatalogPickerContent`, `multiSelect: true`).
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER DES OBJETS'**
+  /// **'Ajouter des objets'**
   String get addItemFlowCatalogTitleMulti;
 
   /// Texte d'indice du champ de recherche de la sheet "Depuis le catalogue".
@@ -5222,13 +5240,13 @@ abstract class AppLocalizations {
   /// Titre de la sheet "Objet personnalisé" (`_CustomItemPickerContent`).
   ///
   /// In fr, this message translates to:
-  /// **'OBJET PERSONNALISÉ'**
+  /// **'Objet personnalisé'**
   String get addItemFlowCustomSheetTitle;
 
   /// Libellé de section "Nom de l'objet" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'NOM DE L\'OBJET'**
+  /// **'Nom de l\'objet'**
   String get addItemFlowCustomNameSectionLabel;
 
   /// Texte d'indice du champ "Nom de l'objet" de la sheet "Objet personnalisé".
@@ -5240,7 +5258,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Description" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'DESCRIPTION'**
+  /// **'Description'**
   String get addItemFlowCustomDescriptionSectionLabel;
 
   /// Texte d'indice du champ "Description" de la sheet "Objet personnalisé".
@@ -5252,7 +5270,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Type d'objet" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'TYPE D\'OBJET'**
+  /// **'Type d\'objet'**
   String get addItemFlowCustomTypeSectionLabel;
 
   /// Option "Objet simple" du `SegmentedToggle` "Type d'objet" de la sheet "Objet personnalisé".
@@ -5270,7 +5288,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Dé de dégâts" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'DÉ DE DÉGÂTS'**
+  /// **'Dé de dégâts'**
   String get addItemFlowCustomDiceSectionLabel;
 
   /// Lettre "d" affichée entre le nombre de dés et le nombre de faces du dé de dégâts (notation D&D "NdM", ex. "1d8") — gardée telle quelle en anglais aussi, notation de dés internationale.
@@ -5282,7 +5300,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Type de dégâts" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'TYPE DE DÉGÂTS'**
+  /// **'Type de dégâts'**
   String get addItemFlowCustomDamageTypeSectionLabel;
 
   /// Texte d'indice du menu déroulant "Type de dégâts" de la sheet "Objet personnalisé", aucune valeur choisie.
@@ -5312,7 +5330,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Propriétés" de la sheet "Objet personnalisé" (visible seulement pour le type "Arme").
   ///
   /// In fr, this message translates to:
-  /// **'PROPRIÉTÉS'**
+  /// **'Propriétés'**
   String get addItemFlowCustomPropertiesSectionLabel;
 
   /// Texte d'indice du champ "Propriétés" de la sheet "Objet personnalisé".
@@ -5330,7 +5348,7 @@ abstract class AppLocalizations {
   /// Libellé de section "Quantité" de la sheet "Objet personnalisé".
   ///
   /// In fr, this message translates to:
-  /// **'QUANTITÉ'**
+  /// **'Quantité'**
   String get addItemFlowCustomQuantitySectionLabel;
 
   /// Bouton secondaire "Annuler" de la sheet "Objet personnalisé".
@@ -5702,19 +5720,19 @@ abstract class AppLocalizations {
   /// Intitulé du choix de la pièce source.
   ///
   /// In fr, this message translates to:
-  /// **'PIÈCE À CHANGER'**
+  /// **'Pièce à changer'**
   String get currencyConversionSheetFromLabel;
 
   /// Intitulé du choix de la pièce cible.
   ///
   /// In fr, this message translates to:
-  /// **'CONTRE'**
+  /// **'Contre'**
   String get currencyConversionSheetToLabel;
 
   /// Intitulé du champ de montant de la conversion.
   ///
   /// In fr, this message translates to:
-  /// **'MONTANT À CHANGER'**
+  /// **'Montant à changer'**
   String get currencyConversionSheetAmountLabel;
 
   /// Aperçu du résultat de la conversion avant validation.
@@ -6148,7 +6166,7 @@ abstract class AppLocalizations {
   /// Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`).
   ///
   /// In fr, this message translates to:
-  /// **'PRÉPARATION DES SORTS'**
+  /// **'Préparation des sorts'**
   String get spellPreparationCardTitle;
 
   /// Tooltip de l'icône ⓘ de `SpellPreparationCard`.
@@ -6275,10 +6293,10 @@ abstract class AppLocalizations {
   /// **'La liste de sorts préparés se change après un repos long : le repos long vous propose de garder votre liste ou de la modifier.'**
   String get spellPreparationCardInfoEntryChangeListBody;
 
-  /// Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`).
+  /// Titre de `showPrepareSpellsSheet`, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'PRÉPARER MES SORTS'**
+  /// **'Préparer mes sorts'**
   String get prepareSpellsSheetTitle;
 
   /// `hintText` du champ de recherche de `showPrepareSpellsSheet`.
@@ -6377,10 +6395,10 @@ abstract class AppLocalizations {
   /// **'Renseigner mon histoire'**
   String get characterStoryTabBodyEmptyStateButtonLabel;
 
-  /// Titre du `SheetHeaderBar` de la sheet "Modifier l'histoire".
+  /// Titre de la sheet "Modifier l'histoire", affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER L\'HISTOIRE'**
+  /// **'Modifier l\'histoire'**
   String get characterStoryEditSheetTitle;
 
   /// `SecondaryButton` "Annuler" (met son libellé en majuscules à l'affichage).
@@ -6398,7 +6416,7 @@ abstract class AppLocalizations {
   /// Libellé du 1er des 9 champs (`appearanceText`).
   ///
   /// In fr, this message translates to:
-  /// **'APPARENCE PHYSIQUE'**
+  /// **'Apparence physique'**
   String get characterStoryEditSheetAppearanceLabel;
 
   /// Placeholder du 1er des 9 champs (`appearanceText`).
@@ -6410,7 +6428,7 @@ abstract class AppLocalizations {
   /// Libellé du 2e des 9 champs (`traitsText`).
   ///
   /// In fr, this message translates to:
-  /// **'TRAITS DE PERSONNALITÉ'**
+  /// **'Traits de personnalité'**
   String get characterStoryEditSheetTraitsLabel;
 
   /// Placeholder du 2e des 9 champs (`traitsText`).
@@ -6422,7 +6440,7 @@ abstract class AppLocalizations {
   /// Libellé du 3e des 9 champs (`idealsText`).
   ///
   /// In fr, this message translates to:
-  /// **'IDÉAUX'**
+  /// **'Idéaux'**
   String get characterStoryEditSheetIdealsLabel;
 
   /// Placeholder du 3e des 9 champs (`idealsText`).
@@ -6434,7 +6452,7 @@ abstract class AppLocalizations {
   /// Libellé du 4e des 9 champs (`bondsText`).
   ///
   /// In fr, this message translates to:
-  /// **'LIENS'**
+  /// **'Liens'**
   String get characterStoryEditSheetBondsLabel;
 
   /// Placeholder du 4e des 9 champs (`bondsText`).
@@ -6446,7 +6464,7 @@ abstract class AppLocalizations {
   /// Libellé du 5e des 9 champs (`flawsText`).
   ///
   /// In fr, this message translates to:
-  /// **'DÉFAUTS'**
+  /// **'Défauts'**
   String get characterStoryEditSheetFlawsLabel;
 
   /// Placeholder du 5e des 9 champs (`flawsText`).
@@ -6458,7 +6476,7 @@ abstract class AppLocalizations {
   /// Libellé du 6e des 9 champs (`backstoryText`).
   ///
   /// In fr, this message translates to:
-  /// **'HISTOIRE PERSONNELLE'**
+  /// **'Histoire personnelle'**
   String get characterStoryEditSheetBackstoryLabel;
 
   /// Placeholder du 6e des 9 champs (`backstoryText`).
@@ -6470,7 +6488,7 @@ abstract class AppLocalizations {
   /// Libellé du 7e des 9 champs (`alliesText`).
   ///
   /// In fr, this message translates to:
-  /// **'ALLIÉS'**
+  /// **'Alliés'**
   String get characterStoryEditSheetAlliesLabel;
 
   /// Placeholder du 7e des 9 champs (`alliesText`).
@@ -6482,7 +6500,7 @@ abstract class AppLocalizations {
   /// Libellé du 8e des 9 champs (`featuresText`).
   ///
   /// In fr, this message translates to:
-  /// **'PARTICULARITÉS'**
+  /// **'Particularités'**
   String get characterStoryEditSheetFeaturesLabel;
 
   /// Placeholder du 8e des 9 champs (`featuresText`).
@@ -6494,7 +6512,7 @@ abstract class AppLocalizations {
   /// Libellé du 9e des 9 champs (`treasureText`).
   ///
   /// In fr, this message translates to:
-  /// **'TRÉSOR'**
+  /// **'Trésor'**
   String get characterStoryEditSheetTreasureLabel;
 
   /// Placeholder du 9e des 9 champs (`treasureText`).
@@ -6526,6 +6544,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajouter une note'**
   String get characterJournalCardAddButtonLabel;
+
+  /// Titre du menu d'une note du journal (`character_journal_card.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Note du journal'**
+  String get characterJournalEntryActionSheetTitle;
 
   /// Ligne "Modifier" de la sheet d'actions ouverte au tap sur une entrée de journal.
   ///
@@ -6575,16 +6599,16 @@ abstract class AppLocalizations {
   /// **'Impossible de supprimer cette note. Réessayez.'**
   String get characterJournalCardRemoveGenericErrorMessage;
 
-  /// Titre du `SheetHeaderBar` en mode ajout (`entry` null).
+  /// Titre de `showJournalEntryEditSheet` en mode ajout (`entry` null), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'AJOUTER UNE NOTE'**
+  /// **'Ajouter une note'**
   String get characterJournalEntryEditSheetAddTitle;
 
-  /// Titre du `SheetHeaderBar` en mode édition (`entry` non null).
+  /// Titre de `showJournalEntryEditSheet` en mode édition (`entry` non null), affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER LA NOTE'**
+  /// **'Modifier la note'**
   String get characterJournalEntryEditSheetEditTitle;
 
   /// Placeholder du champ de texte de la note.
@@ -6628,6 +6652,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'GALERIE'**
   String get characterGalleryCardTitle;
+
+  /// Titre du menu `showAddGalleryPhotoSheet`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une photo'**
+  String get galleryPhotoUploadSheetTitle;
 
   /// Ligne "Prendre une photo" du bottom sheet "Ajouter une photo".
   ///
@@ -6724,6 +6754,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retirer'**
   String get galleryPhotoViewerScreenRemoveConfirmationConfirmButton;
+
+  /// Titre du menu `portrait_upload_sheet.dart`.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portrait'**
+  String get portraitUploadSheetTitle;
 
   /// Ligne "Prendre une photo" du bottom sheet "changer le portrait".
   ///
@@ -7109,10 +7145,10 @@ abstract class AppLocalizations {
   /// **'{label} : {rule}'**
   String conditionChipSemanticsLabel(String label, String rule);
 
-  /// Titre de la feuille de sélection des conditions (palier display).
+  /// Titre de la feuille de sélection des conditions, affiché en majuscules.
   ///
   /// In fr, this message translates to:
-  /// **'ÉTATS'**
+  /// **'États'**
   String get conditionsSheetTitle;
 
   /// Sous-titre rappelant que les états sont informatifs.
@@ -7502,7 +7538,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille de filtres de sorts.
   ///
   /// In fr, this message translates to:
-  /// **'FILTRER LES SORTS'**
+  /// **'Filtrer les sorts'**
   String get spellFilterSheetTitle;
 
   /// Section Niveau de la feuille de filtres de sorts.
@@ -8139,7 +8175,7 @@ abstract class AppLocalizations {
   /// Libellé de la section de tri de la feuille de filtre (P18).
   ///
   /// In fr, this message translates to:
-  /// **'TRIER PAR'**
+  /// **'Trier par'**
   String get characterListFilterSheetSortSection;
 
   /// Option de tri « Par défaut » (P18).
@@ -8451,7 +8487,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille de dissolution.
   ///
   /// In fr, this message translates to:
-  /// **'DISSOUDRE LE GROUPE'**
+  /// **'Dissoudre le groupe'**
   String get groupDissolveSheetTitle;
 
   /// Introduction de l'avertissement de dissolution (bandeau d'alerte), suivie de la liste des suppressions (D228).
@@ -8505,7 +8541,7 @@ abstract class AppLocalizations {
   /// Libellé du champ de confirmation de la dissolution.
   ///
   /// In fr, this message translates to:
-  /// **'RETAPE LE NOM DU GROUPE POUR CONFIRMER'**
+  /// **'Retape le nom du groupe pour confirmer'**
   String get groupDissolveRetypeLabel;
 
   /// Indication du champ de confirmation de la dissolution.
@@ -8616,10 +8652,10 @@ abstract class AppLocalizations {
   /// **'Choisis ton personnage, ou sélectionne « MJ — sans personnage » si tu animes la partie sans fiche.'**
   String get groupJoinRoleHelp;
 
-  /// Titre de la feuille de choix du rôle (écran « Rejoindre un groupe », D233).
+  /// Titre de la feuille de choix du rôle (écrans « Rejoindre un groupe » et « Créer un groupe »).
   ///
   /// In fr, this message translates to:
-  /// **'CHOISIR TON RÔLE'**
+  /// **'Choisir ton rôle'**
   String get groupJoinRolePickerTitle;
 
   /// Rôle « MJ sans personnage » : tuile du rôle choisi et ligne de la feuille de choix (écran « Rejoindre un groupe », D233).
@@ -8805,7 +8841,7 @@ abstract class AppLocalizations {
   /// Titre de la feuille listant les alertes de synchronisation.
   ///
   /// In fr, this message translates to:
-  /// **'ALERTES DE SYNCHRO'**
+  /// **'Alertes de synchro'**
   String get syncAlertsSheetTitle;
 
   /// Texte d'introduction de la feuille des alertes de synchronisation.
@@ -9051,7 +9087,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la catégorie d'une arme personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CATÉGORIE D\'ARME'**
+  /// **'Catégorie d\'arme'**
   String get customItemWeaponCategorySectionLabel;
 
   /// Catégorie d'arme « courante » (valeur stockée : courante).
@@ -9075,7 +9111,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la portée d'une arme personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'PORTÉE'**
+  /// **'Portée'**
   String get customItemWeaponRangeSectionLabel;
 
   /// Portée « corps à corps » (valeur stockée : melee).
@@ -9105,7 +9141,7 @@ abstract class AppLocalizations {
   /// Libellé de section du bonus magique (+1 à +3).
   ///
   /// In fr, this message translates to:
-  /// **'BONUS MAGIQUE'**
+  /// **'Bonus magique'**
   String get customItemMagicBonusSectionLabel;
 
   /// Segment « aucun bonus magique ».
@@ -9117,7 +9153,7 @@ abstract class AppLocalizations {
   /// Libellé de section du poids d'un objet personnalisé.
   ///
   /// In fr, this message translates to:
-  /// **'POIDS (KG PAR UNITÉ)'**
+  /// **'Poids (kg par unité)'**
   String get customItemWeightSectionLabel;
 
   /// Exemple dans le champ poids.
@@ -9321,7 +9357,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la catégorie d'une armure personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CATÉGORIE D\'ARMURE'**
+  /// **'Catégorie d\'armure'**
   String get customItemArmorCategorySectionLabel;
 
   /// Catégorie d'armure « légère » (valeur stockée : legere).
@@ -9345,7 +9381,7 @@ abstract class AppLocalizations {
   /// Libellé de section de la CA de base d'une armure personnalisée.
   ///
   /// In fr, this message translates to:
-  /// **'CA DE BASE'**
+  /// **'CA de base'**
   String get customItemArmorClassSectionLabel;
 
   /// Exemple dans le champ CA de base.
@@ -9393,7 +9429,7 @@ abstract class AppLocalizations {
   /// Libellé de section du bonus de CA d'un bouclier personnalisé.
   ///
   /// In fr, this message translates to:
-  /// **'BONUS DE CA'**
+  /// **'Bonus de CA'**
   String get customItemShieldBonusSectionLabel;
 
   /// Exemple dans le champ bonus de CA du bouclier.
@@ -9457,13 +9493,13 @@ abstract class AppLocalizations {
   /// Titre de la feuille d'édition d'un objet personnalisé typé (P7 PR 4).
   ///
   /// In fr, this message translates to:
-  /// **'MODIFIER L\'OBJET'**
+  /// **'Modifier l\'objet'**
   String get customItemEditTitle;
 
   /// Titre de la feuille d'enrichissement d'un ancien objet personnalisé sans type (P7 PR 4).
   ///
   /// In fr, this message translates to:
-  /// **'ENRICHIR L\'OBJET'**
+  /// **'Enrichir l\'objet'**
   String get customItemEnrichTitle;
 
   /// Bouton de validation de la feuille d'édition/enrichissement d'un objet personnalisé (à la place de « Ajouter »).
@@ -9625,7 +9661,7 @@ abstract class AppLocalizations {
   /// Lien « Retirer la surcharge » (tutoiement) de la section Prix de la sheet de quantité d'un objet du catalogue du butin — visible seulement si une surcharge existe déjà, aucune confirmation.
   ///
   /// In fr, this message translates to:
-  /// **'Retire la surcharge'**
+  /// **'Retirer la surcharge'**
   String get groupTreasureItemPriceOverrideRemoveLink;
 
   /// Snackbar après le lien « Retirer la surcharge » d'un objet du catalogue du butin.
@@ -9739,7 +9775,7 @@ abstract class AppLocalizations {
   /// Titre de la sheet Répartir vers mon inventaire.
   ///
   /// In fr, this message translates to:
-  /// **'S\'ATTRIBUER DE LA MONNAIE'**
+  /// **'S\'attribuer de la monnaie'**
   String get groupTreasureClaimCurrencySheetTitle;
 
   /// Sheet S'attribuer de la monnaie : bouton Annuler.
@@ -9772,7 +9808,7 @@ abstract class AppLocalizations {
   /// **'Lancer un dé'**
   String get freeDiceRollButtonLabel;
 
-  /// Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `SheetHeaderBar`.
+  /// Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `DiceSheetHeaderBar`.
   ///
   /// In fr, this message translates to:
   /// **'Lancer un dé'**
@@ -10678,6 +10714,48 @@ abstract class AppLocalizations {
     int level,
   );
 
+  /// Titre du menu d'une note de groupe (`group_notes_tab_body.dart`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Note'**
+  String get groupNoteEntryActionSheetTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une création.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abandonner la création ?'**
+  String get abandonCreationTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une création.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les choix déjà faits dans ce brouillon seront perdus. Cette action est définitive.'**
+  String get abandonCreationMessage;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une modification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler les modifications ?'**
+  String get abandonEditTitle;
+
+  /// Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une modification.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le personnage reste tel qu\'il était : rien de ce qui a été changé dans cet assistant ne sera enregistré.'**
+  String get abandonEditMessage;
+
+  /// Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : rester dans l'assistant.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get abandonCreationContinueButton;
+
+  /// Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : tout perdre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abandonner'**
+  String get abandonCreationDiscardButton;
+
   /// Bandeau du combat, ligne 1.
   ///
   /// In fr, this message translates to:
@@ -10708,10 +10786,10 @@ abstract class AppLocalizations {
   /// **'Hors ligne · état de {time}'**
   String combatBannerOffline(String time);
 
-  /// Titre de l'écran Combat (en-tête bois).
+  /// Titre de l'écran Combat (en-tête bois) et de son menu d'actions.
   ///
   /// In fr, this message translates to:
-  /// **'COMBAT'**
+  /// **'Combat'**
   String get combatScreenTitle;
 
   /// Ligne 1 de l'en-tête du combat.

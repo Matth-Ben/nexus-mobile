@@ -6,7 +6,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
@@ -60,11 +60,8 @@ Future<void> showSpellSlotCorrectionSheet(
   required bool Function() isBusy,
   required SetSlotUsedCallback onSetUsed,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.parchmentBg,
+  return showSheetWindow<void>(
+    context,
     builder: (context) => SpellSlotCorrectionSheet(
       characterId: characterId,
       effectiveOf: effectiveOf,
@@ -114,65 +111,37 @@ class _SpellSlotCorrectionSheetState
         : correctableSpellSlots(widget.effectiveOf(detail));
     final busy = widget.isBusy();
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SheetHeaderBar(title: l10n.spellSlotCorrectionSheetTitle.toUpperCase()),
-        Flexible(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.spellSlotCorrectionHintRecover,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  l10n.spellSlotCorrectionHintNoUndo,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                for (final slot in slots) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _CorrectionRow(
-                    slot: slot,
-                    busy: busy,
-                    onSetUsed: (newUsed) => _setUsed(slot, newUsed),
-                  ),
-                ],
-              ],
-            ),
+    return SheetWindow(
+      title: l10n.spellSlotCorrectionSheetTitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.spellSlotCorrectionHintRecover,
+            style: AppTypography.sheetBody,
           ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.spellSlotCorrectionHintNoUndo,
+            style: AppTypography.sheetBody,
+          ),
+          for (final slot in slots) ...[
+            const SizedBox(height: AppSpacing.md),
+            _CorrectionRow(
+              slot: slot,
+              busy: busy,
+              onSetUsed: (newUsed) => _setUsed(slot, newUsed),
+            ),
+          ],
+        ],
+      ),
+      footer: SheetFooter(
+        right: SheetButton(
+          label: l10n.spellSlotCorrectionDoneButton,
+          role: SheetButtonRole.primary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: SheetFooter(
-            right: SheetButton(
-              label: l10n.spellSlotCorrectionDoneButton,
-              role: SheetButtonRole.primary,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

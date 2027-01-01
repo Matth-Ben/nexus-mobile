@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_detail_class_row.dart';
@@ -23,11 +24,12 @@ Color _classAccentColor(String className) => switch (className) {
   _ => AppColors.woodLight,
 };
 
-/// Feuille "Classes & niveaux" de l'onglet "Personnage" (ticket Project #7
-/// #340) — ouverte par un tap sur la bulle de niveau ou sur
-/// `CharacterClassPillsRow` (même geste, voir leur documentation). Nouveau
-/// composant dédié : [CharacterClassChoicesCard] (onglet "Compétences",
-/// carte compacte "CHOIX DE CLASSE") n'est volontairement PAS réutilisée ici
+/// Fenêtre "Classes & niveaux" (`V3SheetClasses.dc.html`) de l'onglet
+/// "Personnage" (ticket Project #7 #340) — ouverte par un tap sur la bulle de
+/// niveau ou sur `CharacterClassPillsRow` (même geste, voir leur
+/// documentation). Composant dédié : [CharacterClassChoicesCard] (onglet
+/// "Compétences", carte compacte "CHOIX DE CLASSE") n'est volontairement PAS
+/// réutilisée ici
 /// (incompatible, voir le rapport de la tâche qui a produit ce fichier) —
 /// cette feuille liste CHAQUE classe du personnage (multiclassage inclus),
 /// avec sa sous-classe/son dé de vie et son niveau, là où la carte
@@ -54,10 +56,8 @@ Future<void> showCharacterClassesSheet(
   required CharacterDetail detail,
   required VoidCallback? onTapLevelUp,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => _CharacterClassesSheetContent(
       detail: detail,
       onTapLevelUp: onTapLevelUp,
@@ -78,54 +78,30 @@ class _CharacterClassesSheetContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SheetHeaderBar(title: l10n.characterClassesSheetTitle),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  // Avec un bouton, l'écart est celui du [SheetFooter].
-                  onTapLevelUp == null ? AppSpacing.sm * 2 : 0,
-                ),
-                children: [
-                  for (final (index, row) in detail.classes.indexed) ...[
-                    if (index > 0) const SizedBox(height: AppSpacing.sm),
-                    _ClassRow(row: row, l10n: l10n),
-                  ],
-                ],
-              ),
-            ),
-            if (onTapLevelUp case final onTapLevelUp?)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg + MediaQuery.of(context).padding.bottom,
-                ),
-                child: SheetFooter(
-                  right: SheetButton(
-                    label: l10n.characterVitalsCardLevelUpLink,
-                    role: SheetButtonRole.primary,
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      onTapLevelUp();
-                    },
-                  ),
-                ),
-              ),
-          ],
-        ),
+    return SheetWindow(
+      title: l10n.characterClassesSheetTitle,
+      subtitle: l10n.characterClassesSheetTotalLevel(detail.totalLevel),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          for (final row in detail.classes) _ClassRow(row: row, l10n: l10n),
+        ],
       ),
+      footer: switch (onTapLevelUp) {
+        null => null,
+        final onTapLevelUp => SheetFooter(
+          right: SheetButton(
+            label: l10n.characterVitalsCardLevelUpLink,
+            role: SheetButtonRole.primary,
+            onPressed: () {
+              Navigator.of(context).pop();
+              onTapLevelUp();
+            },
+          ),
+        ),
+      },
     );
   }
 }
@@ -149,7 +125,7 @@ class _ClassRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
+        color: TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
       ),

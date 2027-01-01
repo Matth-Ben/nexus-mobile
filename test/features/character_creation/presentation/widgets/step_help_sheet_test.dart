@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/features/character_creation/domain/creation_step_help.dart';
 import 'package:personnages/features/character_creation/presentation/widgets/step_help_sheet.dart';
 
@@ -36,11 +37,11 @@ void main() {
     expect(find.text(CreationStepHelp.race.body), findsOneWidget);
   });
 
-  testWidgets('la croix du SheetHeaderBar referme la sheet', (tester) async {
+  testWidgets('la croix referme la sheet', (tester) async {
     await _pumpSheet(tester, CreationStepHelp.race);
     expect(find.text('2. RACE'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byType(SheetRoundButton));
     await tester.pumpAndSettle();
 
     expect(find.text('2. RACE'), findsNothing);

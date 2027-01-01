@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_summary.dart';
@@ -621,7 +622,7 @@ void main() {
       await tester.tap(find.text('Depuis le catalogue'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextFormField), 'crochet');
+      await tester.enterText(find.byType(TextField), 'crochet');
       await tester.pump();
 
       expect(find.text('Dague'), findsNothing);
@@ -664,7 +665,7 @@ void main() {
       await tester.tap(find.text('Dague'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ajouter Dague'), findsOneWidget);
+      expect(find.text('AJOUTER DAGUE'), findsOneWidget);
 
       final incrementButton = find.byWidgetPredicate(
         (widget) => widget is Icon && widget.semanticLabel == 'Augmenter',
@@ -675,7 +676,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Les 2 sheets sont fermées.
-      expect(find.text('Ajouter Dague'), findsNothing);
+      expect(find.text('AJOUTER DAGUE'), findsNothing);
       expect(find.text('AJOUTER UN OBJET'), findsNothing);
 
       expect(result, isNotNull);
@@ -1094,7 +1095,7 @@ void main() {
         expect(find.text('ADD AN ITEM'), findsOneWidget);
         expect(find.text('2 po · 0,5 kg'), findsOneWidget);
 
-        await tester.enterText(find.byType(TextFormField), 'zzz');
+        await tester.enterText(find.byType(TextField), 'zzz');
         await tester.pump();
 
         expect(find.text('No item found.'), findsOneWidget);
@@ -1112,7 +1113,7 @@ void main() {
       await tester.tap(find.text('Dague'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Add Dague'), findsOneWidget);
+      expect(find.text('ADD DAGUE'), findsOneWidget);
       await tester.tap(primarySheetButton('ADD'));
       await tester.pumpAndSettle();
     });
@@ -1214,14 +1215,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier. `customItemPropertiesField`
-  // (type "Arme") est le dernier champ de texte du formulaire, le plus
-  // exposé. Rejoué contre l'ancien `FractionallySizedBox` : échoue bien
-  // (champ à 577, au-delà des 500 autorisés), confirmant que ce test
-  // détecte la régression corrigée ici.
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : le dernier champ de texte,
+  // le plus exposé, reste au-dessus du clavier.
   testWidgets(
     'sheet "Objet personnalisé", clavier ouvert (champ Propriétés, type '
     'Arme) : reste entièrement visible au-dessus du clavier simulé',
@@ -1255,14 +1250,8 @@ void main() {
     },
   );
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : `KeyboardSafeSheetHeight` protège
-  // aussi le champ de recherche de la sheet "Depuis le catalogue" par
-  // cohérence avec le reste du gabarit B, même si en pratique ce champ,
-  // juste sous `SheetHeaderBar`, n'a jamais été menacé par le clavier (il
-  // reste visible bien avant que la sheet ne se réduise) — ce test
-  // documente l'absence de régression plutôt qu'une vraie discrimination
-  // (contrairement au test ci-dessus, sur la sheet "Objet personnalisé").
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026). La zone de recherche
+  // elle-même : `test/core/widgets/sheet_window_search_test.dart`.
   testWidgets(
     'sheet "Depuis le catalogue", clavier ouvert (champ de recherche) : '
     'reste entièrement visible, aucune exception',
@@ -1278,7 +1267,7 @@ void main() {
       await tester.tap(find.text('Depuis le catalogue'));
       await tester.pumpAndSettle();
 
-      final searchField = find.byType(TextFormField);
+      final searchField = find.byType(SheetSearchField);
       await tester.tap(searchField);
       await tester.pump();
 

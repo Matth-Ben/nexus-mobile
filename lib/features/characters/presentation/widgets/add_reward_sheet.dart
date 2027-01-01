@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/currency_kind.dart';
 import '../../domain/reward_item_draft.dart';
@@ -55,10 +55,8 @@ Future<void> showAddRewardSheet(
   required AddRewardCallback onApply,
   String edition = '2014',
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) =>
         _AddRewardSheetContent(onApply: onApply, edition: edition),
   );
@@ -156,109 +154,61 @@ class _AddRewardSheetContentState extends State<_AddRewardSheetContent> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.85,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
+    return SheetWindow(
+      title: l10n.addRewardSheetTitle,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetFieldLabel(l10n.addRewardSheetCurrencyLabel),
+          Row(
             children: [
-              SheetHeaderBar(title: l10n.addRewardSheetTitle),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DisplayText(
-                        l10n.addRewardSheetCurrencyLabel,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          for (var i = 0; i < 3; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: _CurrencyField(
-                                currency: _currencyFieldsOrder[i],
-                                controller:
-                                    _controllers[_currencyFieldsOrder[i]]!,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Row(
-                        children: [
-                          for (var i = 3; i < 5; i++) ...[
-                            if (i > 3) const SizedBox(width: AppSpacing.sm),
-                            Expanded(
-                              child: _CurrencyField(
-                                currency: _currencyFieldsOrder[i],
-                                controller:
-                                    _controllers[_currencyFieldsOrder[i]]!,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      DisplayText(
-                        l10n.addRewardSheetItemsLabel,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (var i = 0; i < _items.length; i++) ...[
-                        _RewardItemRow(
-                          item: _items[i],
-                          onRemove: () => _removeItemAt(i),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                      ],
-                      DashedAddTile(
-                        label: l10n.addRewardSheetAddItemLabel,
-                        onTap: _addItem,
-                      ),
-                    ],
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _CurrencyField(
+                    currency: _currencyFieldsOrder[i],
+                    controller: _controllers[_currencyFieldsOrder[i]]!,
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: SheetFooter(
-                  left: SheetButton(
-                    label: l10n.addRewardSheetCancelButton,
-                    role: SheetButtonRole.secondary,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  right: SheetButton(
-                    label: l10n.addRewardSheetApplyButton,
-                    role: SheetButtonRole.primary,
-                    onPressed: _canApply ? _submit : null,
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              for (var i = 3; i < 5; i++) ...[
+                if (i > 3) const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _CurrencyField(
+                    currency: _currencyFieldsOrder[i],
+                    controller: _controllers[_currencyFieldsOrder[i]]!,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SheetFieldLabel(l10n.addRewardSheetItemsLabel),
+          for (var i = 0; i < _items.length; i++) ...[
+            _RewardItemRow(item: _items[i], onRemove: () => _removeItemAt(i)),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          DashedAddTile(
+            label: l10n.addRewardSheetAddItemLabel,
+            onTap: _addItem,
+          ),
+        ],
+      ),
+      footer: SheetFooter(
+        left: SheetButton(
+          label: l10n.addRewardSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        right: SheetButton(
+          label: l10n.addRewardSheetApplyButton,
+          role: SheetButtonRole.primary,
+          onPressed: _canApply ? _submit : null,
         ),
       ),
     );
@@ -290,6 +240,7 @@ class _CurrencyField extends StatelessWidget {
           controller: controller,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textAlign: TextAlign.center,
           decoration: const InputDecoration(hintText: '0'),
         ),
       ],
@@ -309,7 +260,7 @@ class _RewardItemRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.only(left: AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
+        color: TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
       ),

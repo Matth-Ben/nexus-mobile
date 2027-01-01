@@ -13,8 +13,7 @@ import '../../../../core/widgets/pixel_icon.dart';
 import '../../../../core/widgets/pixel_icons/die_result_pixel_icons.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -24,13 +23,14 @@ import 'damage_roll_sheet.dart';
 import 'dice/d20_roll_sheet_state.dart';
 import 'dice/d20_roll_widgets.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
 import 'dice/die_static_face.dart';
 
 /// Ouvre la feuille de jet d'attaque d'une arme équipée (ticket Project #7
 /// #378, chantier « Fiche V3 ») — même coquille que [showDiceRollSheet]
-/// (fond parchemin, `SheetHeaderBar`, d20 animé en plein écran, 62 % de la
+/// (fond parchemin, `DiceSheetHeaderBar`, d20 animé en plein écran, 62 % de la
 /// hauteur au plus), avec un pied fixe.
 ///
 /// Règles (spec `regles-dnd` du 23/12/2026) :
@@ -262,7 +262,7 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SheetHeaderBar(title: widget.weaponName.toUpperCase()),
+            DiceSheetHeaderBar(title: widget.weaponName.toUpperCase()),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.lg),

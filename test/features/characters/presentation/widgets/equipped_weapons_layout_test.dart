@@ -12,7 +12,7 @@ import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
-import 'package:personnages/core/widgets/sheet_action_row.dart';
+import 'package:personnages/core/widgets/sheet_action_divider.dart';
 import 'package:personnages/core/widgets/sheet_badge.dart';
 import 'package:personnages/core/widgets/sheet_card.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';

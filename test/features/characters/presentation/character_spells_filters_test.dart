@@ -11,7 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_typography.dart';
+import 'package:personnages/core/widgets/display_text.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -381,6 +384,33 @@ void main() {
       expect(find.byIcon(Icons.check), findsNWidgets(2 + 1));
     });
 
+    testWidgets('puce choisie : bord doré, même marge à droite du texte '
+        '(ticket Project #7 #418)', (tester) async {
+      await _pump(tester, _detail());
+      await _openSheet(tester);
+      const key = ValueKey('spellFilterOption-level-1');
+      final frame = find
+          .descendant(of: find.byKey(key), matching: find.byType(Container))
+          .first;
+      BorderSide side() =>
+          ((tester.widget<Container>(frame).decoration! as BoxDecoration)
+                      .border!
+                  as Border)
+              .top;
+      final label = find.descendant(
+        of: find.byKey(key),
+        matching: find.byType(Text),
+      );
+      double textInset() =>
+          tester.getTopRight(find.byKey(key)).dx - tester.getTopRight(label).dx;
+
+      expect(side(), const BorderSide(color: AppColors.woodLight, width: 2));
+      final inset = textInset();
+      await _tapOption(tester, 'level-1');
+      expect(side(), const BorderSide(color: AppColors.goldEnd, width: 3));
+      expect(textInset(), inset);
+    });
+
     testWidgets('fermer sans appliquer ne change rien', (tester) async {
       await _pump(tester, _detail());
       await _openSheet(tester);
@@ -388,7 +418,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(BottomSheet),
-          matching: find.byIcon(Icons.close),
+          matching: find.byType(SheetRoundButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -768,14 +798,17 @@ void main() {
       expect(find.byKey(const Key('spellFilterClearAll')), findsOneWidget);
     });
 
-    // Boutons V3 exceptés (8,5 : décision Q1).
+    // Boutons V3 (8,5 : décision Q1) et titre de fenêtre V3 (10 :
+    // `V3SheetPV.dc.html:297`) exceptés.
     testWidgets('polices pixel jamais sous 11 px (onglet, feuille, états)', (
       tester,
     ) async {
       await _pump(tester, _detail());
       void check() {
         for (final element in find.byType(RichText).evaluate()) {
-          if (element.findAncestorWidgetOfExactType<SheetButton>() != null) {
+          if (element.findAncestorWidgetOfExactType<SheetButton>() != null ||
+              element.findAncestorWidgetOfExactType<DisplayText>()?.style ==
+                  AppTypography.pixelSheetTitle) {
             continue;
           }
           final style = (element.widget as RichText).text.style;

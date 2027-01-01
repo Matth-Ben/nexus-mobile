@@ -5,12 +5,15 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_shadows.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_theme.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
+import 'fixed_zone_sliver.dart';
 import 'footer_scroll_view.dart';
 import 'sheet_footer.dart';
 import 'sheet_glyph.dart';
 import 'sheet_round_button.dart';
+import 'sheet_search_field.dart';
 import 'tap_target_extender.dart';
 
 /// Ouvre une fenêtre basse de la Fiche V3, dont [builder] renvoie une
@@ -45,20 +48,52 @@ Future<T?> showSheetWindow<T>(
 ///   [FooterScrollView]) ; l'en-tête reste fixe.
 /// - Le cadre gère le clavier et la zone sûre du bas : le contenu n'ajoute
 ///   aucune marge, ni sur les côtés, ni en bas.
+/// - Champs et tuiles y prennent le fond [AppColors.parchmentBg]
+///   ([AppTheme.sheetWindow]) : rien à régler dans la fenêtre.
 ///
-/// Deux [TapTargetHost], l'un autour de l'en-tête, l'autre dans le défilement :
-/// un hôte ignore le rognage d'un défilement (dette D406).
+/// Un [TapTargetHost] par zone (en-tête, contenu, pied) : un hôte ignore le
+/// rognage d'un défilement (dette D406).
+///
+/// [SheetWindow.search] : recherche fixe au-dessus d'une liste.
 class SheetWindow extends StatelessWidget {
   const SheetWindow({
     required this.title,
     required this.content,
     this.subtitle,
+    this.subtitleSemanticsLabel,
     this.footer,
     this.closeEnabled = true,
     this.expand = false,
     this.topGap = defaultTopGap,
     super.key,
-  });
+  }) : search = null,
+       counter = null;
+
+  /// Fenêtre à hauteur maximale dont [search] et [counter] restent sous
+  /// l'en-tête pendant que [list] défile (ticket Project #7 #418, § 2 de la
+  /// spec, sans équivalent sur les planches).
+  ///
+  /// - [list] est un sliver sans marge : `SliverList.builder`, ou une
+  ///   [SheetListPlaceholder] pour les états (chargement, erreur, vide). Le
+  ///   cadre ne l'enveloppe pas d'un [TapTargetHost] : une ligne à petites
+  ///   cibles porte le sien.
+  /// - S'il reste trop peu de place à la liste, recherche et compteur défilent
+  ///   avec elle (voir [FixedZoneSliver]).
+  /// - [footer] reste toujours fixe : au bout d'une longue liste, ses boutons
+  ///   seraient introuvables.
+  const SheetWindow.search({
+    required this.title,
+    required SheetSearchField this.search,
+    required Widget list,
+    this.counter,
+    this.subtitle,
+    this.subtitleSemanticsLabel,
+    this.footer,
+    this.closeEnabled = true,
+    this.topGap = defaultTopGap,
+    super.key,
+  }) : content = list,
+       expand = true;
 
   /// Espace minimal au-dessus de la fenêtre (`V3SheetHistoire.dc.html:92`,
   /// `top:70px` sous une barre d'état de 50).
@@ -72,7 +107,8 @@ class SheetWindow extends StatelessWidget {
   /// d'un sélecteur en tête du contenu.
   static const double _fixedGap = 8;
 
-  /// Marge sous les boutons, clavier ouvert.
+  /// Marge sous les boutons, clavier ouvert. Davantage sous un lien, voir
+  /// [SheetFooter.roomBelow].
   static const double _keyboardGap = 12;
 
   /// Marge entre les boutons et la zone sûre du bas.
@@ -82,7 +118,20 @@ class SheetWindow extends StatelessWidget {
   /// texte-ci.
   final String title;
 
+  /// Contexte en une phrase courte (valeur actuelle, résumé). Une aide va en
+  /// tête du contenu.
   final String? subtitle;
+
+  /// Lu à la place de [subtitle] par un lecteur d'écran.
+  final String? subtitleSemanticsLabel;
+
+  /// Voir [SheetWindow.search].
+  final SheetSearchField? search;
+
+  /// Voir [SheetWindow.search].
+  final Widget? counter;
+
+  /// Un sliver si [search] est là.
   final Widget content;
   final SheetFooter? footer;
 
@@ -96,15 +145,17 @@ class SheetWindow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final search = this.search;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final restMargin = math.max(
       AppSpacing.sheetBottom,
       MediaQuery.viewPaddingOf(context).bottom + _safeAreaGap,
     );
+    final keyboardGap = math.max(_keyboardGap, footer?.roomBelow ?? 0);
     // Marge sous les boutons, clavier compris : les boutons ne descendent
     // jamais pendant que le clavier monte.
     final bottomMargin =
-        math.max(restMargin, keyboard + _keyboardGap) - keyboard;
+        math.max(restMargin, keyboard + keyboardGap) - keyboard;
 
     return PopScope(
       canPop: closeEnabled,
@@ -142,11 +193,17 @@ class SheetWindow extends StatelessWidget {
                     _SheetWindowHeader(
                       title: title,
                       subtitle: subtitle,
+                      subtitleSemanticsLabel: subtitleSemanticsLabel,
                       closeEnabled: closeEnabled,
                     ),
                     Flexible(
                       fit: expand ? FlexFit.tight : FlexFit.loose,
-                      child: _buildBody(bottomMargin),
+                      child: Theme(
+                        data: AppTheme.sheetWindow(Theme.of(context)),
+                        child: search == null
+                            ? _buildBody(bottomMargin)
+                            : _buildSearchBody(search, bottomMargin),
+                      ),
                     ),
                   ],
                 ),
@@ -179,12 +236,110 @@ class SheetWindow extends StatelessWidget {
           child: content,
         ),
       ),
-      footer: Padding(
-        padding: EdgeInsets.fromLTRB(side, 0, side, bottomMargin),
-        child: footer,
+      footer: _buildFooter(footer, bottomMargin),
+    );
+  }
+
+  Widget _buildSearchBody(SheetSearchField search, double bottomMargin) {
+    const side = AppSpacing.sheetSide;
+    final counter = this.counter;
+    final footer = this.footer;
+    final listMargin = footer == null ? bottomMargin : 0.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _ListMargin(
+            bottom: listMargin,
+            child: CustomScrollView(
+              slivers: [
+                FixedZoneSliver(
+                  child: ColoredBox(
+                    color: AppColors.parchmentCard,
+                    child: TapTargetHost(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          side,
+                          _gap - _fixedGap,
+                          side,
+                          AppSpacing.blockGap,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.blockGap,
+                          children: [search, ?counter],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(side, 0, side, listMargin),
+                  sliver: content,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (footer != null) _buildFooter(footer, bottomMargin),
+      ],
+    );
+  }
+
+  Widget _buildFooter(SheetFooter footer, double bottomMargin) => TapTargetHost(
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.sheetSide,
+        0,
+        AppSpacing.sheetSide,
+        bottomMargin,
+      ),
+      child: footer,
+    ),
+  );
+}
+
+/// État à la place de la liste d'une [SheetWindow.search] (chargement, erreur,
+/// hors ligne, aucun résultat) : centré dans la place qui reste, il défile s'il
+/// n'y tient pas.
+class SheetListPlaceholder extends StatelessWidget {
+  const SheetListPlaceholder({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final margin = _ListMargin.of(context);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) => SliverToBoxAdapter(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(
+              0,
+              constraints.viewportMainAxisExtent -
+                  constraints.precedingScrollExtent -
+                  margin,
+            ),
+          ),
+          child: Center(child: child),
+        ),
       ),
     );
   }
+}
+
+/// Marge sous la liste d'une [SheetWindow.search] : une [SheetListPlaceholder]
+/// la laisse libre, sinon elle défilerait d'autant sans raison.
+class _ListMargin extends InheritedWidget {
+  const _ListMargin({required this.bottom, required super.child});
+
+  final double bottom;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ListMargin>()!.bottom;
+
+  @override
+  bool updateShouldNotify(_ListMargin oldWidget) => bottom != oldWidget.bottom;
 }
 
 /// Partie fixe d'une [SheetWindow], jusqu'à [SheetWindow._fixedGap] sous son
@@ -193,6 +348,7 @@ class _SheetWindowHeader extends StatelessWidget {
   const _SheetWindowHeader({
     required this.title,
     required this.subtitle,
+    required this.subtitleSemanticsLabel,
     required this.closeEnabled,
   });
 
@@ -206,6 +362,7 @@ class _SheetWindowHeader extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+  final String? subtitleSemanticsLabel;
   final bool closeEnabled;
 
   @override
@@ -262,7 +419,11 @@ class _SheetWindowHeader extends StatelessWidget {
             ),
             if (subtitle != null) ...[
               const SizedBox(height: SheetWindow._fixedGap),
-              Text(subtitle, style: AppTypography.sheetSubtitle),
+              Text(
+                subtitle,
+                semanticsLabel: subtitleSemanticsLabel,
+                style: AppTypography.sheetSubtitle,
+              ),
             ],
           ],
         ),

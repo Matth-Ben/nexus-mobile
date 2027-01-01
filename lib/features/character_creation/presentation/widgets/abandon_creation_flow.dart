@@ -8,6 +8,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../providers/character_creation_draft_provider.dart';
 import '../providers/character_creation_return_route_provider.dart';
 import '../providers/character_edit_session_provider.dart';
@@ -62,21 +63,18 @@ Future<bool?> showAbandonCreationConfirmationDialog(
   BuildContext context, {
   bool editing = false,
 }) {
+  final l10n = AppLocalizations.of(context)!;
   return showDialog<bool>(
     context: context,
     builder: (context) => SheetDialog(
       content: [
         Text(
-          editing ? 'Annuler les modifications ?' : 'Abandonner la création ?',
+          editing ? l10n.abandonEditTitle : l10n.abandonCreationTitle,
           style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          editing
-              ? "Le personnage reste tel qu'il était : rien de ce qui a "
-                    'été changé dans cet assistant ne sera enregistré.'
-              : 'Les choix déjà faits dans ce brouillon seront perdus. '
-                    'Cette action est définitive.',
+          editing ? l10n.abandonEditMessage : l10n.abandonCreationMessage,
           style: AppTypography.body(
             fontSize: 13,
             color: AppColors.textSecondary,
@@ -85,12 +83,12 @@ Future<bool?> showAbandonCreationConfirmationDialog(
       ],
       footer: SheetFooter(
         left: SheetButton(
-          label: 'Continuer',
+          label: l10n.abandonCreationContinueButton,
           role: SheetButtonRole.secondary,
           onPressed: () => Navigator.of(context).pop(false),
         ),
         right: SheetButton(
-          label: editing ? 'Annuler' : 'Abandonner',
+          label: l10n.abandonCreationDiscardButton,
           role: SheetButtonRole.destructive,
           onPressed: () => Navigator.of(context).pop(true),
         ),

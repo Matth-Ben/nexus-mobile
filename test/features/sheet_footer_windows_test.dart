@@ -539,7 +539,7 @@ final _dialogs = <_Window>[
     'Annuler les modifications',
     (context, _) =>
         showAbandonCreationConfirmationDialog(context, editing: true),
-    const [(left: 'CONTINUER', right: 'ANNULER')],
+    const [(left: 'CONTINUER', right: 'ABANDONNER')],
     isDialog: true,
   ),
   _Window(
@@ -807,18 +807,15 @@ void _expectFooters(WidgetTester tester, _Window window, {double? width}) {
     final footer = all.at(index);
     final frame = tester.getRect(footer);
     if (width != null) {
-      expect(frame.left, AppSpacing.lg);
-      expect(frame.width, width - 2 * AppSpacing.lg);
+      expect(frame.left, AppSpacing.sheetSide);
+      expect(frame.width, width - 2 * AppSpacing.sheetSide);
     }
     final right = tester.getRect(_button(expected.right, footer));
     expect(right.right, frame.right);
     expect(right.height, greaterThanOrEqualTo(46));
     final leftLabel = expected.left;
     if (leftLabel == null) {
-      expect(
-        find.descendant(of: footer, matching: find.byType(SheetButton)),
-        findsOneWidget,
-      );
+      expect(tester.widget<SheetFooter>(footer).left, isNull);
       expect(right.width, frame.width);
       continue;
     }
@@ -872,9 +869,7 @@ void main() {
             await _open(tester, _syncAlerts, width: width, scale: scale);
             expect(tester.takeException(), isNull, reason: '×$scale');
             final button = tester.getRect(_button('TOUT ÉCARTER'));
-            // La fenêtre réduit ses marges à ×3,0.
-            final margin = scale == 3 ? AppSpacing.xs : AppSpacing.md;
-            expect(button.width, width - 2 * margin);
+            expect(button.width, width - 2 * AppSpacing.sheetSide);
             _expectButtonsReadable(tester);
           }
           await tester.pumpWidget(const SizedBox.shrink());
@@ -908,7 +903,7 @@ void main() {
             final top = tester.getRect(custom);
             final bottom = tester.getRect(retry);
             expect(bottom.top - top.bottom, moreOrLessEquals(10));
-            expect(top.width, width - 2 * AppSpacing.lg);
+            expect(top.width, width - 2 * AppSpacing.sheetSide);
             expect(bottom.width, top.width);
             _expectButtonsReadable(tester);
           }
@@ -1024,7 +1019,7 @@ void main() {
     final cancel = tester.getRect(_button('ANNULER'));
     final add = tester.getRect(_button('AJOUTER LA RÉCOMPENSE'));
     expect(add.top, cancel.top);
-    expect(add.size, const Size(168, 46));
+    expect(add.size, const Size(172, 46));
     expect(cancel.size, add.size);
     expect(_lineCount(tester, 'AJOUTER LA RÉCOMPENSE'), 2);
   });
@@ -1035,18 +1030,23 @@ void main() {
         continue;
       }
       testWidgets('${window.name} : en rangée sur 390 à ×2,0, empilé sur 320 à '
-          '×1,3', (tester) async {
-        await _open(tester, window, scale: 2);
-        expect(
+          '×1,3 ou ×1,5', (tester) async {
+        void expectRow() => expect(
           tester.getRect(_button('ANNULER')).top,
           tester.getRect(_button('ENREGISTRER')).top,
         );
+        await _open(tester, window, scale: 2);
+        expectRow();
 
+        // Marges de 18 du cadre V3 : 137 par bouton au lieu de 133 sur 320, de
+        // quoi tenir encore en rangée à ×1,3.
         await _open(tester, window, width: 320, scale: 1.3);
+        expectRow();
+        await _open(tester, window, width: 320, scale: 1.5);
         final save = tester.getRect(_button('ENREGISTRER'));
         final cancel = tester.getRect(_button('ANNULER'));
         expect(cancel.top - save.bottom, moreOrLessEquals(10));
-        expect(save.width, 320 - 44);
+        expect(save.width, 320 - 2 * AppSpacing.sheetSide);
         expect(cancel.width, save.width);
         await tester.pumpWidget(const SizedBox.shrink());
       });

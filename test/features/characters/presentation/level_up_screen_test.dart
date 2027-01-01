@@ -48,6 +48,7 @@ import 'package:personnages/features/characters/domain/level_up_apply_result.dar
 import 'package:personnages/features/characters/domain/level_up_arcane_shot_option.dart';
 import 'package:personnages/features/characters/domain/level_up_draconic_ancestry_option.dart';
 import 'package:personnages/core/widgets/feat_tag_badge.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/features/characters/domain/feat_tag.dart';
 import 'package:personnages/features/characters/domain/level_up_feat_option.dart';
 import 'package:personnages/features/characters/domain/level_up_infusion_option.dart';
@@ -3264,7 +3265,7 @@ void main() {
         );
         expect(find.text('Prérequis : Sagesse 13 ou plus'), findsOneWidget);
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(find.text('Choisissez un don.'), findsOneWidget);
@@ -3437,7 +3438,7 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         // Fermer le panneau ne modifie pas la sélection en cours (toujours
@@ -3583,7 +3584,7 @@ void main() {
         );
         expect(find.text('Prérequis : Niveau 15'), findsOneWidget);
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(find.text('0 / 1'), findsOneWidget);
@@ -3936,7 +3937,7 @@ void main() {
         expect(find.text('PAS DU VENT'), findsOneWidget);
         expect(descriptionFinder, findsNWidgets(2));
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(descriptionFinder, findsOneWidget);
@@ -4270,7 +4271,7 @@ void main() {
         // affichée derrière le panneau) + celle du panneau "Infos".
         expect(descriptionFinder, findsNWidgets(2));
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(descriptionFinder, findsOneWidget);
@@ -4582,7 +4583,7 @@ void main() {
         expect(find.text('DÉCHARGE FOUDROYANTE'), findsOneWidget);
         expect(descriptionFinder, findsNWidgets(2));
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(descriptionFinder, findsOneWidget);
@@ -4815,7 +4816,7 @@ void main() {
         expect(find.text('RUNE DE GÉANT'), findsOneWidget);
         expect(descriptionFinder, findsNWidgets(2));
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(descriptionFinder, findsOneWidget);
@@ -5129,7 +5130,7 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await tester.pumpAndSettle();
 
         expect(descriptionFinder, findsOneWidget);

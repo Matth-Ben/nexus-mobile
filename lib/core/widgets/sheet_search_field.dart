@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 import 'sheet_glyph.dart';
 import 'tap_target_extender.dart';
 
 /// Champ de recherche d'une page de la Fiche V3 (`V3Apt.dc.html:35-37`, ticket
 /// Project #7 #416) : 34 de haut (il grandit avec la police système), fond
-/// [AppColors.parchmentCard], bordure 2 [AppColors.woodLight], rayon
+/// [TileSurface], bordure 2 [AppColors.woodLight], rayon
 /// [AppRadius.card], loupe de 14, texte [AppTypography.searchInput].
 ///
 /// Croix à droite, hors planche : efface le texte, puis ferme le champ s'il
@@ -73,7 +74,7 @@ class SheetSearchField extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: minHeight),
         padding: const EdgeInsets.only(left: _sideInset),
         decoration: BoxDecoration(
-          color: AppColors.parchmentCard,
+          color: TileSurface.of(context),
           borderRadius: BorderRadius.circular(AppRadius.card),
           border: Border.all(
             color: AppColors.woodLight,

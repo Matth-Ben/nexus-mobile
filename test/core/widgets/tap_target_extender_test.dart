@@ -407,6 +407,30 @@ void main() {
     expect(taps, ['haut', 'bas']);
   });
 
+  testWidgets('maxAbove : ce qui manque au-dessus est reporté dessous, zone '
+      'toujours de 44', (tester) async {
+    Future<({double above, double below})> zoneOf(double maxAbove) async {
+      const key = ValueKey('x');
+      await _pump(
+        tester,
+        TapTargetExtender(
+          maxAbove: maxAbove,
+          child: const SizedBox(key: key, width: 60, height: 20),
+        ),
+      );
+      final zone = tester
+          .renderObject<RenderTapTargetExtender>(find.byType(TapTargetExtender))
+          .extendedRect;
+      expect(zone.height, 44);
+      expect(zone.width, 60);
+      return (above: -zone.top, below: zone.bottom - 20);
+    }
+
+    expect(await zoneOf(double.infinity), (above: 12.0, below: 12.0));
+    expect(await zoneOf(20), (above: 12.0, below: 12.0));
+    expect(await zoneOf(5), (above: 5.0, below: 19.0));
+  });
+
   testWidgets('enabled: false : aucune extension', (tester) async {
     var taps = 0;
     await _pump(

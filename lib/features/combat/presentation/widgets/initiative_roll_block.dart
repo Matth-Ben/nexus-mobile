@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
@@ -61,7 +60,8 @@ class InitiativeRollBlock extends StatelessWidget {
   Future<void> _roll(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final total = await opener(
-      context,
+      // Au-dessus de la fenêtre : la feuille de dé n'hérite pas de son thème.
+      Navigator.of(context).context,
       label: l10n.combatInitiativeField,
       modifier: modifier,
       useResultLabel: l10n.combatUseRoll,
@@ -89,10 +89,7 @@ class InitiativeRollBlock extends StatelessWidget {
             child: Text(
               l10n.combatDexHelp(signed),
               key: const Key('combatDexHelp'),
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.sheetHint,
             ),
           ),
         SheetButton(

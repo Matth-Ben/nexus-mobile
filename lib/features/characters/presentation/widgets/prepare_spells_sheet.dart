@@ -6,8 +6,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/checkable_option_tile.dart';
 import '../../../../core/widgets/dice_type_badge.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 import '../../domain/character_spell_slot.dart';
@@ -22,11 +22,9 @@ import 'spell_action_sheet.dart';
 import 'spell_info_panel.dart';
 import 'spell_preparation_card.dart';
 
-/// Ouvre la sheet "Préparer mes sorts" — gabarit B du design système (même
-/// patron que [showSpellInfoPanel]) : [SheetHeaderBar] + champ de recherche
-/// + compteur + contenu scrollable, [KeyboardSafeSheetHeight] à 0,9. Pas de
-/// pied fixe/bouton "Valider" : chaque case écrit immédiatement, voir
-/// [ToggleSpellFlagCallback].
+/// Ouvre la sheet "Préparer mes sorts" ([SheetWindow.search]) : champ de
+/// recherche + compteur + liste. Pas de pied/bouton "Valider" : chaque case
+/// écrit immédiatement, voir [ToggleSpellFlagCallback].
 ///
 /// Proposée à la fin d'un repos long quand le joueur choisit de changer ses
 /// sorts préparés (`rest_sheet.dart`, `character_detail_screen.dart
@@ -55,10 +53,8 @@ Future<void> showPrepareSpellsSheet(
   required ToggleSpellFlagCallback onTogglePrepared,
   required CastSpellCallback onCastSpell,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
     builder: (sheetContext) => _PrepareSpellsSheetContent(
       spells: spells,
       spellSlots: spellSlots,
@@ -102,6 +98,7 @@ class _PrepareSpellsSheetContent extends StatefulWidget {
 class _PrepareSpellsSheetContentState
     extends State<_PrepareSpellsSheetContent> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
 
   /// Identifiants des sorts actuellement cochés, dans cette sheet — état
   /// local tenu à jour à chaque tap (voir [_togglePrepared]), indépendamment
@@ -115,19 +112,9 @@ class _PrepareSpellsSheetContentState
   };
 
   @override
-  void initState() {
-    super.initState();
-    _searchController.addListener(_handleSearchChanged);
-  }
-
-  void _handleSearchChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
   void dispose() {
-    _searchController.removeListener(_handleSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -294,105 +281,62 @@ class _PrepareSpellsSheetContentState
       for (final slot in widget.spellSlots) slot.level: slot,
     };
 
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.9,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.prepareSpellsSheetTitle),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: _SpellSearchField(controller: _searchController),
-              ),
-              // Décomptes locaux : [_preparedCount] si une seule classe
-              // prépare, sinon un par classe ([_preparedCountForClass]).
-              if (widget.classLimits.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                  ),
-                  child: PreparedSpellsCounter(
-                    counts: [
-                      for (final classLimit in widget.classLimits)
-                        (
-                          className: classLimit.className,
-                          count: widget.classLimits.length == 1
-                              ? _preparedCount
-                              : _preparedCountForClass(classLimit.classId),
-                          limit: classLimit.limit,
-                        ),
-                    ],
-                  ),
-                ),
-              Expanded(
-                child: groups.isEmpty
-                    ? _NoMatchState(query: _searchController.text.trim())
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          0,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                        ),
-                        children: [
-                          for (var i = 0; i < groups.length; i++) ...[
-                            if (i > 0) const SizedBox(height: AppSpacing.md),
-                            _SheetSpellLevelGroup(
-                              group: groups[i],
-                              slot: slotsByLevel[groups[i].level],
-                              spellSlots: widget.spellSlots,
-                              pactSlot: widget.pactSlot,
-                              spellcastingStatsByClass:
-                                  widget.spellcastingStatsByClass,
-                              isPrepared: _isPrepared,
-                              canCheck: _canCheck,
-                              onTogglePrepared: _togglePrepared,
-                              onCastSpell: widget.onCastSpell,
-                            ),
-                          ],
-                        ],
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Champ "Rechercher un sort" — même style que
-/// `character_spells_tab_body.dart::_SpellSearchField` (composant privé à ce
-/// fichier, non partagé : même précédent que `SpellRowMapper`/`ToolRowMapper`
-/// dupliqués plutôt que couplés entre deux écrans).
-class _SpellSearchField extends StatelessWidget {
-  const _SpellSearchField({required this.controller});
-
-  final TextEditingController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return TextField(
-      controller: controller,
-      style: AppTypography.body(color: AppColors.textPrimary),
-      decoration: InputDecoration(
+    return SheetWindow.search(
+      title: l10n.prepareSpellsSheetTitle,
+      search: SheetSearchField(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
         hintText: l10n.prepareSpellsSheetSearchHint,
-        prefixIcon: const Icon(Icons.search, color: AppColors.textMuted),
-        suffixIcon: controller.text.isEmpty
-            ? null
-            : IconButton(
-                tooltip: l10n.prepareSpellsSheetSearchClearTooltip,
-                icon: const Icon(Icons.close, color: AppColors.textMuted),
-                onPressed: controller.clear,
-              ),
+        clearTooltip: l10n.prepareSpellsSheetSearchClearTooltip,
+        onChanged: (_) => setState(() {}),
       ),
+      // Décomptes locaux : [_preparedCount] si une seule classe prépare, sinon
+      // un par classe ([_preparedCountForClass]).
+      counter: widget.classLimits.isEmpty
+          ? null
+          : PreparedSpellsCounter(
+              counts: [
+                for (final classLimit in widget.classLimits)
+                  (
+                    className: classLimit.className,
+                    count: widget.classLimits.length == 1
+                        ? _preparedCount
+                        : _preparedCountForClass(classLimit.classId),
+                    limit: classLimit.limit,
+                  ),
+              ],
+            ),
+      list: groups.isEmpty
+          ? SheetListPlaceholder(
+              child: _NoMatchState(query: _searchController.text.trim()),
+            )
+          // Une seule liste à plat : chaque ligne n'est construite qu'à
+          // l'écran, même dans un niveau de plusieurs dizaines de sorts.
+          : SliverList.list(
+              children: [
+                for (final (i, group) in groups.indexed) ...[
+                  if (i > 0)
+                    const SizedBox(height: AppSpacing.md + AppSpacing.xs),
+                  _SpellLevelHeader(
+                    label: group.label,
+                    slot: slotsByLevel[group.level],
+                  ),
+                  for (final spell in group.spells) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    _SpellCheckRow(
+                      spell: spell,
+                      checked: spell.isAlwaysPrepared || _isPrepared(spell),
+                      canCheck: _canCheck(spell),
+                      spellSlots: widget.spellSlots,
+                      pactSlot: widget.pactSlot,
+                      spellcastingStatsByClass: widget.spellcastingStatsByClass,
+                      togglePrepared: _togglePrepared,
+                      onCastSpell: widget.onCastSpell,
+                    ),
+                  ],
+                ],
+              ],
+            ),
     );
   }
 }
@@ -407,112 +351,49 @@ class _NoMatchState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // `LayoutBuilder` + `SingleChildScrollView` plutôt qu'un simple
-    // `Center` : avec un texte agrandi (réglage d'accessibilité) dans
-    // l'espace restreint de cet état vide, le contenu doit pouvoir défiler
-    // au lieu de déborder silencieusement (voir `10-design-system.md`
-    // section 7). `ConstrainedBox(minHeight: ...)` conserve le centrage
-    // vertical du cas courant (contenu plus petit que l'espace disponible).
     final l10n = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.search_off,
-                      size: 40,
-                      color: AppColors.textMuted,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      query.isEmpty
-                          ? l10n.prepareSpellsSheetNoMatchEmptyMessage
-                          : l10n.prepareSpellsSheetNoMatchQueryMessage(query),
-                      textAlign: TextAlign.center,
-                      style: AppTypography.body(color: AppColors.textMuted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.search_off, size: 40, color: AppColors.textMuted),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            query.isEmpty
+                ? l10n.prepareSpellsSheetNoMatchEmptyMessage
+                : l10n.prepareSpellsSheetNoMatchQueryMessage(query),
+            textAlign: TextAlign.center,
+            style: AppTypography.body(color: AppColors.textMuted),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
 
-/// Un groupe de niveau de la sheet — même en-tête que
+/// En-tête d'un niveau de la sheet — même rendu que
 /// `character_spells_section.dart::_SpellLevelGroupSection` (libellé "Niveau
 /// N" + [SpellSlotDots] si des emplacements existent pour ce niveau).
-class _SheetSpellLevelGroup extends StatelessWidget {
-  const _SheetSpellLevelGroup({
-    required this.group,
-    required this.slot,
-    required this.spellSlots,
-    this.pactSlot,
-    this.spellcastingStatsByClass = const [],
-    required this.isPrepared,
-    required this.canCheck,
-    required this.onTogglePrepared,
-    required this.onCastSpell,
-  });
+class _SpellLevelHeader extends StatelessWidget {
+  const _SpellLevelHeader({required this.label, required this.slot});
 
-  final SpellLevelGroup group;
+  final String label;
   final CharacterSpellSlot? slot;
-  final List<CharacterSpellSlot> spellSlots;
-  final CharacterSpellSlot? pactSlot;
-  final List<SpellcastingStats> spellcastingStatsByClass;
-  final bool Function(CharacterSpellEntry spell) isPrepared;
-
-  /// Voir `_PrepareSpellsSheetContentState._canCheck` : `false` désactive la
-  /// case d'un sort PAS encore préparé qui ferait dépasser la limite de SA
-  /// classe (sans effet sur un sort déjà préparé, toujours dé-cochable).
-  final bool Function(CharacterSpellEntry spell) canCheck;
-  final ToggleSpellFlagCallback onTogglePrepared;
-  final CastSpellCallback onCastSpell;
 
   @override
   Widget build(BuildContext context) {
-    final showPips = slot != null && slot!.total > 0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final slot = this.slot;
+    return Row(
       children: [
-        Row(
-          children: [
-            Text(
-              group.label,
-              style: AppTypography.body(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            if (showPips) ...[
-              const SizedBox(width: AppSpacing.xs),
-              SpellSlotDots(slot: slot!),
-            ],
-          ],
+        Text(
+          label,
+          style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        for (final spell in group.spells)
-          _SpellCheckRow(
-            spell: spell,
-            checked: spell.isAlwaysPrepared || isPrepared(spell),
-            canCheck: canCheck(spell),
-            spellSlots: spellSlots,
-            pactSlot: pactSlot,
-            spellcastingStatsByClass: spellcastingStatsByClass,
-            togglePrepared: onTogglePrepared,
-            onCastSpell: onCastSpell,
-          ),
+        if (slot != null && slot.total > 0) ...[
+          const SizedBox(width: AppSpacing.xs),
+          SpellSlotDots(slot: slot),
+        ],
       ],
     );
   }
@@ -578,29 +459,26 @@ class _SpellCheckRow extends StatelessWidget {
             ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-      child: Row(
-        children: [
-          Expanded(child: tile),
-          IconButton(
-            tooltip: l10n.prepareSpellsSheetInfoTooltip(spell.name),
-            icon: const Icon(
-              Icons.info_outline_rounded,
-              color: AppColors.textSecondary,
-            ),
-            onPressed: () => showSpellInfoPanel(
-              context,
-              spell: spell,
-              spellSlots: spellSlots,
-              pactSlot: pactSlot,
-              spellcastingStatsByClass: spellcastingStatsByClass,
-              onCastSpell: onCastSpell,
-              onTogglePrepared: togglePrepared,
-            ),
+    return Row(
+      children: [
+        Expanded(child: tile),
+        IconButton(
+          tooltip: l10n.prepareSpellsSheetInfoTooltip(spell.name),
+          icon: const Icon(
+            Icons.info_outline_rounded,
+            color: AppColors.textSecondary,
           ),
-        ],
-      ),
+          onPressed: () => showSpellInfoPanel(
+            context,
+            spell: spell,
+            spellSlots: spellSlots,
+            pactSlot: pactSlot,
+            spellcastingStatsByClass: spellcastingStatsByClass,
+            onCastSpell: onCastSpell,
+            onTogglePrepared: togglePrepared,
+          ),
+        ),
+      ],
     );
   }
 }

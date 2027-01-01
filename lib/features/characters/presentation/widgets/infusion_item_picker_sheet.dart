@@ -4,8 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/labeled_switch_row.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/inventory_category_rules.dart';
@@ -39,7 +39,7 @@ class InfusionAttuneNowOption {
   final String? blockedExplanation;
 }
 
-/// Feuille "CHOISIR UN OBJET" de la sheet "Gérer mes infusions" (Artificier,
+/// Feuille "Choisir un objet" de la sheet "Gérer mes infusions" (Artificier,
 /// ticket Project #7 #375 — lève D93) : liste des objets d'inventaire déjà
 /// filtrés aux seuls objets NON magiques ([eligibleItems], voir
 /// `domain/non_magical_inventory_items.dart::NonMagicalInventoryItems
@@ -49,12 +49,11 @@ class InfusionAttuneNowOption {
 /// l'objet choisi ; fermer sans choisir (ou liste vide) renvoie `null`.
 ///
 /// [attuneNow] (infusion qui requiert l'harmonisation seulement) : bascule
-/// « S'harmoniser maintenant » entre l'en-tête et la liste.
+/// « S'harmoniser maintenant » au-dessus de la liste.
 ///
 /// Calquée presque à l'identique sur
-/// `magical_tinkering_item_picker_sheet.dart` (même gabarit "CHOISIR UN
-/// OBJET", `SheetHeaderBar` + `Flexible > SingleChildScrollView`) — clé
-/// dédiée plutôt que réutilisée, cette feuille est empilée PAR-DESSUS
+/// `magical_tinkering_item_picker_sheet.dart` — clé dédiée plutôt que
+/// réutilisée, cette feuille est empilée PAR-DESSUS
 /// `infusion_management_sheet.dart` (deux sheets modales superposées),
 /// jamais seule.
 ///
@@ -72,10 +71,8 @@ Future<InfusionItemPickResult?> showInfusionItemPickerSheet(
   InfusionAttuneNowOption? attuneNow,
   bool? replicaInitialValue,
 }) {
-  return showModalBottomSheet<InfusionItemPickResult>(
-    context: context,
-    backgroundColor: AppColors.parchmentBg,
-    isScrollControlled: true,
+  return showSheetWindow<InfusionItemPickResult>(
+    context,
     builder: (sheetContext) => _InfusionItemPickerContent(
       eligibleItems: eligibleItems,
       attuneNow: attuneNow,
@@ -118,120 +115,79 @@ class _InfusionItemPickerContentState
     // l'harmonisation.
     final attuneNow = isReplica && _replica != true ? null : widget.attuneNow;
     final blocked = attuneNow?.blockedExplanation;
-    return SafeArea(
-      child: ConstrainedBox(
-        // Même garde-fou que `magical_tinkering_item_picker_sheet.dart` pour
-        // le texte agrandi (`10-design-system.md` section 7).
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-        ),
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SheetHeaderBar(title: l10n.infusionItemPickerSheetTitle),
-              if (isReplica)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: LabeledSwitchRow(
-                    key: const Key('infusionReplicaRequiresAttunementSwitch'),
-                    label: l10n.infusionReplicaRequiresAttunementLabel,
-                    value: _replica!,
-                    onChanged: (value) => setState(() => _replica = value),
-                  ),
+    return SheetWindow(
+      title: l10n.infusionItemPickerSheetTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          if (isReplica)
+            LabeledSwitchRow(
+              key: const Key('infusionReplicaRequiresAttunementSwitch'),
+              label: l10n.infusionReplicaRequiresAttunementLabel,
+              value: _replica!,
+              onChanged: (value) => setState(() => _replica = value),
+            ),
+          if (attuneNow != null)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LabeledSwitchRow(
+                  key: const Key('infusionAttuneNowSwitch'),
+                  label: l10n.infusionAttuneNowLabel,
+                  value: _attuneNow && blocked == null,
+                  onChanged: blocked != null
+                      ? null
+                      : (value) => setState(() => _attuneNow = value),
                 ),
-              if (attuneNow != null) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.sm,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LabeledSwitchRow(
-                        key: const Key('infusionAttuneNowSwitch'),
-                        label: l10n.infusionAttuneNowLabel,
-                        value: _attuneNow && blocked == null,
-                        onChanged: blocked != null
-                            ? null
-                            : (value) => setState(() => _attuneNow = value),
-                      ),
-                      Text(
-                        l10n.infusionAttuneNowHelp,
-                        style: AppTypography.body(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      if (blocked != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            blocked,
-                            style: AppTypography.body(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                Text(
+                  l10n.infusionAttuneNowHelp,
+                  style: AppTypography.sheetHint,
                 ),
-                const SheetActionDivider(),
+                if (blocked != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      blocked,
+                      style: AppTypography.sheetHint.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-              if (eligibleItems.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Text(
-                    l10n.infusionItemPickerSheetEmptyMessage,
-                    style: AppTypography.body(
-                      fontSize: 14,
-                      color: AppColors.textSecondary,
+            ),
+          if (eligibleItems.isEmpty)
+            Text(
+              l10n.infusionItemPickerSheetEmptyMessage,
+              style: AppTypography.body(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
+            )
+          else
+            SheetMenu(
+              children: [
+                for (final item in eligibleItems)
+                  SheetMenuRow(
+                    icon: item.category != null
+                        ? InventoryCategoryRules.iconFor(item.category!)
+                        : Icons.inventory_2_outlined,
+                    label: item.name,
+                    onTap: () => Navigator.of(context).pop(
+                      InfusionItemPickResult(
+                        item: item,
+                        attuneNow:
+                            attuneNow != null && blocked == null && _attuneNow,
+                        replicaRequiresAttunement: _replica,
+                      ),
                     ),
                   ),
-                )
-              else
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final item in eligibleItems) ...[
-                          SheetActionRow(
-                            icon: item.category != null
-                                ? InventoryCategoryRules.iconFor(item.category!)
-                                : Icons.inventory_2_outlined,
-                            label: item.name,
-                            onTap: () => Navigator.of(context).pop(
-                              InfusionItemPickResult(
-                                item: item,
-                                attuneNow:
-                                    attuneNow != null &&
-                                    blocked == null &&
-                                    _attuneNow,
-                                replicaRequiresAttunement: _replica,
-                              ),
-                            ),
-                          ),
-                          if (item != eligibleItems.last)
-                            const SheetActionDivider(),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+              ],
+            ),
+        ],
       ),
     );
   }

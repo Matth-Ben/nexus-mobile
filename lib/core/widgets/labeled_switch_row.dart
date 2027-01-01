@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 
 /// Ligne « libellé + interrupteur » d'au moins 56 dp, interrupteur au style de
 /// l'app (piste bois, pastille parchemin, contour `woodDark`). [onChanged]
@@ -26,6 +27,7 @@ class LabeledSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final disabled = onChanged == null;
     const disabledAlpha = 0.5;
+    final surface = TileSurface.of(context);
     // `Material` transparent : le fond parchemin de la feuille est un
     // `DecoratedBox`, qui masquerait l'encre du `ListTile`.
     return Material(
@@ -46,8 +48,8 @@ class LabeledSwitchRow extends StatelessWidget {
           onChanged: onChanged,
           thumbColor: WidgetStateProperty.resolveWith(
             (states) => states.contains(WidgetState.disabled)
-                ? AppColors.parchmentCard.withValues(alpha: disabledAlpha)
-                : AppColors.parchmentCard,
+                ? surface.withValues(alpha: disabledAlpha)
+                : surface,
           ),
           trackColor: WidgetStateProperty.resolveWith((states) {
             final base = value ? AppColors.woodMedium : AppColors.woodLight;

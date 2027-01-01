@@ -1,7 +1,6 @@
-// Tests de widget de la barre de tête de bottom sheet
-// (`core/widgets/sheet_header_bar.dart`) : hauteur minimale 56 px, barre qui
-// grandit avec le titre, agrandissement du texte plafonné, bouton de
-// fermeture ancré en haut.
+// Tests de widget de la barre de tête des fenêtres de dé
+// (`DiceSheetHeaderBar`) : hauteur minimale 56 px, barre qui grandit avec le
+// titre, agrandissement du texte plafonné, bouton de fermeture ancré en haut.
 //
 // Police : le harnais `flutter test` ne charge pas les polices embarquées
 // (`assets/fonts/`, voir `test/flutter_test_config.dart`) sans appel
@@ -17,12 +16,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 
 /// Une ligne à l'échelle 1, une ligne aussi à l'échelle 2.
 const _shortTitle = 'FILTRER';
 
-/// Libellé réel de `device_permissions_sheet.dart` : 2 lignes à l'échelle 1
+/// 2 lignes à l'échelle 1
 /// sur 360 dp, 3 lignes à l'échelle 2.
 const _twoLineTitle = 'GESTION DES AUTORISATIONS APPAREIL';
 
@@ -48,7 +47,6 @@ Future<void> _pumpBar(
   WidgetTester tester, {
   required String title,
   double textScale = 1,
-  bool closeEnabled = true,
 }) async {
   tester.view.physicalSize = _screenSize;
   tester.view.devicePixelRatio = 1;
@@ -64,10 +62,9 @@ Future<void> _pumpBar(
       home: Scaffold(
         body: Column(
           children: [
-            SheetHeaderBar(
+            DiceSheetHeaderBar(
               key: ValueKey('$title@$textScale'),
               title: title,
-              closeEnabled: closeEnabled,
             ),
           ],
         ),
@@ -77,7 +74,7 @@ Future<void> _pumpBar(
 }
 
 Rect _barRect(WidgetTester tester) =>
-    tester.getRect(find.byType(SheetHeaderBar));
+    tester.getRect(find.byType(DiceSheetHeaderBar));
 
 Rect _titleRect(WidgetTester tester, String title) =>
     tester.getRect(find.text(title));
@@ -289,7 +286,10 @@ void main() {
           ),
           home: Scaffold(
             body: wrap(
-              SheetHeaderBar(key: ValueKey('$title@$textScale'), title: title),
+              DiceSheetHeaderBar(
+                key: ValueKey('$title@$textScale'),
+                title: title,
+              ),
             ),
           ),
         ),
@@ -357,7 +357,6 @@ void main() {
   group('bouton de fermeture', () {
     Future<void> pumpPushedBar(
       WidgetTester tester, {
-      required bool closeEnabled,
       double textScale = 1,
     }) async {
       tester.view.physicalSize = _screenSize;
@@ -378,12 +377,7 @@ void main() {
                   MaterialPageRoute<void>(
                     builder: (_) => Scaffold(
                       body: Column(
-                        children: [
-                          SheetHeaderBar(
-                            title: _veryLongTitle,
-                            closeEnabled: closeEnabled,
-                          ),
-                        ],
+                        children: [DiceSheetHeaderBar(title: _veryLongTitle)],
                       ),
                     ),
                   ),
@@ -402,7 +396,7 @@ void main() {
       testWidgets('à l\'échelle $textScale : zone de 44×44, un tap ferme', (
         tester,
       ) async {
-        await pumpPushedBar(tester, closeEnabled: true, textScale: textScale);
+        await pumpPushedBar(tester, textScale: textScale);
 
         expect(_closeButtonRect(tester).size, const Size(44, 44));
 
@@ -413,24 +407,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(SheetHeaderBar), findsNothing);
+        expect(find.byType(DiceSheetHeaderBar), findsNothing);
       });
     }
-
-    testWidgets('closeEnabled: false : le bouton est désactivé, un tap ne '
-        'ferme rien', (tester) async {
-      await pumpPushedBar(tester, closeEnabled: false, textScale: 2);
-
-      expect(
-        tester.widget<IconButton>(find.byType(IconButton)).onPressed,
-        isNull,
-      );
-
-      await tester.tap(find.byType(IconButton));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(SheetHeaderBar), findsOneWidget);
-      expect(_closeButtonRect(tester).size, const Size(44, 44));
-    });
   });
 }

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pact_weapon_repository.dart';
@@ -205,7 +206,7 @@ void main() {
 
     await tester.tap(find.text('Choisir une forme'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.close));
+    await tester.tap(find.byType(SheetRoundButton));
     await tester.pumpAndSettle();
 
     expect(pact.setCalls, isEmpty);

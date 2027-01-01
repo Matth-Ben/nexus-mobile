@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/portrait_url_fetcher.dart';
 import '../providers/character_detail_provider.dart';
@@ -36,9 +37,8 @@ Future<void> showPortraitUploadSheet(
   required String? portraitUrl,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final action = await showModalBottomSheet<_PortraitUploadAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
+  final action = await showSheetWindow<_PortraitUploadAction>(
+    context,
     builder: (sheetContext) => _PortraitUploadSheetContent(
       l10n: l10n,
       hasPortrait: portraitUrl != null,
@@ -70,9 +70,8 @@ Future<({Uint8List? bytes})?> pickLocalPortrait(
   required bool hasPortrait,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final action = await showModalBottomSheet<_PortraitUploadAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
+  final action = await showSheetWindow<_PortraitUploadAction>(
+    context,
     builder: (sheetContext) =>
         _PortraitUploadSheetContent(l10n: l10n, hasPortrait: hasPortrait),
   );
@@ -182,44 +181,36 @@ class _PortraitUploadSheetContent extends StatelessWidget {
   final bool hasPortrait;
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SheetActionRow(
-            icon: Icons.photo_camera_outlined,
-            label: l10n.portraitUploadSheetCameraAction,
+  Widget build(BuildContext context) => SheetWindow(
+    title: l10n.portraitUploadSheetTitle,
+    content: SheetMenu(
+      children: [
+        SheetMenuRow(
+          glyph: SheetGlyph.camera,
+          label: l10n.portraitUploadSheetCameraAction,
+          onTap: () => Navigator.of(context).pop(_PortraitUploadAction.camera),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.picture,
+          label: l10n.portraitUploadSheetGalleryAction,
+          onTap: () => Navigator.of(context).pop(_PortraitUploadAction.gallery),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.link,
+          label: l10n.portraitUploadSheetUrlAction,
+          onTap: () => Navigator.of(context).pop(_PortraitUploadAction.url),
+        ),
+        if (hasPortrait)
+          SheetMenuRow(
+            glyph: SheetGlyph.trash,
+            label: l10n.portraitUploadSheetRemoveAction,
+            destructive: true,
             onTap: () =>
-                Navigator.of(context).pop(_PortraitUploadAction.camera),
+                Navigator.of(context).pop(_PortraitUploadAction.remove),
           ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.image_outlined,
-            label: l10n.portraitUploadSheetGalleryAction,
-            onTap: () =>
-                Navigator.of(context).pop(_PortraitUploadAction.gallery),
-          ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.link,
-            label: l10n.portraitUploadSheetUrlAction,
-            onTap: () => Navigator.of(context).pop(_PortraitUploadAction.url),
-          ),
-          if (hasPortrait) ...[
-            const SheetActionDivider(),
-            SheetActionRow(
-              icon: Icons.delete_outline,
-              label: l10n.portraitUploadSheetRemoveAction,
-              color: AppColors.accentBrick,
-              onTap: () =>
-                  Navigator.of(context).pop(_PortraitUploadAction.remove),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 /// Dialogue "Utiliser une URL" : retourne les octets déjà téléchargés et

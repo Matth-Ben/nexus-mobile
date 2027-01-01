@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_action_divider.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../l10n/app_localizations.dart';

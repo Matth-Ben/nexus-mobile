@@ -4,10 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/undo_snack_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/presentation/widgets/character_edit_flow.dart';
@@ -22,12 +21,12 @@ import 'character_delete_confirmation.dart';
 import '../character_failure_l10n.dart';
 
 /// Ouvre la sheet "Actions de personnage" (clic long sur une carte de
-/// `character_list_screen.dart`, hors mode sélection) — même gabarit A que
-/// `item_action_sheet.dart`/les sheets "Actions de sort"/"Actions
-/// d'aptitude" : titre (nom du personnage), sous-titre (résumé "Race ·
-/// Classe · Niv. X", copie exacte de `CharacterCard._summaryLine`), puis les
-/// [SheetActionRow] "Modifier"/"Partager"/"Archiver"/"Marquer comme
-/// mort"/"Supprimer".
+/// `character_list_screen.dart`, hors mode sélection) — même modèle
+/// ([SheetWindow] et [SheetMenu]) que `item_action_sheet.dart` et
+/// `class_feature_action_sheet.dart` : titre (nom du personnage),
+/// sous-titre (résumé "Race · Classe · Niv. X", copie exacte de
+/// `CharacterCard._summaryLine`), puis les [SheetMenuRow]
+/// "Modifier"/"Partager"/"Archiver"/"Marquer comme mort"/"Supprimer".
 ///
 /// Écart assumé par rapport à la signature suggérée par la spec de la tâche
 /// (6 `VoidCallback` nommés, un par action) : "Modifier" doit appeler
@@ -46,10 +45,8 @@ Future<void> showCharacterCardActionSheet(
   WidgetRef ref, {
   required CharacterSummary character,
 }) async {
-  final action = await showModalBottomSheet<_CardSheetAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  final action = await showSheetWindow<_CardSheetAction>(
+    context,
     builder: (sheetContext) => _CardActionSheetContent(character: character),
   );
   if (action == null || !context.mounted) return;
@@ -270,72 +267,45 @@ class _CardActionSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              character.name,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              _summaryLine(l10n, character),
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFE0D2AB)),
-            SheetActionRow(
-              icon: Icons.edit_outlined,
-              label: l10n.characterCardActionSheetEdit,
-              onTap: () => Navigator.of(context).pop(_CardSheetAction.edit),
-            ),
-            SheetActionRow(
-              icon: Icons.link,
-              label: l10n.characterCardActionSheetShare,
-              onTap: () => Navigator.of(context).pop(_CardSheetAction.share),
-            ),
-            SheetActionRow(
-              icon: character.isArchived
-                  ? Icons.unarchive_outlined
-                  : Icons.archive_outlined,
-              label: character.isArchived
-                  ? l10n.characterCardActionSheetUnarchive
-                  : l10n.characterCardActionSheetArchive,
-              onTap: () =>
-                  Navigator.of(context).pop(_CardSheetAction.toggleArchived),
-            ),
-            SheetActionRow(
-              icon: character.isDead ? Icons.mood : Icons.mood_bad,
-              label: character.isDead
-                  ? l10n.characterCardActionSheetRevive
-                  : l10n.characterCardActionSheetMarkDead,
-              onTap: () =>
-                  Navigator.of(context).pop(_CardSheetAction.toggleDead),
-            ),
-            const SheetActionDivider(),
-            SheetActionRow(
-              icon: Icons.delete_outline,
-              label: l10n.characterCardActionSheetDelete,
-              color: AppColors.accentBrick,
-              onTap: () => Navigator.of(context).pop(_CardSheetAction.delete),
-            ),
-          ],
-        ),
+    return SheetWindow(
+      title: character.name,
+      subtitle: _summaryLine(l10n, character),
+      content: SheetMenu(
+        children: [
+          SheetMenuRow(
+            glyph: SheetGlyph.pencil,
+            label: l10n.characterCardActionSheetEdit,
+            onTap: () => Navigator.of(context).pop(_CardSheetAction.edit),
+          ),
+          SheetMenuRow(
+            glyph: SheetGlyph.link,
+            label: l10n.characterCardActionSheetShare,
+            onTap: () => Navigator.of(context).pop(_CardSheetAction.share),
+          ),
+          SheetMenuRow(
+            glyph: character.isArchived ? null : SheetGlyph.archive,
+            icon: character.isArchived ? Icons.unarchive_outlined : null,
+            label: character.isArchived
+                ? l10n.characterCardActionSheetUnarchive
+                : l10n.characterCardActionSheetArchive,
+            onTap: () =>
+                Navigator.of(context).pop(_CardSheetAction.toggleArchived),
+          ),
+          SheetMenuRow(
+            glyph: character.isDead ? null : SheetGlyph.skull,
+            icon: character.isDead ? Icons.mood : null,
+            label: character.isDead
+                ? l10n.characterCardActionSheetRevive
+                : l10n.characterCardActionSheetMarkDead,
+            onTap: () => Navigator.of(context).pop(_CardSheetAction.toggleDead),
+          ),
+          SheetMenuRow(
+            glyph: SheetGlyph.trash,
+            label: l10n.characterCardActionSheetDelete,
+            destructive: true,
+            onTap: () => Navigator.of(context).pop(_CardSheetAction.delete),
+          ),
+        ],
       ),
     );
   }

@@ -4,9 +4,11 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/initiative_input.dart';
@@ -34,10 +36,8 @@ Future<void> showAddMonsterSheet(
   CombatSheetAnnouncer announcer = defaultCombatAnnouncer,
   InitiativeRollOpener rollOpener = defaultInitiativeRollOpener,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.parchmentBg,
+  return showSheetWindow<void>(
+    context,
     builder: (_) => AddMonsterSheet(
       onSubmit: onSubmit,
       existingNames: existingNames,
@@ -70,6 +70,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
   final TextEditingController _initiative = TextEditingController();
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _initiativeFocus = FocusNode();
+  final GlobalKey _errorKey = GlobalKey();
   int _quantity = 1;
   bool _busy = false;
   String? _error;
@@ -108,6 +109,7 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
         _busy = false;
         _error = error;
       });
+      revealErrorBanner(_errorKey);
       return;
     }
     if (!keepOpen) {
@@ -145,184 +147,129 @@ class _AddMonsterSheetState extends State<AddMonsterSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final preview = _preview(l10n);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetHeaderBar(title: l10n.combatAddMonster),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.combatMonsterName,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Semantics(
-                      label: l10n.combatMonsterName,
-                      textField: true,
-                      child: TextField(
-                        key: const Key('combatMonsterName'),
-                        controller: _name,
-                        focusNode: _nameFocus,
-                        autofocus: true,
-                        textCapitalization: TextCapitalization.sentences,
-                        inputFormatters: [
-                          LengthLimitingTextInputFormatter(kParticipantNameMax),
-                        ],
-                        onChanged: (_) => setState(() {}),
-                        style: AppTypography.body(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: AppColors.parchmentCard,
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm,
-                            vertical: AppSpacing.sm,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                              color: AppColors.woodLight,
-                              width: 1.5,
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            borderSide: const BorderSide(
-                              color: AppColors.woodMedium,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  InitiativeField(
-                    controller: _initiative,
-                    focusNode: _initiativeFocus,
-                    onChanged: () => setState(() {}),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  // Monstre : d20 + 0 (modificateur de Dex inconnu), pas d'aide.
-                  InitiativeRollBlock(
-                    controller: _initiative,
-                    focusNode: _initiativeFocus,
-                    modifier: 0,
-                    announcer: widget.announcer,
-                    opener: widget.rollOpener,
-                    onChanged: () => setState(() {}),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.combatMonsterQuantity,
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                      StepperCounter(
-                        value: _quantity,
-                        decrementLabel: l10n.combatQuantityDecrease,
-                        incrementLabel: l10n.combatQuantityIncrease,
-                        onDecrement: _quantity > 1
-                            ? () => setState(() => _quantity--)
-                            : null,
-                        onIncrement: _quantity < kMonsterBatchMax
-                            ? () => setState(() => _quantity++)
-                            : null,
-                      ),
-                    ],
-                  ),
-                  if (preview != null)
-                    Semantics(
-                      liveRegion: true,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.xs),
-                        child: Text(
-                          preview,
-                          key: const Key('combatMonsterPreview'),
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_error != null)
-                    Semantics(
-                      liveRegion: true,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: AppSpacing.sm),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              size: 16,
-                              color: AppColors.accentBrick,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Expanded(
-                              child: Text(
-                                _error!,
-                                style: AppTypography.body(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accentBrick,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  SheetFooter(
-                    left: SheetButton(
-                      label: l10n.combatAddAndContinue,
-                      role: SheetButtonRole.secondary,
-                      onPressed: _canSubmit
-                          ? () => _submit(keepOpen: true)
-                          : null,
-                    ),
-                    right: SheetButton(
-                      label: l10n.combatAdd,
-                      role: SheetButtonRole.primary,
-                      isLoading: _busy,
-                      onPressed: _canSubmit
-                          ? () => _submit(keepOpen: false)
-                          : null,
-                    ),
-                  ),
+    final error = _error;
+    return SheetWindow(
+      title: l10n.combatAddMonster,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetFieldLabel(l10n.combatMonsterName),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Semantics(
+              label: l10n.combatMonsterName,
+              textField: true,
+              child: TextField(
+                key: const Key('combatMonsterName'),
+                controller: _name,
+                focusNode: _nameFocus,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(kParticipantNameMax),
                 ],
+                onChanged: (_) => setState(() {}),
+                style: AppTypography.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+                decoration: const InputDecoration(isDense: true),
               ),
             ),
-          ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          InitiativeField(
+            controller: _initiative,
+            focusNode: _initiativeFocus,
+            onChanged: () => setState(() {}),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          // Monstre : d20 + 0 (modificateur de Dex inconnu), pas d'aide.
+          InitiativeRollBlock(
+            controller: _initiative,
+            focusNode: _initiativeFocus,
+            modifier: 0,
+            announcer: widget.announcer,
+            opener: widget.rollOpener,
+            onChanged: () => setState(() {}),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              Expanded(
+                child: SheetFieldLabel(l10n.combatMonsterQuantity, gap: 0),
+              ),
+              StepperCounter(
+                value: _quantity,
+                decrementLabel: l10n.combatQuantityDecrease,
+                incrementLabel: l10n.combatQuantityIncrease,
+                onDecrement: _quantity > 1
+                    ? () => setState(() => _quantity--)
+                    : null,
+                onIncrement: _quantity < kMonsterBatchMax
+                    ? () => setState(() => _quantity++)
+                    : null,
+              ),
+            ],
+          ),
+          if (preview != null)
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  preview,
+                  key: const Key('combatMonsterPreview'),
+                  style: AppTypography.sheetHint,
+                ),
+              ),
+            ),
+        ],
+      ),
+      footer: SheetFooter(
+        // Dans le pied et non en fin de contenu : clavier ouvert, il serait
+        // sous les boutons.
+        message: error == null ? null : _SubmitError(error, key: _errorKey),
+        left: SheetButton(
+          label: l10n.combatAddAndContinue,
+          role: SheetButtonRole.secondary,
+          onPressed: _canSubmit ? () => _submit(keepOpen: true) : null,
+        ),
+        right: SheetButton(
+          label: l10n.combatAdd,
+          role: SheetButtonRole.primary,
+          isLoading: _busy,
+          onPressed: _canSubmit ? () => _submit(keepOpen: false) : null,
         ),
       ),
     );
   }
+}
+
+class _SubmitError extends StatelessWidget {
+  const _SubmitError(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.error_outline, size: 16, color: AppColors.accentBrick),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: Text(
+            message,
+            style: AppTypography.body(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.accentBrick,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

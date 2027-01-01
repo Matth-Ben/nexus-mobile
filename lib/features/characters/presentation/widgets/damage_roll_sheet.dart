@@ -7,13 +7,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice3d/dice_flight_simulator.dart';
 import '../../domain/dice3d/die_geometries.dart';
 import '../../domain/dice_roller.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_flight.dart';
 import 'dice/die_flight_layer.dart';
 import 'dice/die_flight_runner.dart';
@@ -27,7 +27,7 @@ import 'dice/d20_roll_widgets.dart' show DiceEndFadeCurve;
 
 /// Ouvre le "mini lancer de dé virtuel" d'un jet de dégâts (arme équipée,
 /// arme de pacte — voir `roll_damage_link.dart`) : même coquille que
-/// [showDiceRollSheet] (`SheetHeaderBar`, fond parchemin, dé animé en plein
+/// [showDiceRollSheet] (`DiceSheetHeaderBar`, fond parchemin, dé animé en plein
 /// écran), mais **jamais** de sélecteur Normal/Avantage/Désavantage ni de
 /// halo "20/1 naturel" (RAW incontestable : un jet de dégâts n'a jamais
 /// d'avantage/désavantage) — ticket "Dé 3D façon Baldur's Gate 3", PR 2/2.
@@ -484,7 +484,7 @@ class _DamageRollSheetContentState extends State<_DamageRollSheetContent>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SheetHeaderBar(title: widget.label.toUpperCase()),
+            DiceSheetHeaderBar(title: widget.label.toUpperCase()),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.lg),

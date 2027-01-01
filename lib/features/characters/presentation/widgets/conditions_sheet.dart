@@ -7,10 +7,11 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/pixel_icon.dart';
+import '../../../../core/widgets/reveal_error_banner.dart';
 import '../../../../core/widgets/selection_checkbox.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/condition_type.dart';
 import 'condition_texts.dart';
@@ -47,10 +48,9 @@ Future<void> showConditionsSheet(
   required ConditionsSaveCallback onSave,
   ConditionsAnnouncer announcer = _defaultAnnouncer,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<void>(
+    context,
+    // Le glissement ignore `closeEnabled` pendant l'enregistrement.
     enableDrag: false,
     builder: (sheetContext) =>
         ConditionsSheet(initial: initial, onSave: onSave, announcer: announcer),
@@ -77,6 +77,7 @@ class ConditionsSheet extends StatefulWidget {
 class _ConditionsSheetState extends State<ConditionsSheet> {
   late final Set<ConditionType> _initial = widget.initial.toSet();
   late final Set<ConditionType> _selected = widget.initial.toSet();
+  final GlobalKey _errorBannerKey = GlobalKey();
   bool _isSaving = false;
   String? _errorMessage;
 
@@ -116,6 +117,7 @@ class _ConditionsSheetState extends State<ConditionsSheet> {
         _isSaving = false;
         _errorMessage = error;
       });
+      revealErrorBanner(_errorBannerKey);
       return;
     }
 
@@ -134,85 +136,49 @@ class _ConditionsSheetState extends State<ConditionsSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final ordered = sortConditionsForDisplay(ConditionType.values, l10n);
+    final errorMessage = _errorMessage;
 
-    return PopScope(
-      canPop: !_isSaving,
-      child: SafeArea(
-        top: false,
-        child: FractionallySizedBox(
-          heightFactor: 0.92,
-          child: Container(
-            color: AppColors.parchmentBg,
-            child: Column(
-              children: [
-                SheetHeaderBar(
-                  title: l10n.conditionsSheetTitle,
-                  closeEnabled: !_isSaving,
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    AppSpacing.xs,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.conditionsSheetSubtitle,
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ListView.separated(
-                    // Rien en bas : `SheetFooter` porte l'écart avec les
-                    // boutons.
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      AppSpacing.xs,
-                      AppSpacing.lg,
-                      0,
-                    ),
-                    itemCount: ordered.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSpacing.xs),
-                    itemBuilder: (context, index) {
-                      final condition = ordered[index];
-                      return _ConditionRow(
-                        condition: condition,
-                        checked: _selected.contains(condition),
-                        enabled: !_isSaving,
-                        onTap: () => _toggle(condition),
-                      );
-                    },
-                  ),
-                ),
-                // Pied plafonné à 40 % de la hauteur : défile en interne à très
-                // grande police (avec la bannière d'erreur) au lieu de déborder.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.4,
-                  ),
-                  child: SingleChildScrollView(
-                    child: _Footer(
-                      isSaving: _isSaving,
-                      canSave: _hasChanges,
-                      canClear: _selected.isNotEmpty,
-                      errorMessage: _errorMessage,
-                      onSave: _save,
-                      onCancel: () => Navigator.of(context).pop(),
-                      onClear: _clearAll,
-                    ),
-                  ),
-                ),
-              ],
+    return SheetWindow(
+      title: l10n.conditionsSheetTitle,
+      subtitle: l10n.conditionsSheetSubtitle,
+      closeEnabled: !_isSaving,
+      expand: true,
+      // `V3SheetEtats.dc.html` : `top: 120px`, dont 50 de barre d'état.
+      topGap: 70,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.xs,
+        children: [
+          for (final condition in ordered)
+            _ConditionRow(
+              condition: condition,
+              checked: _selected.contains(condition),
+              enabled: !_isSaving,
+              onTap: () => _toggle(condition),
             ),
-          ),
+        ],
+      ),
+      footer: SheetFooter(
+        message: errorMessage == null
+            ? null
+            : AlertBanner(key: _errorBannerKey, message: errorMessage),
+        left: SheetButton(
+          label: l10n.conditionsSheetCancelButton,
+          role: SheetButtonRole.secondary,
+          onPressed: () => Navigator.of(context).pop(),
         ),
+        right: SheetButton(
+          label: l10n.conditionsSheetSaveButton,
+          role: SheetButtonRole.primary,
+          isLoading: _isSaving,
+          onPressed: _hasChanges ? _save : null,
+        ),
+        caption: _selected.isEmpty
+            ? null
+            : SheetFooterLink(
+                label: l10n.conditionsSheetClearAllButton,
+                onPressed: _isSaving ? null : _clearAll,
+              ),
       ),
     );
   }
@@ -295,80 +261,6 @@ class _ConditionRow extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer({
-    required this.isSaving,
-    required this.canSave,
-    required this.canClear,
-    required this.errorMessage,
-    required this.onSave,
-    required this.onCancel,
-    required this.onClear,
-  });
-
-  final bool isSaving;
-  final bool canSave;
-  final bool canClear;
-  final String? errorMessage;
-  final VoidCallback onSave;
-  final VoidCallback onCancel;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetFooter(
-            left: SheetButton(
-              label: l10n.conditionsSheetCancelButton,
-              role: SheetButtonRole.secondary,
-              onPressed: onCancel,
-            ),
-            right: SheetButton(
-              label: l10n.conditionsSheetSaveButton,
-              role: SheetButtonRole.primary,
-              isLoading: isSaving,
-              onPressed: canSave ? onSave : null,
-            ),
-          ),
-          if (canClear)
-            Align(
-              child: TextButton(
-                onPressed: isSaving ? null : onClear,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  minimumSize: const Size(44, 44),
-                ),
-                child: Text(
-                  l10n.conditionsSheetClearAllButton,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ),
-          if (errorMessage != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AlertBanner(message: errorMessage!),
-          ],
-        ],
       ),
     );
   }

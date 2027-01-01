@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/widgets/modified_badge.dart';
 import '../../../../core/widgets/not_proficient_badge.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../character_creation/domain/gold_amount_formatter.dart';
 import '../../domain/armor_proficiency_rules.dart';
@@ -29,12 +28,11 @@ import '../custom_item_labels.dart';
 import 'item_action_sheet.dart';
 import 'roll_damage_link.dart';
 
-/// Ouvre le panneau "Infos" d'un objet de l'onglet "Inventaire" — gabarit B
-/// ([SheetHeaderBar], contenu scrollable, pied fixe) : détail technique
-/// (poids unitaire, coût, dégâts/propriétés/portée pour une arme, CA de
-/// base/bonus Dex/force requise/désavantage discrétion pour une armure ou un
-/// bouclier, rareté si renseignée) puis description, avec au plus un
-/// bouton contextuel en pied ("Utiliser" ou "Équiper"/"Déséquiper", voir
+/// Ouvre le panneau "Infos" d'un objet de l'onglet "Inventaire" : détail
+/// technique (poids unitaire, coût, dégâts/propriétés/portée pour une arme, CA
+/// de base/bonus Dex/force requise/désavantage discrétion pour une armure ou un
+/// bouclier, rareté si renseignée) puis description, avec au plus un bouton
+/// contextuel en pied ("Utiliser" ou "Équiper"/"Déséquiper", voir
 /// [_ItemInfoPanelContent.build]) qui délègue directement à
 /// [onUseItem]/[onToggleEquipped] (mêmes états/logique que la sheet
 /// d'actions, pour éviter l'aller-retour) — [readOnly] retire aussi ce
@@ -87,10 +85,8 @@ Future<void> showItemInfoPanel(
   String? infusionName,
   VoidCallback? onEditPrice,
 }) async {
-  final action = await showModalBottomSheet<_ItemInfoPanelAction>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final action = await showSheetWindow<_ItemInfoPanelAction>(
+    context,
     builder: (sheetContext) => _ItemInfoPanelContent(
       item: item,
       attunement: attunement,
@@ -150,8 +146,8 @@ class _ItemInfoPanelContent extends StatelessWidget {
   /// [showItemInfoPanel].
   final bool canEditPrice;
 
-  /// Armure/bouclier non maîtrisé (P10/F16) : pastille en tête du contenu et
-  /// bannière informative en pied, au-dessus du bouton « Équiper ».
+  /// Armure/bouclier non maîtrisé (P10/F16) : pastille et bannière informative
+  /// en tête du contenu.
   final bool notProficient;
 
   /// Voir [showItemInfoPanel].
@@ -191,122 +187,70 @@ class _ItemInfoPanelContent extends StatelessWidget {
         attunement != null &&
         (attunement.attunable || attunement.attuned);
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: item.name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    (usable || equippable) && !notProficient
-                        ? 0
-                        : AppSpacing.lg,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (notProficient) ...[
-                        Semantics(
-                          label: l10n
-                              .characterInventoryItemCardNotProficientSemantics,
-                          container: true,
-                          excludeSemantics: true,
-                          child: const Align(
-                            alignment: Alignment.centerLeft,
-                            child: NotProficientBadge(),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                      ],
-                      if (attunable) ...[
-                        _AttunementLink(
-                          status: attunement,
-                          onTap: attunement.attuned
-                              ? onEndAttunement
-                              : onAttuneDuringRest,
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                      ],
-                      ItemInfoBody(
-                        item: item,
-                        weaponAttackBonus: weaponAttackBonus,
-                        weaponDamageModifier: weaponDamageModifier,
-                        weaponStats: weaponStats,
-                        infusionName: infusionName,
-                        onEditPrice: canEditPrice
-                            ? () =>
-                                  Navigator.of(context)
-                                      .pop(_ItemInfoPanelAction.editPrice)
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
+    return SheetWindow(
+      title: item.name,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.sm,
+        children: [
+          if (notProficient) ...[
+            Semantics(
+              label: l10n.characterInventoryItemCardNotProficientSemantics,
+              container: true,
+              excludeSemantics: true,
+              child: const Align(
+                alignment: Alignment.centerLeft,
+                child: NotProficientBadge(),
               ),
-              if (notProficient)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: InfoBanner(
-                    icon: Icons.warning_amber_rounded,
-                    message: ArmorProficiencyRules.isShield(item)
-                        ? l10n.inventoryNotProficientShieldBanner
-                        : l10n.inventoryNotProficientArmorBanner,
-                  ),
-                ),
-              if (usable)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: l10n.itemInfoPanelUseButton,
-                      role: SheetButtonRole.primary,
-                      onPressed: () =>
-                          Navigator.of(context).pop(_ItemInfoPanelAction.use),
-                    ),
-                  ),
-                )
-              else if (equippable)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: item.equipped
-                          ? l10n.itemInfoPanelUnequipButton
-                          : l10n.itemInfoPanelEquipButton,
-                      role: SheetButtonRole.primary,
-                      onPressed: () =>
-                          Navigator.of(context)
-                              .pop(_ItemInfoPanelAction.toggleEquipped),
-                    ),
-                  ),
-                ),
-            ],
+            ),
+            InfoBanner(
+              icon: Icons.warning_amber_rounded,
+              message: ArmorProficiencyRules.isShield(item)
+                  ? l10n.inventoryNotProficientShieldBanner
+                  : l10n.inventoryNotProficientArmorBanner,
+            ),
+          ],
+          if (attunable)
+            _AttunementLink(
+              status: attunement,
+              onTap: attunement.attuned ? onEndAttunement : onAttuneDuringRest,
+            ),
+          ItemInfoBody(
+            item: item,
+            weaponAttackBonus: weaponAttackBonus,
+            weaponDamageModifier: weaponDamageModifier,
+            weaponStats: weaponStats,
+            infusionName: infusionName,
+            onEditPrice: canEditPrice
+                ? () =>
+                      Navigator.of(context).pop(_ItemInfoPanelAction.editPrice)
+                : null,
           ),
-        ),
+        ],
       ),
+      footer: usable
+          ? SheetFooter(
+              right: SheetButton(
+                label: l10n.itemInfoPanelUseButton,
+                role: SheetButtonRole.primary,
+                onPressed: () =>
+                    Navigator.of(context).pop(_ItemInfoPanelAction.use),
+              ),
+            )
+          : equippable
+          ? SheetFooter(
+              right: SheetButton(
+                label: item.equipped
+                    ? l10n.itemInfoPanelUnequipButton
+                    : l10n.itemInfoPanelEquipButton,
+                role: SheetButtonRole.primary,
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pop(_ItemInfoPanelAction.toggleEquipped),
+              ),
+            )
+          : null,
     );
   }
 }
@@ -317,7 +261,7 @@ class _ItemInfoPanelContent extends StatelessWidget {
 typedef ItemInfoRowData = ({String label, String value});
 
 /// Corps du panneau « Infos » d'un objet (lignes d'information séparées par
-/// [SheetActionDivider], légendes, puis titre `DESCRIPTION` et son texte) —
+/// un trait, légendes, puis titre `DESCRIPTION` et son texte) —
 /// partagé par [showItemInfoPanel] et la fiche d'un objet du butin de groupe
 /// (`group_treasure_item_sheet.dart`, décision 91), pour ne rien dupliquer.
 ///
@@ -546,24 +490,17 @@ class ItemInfoBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (infoRows.isNotEmpty)
-          for (var i = 0; i < infoRows.length; i++) ...[
-            infoRows[i],
-            if (i < infoRows.length - 1) const SheetActionDivider(),
-          ],
+        SheetMenu(children: infoRows),
         if (item.isMagicBonusSuspended)
           _Legend(l10n.itemInfoPanelMagicBonusInactiveLegend),
         if (weaponStats?.proficiency == WeaponProficiencyStatus.unknown)
           _Legend(l10n.itemInfoPanelProficiencyUnknownLegend),
         if (weaponStats?.rangeUnspecified ?? false)
           _Legend(l10n.itemInfoPanelRangeUnspecifiedLegend),
-        if (infoRows.isNotEmpty) const SizedBox(height: AppSpacing.md),
-        DisplayText(
+        const SizedBox(height: AppSpacing.md),
+        Text(
           l10n.itemInfoPanelDescriptionSectionLabel,
-          style: AppTypography.display(
-            fontSize: 11,
-            color: AppColors.textSecondary,
-          ),
+          style: AppTypography.cardTitle,
         ),
         const SizedBox(height: AppSpacing.xs),
         descriptionOverride ??

@@ -1319,7 +1319,7 @@ void main() {
           final tiles = find.byType(StatTile);
           expect(tiles, findsNWidgets(5));
           for (var i = 0; i < 5; i++) {
-            await opens(tiles.at(i), find.textContaining('Ajuster les'));
+            await opens(tiles.at(i), find.textContaining('AJUSTER LES'));
           }
           await opens(_add, find.text('Depuis le catalogue'));
 

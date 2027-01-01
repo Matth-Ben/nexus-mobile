@@ -6,49 +6,58 @@ import 'sheet_glyph.dart';
 
 /// Rond d'un contrôle de la Fiche V3 (ticket Project #7 #417) : croix d'une
 /// fenêtre (`V3SheetPV.dc.html:299`, 28), boutons + et − d'un montant
-/// (`V3SheetPV.dc.html:309`, 40), boutons d'un compteur en capsule (34).
+/// (`V3SheetPV.dc.html:309`, 40), boutons d'un compteur en capsule (34),
+/// pastille d'une ligne de menu (`V3SheetPortrait.dc.html:304`, 34).
 ///
-/// Fond [AppColors.parchmentCardAlt], bordure 1,5 [AppColors.woodLight], glyphe
-/// en [AppColors.textSecondary]. Appuyé : fond [AppColors.parchmentCard],
-/// bordure [AppColors.woodMedium].
+/// Fond [AppColors.parchmentCardAlt], bordure 1,5 [AppColors.woodLight],
+/// [glyph] ou, faute de dessin sur les planches, [icon] Material, en [color].
+/// Appuyé : fond [AppColors.parchmentCard], bordure [AppColors.woodMedium].
 ///
 /// Dessin seul : le geste et le libellé lu sont à l'appelant, voir
 /// [SheetRoundButton].
 class SheetRoundGlyph extends StatelessWidget {
   const SheetRoundGlyph({
-    required this.glyph,
     required this.diameter,
     required this.glyphSize,
+    this.glyph,
+    this.icon,
+    this.color = AppColors.textSecondary,
     this.pressed = false,
     super.key,
-  });
+  }) : assert(
+         (glyph == null) != (icon == null),
+         'glyph ou icon, jamais les deux',
+       );
 
-  final SheetGlyph glyph;
+  final SheetGlyph? glyph;
+  final IconData? icon;
   final double diameter;
   final double glyphSize;
+  final Color color;
   final bool pressed;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: diameter,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: pressed ? AppColors.parchmentCard : AppColors.parchmentCardAlt,
-        border: Border.all(
-          color: pressed ? AppColors.woodMedium : AppColors.woodLight,
-          width: 1.5,
+  Widget build(BuildContext context) {
+    final glyph = this.glyph;
+    return SizedBox.square(
+      dimension: diameter,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: pressed ? AppColors.parchmentCard : AppColors.parchmentCardAlt,
+          border: Border.all(
+            color: pressed ? AppColors.woodMedium : AppColors.woodLight,
+            width: 1.5,
+          ),
+        ),
+        child: Center(
+          child: glyph == null
+              ? Icon(icon, color: color, size: glyphSize)
+              : SheetGlyphIcon(glyph, color: color, size: glyphSize),
         ),
       ),
-      child: Center(
-        child: SheetGlyphIcon(
-          glyph,
-          color: AppColors.textSecondary,
-          size: glyphSize,
-        ),
-      ),
-    ),
-  );
+    );
+  }
 }
 
 /// [SheetRoundGlyph] touchable : un bouton à part pour un lecteur d'écran.

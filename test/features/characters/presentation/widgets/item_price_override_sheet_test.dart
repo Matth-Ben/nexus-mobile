@@ -5,9 +5,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/features/characters/domain/currency_kind.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_price_override_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/phone_window_checks.dart';
+import '../../../../support/tap_zone.dart';
 
 Future<ItemPriceOverrideResult?> _open(
   WidgetTester tester, {
@@ -50,7 +54,7 @@ void main() {
       'présente s\'il est connu', (tester) async {
     await _open(tester, itemName: 'Dague', officialPriceAmount: 2);
 
-    expect(find.text('Prix de Dague'), findsOneWidget);
+    expect(find.text('PRIX DE DAGUE'), findsOneWidget);
     expect(find.text('Prix officiel : 2 PO'), findsOneWidget);
   });
 
@@ -186,6 +190,25 @@ void main() {
     expect(result?.amount, isNull);
     expect(result?.currency, isNull);
     expect(result?.removedViaLink, isTrue);
+  });
+
+  testWidgets('« Retirer la surcharge » : zone de toucher de 44, clavier fermé '
+      'comme ouvert', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    usePhoneMargins(tester);
+    await _open(
+      tester,
+      initialAmount: 15,
+      initialCurrency: CurrencyKind.silver,
+    );
+    final link = find.byType(SheetFooterLink);
+    expect(tapZone(tester, link).height, closeTo(44, 0.25));
+
+    await openKeyboardOn(tester, find.byType(TextField));
+    expect(tapZone(tester, link).height, closeTo(44, 0.25));
   });
 
   testWidgets('Annuler : ferme sans résultat', (tester) async {

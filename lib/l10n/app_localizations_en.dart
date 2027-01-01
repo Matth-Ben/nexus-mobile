@@ -831,6 +831,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t prepare the image. Please try again.';
 
   @override
+  String get profileAvatarEditSheetTitle => 'Avatar';
+
+  @override
   String get profileAvatarEditTakePhoto => 'Take a photo';
 
   @override
@@ -856,14 +859,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAvatarEditRemoveConfirmAction => 'Remove';
 
   @override
-  String get profileChangeEmailTitle => 'EMAIL ADDRESS';
+  String get profileChangeEmailTitle => 'Email address';
 
   @override
   String get profileChangeEmailInfoBanner =>
       'A confirmation email will be sent to this address. The change won\'t take effect until it\'s confirmed.';
 
   @override
-  String get profileChangeEmailFieldLabel => 'NEW EMAIL ADDRESS';
+  String get profileChangeEmailFieldLabel => 'New email address';
 
   @override
   String get profileChangeEmailHint => 'name@example.com';
@@ -892,16 +895,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t send the new email. Please try again.';
 
   @override
-  String get profileChangePasswordTitle => 'PASSWORD';
+  String get profileChangePasswordTitle => 'Password';
 
   @override
-  String get profileChangePasswordNewLabel => 'NEW PASSWORD';
+  String get profileChangePasswordNewLabel => 'New password';
 
   @override
   String get profileChangePasswordHint => '••••••••';
 
   @override
-  String get profileChangePasswordConfirmLabel => 'CONFIRM PASSWORD';
+  String get profileChangePasswordConfirmLabel => 'Confirm password';
 
   @override
   String get profileChangePasswordCancel => 'Cancel';
@@ -921,7 +924,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t update the password. Please try again.';
 
   @override
-  String get profileDevicePermissionsTitle => 'DEVICE PERMISSIONS MANAGEMENT';
+  String get profileDevicePermissionsTitle => 'Device permissions management';
 
   @override
   String get profileDevicePermissionsBody =>
@@ -931,10 +934,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileDevicePermissionsOpenSettings => 'Open settings';
 
   @override
-  String get profileEditDisplayNameTitle => 'NICKNAME';
+  String get profileEditDisplayNameTitle => 'Nickname';
 
   @override
-  String get profileEditDisplayNameFieldLabel => 'DISPLAY NAME';
+  String get profileEditDisplayNameFieldLabel => 'Display name';
 
   @override
   String get profileEditDisplayNameHint => 'What should we call you?';
@@ -957,7 +960,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t save the changes. Please try again.';
 
   @override
-  String get profileExportDataTitle => 'EXPORT MY DATA';
+  String get profileExportDataTitle => 'Export my data';
 
   @override
   String get profileExportDataDescription =>
@@ -1048,33 +1051,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileReportBugAddCapture => 'Add a screenshot';
 
   @override
-  String get profileReportBugCaptureSectionTitle => 'SCREENSHOT';
+  String get profileReportBugCaptureSectionTitle => 'Screenshot';
 
   @override
-  String get profileReportBugTitle => 'REPORT A BUG';
+  String get profileReportBugTitle => 'Report a bug';
 
   @override
-  String get profileReportBugFieldTitleLabel => 'TITLE';
+  String get profileReportBugFieldTitleLabel => 'Title';
 
   @override
   String get profileReportBugFieldTitleHint =>
       'One-sentence summary (e.g. \"The HP button doesn\'t respond\")';
 
   @override
-  String get profileReportBugFieldDescriptionLabel => 'DESCRIPTION';
+  String get profileReportBugFieldDescriptionLabel => 'Description';
 
   @override
   String get profileReportBugFieldDescriptionHint =>
       'What happened? What were you doing when the bug occurred?';
 
   @override
-  String get profileReportBugSeveritySectionTitle => 'WHAT KIND OF ISSUE?';
+  String get profileReportBugSeveritySectionTitle => 'What kind of issue?';
 
   @override
   String get profileReportBugCancel => 'Cancel';
 
   @override
   String get profileReportBugSend => 'Send';
+
+  @override
+  String get profileReportBugCaptureSheetTitle => 'Screenshot';
 
   @override
   String get profileReportBugChooseGallery => 'Choose from gallery';
@@ -1206,13 +1212,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterListFilterSheetTitle => 'FILTER AND SORT';
+  String get characterListFilterSheetTitle => 'Filter and sort';
 
   @override
-  String get characterListFilterSheetStatusSection => 'STATUS';
+  String get characterListFilterSheetStatusSection => 'Status';
 
   @override
-  String get characterListFilterSheetClassSection => 'CLASS';
+  String get characterListFilterSheetClassSection => 'Class';
 
   @override
   String get characterListFilterSheetResetButton => 'Reset';
@@ -1572,6 +1578,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterClassesSheetTitle => 'Classes & levels';
 
   @override
+  String characterClassesSheetTotalLevel(int level) {
+    return 'Total level $level';
+  }
+
+  @override
   String get characterClassesSheetPrimaryBadge => 'PRIMARY';
 
   @override
@@ -1718,13 +1729,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hpAdjustmentSheetTemporaryApplyButton => 'Add';
 
   @override
-  String get addRewardSheetTitle => 'ADD A REWARD';
+  String get addRewardSheetTitle => 'Add a reward';
 
   @override
-  String get addRewardSheetCurrencyLabel => 'CURRENCY';
+  String get addRewardSheetCurrencyLabel => 'Currency';
 
   @override
-  String get addRewardSheetItemsLabel => 'ITEMS';
+  String get addRewardSheetItemsLabel => 'Items';
 
   @override
   String get addRewardSheetAddItemLabel => 'Add an item';
@@ -2807,7 +2818,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proficiencyDetailPanelYesLabel => 'Yes';
 
   @override
-  String get pactWeaponPickerSheetTitle => 'WEAPON FORM';
+  String get pactWeaponPickerSheetTitle => 'Weapon form';
 
   @override
   String get pactWeaponPickerSheetSearchHint => 'Search for a weapon...';
@@ -2823,16 +2834,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pactWeaponPickerSheetNoResultsMessage => 'No weapon found.';
 
   @override
-  String get weaponSlotPickerSheetTitle => 'CHOOSE A SET';
+  String get weaponSlotPickerSheetTitle => 'Choose a set';
 
   @override
   String get weaponSlotPickerSheetEmptyLabel => 'Empty';
 
   @override
-  String get magicalTinkeringItemPickerSheetTitle => 'CHOOSE AN ITEM';
+  String get magicalTinkeringItemPickerSheetTitle => 'Choose an item';
 
   @override
-  String get infusionManagementSheetTitle => 'MANAGE MY INFUSIONS';
+  String get infusionManagementSheetTitle => 'Manage my infusions';
 
   @override
   String infusionManagementSheetCapLabel(int activeCount, int cap) {
@@ -2852,7 +2863,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infusionManagementSheetUnassignedLabel => 'Unassigned';
 
   @override
-  String get infusionItemPickerSheetTitle => 'CHOOSE AN ITEM';
+  String get infusionItemPickerSheetTitle => 'Choose an item';
 
   @override
   String get infusionItemPickerSheetEmptyMessage =>
@@ -3153,10 +3164,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowRewardEntryLabel => 'Reward';
 
   @override
-  String get addItemFlowCatalogTitleSingle => 'ADD AN ITEM';
+  String get addItemFlowCatalogTitleSingle => 'Add an item';
 
   @override
-  String get addItemFlowCatalogTitleMulti => 'ADD ITEMS';
+  String get addItemFlowCatalogTitleMulti => 'Add items';
 
   @override
   String get addItemFlowSearchHint => 'Search for an item...';
@@ -3205,23 +3216,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowQuantitySheetAddButton => 'Add';
 
   @override
-  String get addItemFlowCustomSheetTitle => 'CUSTOM ITEM';
+  String get addItemFlowCustomSheetTitle => 'Custom item';
 
   @override
-  String get addItemFlowCustomNameSectionLabel => 'ITEM NAME';
+  String get addItemFlowCustomNameSectionLabel => 'Item name';
 
   @override
   String get addItemFlowCustomNameHint => 'E.g. Family amulet';
 
   @override
-  String get addItemFlowCustomDescriptionSectionLabel => 'DESCRIPTION';
+  String get addItemFlowCustomDescriptionSectionLabel => 'Description';
 
   @override
   String get addItemFlowCustomDescriptionHint =>
       'E.g. A medallion engraved with your family\'s arms.';
 
   @override
-  String get addItemFlowCustomTypeSectionLabel => 'ITEM TYPE';
+  String get addItemFlowCustomTypeSectionLabel => 'Item type';
 
   @override
   String get addItemFlowCustomTypeSimpleOption => 'Simple item';
@@ -3230,13 +3241,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowCustomTypeWeaponOption => 'Weapon';
 
   @override
-  String get addItemFlowCustomDiceSectionLabel => 'DAMAGE DIE';
+  String get addItemFlowCustomDiceSectionLabel => 'Damage die';
 
   @override
   String get addItemFlowCustomDiceNotationSeparator => 'd';
 
   @override
-  String get addItemFlowCustomDamageTypeSectionLabel => 'DAMAGE TYPE';
+  String get addItemFlowCustomDamageTypeSectionLabel => 'Damage type';
 
   @override
   String get addItemFlowCustomDamageTypeHint => 'Select';
@@ -3251,7 +3262,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItemFlowDamageTypeBludgeoningLabel => 'Bludgeoning';
 
   @override
-  String get addItemFlowCustomPropertiesSectionLabel => 'PROPERTIES';
+  String get addItemFlowCustomPropertiesSectionLabel => 'Properties';
 
   @override
   String get addItemFlowCustomPropertiesHint => 'E.g. light, finesse';
@@ -3261,7 +3272,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Separate multiple properties with a comma.';
 
   @override
-  String get addItemFlowCustomQuantitySectionLabel => 'QUANTITY';
+  String get addItemFlowCustomQuantitySectionLabel => 'Quantity';
 
   @override
   String get addItemFlowCustomCancelButton => 'Cancel';
@@ -3472,13 +3483,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get currencyConversionSheetTitle => 'Exchange coins';
 
   @override
-  String get currencyConversionSheetFromLabel => 'COIN TO EXCHANGE';
+  String get currencyConversionSheetFromLabel => 'Coin to exchange';
 
   @override
-  String get currencyConversionSheetToLabel => 'FOR';
+  String get currencyConversionSheetToLabel => 'For';
 
   @override
-  String get currencyConversionSheetAmountLabel => 'AMOUNT TO EXCHANGE';
+  String get currencyConversionSheetAmountLabel => 'Amount to exchange';
 
   @override
   String currencyConversionSheetPreview(
@@ -3772,7 +3783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spellInfoPanelComponentsLabel => 'Components';
 
   @override
-  String get spellPreparationCardTitle => 'SPELL PREPARATION';
+  String get spellPreparationCardTitle => 'Spell preparation';
 
   @override
   String get spellPreparationCardInfoTooltip =>
@@ -3861,7 +3872,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The list of prepared spells changes after a long rest: the long rest offers to keep your list or change it.';
 
   @override
-  String get prepareSpellsSheetTitle => 'PREPARE MY SPELLS';
+  String get prepareSpellsSheetTitle => 'Prepare my spells';
 
   @override
   String get prepareSpellsSheetSearchHint => 'Search for a spell';
@@ -3926,7 +3937,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterStoryTabBodyEmptyStateButtonLabel => 'Tell my story';
 
   @override
-  String get characterStoryEditSheetTitle => 'EDIT STORY';
+  String get characterStoryEditSheetTitle => 'Edit story';
 
   @override
   String get characterStoryEditSheetCancelButton => 'Cancel';
@@ -3935,63 +3946,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get characterStoryEditSheetSaveButton => 'Save';
 
   @override
-  String get characterStoryEditSheetAppearanceLabel => 'PHYSICAL APPEARANCE';
+  String get characterStoryEditSheetAppearanceLabel => 'Physical appearance';
 
   @override
   String get characterStoryEditSheetAppearanceHint =>
       'Describe your character\'s physical appearance…';
 
   @override
-  String get characterStoryEditSheetTraitsLabel => 'PERSONALITY TRAITS';
+  String get characterStoryEditSheetTraitsLabel => 'Personality traits';
 
   @override
   String get characterStoryEditSheetTraitsHint =>
       'Describe your character\'s personality traits…';
 
   @override
-  String get characterStoryEditSheetIdealsLabel => 'IDEALS';
+  String get characterStoryEditSheetIdealsLabel => 'Ideals';
 
   @override
   String get characterStoryEditSheetIdealsHint =>
       'What ideals guide your character?';
 
   @override
-  String get characterStoryEditSheetBondsLabel => 'BONDS';
+  String get characterStoryEditSheetBondsLabel => 'Bonds';
 
   @override
   String get characterStoryEditSheetBondsHint =>
       'What bonds tie your character to others?';
 
   @override
-  String get characterStoryEditSheetFlawsLabel => 'FLAWS';
+  String get characterStoryEditSheetFlawsLabel => 'Flaws';
 
   @override
   String get characterStoryEditSheetFlawsHint =>
       'What flaws or weaknesses does your character have?';
 
   @override
-  String get characterStoryEditSheetBackstoryLabel => 'BACKSTORY';
+  String get characterStoryEditSheetBackstoryLabel => 'Backstory';
 
   @override
   String get characterStoryEditSheetBackstoryHint =>
       'Tell your character\'s backstory…';
 
   @override
-  String get characterStoryEditSheetAlliesLabel => 'ALLIES';
+  String get characterStoryEditSheetAlliesLabel => 'Allies';
 
   @override
   String get characterStoryEditSheetAlliesHint =>
       'What allies or organizations support your character?';
 
   @override
-  String get characterStoryEditSheetFeaturesLabel => 'FEATURES';
+  String get characterStoryEditSheetFeaturesLabel => 'Features';
 
   @override
   String get characterStoryEditSheetFeaturesHint =>
       'Describe your character\'s distinguishing features…';
 
   @override
-  String get characterStoryEditSheetTreasureLabel => 'TREASURE';
+  String get characterStoryEditSheetTreasureLabel => 'Treasure';
 
   @override
   String get characterStoryEditSheetTreasureHint =>
@@ -4009,6 +4020,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterJournalCardAddButtonLabel => 'Add a note';
+
+  @override
+  String get characterJournalEntryActionSheetTitle => 'Journal note';
 
   @override
   String get characterJournalCardEditAction => 'Edit';
@@ -4037,10 +4051,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t delete this note. Try again.';
 
   @override
-  String get characterJournalEntryEditSheetAddTitle => 'ADD A NOTE';
+  String get characterJournalEntryEditSheetAddTitle => 'Add a note';
 
   @override
-  String get characterJournalEntryEditSheetEditTitle => 'EDIT NOTE';
+  String get characterJournalEntryEditSheetEditTitle => 'Edit note';
 
   @override
   String get characterJournalEntryEditSheetHint =>
@@ -4064,6 +4078,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get characterGalleryCardTitle => 'GALLERY';
+
+  @override
+  String get galleryPhotoUploadSheetTitle => 'Add a photo';
 
   @override
   String get galleryPhotoUploadSheetCameraAction => 'Take a photo';
@@ -4117,6 +4134,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get galleryPhotoViewerScreenRemoveConfirmationConfirmButton =>
       'Remove';
+
+  @override
+  String get portraitUploadSheetTitle => 'Portrait';
 
   @override
   String get portraitUploadSheetCameraAction => 'Take a photo';
@@ -4345,7 +4365,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get conditionsSheetTitle => 'CONDITIONS';
+  String get conditionsSheetTitle => 'Conditions';
 
   @override
   String get conditionsSheetSubtitle =>
@@ -4640,7 +4660,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get spellFilterSheetTitle => 'FILTER SPELLS';
+  String get spellFilterSheetTitle => 'Filter spells';
 
   @override
   String get spellFilterLevelSection => 'Level';
@@ -5060,7 +5080,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterListFilterSheetSortSection => 'SORT BY';
+  String get characterListFilterSheetSortSection => 'Sort by';
 
   @override
   String get characterListSortDefaultTitle => 'Default';
@@ -5252,7 +5272,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Group creator only. Removes every member and deletes the shared loot, the players\' notebooks and the combat history; characters and their data stay intact.';
 
   @override
-  String get groupDissolveSheetTitle => 'DISSOLVE GROUP';
+  String get groupDissolveSheetTitle => 'Dissolve group';
 
   @override
   String get groupDissolveWarningIntro =>
@@ -5283,7 +5303,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupDissolveContinue => 'Continue';
 
   @override
-  String get groupDissolveRetypeLabel => 'RETYPE THE GROUP NAME TO CONFIRM';
+  String get groupDissolveRetypeLabel => 'Retype the group name to confirm';
 
   @override
   String get groupDissolveRetypeHint => 'Group name';
@@ -5360,7 +5380,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Choose your character, or select “GM — no character” if you run the game without a sheet.';
 
   @override
-  String get groupJoinRolePickerTitle => 'CHOOSE YOUR ROLE';
+  String get groupJoinRolePickerTitle => 'Choose your role';
 
   @override
   String get groupJoinGameMasterRoleTitle => 'GM — no character';
@@ -5475,7 +5495,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This sheet has never been opened on this device. It will be available offline after you open it once while online.';
 
   @override
-  String get syncAlertsSheetTitle => 'SYNC ALERTS';
+  String get syncAlertsSheetTitle => 'Sync alerts';
 
   @override
   String get syncAlertsSheetIntro =>
@@ -5648,7 +5668,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemDamageTypeThunder => 'Thunder';
 
   @override
-  String get customItemWeaponCategorySectionLabel => 'WEAPON CATEGORY';
+  String get customItemWeaponCategorySectionLabel => 'Weapon category';
 
   @override
   String get customItemWeaponCategoryCommon => 'Simple';
@@ -5661,7 +5681,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not set: weapon proficiency will not be evaluated.';
 
   @override
-  String get customItemWeaponRangeSectionLabel => 'RANGE';
+  String get customItemWeaponRangeSectionLabel => 'Range';
 
   @override
   String get customItemWeaponRangeMelee => 'Melee';
@@ -5677,13 +5697,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemAdvancedTitle => 'Advanced options';
 
   @override
-  String get customItemMagicBonusSectionLabel => 'MAGIC BONUS';
+  String get customItemMagicBonusSectionLabel => 'Magic bonus';
 
   @override
   String get customItemMagicBonusNone => 'None';
 
   @override
-  String get customItemWeightSectionLabel => 'WEIGHT (KG PER UNIT)';
+  String get customItemWeightSectionLabel => 'Weight (kg per unit)';
 
   @override
   String get customItemWeightHint => 'E.g. 1.5';
@@ -5812,7 +5832,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemTypeTreasureSubtitle => 'Name, weight, price';
 
   @override
-  String get customItemArmorCategorySectionLabel => 'ARMOR CATEGORY';
+  String get customItemArmorCategorySectionLabel => 'Armor category';
 
   @override
   String get customItemArmorCategoryLight => 'Light';
@@ -5824,7 +5844,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemArmorCategoryHeavy => 'Heavy';
 
   @override
-  String get customItemArmorClassSectionLabel => 'BASE AC';
+  String get customItemArmorClassSectionLabel => 'Base AC';
 
   @override
   String get customItemArmorClassHint => 'E.g. 14';
@@ -5851,7 +5871,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get customItemArmorDexNone => 'none';
 
   @override
-  String get customItemShieldBonusSectionLabel => 'AC BONUS';
+  String get customItemShieldBonusSectionLabel => 'AC bonus';
 
   @override
   String get customItemShieldBonusHint => 'E.g. 2';
@@ -5895,10 +5915,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemInfoPanelArmorCategoryLabel => 'Armor category';
 
   @override
-  String get customItemEditTitle => 'EDIT ITEM';
+  String get customItemEditTitle => 'Edit item';
 
   @override
-  String get customItemEnrichTitle => 'ENRICH ITEM';
+  String get customItemEnrichTitle => 'Enrich item';
 
   @override
   String get customItemSaveButton => 'Save';
@@ -6067,7 +6087,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get groupTreasureClaimCurrencySheetTitle => 'CLAIM CURRENCY';
+  String get groupTreasureClaimCurrencySheetTitle => 'Claim currency';
 
   @override
   String get groupTreasureClaimCurrencyCancelButton => 'Cancel';
@@ -6743,6 +6763,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get groupNoteEntryActionSheetTitle => 'Note';
+
+  @override
+  String get abandonCreationTitle => 'Discard this draft?';
+
+  @override
+  String get abandonCreationMessage =>
+      'The choices already made in this draft will be lost. This cannot be undone.';
+
+  @override
+  String get abandonEditTitle => 'Discard changes?';
+
+  @override
+  String get abandonEditMessage =>
+      'The character stays as it was: nothing you changed in this wizard will be saved.';
+
+  @override
+  String get abandonCreationContinueButton => 'Continue';
+
+  @override
+  String get abandonCreationDiscardButton => 'Discard';
+
+  @override
   String combatBannerTitle(int round) {
     return 'Combat in progress · round $round';
   }
@@ -6764,7 +6807,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get combatScreenTitle => 'COMBAT';
+  String get combatScreenTitle => 'Combat';
 
   @override
   String combatRound(int round) {

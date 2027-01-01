@@ -245,7 +245,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Ajustement de CA'), findsNothing, reason: 'sheet fermée');
+    expect(find.text('AJUSTEMENT DE CA'), findsNothing, reason: 'sheet fermée');
     expect(find.textContaining("n'a pas pu être enregistrée"), findsNothing);
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);
     expect(server.writes, isEmpty);

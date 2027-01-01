@@ -1,15 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/info_banner.dart';
 import '../../../../core/rules/spell_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_spell_entry.dart';
 import '../../domain/character_spell_slot.dart';
@@ -22,10 +21,9 @@ import '../../domain/spellcasting_stats.dart';
 import 'cast_innate_spell_confirmation_dialog.dart';
 import 'spell_action_sheet.dart';
 
-/// Ouvre le panneau "Infos" d'un sort — gabarit B ([SheetHeaderBar], contenu
-/// scrollable, pied fixe) : détail technique complet (temps d'incantation,
-/// portée, composantes, durée, concentration) puis description, avec un
-/// bouton "Lancer" en pied qui délègue à [castSpellFlow]. Point d'entrée
+/// Ouvre le panneau "Infos" d'un sort : détail technique complet (temps
+/// d'incantation, portée, composantes, durée, concentration) puis description,
+/// avec un bouton "Lancer" en pied qui délègue à [castSpellFlow]. Point d'entrée
 /// direct depuis une ligne de sort de l'onglet "Sorts"
 /// (`character_spells_section.dart::_SpellRow`) : plus de sheet
 /// intermédiaire "Infos"/"Lancer" à traverser au préalable (retirée, "Lancer"
@@ -86,10 +84,8 @@ Future<void> showSpellInfoPanel(
   required ToggleSpellFlagCallback onTogglePrepared,
   bool readOnly = false,
 }) async {
-  final shouldCast = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final shouldCast = await showSheetWindow<bool>(
+    context,
     builder: (sheetContext) => _SpellInfoPanelContent(
       spell: spell,
       spellSlots: spellSlots,
@@ -324,203 +320,135 @@ class _SpellInfoPanelContent extends StatelessWidget {
         ),
     ];
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: spell.name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    readOnly ? AppSpacing.lg : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        SpellSubtitleFormatter.format(spell),
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      if (spell.grantSource != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.spellInfoPanelGrantSourceNote(
-                            spell.grantSource!.label.toLowerCase(),
-                          ),
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                      if (innateLimited) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.spellInfoPanelInnateNote(
-                            InnateSpellUsage.usesPerLongRest,
-                          ),
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                      // « Lancé comme un sort de niveau N » (Représailles
-                      // infernales du legs 2014, ticket Nexus #384).
-                      if (racialInnate?.castAtSpellLevel != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          l10n.innateSpellCastAtLevelNote(
-                            racialInnate!.castAtSpellLevel!,
-                          ),
-                          key: const ValueKey('spellInfoCastAtLevelNote'),
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                      if (innateSlotRoute) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          l10n.innateSpellSlotRouteNote(spell.level),
-                          key: const ValueKey('spellInfoSlotRouteNote'),
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                      if (!readOnly &&
-                          SpellStatusFormatter.canTogglePrepared(spell)) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        _TogglePreparedLink(
-                          prepared: spell.status == SpellStatus.prepared,
-                          onTap: onTogglePrepared,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      for (var i = 0; i < infoRows.length; i++) ...[
-                        infoRows[i],
-                        if (i < infoRows.length - 1) const SheetActionDivider(),
-                      ],
-                      if (spell.concentration) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        InfoBanner(
-                          key: const ValueKey('spellConcentrationHint'),
-                          icon: Icons.psychology,
-                          message: l10n.spellInfoPanelConcentrationHint,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      DisplayText(
-                        l10n.spellInfoPanelDescriptionTitle,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        spell.description,
-                        style: AppTypography.body(fontSize: 14, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
+    return SheetWindow(
+      title: spell.name,
+      subtitle: SpellSubtitleFormatter.format(spell),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (spell.grantSource != null) ...[
+            Text(
+              l10n.spellInfoPanelGrantSourceNote(
+                spell.grantSource!.label.toLowerCase(),
               ),
-              // Pied "Lancer"/"Lancer (sort inné)" entièrement retiré en
-              // lecture seule (voir [readOnly]) — pas seulement désactivé,
-              // même principe que `item_info_panel.dart::showItemInfoPanel
-              // .readOnly` retirant son bouton contextuel de pied.
-              if (!readOnly)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SheetFooter(
-                        right: SheetButton(
-                          label: l10n.spellInfoPanelCastButton,
-                          role: SheetButtonRole.primary,
-                          onPressed: canCast
-                              ? () => Navigator.of(context).pop(true)
-                              : null,
-                        ),
-                      ),
-                      if (blockReason != null) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: AppTypography.maxTextScaleFactor,
-                          child: Text(
-                            blockReason.message,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ],
-                      // Second bouton, route innée indépendante d'un sort à
-                      // double route (D43) — voir [innateDualRoute]. Pour un
-                      // sort SEULEMENT inné, affiché uniquement si le legs
-                      // 2024 le lance aussi avec un emplacement
-                      // ([innateSlotRoute]) : sinon l'unique bouton "Lancer"
-                      // ci-dessus est déjà celui-ci.
-                      if (innateDualRoute) ...[
-                        SheetFooter(
-                          topMargin: SheetFooter.gap,
-                          right: SheetButton(
-                            label: l10n.spellInfoPanelCastInnateButton,
-                            role: SheetButtonRole.secondary,
-                            onPressed: innateBlockReason == null
-                                ? onCastInnate
-                                : null,
-                          ),
-                        ),
-                        if (innateBlockReason != null) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          MediaQuery.withClampedTextScaling(
-                            maxScaleFactor: AppTypography.maxTextScaleFactor,
-                            child: Text(
-                              innateBlockReason.message,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.body(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ],
-                  ),
-                ),
-            ],
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (innateLimited) ...[
+            Text(
+              l10n.spellInfoPanelInnateNote(InnateSpellUsage.usesPerLongRest),
+              style: AppTypography.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          // « Lancé comme un sort de niveau N » (Représailles infernales du
+          // legs 2014, ticket Nexus #384).
+          if (racialInnate?.castAtSpellLevel != null) ...[
+            Text(
+              l10n.innateSpellCastAtLevelNote(racialInnate!.castAtSpellLevel!),
+              key: const ValueKey('spellInfoCastAtLevelNote'),
+              style: AppTypography.body(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (innateSlotRoute) ...[
+            Text(
+              l10n.innateSpellSlotRouteNote(spell.level),
+              key: const ValueKey('spellInfoSlotRouteNote'),
+              style: AppTypography.body(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (!readOnly && SpellStatusFormatter.canTogglePrepared(spell)) ...[
+            _TogglePreparedLink(
+              prepared: spell.status == SpellStatus.prepared,
+              onTap: onTogglePrepared,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          SheetMenu(children: infoRows),
+          if (spell.concentration) ...[
+            const SizedBox(height: AppSpacing.sm),
+            InfoBanner(
+              key: const ValueKey('spellConcentrationHint'),
+              icon: Icons.psychology,
+              message: l10n.spellInfoPanelConcentrationHint,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.spellInfoPanelDescriptionTitle,
+            style: AppTypography.cardTitle,
           ),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            spell.description,
+            style: AppTypography.body(fontSize: 14, height: 1.4),
+          ),
+        ],
       ),
+      // Pied entièrement retiré en lecture seule (voir [readOnly]), pas
+      // seulement désactivé.
+      footer: readOnly
+          ? null
+          : SheetFooter(
+              right: SheetButton(
+                label: l10n.spellInfoPanelCastButton,
+                role: SheetButtonRole.primary,
+                onPressed: canCast
+                    ? () => Navigator.of(context).pop(true)
+                    : null,
+              ),
+              caption: _blockReasonCaption(blockReason),
+              // Second bouton, route innée indépendante d'un sort à double
+              // route (D43) — voir [innateDualRoute]. Pour un sort SEULEMENT
+              // inné, affiché uniquement si le legs 2024 le lance aussi avec
+              // un emplacement ([innateSlotRoute]) : sinon l'unique bouton
+              // "Lancer" ci-dessus est déjà celui-ci.
+              secondRow: innateDualRoute
+                  ? SheetFooter(
+                      right: SheetButton(
+                        label: l10n.spellInfoPanelCastInnateButton,
+                        role: SheetButtonRole.secondary,
+                        onPressed: innateBlockReason == null
+                            ? onCastInnate
+                            : null,
+                      ),
+                      caption: _blockReasonCaption(innateBlockReason),
+                    )
+                  : null,
+            ),
     );
   }
+
+  /// Raison d'un bouton "Lancer" désactivé, sous ce bouton.
+  static Widget? _blockReasonCaption(SpellCastBlockReason? reason) =>
+      reason == null
+      ? null
+      : MediaQuery.withClampedTextScaling(
+          maxScaleFactor: AppTypography.maxTextScaleFactor,
+          child: Text(
+            reason.message,
+            textAlign: TextAlign.center,
+            style: AppTypography.sheetHint,
+          ),
+        );
 }
 
 /// Lien "Préparer ce sort"/"Ne plus préparer" — calque de

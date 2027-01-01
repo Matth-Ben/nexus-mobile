@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -17,8 +15,8 @@ typedef UseClassFeatureCallback = void Function(CharacterClassFeature feature);
 
 /// Ouvre la sheet "Actions d'aptitude" (tap sur une ligne d'aptitude à usage
 /// limité de la carte "APTITUDES DE CLASSE",
-/// `character_class_features_card.dart::_FeatureRow`) — gabarit A, même
-/// principe que `showPortraitUploadSheet` : deux actions, "Infos" (ouvre
+/// `character_class_features_card.dart::_FeatureRow`) — [SheetWindow] et
+/// [SheetMenu], comme `showPortraitUploadSheet` : deux actions, "Infos" (ouvre
 /// [showClassFeatureInfoPanel]) et "Utiliser" (appelle directement
 /// [onUseFeature], pas de sheet de choix intermédiaire — un seul coût
 /// possible, contrairement au lancer de sort). Contrairement à l'onglet
@@ -31,10 +29,8 @@ Future<void> showClassFeatureActionSheet(
   required CharacterClassFeature feature,
   required UseClassFeatureCallback onUseFeature,
 }) async {
-  final action = await showModalBottomSheet<_FeatureSheetAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
-    isScrollControlled: true,
+  final action = await showSheetWindow<_FeatureSheetAction>(
+    context,
     builder: (sheetContext) => _FeatureActionSheetContent(feature: feature),
   );
   if (action == null || !context.mounted) return;
@@ -67,54 +63,26 @@ class _FeatureActionSheetContent extends StatelessWidget {
     final remaining = feature.usesRemaining ?? feature.usesMax!;
     final exhausted = remaining <= 0;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.xs,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              feature.name,
-              style: AppTypography.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              // Sortie littérale du formateur déjà existant — voir la spec
-              // visuelle de la tâche ("ne pas réécrire ce formateur").
-              ClassFeatureUsageFormatter.format(feature) ?? '',
-              style: AppTypography.body(
-                fontSize: 13,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Divider(height: 1, thickness: 1, color: Color(0xFFE0D2AB)),
-            SheetActionRow(
-              icon: Icons.info_outline,
-              label: l10n.classFeatureActionSheetInfoLabel,
-              onTap: () => Navigator.of(context).pop(_FeatureSheetAction.info),
-            ),
-            SheetActionRow(
-              icon: Icons.bolt_outlined,
-              label: l10n.classFeatureActionSheetUseLabel,
-              enabled: !exhausted,
-              trailingText: exhausted
-                  ? l10n.classFeatureActionSheetExhaustedLabel
-                  : null,
-              trailingTextColor: AppColors.accentBrick,
-              onTap: () => Navigator.of(context).pop(_FeatureSheetAction.use),
-            ),
-          ],
-        ),
+    return SheetWindow(
+      title: feature.name,
+      subtitle: ClassFeatureUsageFormatter.format(feature),
+      content: SheetMenu(
+        children: [
+          SheetMenuRow(
+            icon: Icons.info_outline,
+            label: l10n.classFeatureActionSheetInfoLabel,
+            onTap: () => Navigator.of(context).pop(_FeatureSheetAction.info),
+          ),
+          SheetMenuRow(
+            icon: Icons.bolt_outlined,
+            label: l10n.classFeatureActionSheetUseLabel,
+            enabled: !exhausted,
+            trailingText: exhausted
+                ? l10n.classFeatureActionSheetExhaustedLabel
+                : null,
+            onTap: () => Navigator.of(context).pop(_FeatureSheetAction.use),
+          ),
+        ],
       ),
     );
   }

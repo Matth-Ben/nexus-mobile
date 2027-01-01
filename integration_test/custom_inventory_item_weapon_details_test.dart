@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/app_launch.dart';
@@ -136,7 +137,7 @@ void main() {
         findsOneWidget,
         reason: 'description affichee dans le panneau Infos',
       );
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await pumpUntilSettled(tester, attempts: 4);
 
       // Cas 2 : objet personnalise "Arme" -- bouton "Ajouter" desactive
@@ -236,7 +237,7 @@ void main() {
         find.text('Une lame de test QA transmise de génération en génération.'),
         findsOneWidget,
       );
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await pumpUntilSettled(tester, attempts: 4);
 
       // --- Cas 3 : persistance reelle -- ferme la fiche (retour a la
@@ -267,7 +268,7 @@ void main() {
         findsOneWidget,
         reason: 'description (objet simple) relue depuis la base',
       );
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await pumpUntilSettled(tester, attempts: 4);
 
       await scrollUntilVisibleThenTap(
@@ -290,7 +291,7 @@ void main() {
       );
       expect(find.text('Dégâts'), findsOneWidget);
       expect(find.text('Propriétés'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await pumpUntilSettled(tester, attempts: 4);
 
       // --- Cas 4 : mode "collecte locale" (sheet "Ajouter une
@@ -352,7 +353,7 @@ void main() {
       );
       expect(find.text('Dégâts'), findsOneWidget);
       expect(find.text('Propriétés'), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.close));
+      await tester.tap(find.byType(SheetRoundButton));
       await pumpUntilSettled(tester, attempts: 4);
 
       // --- Cas 5 : non-regression sur un objet du catalogue.
@@ -361,7 +362,7 @@ void main() {
       await pumpUntilSettled(tester, attempts: 4);
       await tapText(tester, 'Depuis le catalogue');
       await pumpUntilSettled(tester, attempts: 4);
-      await tester.enterText(find.byType(TextFormField).first, 'longue');
+      await tester.enterText(find.byType(TextField).last, 'longue');
       await pumpUntilSettled(tester, attempts: 4);
       if (find.text('Épée longue').evaluate().isNotEmpty) {
         await tapText(tester, 'Épée longue');
@@ -382,7 +383,7 @@ void main() {
           findsOneWidget,
           reason: 'objet du catalogue, section Degats toujours affichee',
         );
-        await tester.tap(find.byIcon(Icons.close));
+        await tester.tap(find.byType(SheetRoundButton));
         await pumpUntilSettled(tester, attempts: 4);
       } else {
         // ignore: avoid_print

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/dashed_border_painter.dart';
 import '../../../../core/widgets/display_text.dart';
 import '../../../../core/widgets/portrait_frame.dart';
@@ -63,7 +64,6 @@ class CharacterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final isDead = character.isDead;
     final isArchived = character.isArchived;
 
@@ -93,7 +93,7 @@ class CharacterCard extends StatelessWidget {
             ? AppColors.woodDark
             // 94 % d'opacité sur fond "scène", comme spécifié au design
             // système pour ce composant.
-            : AppColors.parchmentCard.withValues(alpha: 0.94),
+            : TileSurface.of(context).withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppRadius.md),
         // Bordure pointillée (variante "archivée") dessinée séparément par
         // [DashedBorderPainter] ci-dessous plutôt qu'ici : `Border` ne
@@ -150,26 +150,10 @@ class CharacterCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _summaryLine(l10n, character),
-                  style: AppTypography.body(fontSize: 13, color: summaryColor),
+                CharacterCardDetails(
+                  character: character,
+                  summaryColor: summaryColor,
                 ),
-                // PV/CA (P18) : seulement en jeu (ni mort ni archivé).
-                if (!isDead && !isArchived && _hasVitals(character)) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  _VitalsLine(character: character),
-                ],
-                if (isArchived || isDead) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      if (isArchived) _StatusBadge.archived(l10n),
-                      if (isDead) _StatusBadge.dead(l10n),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
@@ -205,24 +189,6 @@ class CharacterCard extends StatelessWidget {
         : inkWell;
   }
 
-  /// `true` si au moins un des éléments PV/CA est affichable (valeurs non
-  /// nulles) — sinon la ligne est omise.
-  static bool _hasVitals(CharacterSummary character) =>
-      (character.currentHp != null && character.maxHp != null) ||
-      character.armorClass != null;
-
-  /// "Race · Classe · Niv. X", en omettant les segments non résolus (race
-  /// personnalisée ou personnage sans classe enregistrée) plutôt que
-  /// d'afficher "null".
-  String _summaryLine(AppLocalizations l10n, CharacterSummary character) {
-    final segments = [
-      if (character.raceName != null) character.raceName!,
-      if (character.className != null) character.className!,
-      l10n.characterLevelAbbreviation(character.level),
-    ];
-    return segments.join(' · ');
-  }
-
   /// Couleur thématique du placeholder de portrait (`PortraitFrame`), selon
   /// la classe du personnage (recettage direction artistique du 13/09) :
   /// Magicien(ne) → `accentTeal`, Guerrier → `accentBrick`, Clerc →
@@ -245,6 +211,68 @@ class CharacterCard extends StatelessWidget {
       'Clerc' => AppColors.accentBlue,
       _ => null,
     };
+  }
+}
+
+/// Ce que [CharacterCard] dit d'un personnage sous son nom : race, classe et
+/// niveau, puis PV et CA en jeu, ou son statut (archivé, mort). À part pour la
+/// carte « Choisir ton rôle » de la création de groupe.
+class CharacterCardDetails extends StatelessWidget {
+  const CharacterCardDetails({
+    required this.character,
+    this.summaryColor = AppColors.textSecondary,
+    super.key,
+  });
+
+  final CharacterSummary character;
+  final Color summaryColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDead = character.isDead;
+    final isArchived = character.isArchived;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        Text(
+          _summaryLine(l10n, character),
+          style: AppTypography.body(fontSize: 13, color: summaryColor),
+        ),
+        // PV/CA (P18) : seulement en jeu (ni mort ni archivé).
+        if (!isDead && !isArchived && _hasVitals(character))
+          _VitalsLine(character: character),
+        if (isArchived || isDead)
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              if (isArchived) _StatusBadge.archived(l10n),
+              if (isDead) _StatusBadge.dead(l10n),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// `true` si au moins un des éléments PV/CA est affichable (valeurs non
+  /// nulles) — sinon la ligne est omise.
+  static bool _hasVitals(CharacterSummary character) =>
+      (character.currentHp != null && character.maxHp != null) ||
+      character.armorClass != null;
+
+  /// "Race · Classe · Niv. X", en omettant les segments non résolus (race
+  /// personnalisée ou personnage sans classe enregistrée) plutôt que
+  /// d'afficher "null".
+  String _summaryLine(AppLocalizations l10n, CharacterSummary character) {
+    final segments = [
+      if (character.raceName != null) character.raceName!,
+      if (character.className != null) character.className!,
+      l10n.characterLevelAbbreviation(character.level),
+    ];
+    return segments.join(' · ');
   }
 }
 

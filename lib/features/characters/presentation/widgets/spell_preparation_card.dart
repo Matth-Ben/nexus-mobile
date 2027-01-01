@@ -6,8 +6,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/pill_filter_chips.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/sheet_split_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/prepared_spells_limit.dart';
@@ -342,10 +342,9 @@ class _PreparedGauge extends StatelessWidget {
   }
 }
 
-/// Ouvre la note "PRÉPARATION DES SORTS" (icône ⓘ de
-/// [SpellPreparationCard]) — gabarit B ([SheetHeaderBar] + contenu
-/// scrollable, même patron que `spell_info_panel.dart`) : rappel de la règle
-/// 5e et de ce que fait l'app, demande utilisateur du 06/10/2026.
+/// Ouvre la note "Préparation des sorts" (icône ⓘ de
+/// [SpellPreparationCard]) : rappel de la règle 5e et de ce que fait l'app,
+/// demande utilisateur du 06/10/2026.
 /// [classLimits] : limite(s) actuelle(s) du personnage, rappelée(s) dans la
 /// note si non vide — une classe par élément, voir
 /// `SpellPreparationCard.classLimits`.
@@ -361,65 +360,41 @@ Future<void> showSpellPreparationInfoSheet(
       classLimits.map((c) => '${c.className} ${c.limit}').join(', '),
     ),
   };
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.8,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.spellPreparationCardTitle),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _InfoEntry(
-                        icon: Icons.bookmark,
-                        title: l10n.spellPreparationCardInfoEntryPrepareTitle,
-                        body: l10n.spellPreparationCardInfoEntryPrepareBody,
-                      ),
-                      _InfoEntry(
-                        icon: Icons.format_list_numbered,
-                        title: l10n.spellPreparationCardInfoEntryHowManyTitle,
-                        body: l10n.spellPreparationCardInfoEntryHowManyBody(
-                          limitsSentence,
-                        ),
-                      ),
-                      _InfoEntry(
-                        icon: Icons.auto_awesome,
-                        title: l10n
-                            .spellPreparationCardInfoEntryNoPreparationTitle,
-                        body:
-                            l10n.spellPreparationCardInfoEntryNoPreparationBody,
-                      ),
-                      _InfoEntry(
-                        icon: Icons.local_fire_department,
-                        title: l10n
-                            .spellPreparationCardInfoEntryCastDoesNotUnprepareTitle,
-                        body: l10n
-                            .spellPreparationCardInfoEntryCastDoesNotUnprepareBody,
-                      ),
-                      _InfoEntry(
-                        icon: Icons.hotel,
-                        title:
-                            l10n.spellPreparationCardInfoEntryChangeListTitle,
-                        body: l10n.spellPreparationCardInfoEntryChangeListBody,
-                        isLast: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+  return showSheetWindow<void>(
+    context,
+    builder: (sheetContext) => SheetWindow(
+      title: l10n.spellPreparationCardTitle,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoEntry(
+            icon: Icons.bookmark,
+            title: l10n.spellPreparationCardInfoEntryPrepareTitle,
+            body: l10n.spellPreparationCardInfoEntryPrepareBody,
           ),
-        ),
+          _InfoEntry(
+            icon: Icons.format_list_numbered,
+            title: l10n.spellPreparationCardInfoEntryHowManyTitle,
+            body: l10n.spellPreparationCardInfoEntryHowManyBody(limitsSentence),
+          ),
+          _InfoEntry(
+            icon: Icons.auto_awesome,
+            title: l10n.spellPreparationCardInfoEntryNoPreparationTitle,
+            body: l10n.spellPreparationCardInfoEntryNoPreparationBody,
+          ),
+          _InfoEntry(
+            icon: Icons.local_fire_department,
+            title: l10n.spellPreparationCardInfoEntryCastDoesNotUnprepareTitle,
+            body: l10n.spellPreparationCardInfoEntryCastDoesNotUnprepareBody,
+          ),
+          _InfoEntry(
+            icon: Icons.hotel,
+            title: l10n.spellPreparationCardInfoEntryChangeListTitle,
+            body: l10n.spellPreparationCardInfoEntryChangeListBody,
+            isLast: true,
+          ),
+        ],
       ),
     ),
   );

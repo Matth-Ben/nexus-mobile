@@ -4,20 +4,19 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/accent_icon_badge.dart';
 import '../../../../core/widgets/advanced_section.dart';
 import '../../../../core/widgets/currency_picker_chips.dart';
-import '../../../../core/widgets/display_text.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
 import '../../../../core/widgets/labeled_switch_row.dart';
 import '../../../../core/widgets/numeric_amount_stepper.dart';
 import '../../../../core/widgets/selectable_option_tile.dart';
 import '../../../../core/widgets/sheet_button.dart';
+import '../../../../core/widgets/sheet_field_label.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../core/widgets/sheet_segmented_control.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../core/widgets/stepper_counter.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/attunement_rules.dart';
 import '../../domain/character_inventory_item.dart';
@@ -118,10 +117,8 @@ Future<CustomItemFormResult?> showCustomItemFormSheet(
   CustomItemInitialValues? initial,
   bool editQuantity = false,
 }) {
-  return showModalBottomSheet<CustomItemFormResult>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<CustomItemFormResult>(
+    context,
     builder: (context) => CustomItemFormSheet(
       attunedCount: attunedCount,
       attunementCap: attunementCap,
@@ -417,81 +414,37 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
       onPressed: () => Navigator.of(context).pop(),
     );
 
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.85,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(
-                title: !_isEditing
-                    ? l10n.addItemFlowCustomSheetTitle
-                    : widget.initial!.mode == CustomItemEditMode.enrich
-                    ? l10n.customItemEnrichTitle
-                    : l10n.customItemEditTitle,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    missing.isEmpty ? 0 : AppSpacing.lg,
-                  ),
-                  // Hôte : la zone de tap des sélecteurs dépasse un peu leur
-                  // piste.
-                  child: TapTargetHost(
-                    child: _kind == null
-                        ? _buildTypeStep(l10n)
-                        : _buildFormStep(l10n, stacked),
-                  ),
-                ),
-              ),
-              if (missing.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.sm,
-                    AppSpacing.lg,
-                    0,
-                  ),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      l10n.customItemMissingLine(missing.join(', ')),
-                      style: AppTypography.body(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
+    return SheetWindow(
+      title: !_isEditing
+          ? l10n.addItemFlowCustomSheetTitle
+          : widget.initial!.mode == CustomItemEditMode.enrich
+          ? l10n.customItemEnrichTitle
+          : l10n.customItemEditTitle,
+      expand: true,
+      content: _kind == null
+          ? _buildTypeStep(l10n)
+          : _buildFormStep(l10n, stacked),
+      footer: _kind == null
+          ? SheetFooter(right: cancel)
+          : SheetFooter(
+              message: missing.isEmpty
+                  ? null
+                  : Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        l10n.customItemMissingLine(missing.join(', ')),
+                        style: AppTypography.sheetHint,
                       ),
                     ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: _kind == null
-                    ? SheetFooter(right: cancel)
-                    : SheetFooter(
-                        left: cancel,
-                        right: SheetButton(
-                          label: _isEditing
-                              ? l10n.customItemSaveButton
-                              : l10n.addItemFlowCustomAddButton,
-                          role: SheetButtonRole.primary,
-                          onPressed: _canSubmit ? _submit : null,
-                        ),
-                      ),
+              left: cancel,
+              right: SheetButton(
+                label: _isEditing
+                    ? l10n.customItemSaveButton
+                    : l10n.addItemFlowCustomAddButton,
+                role: SheetButtonRole.primary,
+                onPressed: _canSubmit ? _submit : null,
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 
@@ -503,27 +456,18 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        DisplayText(
-          l10n.addItemFlowCustomTypeSectionLabel,
-          style: AppTypography.display(
-            fontSize: 13,
-            color: AppColors.textSecondary,
-          ),
-        ),
+        SheetFieldLabel(l10n.addItemFlowCustomTypeSectionLabel),
         if (widget.initial?.equipped ?? false) ...[
           Semantics(
             liveRegion: true,
             child: Text(
               l10n.customItemKindChangeBlockedEquipped,
               key: const Key('customItemKindBlockedCaption'),
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
+              style: AppTypography.sheetHint,
             ),
           ),
+          const SizedBox(height: AppSpacing.sm),
         ],
-        const SizedBox(height: AppSpacing.md),
         _KindTile(
           key: const Key('customItemKindWeapon'),
           selected: _currentKind == CustomItemKinds.weapon,
@@ -612,24 +556,9 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   // Étape 2 : champs du type
   // ---------------------------------------------------------------------
 
-  Widget _label(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-    child: Text(
-      text,
-      style: AppTypography.body(
-        fontSize: 13,
-        fontWeight: FontWeight.w800,
-        color: AppColors.textSecondary,
-      ),
-    ),
-  );
-
   Widget _caption(String text) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.xs),
-    child: Text(
-      text,
-      style: AppTypography.body(fontSize: 12, color: AppColors.textMuted),
-    ),
+    child: Text(text, style: AppTypography.sheetHint),
   );
 
   Widget _buildFormStep(AppLocalizations l10n, bool stacked) {
@@ -676,7 +605,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
             child: _caption(l10n.customItemKindChangeBlockedEquipped),
           ),
         const SizedBox(height: AppSpacing.md),
-        _label(l10n.addItemFlowCustomNameSectionLabel),
+        SheetFieldLabel(l10n.addItemFlowCustomNameSectionLabel),
         TextFormField(
           key: const Key('customItemNameField'),
           controller: _nameController,
@@ -726,7 +655,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
         // l'édition ; butin de groupe : modifiable ici ([editQuantity]).
         if (!_isEditing || widget.editQuantity) ...[
           const SizedBox(height: AppSpacing.md),
-          _label(l10n.addItemFlowCustomQuantitySectionLabel),
+          SheetFieldLabel(l10n.addItemFlowCustomQuantitySectionLabel),
           StepperCounter(
             value: _quantity,
             onIncrement: () => setState(() => _quantity++),
@@ -740,7 +669,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   }
 
   List<Widget> _descriptionField(AppLocalizations l10n) => [
-    _label(l10n.addItemFlowCustomDescriptionSectionLabel),
+    SheetFieldLabel(l10n.addItemFlowCustomDescriptionSectionLabel),
     TextFormField(
       key: const Key('customItemDescriptionField'),
       controller: _descriptionController,
@@ -758,7 +687,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   ];
 
   List<Widget> _weaponFields(AppLocalizations l10n, bool stacked) => [
-    _label(l10n.addItemFlowCustomDiceSectionLabel),
+    SheetFieldLabel(l10n.addItemFlowCustomDiceSectionLabel),
     Row(
       children: [
         StepperCounter(
@@ -785,6 +714,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
               for (final sides in _diceSidesOptions)
                 DropdownMenuItem(value: sides, child: Text('$sides')),
             ],
+            iconEnabledColor: AppColors.woodMedium,
             onChanged: (value) =>
                 setState(() => _diceSides = value ?? _diceSides),
           ),
@@ -792,12 +722,16 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
       ],
     ),
     const SizedBox(height: AppSpacing.md),
-    _label(l10n.addItemFlowCustomDamageTypeSectionLabel),
+    SheetFieldLabel(l10n.addItemFlowCustomDamageTypeSectionLabel),
     DropdownButtonFormField<String>(
       key: const Key('customItemDamageTypeField'),
       initialValue: _damageType,
       isExpanded: true,
-      hint: Text(l10n.addItemFlowCustomDamageTypeHint),
+      hint: Text(
+        l10n.addItemFlowCustomDamageTypeHint,
+        style: const TextStyle(color: AppColors.textMuted),
+      ),
+      iconEnabledColor: AppColors.woodMedium,
       items: [
         for (final type in CustomDamageTypes.all)
           DropdownMenuItem(
@@ -808,7 +742,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
       onChanged: (value) => setState(() => _damageType = value),
     ),
     const SizedBox(height: AppSpacing.md),
-    _label(l10n.customItemWeaponCategorySectionLabel),
+    SheetFieldLabel(l10n.customItemWeaponCategorySectionLabel),
     _ChoiceSelector<String>(
       keyPrefix: 'customItemWeaponCategory',
       stacked: stacked,
@@ -821,7 +755,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     ),
     if (_weaponCategory == null) _caption(l10n.customItemWeaponCategoryHint),
     const SizedBox(height: AppSpacing.md),
-    _label(l10n.customItemWeaponRangeSectionLabel),
+    SheetFieldLabel(l10n.customItemWeaponRangeSectionLabel),
     _ChoiceSelector<String>(
       keyPrefix: 'customItemWeaponRange',
       stacked: stacked,
@@ -840,7 +774,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     final acInvalid =
         _armorClassController.text.trim().isNotEmpty && !_armorClassValid;
     return [
-      _label(l10n.customItemArmorCategorySectionLabel),
+      SheetFieldLabel(l10n.customItemArmorCategorySectionLabel),
       _ChoiceSelector<String>(
         keyPrefix: 'customItemArmorCategory',
         stacked: stacked,
@@ -869,7 +803,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
         },
       ),
       const SizedBox(height: AppSpacing.md),
-      _label(l10n.customItemArmorClassSectionLabel),
+      SheetFieldLabel(l10n.customItemArmorClassSectionLabel),
       TextFormField(
         key: const Key('customItemArmorClassField'),
         controller: _armorClassController,
@@ -901,7 +835,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
     final invalid =
         _shieldBonusController.text.trim().isNotEmpty && !_shieldBonusValid;
     return [
-      _label(l10n.customItemShieldBonusSectionLabel),
+      SheetFieldLabel(l10n.customItemShieldBonusSectionLabel),
       TextFormField(
         key: const Key('customItemShieldBonusField'),
         controller: _shieldBonusController,
@@ -918,7 +852,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   }
 
   List<Widget> _magicBonusFields(AppLocalizations l10n, bool stacked) => [
-    _label(l10n.customItemMagicBonusSectionLabel),
+    SheetFieldLabel(l10n.customItemMagicBonusSectionLabel),
     _ChoiceSelector<int>(
       keyPrefix: 'customItemMagicBonus',
       stacked: stacked,
@@ -934,7 +868,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   ];
 
   List<Widget> _weaponPropertiesFields(AppLocalizations l10n) => [
-    _label(l10n.addItemFlowCustomPropertiesSectionLabel),
+    SheetFieldLabel(l10n.addItemFlowCustomPropertiesSectionLabel),
     TextFormField(
       key: const Key('customItemPropertiesField'),
       controller: _propertiesController,
@@ -947,7 +881,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   ];
 
   List<Widget> _weightField(AppLocalizations l10n) => [
-    _label(l10n.customItemWeightSectionLabel),
+    SheetFieldLabel(l10n.customItemWeightSectionLabel),
     TextFormField(
       key: const Key('customItemWeightField'),
       controller: _weightController,
@@ -965,7 +899,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
   /// `currency_adjustment_sheet.dart`. Devise par défaut : or (cohérent avec
   /// l'affichage d'un prix officiel, toujours en « po »).
   List<Widget> _priceFields(AppLocalizations l10n) => [
-    _label(l10n.customItemPriceSectionLabel),
+    SheetFieldLabel(l10n.customItemPriceSectionLabel),
     Center(
       child: NumericAmountStepper(
         key: const Key('customItemPriceAmountStepper'),
@@ -978,7 +912,7 @@ class _CustomItemFormSheetState extends State<CustomItemFormSheet> {
       ),
     ),
     const SizedBox(height: AppSpacing.sm),
-    _label(l10n.customItemPriceCurrencySectionLabel),
+    SheetFieldLabel(l10n.customItemPriceCurrencySectionLabel),
     CurrencyPickerChips(
       value: _priceCurrency,
       onChanged: (value) => setState(() => _priceCurrency = value),
@@ -1033,7 +967,7 @@ bool _isLargeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(14) / 14 >= 1.5;
 
 /// Tuile de l'étape 1 : recette de `_CatalogItemRow` (badge d'icône 40×40, nom,
-/// sous-titre, chevron), fond `parchmentCard`, bordure `woodLight`, hauteur
+/// sous-titre, chevron), fond [TileSurface], bordure `woodLight`, hauteur
 /// minimale 64 ; aucun radio ni choix par défaut.
 class _KindTile extends StatelessWidget {
   const _KindTile({
@@ -1078,7 +1012,7 @@ class _KindTile extends StatelessWidget {
       child: Opacity(
         opacity: blocked ? 0.5 : 1,
         child: Material(
-          color: AppColors.parchmentCard,
+          color: TileSurface.of(context),
           borderRadius: BorderRadius.circular(AppRadius.md),
           child: InkWell(
             onTap: onTap,

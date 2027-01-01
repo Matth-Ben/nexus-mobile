@@ -108,7 +108,7 @@ void main() {
       expect(find.text('Renseigner'), findsOneWidget);
       await tester.tap(find.text('Renseigner'));
       await tester.pumpAndSettle();
-      expect(find.text('Initiative de Aria'), findsOneWidget);
+      expect(find.text('INITIATIVE DE ARIA'), findsOneWidget);
     });
 
     testWidgets('le menu propose « Modifier mon initiative » (pas Retirer)', (
@@ -280,7 +280,7 @@ void main() {
       expect(find.byKey(const Key('combatRowMenu-aria')), findsNothing);
       await tester.tap(find.byKey(const Key('combatFillMine')));
       await tester.pumpAndSettle();
-      expect(find.text('Initiative de Aria'), findsOneWidget);
+      expect(find.text('INITIATIVE DE ARIA'), findsOneWidget);
       await tester.enterText(field(), '14');
       await tester.pump();
       await tester.tap(find.text('ENREGISTRER'));

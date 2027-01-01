@@ -5,10 +5,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dashed_add_tile.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../characters/domain/journal_entry_date_formatter.dart';
 import '../../domain/group_failure.dart';
 import '../../domain/group_note_entry.dart';
@@ -206,9 +209,8 @@ class _GroupNotesTabBodyState extends ConsumerState<GroupNotesTabBody> {
     WidgetRef ref,
     GroupNoteEntry entry,
   ) async {
-    final action = await showModalBottomSheet<_GroupNoteEntryAction>(
-      context: context,
-      backgroundColor: AppColors.parchmentCard,
+    final action = await showSheetWindow<_GroupNoteEntryAction>(
+      context,
       builder: (sheetContext) => const _GroupNoteEntryActionSheetContent(),
     );
     if (action == null || !context.mounted) return;
@@ -373,28 +375,24 @@ class _GroupNoteEntryActionSheetContent extends StatelessWidget {
   const _GroupNoteEntryActionSheetContent();
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SheetActionRow(
-            icon: Icons.edit_outlined,
-            label: 'Modifier',
-            onTap: () => Navigator.of(context).pop(_GroupNoteEntryAction.edit),
-          ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.delete_outline,
-            label: 'Supprimer',
-            color: AppColors.accentBrick,
-            onTap: () =>
-                Navigator.of(context).pop(_GroupNoteEntryAction.remove),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetWindow(
+    title: AppLocalizations.of(context)!.groupNoteEntryActionSheetTitle,
+    content: SheetMenu(
+      children: [
+        SheetMenuRow(
+          glyph: SheetGlyph.pencil,
+          label: 'Modifier',
+          onTap: () => Navigator.of(context).pop(_GroupNoteEntryAction.edit),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.trash,
+          label: 'Supprimer',
+          destructive: true,
+          onTap: () => Navigator.of(context).pop(_GroupNoteEntryAction.remove),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Dialogue de confirmation "Supprimer cette note ?".

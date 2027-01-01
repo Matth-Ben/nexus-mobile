@@ -580,7 +580,7 @@ void main() {
       await tester.tap(find.text("PIÈCES D'OR"));
       await tester.pumpAndSettle();
 
-      expect(find.text("Ajuster les pièces d'or"), findsOneWidget);
+      expect(find.text("AJUSTER LES PIÈCES D'OR"), findsOneWidget);
 
       final incrementButton = find.bySemanticsLabel('Augmenter');
       await tester.tap(incrementButton);
@@ -600,7 +600,7 @@ void main() {
       await tester.tap(find.text("PIÈCES D'OR"), warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      expect(find.text("Ajuster les pièces d'or"), findsNothing);
+      expect(find.text("AJUSTER LES PIÈCES D'OR"), findsNothing);
     });
   });
 
@@ -1644,8 +1644,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(handled, 1);
-      // La ligne et l'en-tête de la feuille.
-      expect(find.text('Anneau de protection'), findsNWidgets(2));
+      // La ligne, puis le titre de la feuille.
+      expect(find.text('Anneau de protection'), findsOneWidget);
+      expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
       expect(find.text('Retirer'), findsOneWidget);
     });
 
@@ -1698,13 +1699,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(handled, 1);
-      // L'en-tête de la feuille seul : la ligne reste masquée.
-      expect(find.text('Anneau de protection'), findsOneWidget);
+      // Le titre de la feuille seul : la ligne reste masquée.
+      expect(find.text('Anneau de protection'), findsNothing);
+      expect(find.text('ANNEAU DE PROTECTION'), findsOneWidget);
       expect(find.text('Retirer'), findsOneWidget);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Anneau de protection'), findsNothing);
+      expect(find.text('ANNEAU DE PROTECTION'), findsNothing);
       expect(find.byType(CharacterInventoryItemRow), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
     });
@@ -1876,7 +1879,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // `currencyLabel` reste `CurrencyKind.fullLabel`, non traduit.
-      expect(find.text("Adjust pièces d'or"), findsOneWidget);
+      expect(find.text("ADJUST PIÈCES D'OR"), findsOneWidget);
       // `SheetSegmentedControl` met ses libellés en majuscules (voir
       // `core/widgets/segmented_toggle.dart`).
       expect(find.text('ADD'), findsOneWidget);

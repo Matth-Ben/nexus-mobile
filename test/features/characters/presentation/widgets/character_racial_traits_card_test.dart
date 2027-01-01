@@ -280,7 +280,7 @@ void main() {
     );
   });
 
-  testWidgets('taper un trait ouvre le panneau "Infos" (SheetHeaderBar + '
+  testWidgets('taper un trait ouvre le panneau "Infos" (titre + '
       'description), SANS ligne "Prérequis" ni "Obtenue au niveau X"', (
     tester,
   ) async {

@@ -12,6 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_shadows.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/theme/tile_surface.dart';
+import 'package:personnages/core/widgets/footer_scroll_view.dart';
+import 'package:personnages/core/widgets/info_banner.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_footer.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
@@ -53,7 +56,10 @@ Future<void> _open(
   String? subtitle,
   Widget content = _content,
   bool withFooter = true,
+  SheetFooter? footer,
+  String? subtitleSemanticsLabel,
   bool closeEnabled = true,
+  bool enableDrag = true,
   bool expand = false,
   double? topGap,
   VoidCallback? onApply,
@@ -86,12 +92,14 @@ Future<void> _open(
             onPressed: () async {
               final result = await showSheetWindow<Object>(
                 context,
+                enableDrag: enableDrag,
                 builder: (context) => SheetWindow(
                   title: title,
                   subtitle: subtitle,
+                  subtitleSemanticsLabel: subtitleSemanticsLabel,
                   content: content,
                   footer: withFooter
-                      ? _footer(context, onApply: onApply)
+                      ? footer ?? _footer(context, onApply: onApply)
                       : null,
                   closeEnabled: closeEnabled,
                   expand: expand,
@@ -375,6 +383,30 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('fermeture bloquée et enableDrag false : le glissement ne ferme '
+      'pas la fenêtre', (tester) async {
+    await _open(tester, closeEnabled: false, enableDrag: false);
+    await tester.fling(_handle, const Offset(0, 300), 1500);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SheetWindow), findsOneWidget);
+    expect(_sheet(tester).bottom, _screenHeight);
+  });
+
+  testWidgets('sous-titre lu autrement qu\'il n\'est écrit', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _open(
+      tester,
+      subtitle: '2/4 objets infusés',
+      subtitleSemanticsLabel: '2 objets infusés sur 4',
+    );
+
+    expect(find.text('2/4 objets infusés'), findsOneWidget);
+    expect(find.bySemanticsLabel('2 objets infusés sur 4'), findsOneWidget);
+    expect(find.bySemanticsLabel('2/4 objets infusés'), findsNothing);
+    handle.dispose();
+  });
+
   group('critère 7 : contenu trop haut', () {
     testWidgets('en-tête et pied fixes pendant le défilement, 20 sous la barre '
         'd\'état', (tester) async {
@@ -524,6 +556,160 @@ void main() {
     }
   });
 
+  group('champs et tuiles (ticket Project #7 #418, § 1.2 de la spec)', () {
+    const samples = Column(
+      children: [
+        TextField(key: Key('champ')),
+        InfoBanner(icon: Icons.info_outline, message: 'Une info'),
+      ],
+    );
+
+    ({InputDecorationThemeData fields, Color tile}) surfaces(
+      WidgetTester tester,
+    ) {
+      final context = tester.element(find.byKey(const Key('champ')));
+      return (
+        fields: Theme.of(context).inputDecorationTheme,
+        tile: TileSurface.of(context),
+      );
+    }
+
+    Color? bannerFill(WidgetTester tester) =>
+        (tester
+                    .widget<Container>(
+                      find
+                          .descendant(
+                            of: find.byType(InfoBanner),
+                            matching: find.byType(Container),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color;
+
+    testWidgets('en fenêtre : fond parchmentBg, bordure 1,5, rayon 6', (
+      tester,
+    ) async {
+      await _open(tester, content: samples);
+      final (:fields, :tile) = surfaces(tester);
+
+      expect(tile, const Color(0xFFF3E6C8));
+      expect(bannerFill(tester), const Color(0xFFF3E6C8));
+      expect(fields.fillColor, const Color(0xFFF3E6C8));
+      expect(fields.constraints, const BoxConstraints(minHeight: 44));
+      for (final (border, color) in [
+        (fields.enabledBorder, AppColors.woodLight),
+        (fields.focusedBorder, AppColors.woodMedium),
+        (fields.errorBorder, AppColors.accentBrick),
+        (fields.focusedErrorBorder, AppColors.accentBrick),
+        // `V3SheetHistoire.dc.html:126`.
+        (fields.disabledBorder, AppColors.dividerMuted),
+      ]) {
+        expect(
+          border,
+          OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: BorderSide(color: color, width: 1.5),
+          ),
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hors fenêtre : inchangés', (tester) async {
+      await useScaledView(tester, scale: 1, width: 390);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: samples),
+        ),
+      );
+      final (:fields, :tile) = surfaces(tester);
+
+      expect(tile, const Color(0xFFFBF3E0));
+      expect(bannerFill(tester), const Color(0xFFFBF3E0));
+      expect(fields.fillColor, const Color(0xFFFBF3E0));
+      expect(
+        fields.enabledBorder,
+        const OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(3)),
+          borderSide: BorderSide(color: AppColors.woodLight, width: 2),
+        ),
+      );
+      expect(fields.disabledBorder, isNull);
+    });
+  });
+
+  group('pied à étages (ticket Project #7 #418, § 1.7 de la spec)', () {
+    var links = 0;
+    SheetFooter staged() => SheetFooter(
+      message: const Text('Il manque un nom'),
+      right: SheetButton(
+        label: 'Enregistrer',
+        role: SheetButtonRole.primary,
+        onPressed: () {},
+      ),
+      caption: SheetFooterLink(
+        label: 'Tout décocher',
+        onPressed: () => links++,
+      ),
+    );
+    // Défilement de la fenêtre entière, puis du contenu seul.
+    ScrollPosition position(WidgetTester tester, int index) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(FooterScrollView),
+                matching: find.byType(Scrollable),
+              )
+              .at(index),
+        )
+        .position;
+    const tall = SizedBox(key: Key('content'), height: 900);
+
+    testWidgets('assez de place : tout le pied reste fixe, sans barre de '
+        'défilement ; le lien répond à 21 de son centre', (tester) async {
+      links = 0;
+      await _open(tester, footer: staged(), content: tall);
+
+      expect(position(tester, 0).maxScrollExtent, 0);
+      expect(position(tester, 1).maxScrollExtent, greaterThan(0));
+      expect(_paintedScrollbars(tester), 0);
+      expect(
+        _screenHeight - tester.getRect(find.byType(SheetFooterLink)).bottom,
+        24,
+      );
+      await tester.tapAt(
+        tester.getCenter(find.text('Tout décocher')) + const Offset(0, 21),
+      );
+      expect(links, 1);
+    });
+
+    testWidgets('320×568, ×3, clavier : le pied entier défile avec le contenu, '
+        'une barre le signale, le lien reste atteignable', (tester) async {
+      links = 0;
+      await _open(
+        tester,
+        width: 320,
+        height: 568,
+        scale: 3,
+        keyboard: 260,
+        footer: staged(),
+        content: tall,
+      );
+
+      expect(position(tester, 0).maxScrollExtent, greaterThan(0));
+      expect(position(tester, 1).maxScrollExtent, 0);
+      expect(_paintedScrollbars(tester), 1);
+      await tester.ensureVisible(find.text('Tout décocher'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tout décocher'));
+      expect(links, 1);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('largeurs et tailles de police', () {
     for (final width in [320.0, 360.0, 390.0, 411.0]) {
       for (final scale in [1.0, 1.5, 2.0, 3.0]) {
@@ -546,6 +732,27 @@ void main() {
       }
     }
   });
+}
+
+/// Barres de défilement réellement dessinées : une par zone qui déborde.
+int _paintedScrollbars(WidgetTester tester) {
+  var count = 0;
+  for (final element
+      in find
+          .descendant(
+            of: find.byType(RawScrollbar),
+            matching: find.byType(CustomPaint),
+          )
+          .evaluate()) {
+    final paint = element.widget as CustomPaint;
+    if (paint.foregroundPainter case final ScrollbarPainter painter) {
+      final box = element.renderObject! as RenderBox;
+      final canvas = TestRecordingCanvas();
+      painter.paint(canvas, box.size);
+      if (canvas.invocations.isNotEmpty) count++;
+    }
+  }
+  return count;
 }
 
 SheetSegmentedControl<int> _segments(ValueChanged<int> onChanged) =>

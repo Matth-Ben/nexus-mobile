@@ -980,6 +980,10 @@
     "description": "Message de l'`AuthFailure` levée quand `RenderRepaintBoundary.toImage().toByteData()` renvoie `null` dans `widgets/avatar_crop_screen.dart`."
   },
 
+  "profileAvatarEditSheetTitle": "Avatar",
+  "@profileAvatarEditSheetTitle": {
+    "description": "Titre du menu `showAvatarEditSheet`."
+  },
   "profileAvatarEditTakePhoto": "Prendre une photo",
   "@profileAvatarEditTakePhoto": {
     "description": "Libellé de la ligne \"Prendre une photo\" de la sheet `widgets/avatar_edit_sheet.dart`."
@@ -1013,7 +1017,7 @@
     "description": "Bouton de confirmation du dialogue `showRemoveAvatarConfirmationDialog`."
   },
 
-  "profileChangeEmailTitle": "ADRESSE EMAIL",
+  "profileChangeEmailTitle": "Adresse email",
   "@profileChangeEmailTitle": {
     "description": "Titre de la sheet `widgets/change_email_sheet.dart`."
   },
@@ -1021,7 +1025,7 @@
   "@profileChangeEmailInfoBanner": {
     "description": "`InfoBanner` permanent de la sheet `widgets/change_email_sheet.dart`."
   },
-  "profileChangeEmailFieldLabel": "NOUVELLE ADRESSE EMAIL",
+  "profileChangeEmailFieldLabel": "Nouvelle adresse email",
   "@profileChangeEmailFieldLabel": {
     "description": "Libellé du champ de la sheet `widgets/change_email_sheet.dart`."
   },
@@ -1060,11 +1064,11 @@
     "description": "Erreur générique de la sheet `widgets/change_email_sheet.dart`."
   },
 
-  "profileChangePasswordTitle": "MOT DE PASSE",
+  "profileChangePasswordTitle": "Mot de passe",
   "@profileChangePasswordTitle": {
     "description": "Titre de la sheet `widgets/change_password_sheet.dart`."
   },
-  "profileChangePasswordNewLabel": "NOUVEAU MOT DE PASSE",
+  "profileChangePasswordNewLabel": "Nouveau mot de passe",
   "@profileChangePasswordNewLabel": {
     "description": "Libellé du champ \"nouveau mot de passe\" de `widgets/change_password_sheet.dart`."
   },
@@ -1072,7 +1076,7 @@
   "@profileChangePasswordHint": {
     "description": "Placeholder (points masqués) des champs mot de passe de `widgets/change_password_sheet.dart`."
   },
-  "profileChangePasswordConfirmLabel": "CONFIRMER LE MOT DE PASSE",
+  "profileChangePasswordConfirmLabel": "Confirmer le mot de passe",
   "@profileChangePasswordConfirmLabel": {
     "description": "Libellé du champ de confirmation de `widgets/change_password_sheet.dart`."
   },
@@ -1097,7 +1101,7 @@
     "description": "Erreur générique de la sheet `widgets/change_password_sheet.dart`."
   },
 
-  "profileDevicePermissionsTitle": "GESTION DES AUTORISATIONS APPAREIL",
+  "profileDevicePermissionsTitle": "Gestion des autorisations appareil",
   "@profileDevicePermissionsTitle": {
     "description": "Titre de la sheet `widgets/device_permissions_sheet.dart`."
   },
@@ -1110,11 +1114,11 @@
     "description": "Libellé du bouton de la sheet `widgets/device_permissions_sheet.dart` (`AppSettings.openAppSettings`)."
   },
 
-  "profileEditDisplayNameTitle": "PSEUDO",
+  "profileEditDisplayNameTitle": "Pseudo",
   "@profileEditDisplayNameTitle": {
     "description": "Titre de la sheet `widgets/edit_display_name_sheet.dart`."
   },
-  "profileEditDisplayNameFieldLabel": "NOM D'AFFICHAGE",
+  "profileEditDisplayNameFieldLabel": "Nom d'affichage",
   "@profileEditDisplayNameFieldLabel": {
     "description": "Libellé du champ de la sheet `widgets/edit_display_name_sheet.dart`."
   },
@@ -1143,7 +1147,7 @@
     "description": "Erreur générique de la sheet `widgets/edit_display_name_sheet.dart`."
   },
 
-  "profileExportDataTitle": "EXPORT DE MES DONNÉES",
+  "profileExportDataTitle": "Export de mes données",
   "@profileExportDataTitle": {
     "description": "Titre de la sheet `widgets/export_data_sheet.dart`."
   },
@@ -1244,15 +1248,15 @@
   "@profileReportBugAddCapture": {
     "description": "Libellé visible du `DashedAddTile` d'ajout de capture de `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugCaptureSectionTitle": "CAPTURE D'ÉCRAN",
+  "profileReportBugCaptureSectionTitle": "Capture d'écran",
   "@profileReportBugCaptureSectionTitle": {
     "description": "Titre du bloc \"CAPTURE D'ÉCRAN\" de `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugTitle": "SIGNALER UN BUG",
+  "profileReportBugTitle": "Signaler un bug",
   "@profileReportBugTitle": {
     "description": "Titre de la sheet `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugFieldTitleLabel": "TITRE",
+  "profileReportBugFieldTitleLabel": "Titre",
   "@profileReportBugFieldTitleLabel": {
     "description": "Libellé du champ \"titre\" de `widgets/report_bug_sheet.dart`."
   },
@@ -1260,7 +1264,7 @@
   "@profileReportBugFieldTitleHint": {
     "description": "Placeholder du champ \"titre\" de `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugFieldDescriptionLabel": "DESCRIPTION",
+  "profileReportBugFieldDescriptionLabel": "Description",
   "@profileReportBugFieldDescriptionLabel": {
     "description": "Libellé du champ \"description\" de `widgets/report_bug_sheet.dart`."
   },
@@ -1268,7 +1272,7 @@
   "@profileReportBugFieldDescriptionHint": {
     "description": "Placeholder du champ \"description\" de `widgets/report_bug_sheet.dart`."
   },
-  "profileReportBugSeveritySectionTitle": "QUEL GENRE DE SOUCI ?",
+  "profileReportBugSeveritySectionTitle": "Quel genre de souci ?",
   "@profileReportBugSeveritySectionTitle": {
     "description": "Titre du sélecteur de sévérité de `widgets/report_bug_sheet.dart`."
   },
@@ -1279,6 +1283,10 @@
   "profileReportBugSend": "Envoyer",
   "@profileReportBugSend": {
     "description": "Bouton de soumission de la sheet `widgets/report_bug_sheet.dart`."
+  },
+  "profileReportBugCaptureSheetTitle": "Capture d'écran",
+  "@profileReportBugCaptureSheetTitle": {
+    "description": "Titre du menu de choix de la capture jointe à un signalement (`report_bug_sheet.dart`)."
   },
   "profileReportBugChooseGallery": "Choisir dans la galerie",
   "@profileReportBugChooseGallery": {
@@ -1435,17 +1443,17 @@
     }
   },
 
-  "characterListFilterSheetTitle": "FILTRER ET TRIER",
+  "characterListFilterSheetTitle": "Filtrer et trier",
   "@characterListFilterSheetTitle": {
-    "description": "Titre de la sheet \"Filtrer\" (`SheetHeaderBar`, `character_list_filter_sheet.dart`), déjà en majuscules."
+    "description": "Titre de la sheet \"Filtrer et trier\" (`character_list_filter_sheet.dart`), affiché en majuscules."
   },
-  "characterListFilterSheetStatusSection": "STATUT",
+  "characterListFilterSheetStatusSection": "Statut",
   "@characterListFilterSheetStatusSection": {
-    "description": "Libellé de la section \"STATUT\" de la sheet \"Filtrer\", déjà en majuscules."
+    "description": "Libellé de la section \"Statut\" de la sheet \"Filtrer\"."
   },
-  "characterListFilterSheetClassSection": "CLASSE",
+  "characterListFilterSheetClassSection": "Classe",
   "@characterListFilterSheetClassSection": {
-    "description": "Libellé de la section \"CLASSE\" de la sheet \"Filtrer\", déjà en majuscules."
+    "description": "Libellé de la section \"Classe\" de la sheet \"Filtrer\"."
   },
   "characterListFilterSheetResetButton": "Réinitialiser",
   "@characterListFilterSheetResetButton": {
@@ -1947,6 +1955,15 @@
   "@characterClassesSheetTitle": {
     "description": "Titre de la feuille \"Classes & niveaux\" (ticket #340), ouverte par un tap sur la bulle de niveau ou sur `CharacterClassPillsRow`."
   },
+  "characterClassesSheetTotalLevel": "Niveau total {level}",
+  "@characterClassesSheetTotalLevel": {
+    "description": "Sous-titre de la fenêtre \"Classes & niveaux\" (`V3SheetClasses.dc.html:301`) : somme des niveaux de toutes les classes.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
   "characterClassesSheetPrimaryBadge": "PRINCIPALE",
   "@characterClassesSheetPrimaryBadge": {
     "description": "Badge affiché à côté du nom de la classe primaire dans la feuille \"Classes & niveaux\"."
@@ -2153,17 +2170,17 @@
     "description": "Bouton primaire de `hp_adjustment_sheet.dart` en mode PV temporaires."
   },
 
-  "addRewardSheetTitle": "AJOUTER UNE RÉCOMPENSE",
+  "addRewardSheetTitle": "Ajouter une récompense",
   "@addRewardSheetTitle": {
-    "description": "Titre (`SheetHeaderBar`) de `add_reward_sheet.dart`, déjà en majuscules."
+    "description": "Titre de `add_reward_sheet.dart`, affiché en majuscules."
   },
-  "addRewardSheetCurrencyLabel": "MONNAIE",
+  "addRewardSheetCurrencyLabel": "Monnaie",
   "@addRewardSheetCurrencyLabel": {
-    "description": "Titre de la section \"MONNAIE\" de `add_reward_sheet.dart`, déjà en majuscules."
+    "description": "Titre de la section \"Monnaie\" de `add_reward_sheet.dart`."
   },
-  "addRewardSheetItemsLabel": "OBJETS",
+  "addRewardSheetItemsLabel": "Objets",
   "@addRewardSheetItemsLabel": {
-    "description": "Titre de la section \"OBJETS\" de `add_reward_sheet.dart`, déjà en majuscules."
+    "description": "Titre de la section \"Objets\" de `add_reward_sheet.dart`."
   },
   "addRewardSheetAddItemLabel": "Ajouter un objet",
   "@addRewardSheetAddItemLabel": {
@@ -3730,7 +3747,7 @@
   "@proficiencyDetailPanelYesLabel": {
     "description": "Valeur de la ligne \"Désavantage discrétion\" quand vrai, `showProficiencyDetailPanel`."
   },
-  "pactWeaponPickerSheetTitle": "FORME DE L'ARME",
+  "pactWeaponPickerSheetTitle": "Forme de l'arme",
   "@pactWeaponPickerSheetTitle": {
     "description": "Titre de la feuille `showPactWeaponPickerSheet`."
   },
@@ -3750,7 +3767,7 @@
   "@pactWeaponPickerSheetNoResultsMessage": {
     "description": "Message affiché quand la recherche ne trouve aucune arme, `showPactWeaponPickerSheet`."
   },
-  "weaponSlotPickerSheetTitle": "CHOISIR UN SET",
+  "weaponSlotPickerSheetTitle": "Choisir un set",
   "@weaponSlotPickerSheetTitle": {
     "description": "Titre de la feuille `showWeaponSlotPickerSheet`."
   },
@@ -3758,11 +3775,11 @@
   "@weaponSlotPickerSheetEmptyLabel": {
     "description": "Texte affiché en fin de ligne pour un set sans arme équipée, `showWeaponSlotPickerSheet`."
   },
-  "magicalTinkeringItemPickerSheetTitle": "CHOISIR UN OBJET",
+  "magicalTinkeringItemPickerSheetTitle": "Choisir un objet",
   "@magicalTinkeringItemPickerSheetTitle": {
     "description": "Titre de la feuille `showMagicalTinkeringItemPickerSheet` (action \"Utiliser\" de \"Bricolage magique\", ticket Project #7 #374)."
   },
-  "infusionManagementSheetTitle": "GÉRER MES INFUSIONS",
+  "infusionManagementSheetTitle": "Gérer mes infusions",
   "@infusionManagementSheetTitle": {
     "description": "Titre de la sheet \"Gérer mes infusions\" (Artificier, ligne \"Infusion d'objets\" de la carte \"Aptitudes de classe\", ticket Project #7 #375, lève D93)."
   },
@@ -3798,9 +3815,9 @@
   "@infusionManagementSheetUnassignedLabel": {
     "description": "`trailingText` d'une ligne d'infusion connue sans objet assigné (ticket Project #7 #375)."
   },
-  "infusionItemPickerSheetTitle": "CHOISIR UN OBJET",
+  "infusionItemPickerSheetTitle": "Choisir un objet",
   "@infusionItemPickerSheetTitle": {
-    "description": "Titre de la feuille \"CHOISIR UN OBJET\" de la sheet \"Gérer mes infusions\" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte)."
+    "description": "Titre de la feuille \"Choisir un objet\" de la sheet \"Gérer mes infusions\" (Artificier, ticket Project #7 #375, lève D93) — même texte que `magicalTinkeringItemPickerSheetTitle`, clé dédiée (sheet distincte)."
   },
   "infusionItemPickerSheetEmptyMessage": "Aucun objet non magique dans l'inventaire.",
   "@infusionItemPickerSheetEmptyMessage": {
@@ -4200,11 +4217,11 @@
   "@addItemFlowRewardEntryLabel": {
     "description": "Troisième option, propre au « + » de l'onglet Sac, de la sheet d'entrée \"+ Ajouter un objet\" (`_AddItemEntrySheetContent`)."
   },
-  "addItemFlowCatalogTitleSingle": "AJOUTER UN OBJET",
+  "addItemFlowCatalogTitleSingle": "Ajouter un objet",
   "@addItemFlowCatalogTitleSingle": {
-    "description": "Titre de la sheet \"Depuis le catalogue\" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`)."
+    "description": "Titre du menu `showAddItemEntrySheet` et de la sheet \"Depuis le catalogue\" en sélection simple (`_ItemCatalogPickerContent`, `multiSelect: false`)."
   },
-  "addItemFlowCatalogTitleMulti": "AJOUTER DES OBJETS",
+  "addItemFlowCatalogTitleMulti": "Ajouter des objets",
   "@addItemFlowCatalogTitleMulti": {
     "description": "Titre de la sheet \"Depuis le catalogue\" en sélection multiple (`_ItemCatalogPickerContent`, `multiSelect: true`)."
   },
@@ -4279,11 +4296,11 @@
   "@addItemFlowQuantitySheetAddButton": {
     "description": "Bouton \"Ajouter\" de la sheet légère de quantité (`_ItemQuantitySheetContent`)."
   },
-  "addItemFlowCustomSheetTitle": "OBJET PERSONNALISÉ",
+  "addItemFlowCustomSheetTitle": "Objet personnalisé",
   "@addItemFlowCustomSheetTitle": {
     "description": "Titre de la sheet \"Objet personnalisé\" (`_CustomItemPickerContent`)."
   },
-  "addItemFlowCustomNameSectionLabel": "NOM DE L'OBJET",
+  "addItemFlowCustomNameSectionLabel": "Nom de l'objet",
   "@addItemFlowCustomNameSectionLabel": {
     "description": "Libellé de section \"Nom de l'objet\" de la sheet \"Objet personnalisé\"."
   },
@@ -4291,7 +4308,7 @@
   "@addItemFlowCustomNameHint": {
     "description": "Texte d'indice du champ \"Nom de l'objet\" de la sheet \"Objet personnalisé\"."
   },
-  "addItemFlowCustomDescriptionSectionLabel": "DESCRIPTION",
+  "addItemFlowCustomDescriptionSectionLabel": "Description",
   "@addItemFlowCustomDescriptionSectionLabel": {
     "description": "Libellé de section \"Description\" de la sheet \"Objet personnalisé\"."
   },
@@ -4299,7 +4316,7 @@
   "@addItemFlowCustomDescriptionHint": {
     "description": "Texte d'indice du champ \"Description\" de la sheet \"Objet personnalisé\"."
   },
-  "addItemFlowCustomTypeSectionLabel": "TYPE D'OBJET",
+  "addItemFlowCustomTypeSectionLabel": "Type d'objet",
   "@addItemFlowCustomTypeSectionLabel": {
     "description": "Libellé de section \"Type d'objet\" de la sheet \"Objet personnalisé\"."
   },
@@ -4311,7 +4328,7 @@
   "@addItemFlowCustomTypeWeaponOption": {
     "description": "Option \"Arme\" du `SegmentedToggle` \"Type d'objet\" de la sheet \"Objet personnalisé\"."
   },
-  "addItemFlowCustomDiceSectionLabel": "DÉ DE DÉGÂTS",
+  "addItemFlowCustomDiceSectionLabel": "Dé de dégâts",
   "@addItemFlowCustomDiceSectionLabel": {
     "description": "Libellé de section \"Dé de dégâts\" de la sheet \"Objet personnalisé\" (visible seulement pour le type \"Arme\")."
   },
@@ -4319,7 +4336,7 @@
   "@addItemFlowCustomDiceNotationSeparator": {
     "description": "Lettre \"d\" affichée entre le nombre de dés et le nombre de faces du dé de dégâts (notation D&D \"NdM\", ex. \"1d8\") — gardée telle quelle en anglais aussi, notation de dés internationale."
   },
-  "addItemFlowCustomDamageTypeSectionLabel": "TYPE DE DÉGÂTS",
+  "addItemFlowCustomDamageTypeSectionLabel": "Type de dégâts",
   "@addItemFlowCustomDamageTypeSectionLabel": {
     "description": "Libellé de section \"Type de dégâts\" de la sheet \"Objet personnalisé\" (visible seulement pour le type \"Arme\")."
   },
@@ -4339,7 +4356,7 @@
   "@addItemFlowDamageTypeBludgeoningLabel": {
     "description": "Libellé affiché pour le type de dégâts \"contondant\" dans le menu déroulant de la sheet \"Objet personnalisé\" (valeur stockée inchangée)."
   },
-  "addItemFlowCustomPropertiesSectionLabel": "PROPRIÉTÉS",
+  "addItemFlowCustomPropertiesSectionLabel": "Propriétés",
   "@addItemFlowCustomPropertiesSectionLabel": {
     "description": "Libellé de section \"Propriétés\" de la sheet \"Objet personnalisé\" (visible seulement pour le type \"Arme\")."
   },
@@ -4351,7 +4368,7 @@
   "@addItemFlowCustomPropertiesCaption": {
     "description": "Légende sous le champ \"Propriétés\" de la sheet \"Objet personnalisé\"."
   },
-  "addItemFlowCustomQuantitySectionLabel": "QUANTITÉ",
+  "addItemFlowCustomQuantitySectionLabel": "Quantité",
   "@addItemFlowCustomQuantitySectionLabel": {
     "description": "Libellé de section \"Quantité\" de la sheet \"Objet personnalisé\"."
   },
@@ -4664,15 +4681,15 @@
   "@currencyConversionSheetTitle": {
     "description": "Titre de la sheet de conversion de pièces."
   },
-  "currencyConversionSheetFromLabel": "PIÈCE À CHANGER",
+  "currencyConversionSheetFromLabel": "Pièce à changer",
   "@currencyConversionSheetFromLabel": {
     "description": "Intitulé du choix de la pièce source."
   },
-  "currencyConversionSheetToLabel": "CONTRE",
+  "currencyConversionSheetToLabel": "Contre",
   "@currencyConversionSheetToLabel": {
     "description": "Intitulé du choix de la pièce cible."
   },
-  "currencyConversionSheetAmountLabel": "MONTANT À CHANGER",
+  "currencyConversionSheetAmountLabel": "Montant à changer",
   "@currencyConversionSheetAmountLabel": {
     "description": "Intitulé du champ de montant de la conversion."
   },
@@ -5106,7 +5123,7 @@
   "@spellInfoPanelComponentsLabel": {
     "description": "Libellé de la ligne \"Composantes\" du panneau \"Infos\" (`_SpellComponentsInfoRow`)."
   },
-  "spellPreparationCardTitle": "PRÉPARATION DES SORTS",
+  "spellPreparationCardTitle": "Préparation des sorts",
   "@spellPreparationCardTitle": {
     "description": "Titre de la note ouverte par le ⓘ de `SpellPreparationCard` (`showSpellPreparationInfoSheet`)."
   },
@@ -5231,9 +5248,9 @@
   "@spellPreparationCardInfoEntryChangeListBody": {
     "description": "Corps de la cinquième entrée (dernière) de `showSpellPreparationInfoSheet`."
   },
-  "prepareSpellsSheetTitle": "PRÉPARER MES SORTS",
+  "prepareSpellsSheetTitle": "Préparer mes sorts",
   "@prepareSpellsSheetTitle": {
-    "description": "Titre de `showPrepareSpellsSheet` (`SheetHeaderBar`)."
+    "description": "Titre de `showPrepareSpellsSheet`, affiché en majuscules."
   },
   "prepareSpellsSheetSearchHint": "Rechercher un sort",
   "@prepareSpellsSheetSearchHint": {
@@ -5324,9 +5341,9 @@
   "@characterStoryTabBodyEmptyStateButtonLabel": {
     "description": "`PrimaryButton` de `_EmptyStoryState` (met son libellé en majuscules à l'affichage), absent en lecture seule."
   },
-  "characterStoryEditSheetTitle": "MODIFIER L'HISTOIRE",
+  "characterStoryEditSheetTitle": "Modifier l'histoire",
   "@characterStoryEditSheetTitle": {
-    "description": "Titre du `SheetHeaderBar` de la sheet \"Modifier l'histoire\"."
+    "description": "Titre de la sheet \"Modifier l'histoire\", affiché en majuscules."
   },
   "characterStoryEditSheetCancelButton": "Annuler",
   "@characterStoryEditSheetCancelButton": {
@@ -5336,7 +5353,7 @@
   "@characterStoryEditSheetSaveButton": {
     "description": "`PrimaryButton` \"Enregistrer\" (met son libellé en majuscules à l'affichage)."
   },
-  "characterStoryEditSheetAppearanceLabel": "APPARENCE PHYSIQUE",
+  "characterStoryEditSheetAppearanceLabel": "Apparence physique",
   "@characterStoryEditSheetAppearanceLabel": {
     "description": "Libellé du 1er des 9 champs (`appearanceText`)."
   },
@@ -5344,7 +5361,7 @@
   "@characterStoryEditSheetAppearanceHint": {
     "description": "Placeholder du 1er des 9 champs (`appearanceText`)."
   },
-  "characterStoryEditSheetTraitsLabel": "TRAITS DE PERSONNALITÉ",
+  "characterStoryEditSheetTraitsLabel": "Traits de personnalité",
   "@characterStoryEditSheetTraitsLabel": {
     "description": "Libellé du 2e des 9 champs (`traitsText`)."
   },
@@ -5352,7 +5369,7 @@
   "@characterStoryEditSheetTraitsHint": {
     "description": "Placeholder du 2e des 9 champs (`traitsText`)."
   },
-  "characterStoryEditSheetIdealsLabel": "IDÉAUX",
+  "characterStoryEditSheetIdealsLabel": "Idéaux",
   "@characterStoryEditSheetIdealsLabel": {
     "description": "Libellé du 3e des 9 champs (`idealsText`)."
   },
@@ -5360,7 +5377,7 @@
   "@characterStoryEditSheetIdealsHint": {
     "description": "Placeholder du 3e des 9 champs (`idealsText`)."
   },
-  "characterStoryEditSheetBondsLabel": "LIENS",
+  "characterStoryEditSheetBondsLabel": "Liens",
   "@characterStoryEditSheetBondsLabel": {
     "description": "Libellé du 4e des 9 champs (`bondsText`)."
   },
@@ -5368,7 +5385,7 @@
   "@characterStoryEditSheetBondsHint": {
     "description": "Placeholder du 4e des 9 champs (`bondsText`)."
   },
-  "characterStoryEditSheetFlawsLabel": "DÉFAUTS",
+  "characterStoryEditSheetFlawsLabel": "Défauts",
   "@characterStoryEditSheetFlawsLabel": {
     "description": "Libellé du 5e des 9 champs (`flawsText`)."
   },
@@ -5376,7 +5393,7 @@
   "@characterStoryEditSheetFlawsHint": {
     "description": "Placeholder du 5e des 9 champs (`flawsText`)."
   },
-  "characterStoryEditSheetBackstoryLabel": "HISTOIRE PERSONNELLE",
+  "characterStoryEditSheetBackstoryLabel": "Histoire personnelle",
   "@characterStoryEditSheetBackstoryLabel": {
     "description": "Libellé du 6e des 9 champs (`backstoryText`)."
   },
@@ -5384,7 +5401,7 @@
   "@characterStoryEditSheetBackstoryHint": {
     "description": "Placeholder du 6e des 9 champs (`backstoryText`)."
   },
-  "characterStoryEditSheetAlliesLabel": "ALLIÉS",
+  "characterStoryEditSheetAlliesLabel": "Alliés",
   "@characterStoryEditSheetAlliesLabel": {
     "description": "Libellé du 7e des 9 champs (`alliesText`)."
   },
@@ -5392,7 +5409,7 @@
   "@characterStoryEditSheetAlliesHint": {
     "description": "Placeholder du 7e des 9 champs (`alliesText`)."
   },
-  "characterStoryEditSheetFeaturesLabel": "PARTICULARITÉS",
+  "characterStoryEditSheetFeaturesLabel": "Particularités",
   "@characterStoryEditSheetFeaturesLabel": {
     "description": "Libellé du 8e des 9 champs (`featuresText`)."
   },
@@ -5400,7 +5417,7 @@
   "@characterStoryEditSheetFeaturesHint": {
     "description": "Placeholder du 8e des 9 champs (`featuresText`)."
   },
-  "characterStoryEditSheetTreasureLabel": "TRÉSOR",
+  "characterStoryEditSheetTreasureLabel": "Trésor",
   "@characterStoryEditSheetTreasureLabel": {
     "description": "Libellé du 9e des 9 champs (`treasureText`)."
   },
@@ -5423,6 +5440,10 @@
   "characterJournalCardAddButtonLabel": "Ajouter une note",
   "@characterJournalCardAddButtonLabel": {
     "description": "`DashedAddTile` de `CharacterJournalCard`, absente en lecture seule (`actionsDisabled`)."
+  },
+  "characterJournalEntryActionSheetTitle": "Note du journal",
+  "@characterJournalEntryActionSheetTitle": {
+    "description": "Titre du menu d'une note du journal (`character_journal_card.dart`)."
   },
   "characterJournalCardEditAction": "Modifier",
   "@characterJournalCardEditAction": {
@@ -5456,13 +5477,13 @@
   "@characterJournalCardRemoveGenericErrorMessage": {
     "description": "SnackBar d'échec inattendu de `_confirmAndRemove`."
   },
-  "characterJournalEntryEditSheetAddTitle": "AJOUTER UNE NOTE",
+  "characterJournalEntryEditSheetAddTitle": "Ajouter une note",
   "@characterJournalEntryEditSheetAddTitle": {
-    "description": "Titre du `SheetHeaderBar` en mode ajout (`entry` null)."
+    "description": "Titre de `showJournalEntryEditSheet` en mode ajout (`entry` null), affiché en majuscules."
   },
-  "characterJournalEntryEditSheetEditTitle": "MODIFIER LA NOTE",
+  "characterJournalEntryEditSheetEditTitle": "Modifier la note",
   "@characterJournalEntryEditSheetEditTitle": {
-    "description": "Titre du `SheetHeaderBar` en mode édition (`entry` non null)."
+    "description": "Titre de `showJournalEntryEditSheet` en mode édition (`entry` non null), affiché en majuscules."
   },
   "characterJournalEntryEditSheetHint": "Note de séance, événement marquant…",
   "@characterJournalEntryEditSheetHint": {
@@ -5491,6 +5512,10 @@
   "characterGalleryCardTitle": "GALERIE",
   "@characterGalleryCardTitle": {
     "description": "Titre de la carte \"Galerie\" de l'onglet \"Histoire\"."
+  },
+  "galleryPhotoUploadSheetTitle": "Ajouter une photo",
+  "@galleryPhotoUploadSheetTitle": {
+    "description": "Titre du menu `showAddGalleryPhotoSheet`."
   },
   "galleryPhotoUploadSheetCameraAction": "Prendre une photo",
   "@galleryPhotoUploadSheetCameraAction": {
@@ -5555,6 +5580,10 @@
   "galleryPhotoViewerScreenRemoveConfirmationConfirmButton": "Retirer",
   "@galleryPhotoViewerScreenRemoveConfirmationConfirmButton": {
     "description": "`DestructiveButton` \"Retirer\" de `showRemoveGalleryPhotoConfirmationDialog`."
+  },
+  "portraitUploadSheetTitle": "Portrait",
+  "@portraitUploadSheetTitle": {
+    "description": "Titre du menu `portrait_upload_sheet.dart`."
   },
   "portraitUploadSheetCameraAction": "Prendre une photo",
   "@portraitUploadSheetCameraAction": {
@@ -5853,9 +5882,9 @@
       }
     }
   },
-  "conditionsSheetTitle": "ÉTATS",
+  "conditionsSheetTitle": "États",
   "@conditionsSheetTitle": {
-    "description": "Titre de la feuille de sélection des conditions (palier display)."
+    "description": "Titre de la feuille de sélection des conditions, affiché en majuscules."
   },
   "conditionsSheetSubtitle": "Informatif : n'a aucun effet sur les calculs.",
   "@conditionsSheetSubtitle": {
@@ -6216,7 +6245,7 @@
       }
     }
   },
-  "spellFilterSheetTitle": "FILTRER LES SORTS",
+  "spellFilterSheetTitle": "Filtrer les sorts",
   "@spellFilterSheetTitle": {
     "description": "Titre de la feuille de filtres de sorts."
   },
@@ -6842,7 +6871,7 @@
       }
     }
   },
-  "characterListFilterSheetSortSection": "TRIER PAR",
+  "characterListFilterSheetSortSection": "Trier par",
   "@characterListFilterSheetSortSection": {
     "description": "Libellé de la section de tri de la feuille de filtre (P18)."
   },
@@ -7063,7 +7092,7 @@
   "@groupSettingsDissolveCaption": {
     "description": "Légende sous « Dissoudre le groupe » (D228 : suppressions en cascade de DeepCore)."
   },
-  "groupDissolveSheetTitle": "DISSOUDRE LE GROUPE",
+  "groupDissolveSheetTitle": "Dissoudre le groupe",
   "@groupDissolveSheetTitle": {
     "description": "Titre de la feuille de dissolution."
   },
@@ -7099,7 +7128,7 @@
   "@groupDissolveContinue": {
     "description": "Passage à l'étape de confirmation de la feuille de dissolution."
   },
-  "groupDissolveRetypeLabel": "RETAPE LE NOM DU GROUPE POUR CONFIRMER",
+  "groupDissolveRetypeLabel": "Retape le nom du groupe pour confirmer",
   "@groupDissolveRetypeLabel": {
     "description": "Libellé du champ de confirmation de la dissolution."
   },
@@ -7185,9 +7214,9 @@
   "@groupJoinRoleHelp": {
     "description": "Aide sous « Qui te représente dans ce groupe ? » (correctif F01, D233). Le rôle cité doit reprendre exactement `groupJoinGameMasterRoleTitle`."
   },
-  "groupJoinRolePickerTitle": "CHOISIR TON RÔLE",
+  "groupJoinRolePickerTitle": "Choisir ton rôle",
   "@groupJoinRolePickerTitle": {
-    "description": "Titre de la feuille de choix du rôle (écran « Rejoindre un groupe », D233)."
+    "description": "Titre de la feuille de choix du rôle (écrans « Rejoindre un groupe » et « Créer un groupe »)."
   },
   "groupJoinGameMasterRoleTitle": "MJ — sans personnage",
   "@groupJoinGameMasterRoleTitle": {
@@ -7334,7 +7363,7 @@
   "@characterDetailNotCachedOfflineMessage": {
     "description": "`CharacterErrorCode.detailNotCachedOffline` (`domain/character_failure.dart`) — fiche ouverte hors ligne sans copie en cache (V5-5), à garder cohérent avec `SupabaseCharacterRepository.fetchCharacterDetail`."
   },
-  "syncAlertsSheetTitle": "ALERTES DE SYNCHRO",
+  "syncAlertsSheetTitle": "Alertes de synchro",
   "@syncAlertsSheetTitle": {
     "description": "Titre de la feuille listant les alertes de synchronisation."
   },
@@ -7538,7 +7567,7 @@
   "@customItemDamageTypeThunder": {
     "description": "Type de dégâts « tonnerre » (valeur stockée : tonnerre)."
   },
-  "customItemWeaponCategorySectionLabel": "CATÉGORIE D'ARME",
+  "customItemWeaponCategorySectionLabel": "Catégorie d'arme",
   "@customItemWeaponCategorySectionLabel": {
     "description": "Libellé de section de la catégorie d'une arme personnalisée."
   },
@@ -7554,7 +7583,7 @@
   "@customItemWeaponCategoryHint": {
     "description": "Aide sous la catégorie d'arme."
   },
-  "customItemWeaponRangeSectionLabel": "PORTÉE",
+  "customItemWeaponRangeSectionLabel": "Portée",
   "@customItemWeaponRangeSectionLabel": {
     "description": "Libellé de section de la portée d'une arme personnalisée."
   },
@@ -7574,7 +7603,7 @@
   "@customItemAdvancedTitle": {
     "description": "En-tête de la section repliable du formulaire d'objet personnalisé."
   },
-  "customItemMagicBonusSectionLabel": "BONUS MAGIQUE",
+  "customItemMagicBonusSectionLabel": "Bonus magique",
   "@customItemMagicBonusSectionLabel": {
     "description": "Libellé de section du bonus magique (+1 à +3)."
   },
@@ -7582,7 +7611,7 @@
   "@customItemMagicBonusNone": {
     "description": "Segment « aucun bonus magique »."
   },
-  "customItemWeightSectionLabel": "POIDS (KG PAR UNITÉ)",
+  "customItemWeightSectionLabel": "Poids (kg par unité)",
   "@customItemWeightSectionLabel": {
     "description": "Libellé de section du poids d'un objet personnalisé."
   },
@@ -7759,7 +7788,7 @@
   "@customItemTypeTreasureSubtitle": {
     "description": "Sous-titre de la tuile « Trésor » (étape 1)."
   },
-  "customItemArmorCategorySectionLabel": "CATÉGORIE D'ARMURE",
+  "customItemArmorCategorySectionLabel": "Catégorie d'armure",
   "@customItemArmorCategorySectionLabel": {
     "description": "Libellé de section de la catégorie d'une armure personnalisée."
   },
@@ -7775,7 +7804,7 @@
   "@customItemArmorCategoryHeavy": {
     "description": "Catégorie d'armure « lourde » (valeur stockée : lourde)."
   },
-  "customItemArmorClassSectionLabel": "CA DE BASE",
+  "customItemArmorClassSectionLabel": "CA de base",
   "@customItemArmorClassSectionLabel": {
     "description": "Libellé de section de la CA de base d'une armure personnalisée."
   },
@@ -7812,7 +7841,7 @@
   "@customItemArmorDexNone": {
     "description": "Valeur du bonus de Dextérité d'une armure lourde."
   },
-  "customItemShieldBonusSectionLabel": "BONUS DE CA",
+  "customItemShieldBonusSectionLabel": "Bonus de CA",
   "@customItemShieldBonusSectionLabel": {
     "description": "Libellé de section du bonus de CA d'un bouclier personnalisé."
   },
@@ -7871,11 +7900,11 @@
   "@itemInfoPanelArmorCategoryLabel": {
     "description": "Ligne « Catégorie d'armure » du panneau Infos d'une armure personnalisée."
   },
-  "customItemEditTitle": "MODIFIER L'OBJET",
+  "customItemEditTitle": "Modifier l'objet",
   "@customItemEditTitle": {
     "description": "Titre de la feuille d'édition d'un objet personnalisé typé (P7 PR 4)."
   },
-  "customItemEnrichTitle": "ENRICHIR L'OBJET",
+  "customItemEnrichTitle": "Enrichir l'objet",
   "@customItemEnrichTitle": {
     "description": "Titre de la feuille d'enrichissement d'un ancien objet personnalisé sans type (P7 PR 4)."
   },
@@ -7947,7 +7976,7 @@
   "@groupTreasureQuantitySheetTitle": {"description": "Titre de la sheet de quantité d'un objet du catalogue du butin (Modifier).", "placeholders": {"itemName": {"type": "String"}}},
   "groupTreasureItemPriceSetLink": "Fixe un prix",
   "@groupTreasureItemPriceSetLink": {"description": "Lien « Fixer un prix » de la fiche d'un objet du butin (tutoiement, spec du prix d'un objet modifiable) — ouvre l'éditeur de prix pertinent (rejoue l'action Modifier)."},
-  "groupTreasureItemPriceOverrideRemoveLink": "Retire la surcharge",
+  "groupTreasureItemPriceOverrideRemoveLink": "Retirer la surcharge",
   "@groupTreasureItemPriceOverrideRemoveLink": {"description": "Lien « Retirer la surcharge » (tutoiement) de la section Prix de la sheet de quantité d'un objet du catalogue du butin — visible seulement si une surcharge existe déjà, aucune confirmation."},
   "groupTreasureItemPriceOverrideRemovedSnack": "Prix réinitialisé.",
   "@groupTreasureItemPriceOverrideRemovedSnack": {"description": "Snackbar après le lien « Retirer la surcharge » d'un objet du catalogue du butin."},
@@ -7985,7 +8014,7 @@
   "@groupTreasureCurrencyClaimFailed": {"description": "Snackbar quand aucune pièce n'a pu être récupérée (butin modifié entre-temps)."},
   "groupTreasureCurrencyClaimPartial": "Butin modifié entretemps : {currencies} non récupérées, le reste a été ajouté à ton inventaire.",
   "@groupTreasureCurrencyClaimPartial": {"description": "Snackbar d'une récupération de monnaie partielle.", "placeholders": {"currencies": {"type": "String"}}},
-  "groupTreasureClaimCurrencySheetTitle": "S'ATTRIBUER DE LA MONNAIE",
+  "groupTreasureClaimCurrencySheetTitle": "S'attribuer de la monnaie",
   "@groupTreasureClaimCurrencySheetTitle": {"description": "Titre de la sheet Répartir vers mon inventaire."},
   "groupTreasureClaimCurrencyCancelButton": "Annuler",
   "@groupTreasureClaimCurrencyCancelButton": {"description": "Sheet S'attribuer de la monnaie : bouton Annuler."},
@@ -8000,7 +8029,7 @@
   "freeDiceRollButtonLabel": "Lancer un dé",
   "@freeDiceRollButtonLabel": {"description": "Libellé d'accessibilité du bouton rond flottant « dé libre » (`free_dice_roll_button.dart`), posé au-dessus de la barre d'onglets de la fiche personnage, de l'écran de groupe et de la vue partagée en lecture seule — ouvre `showFreeDiceRollSheet`."},
   "freeDiceRollSheetTitle": "Lancer un dé",
-  "@freeDiceRollSheetTitle": {"description": "Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `SheetHeaderBar`."},
+  "@freeDiceRollSheetTitle": {"description": "Titre de la feuille de configuration du dé libre (`free_dice_roll_sheet.dart`), affiché en majuscules par `DiceSheetHeaderBar`."},
   "freeDiceRollSheetDiceTypeGroupLabel": "Type de dé",
   "@freeDiceRollSheetDiceTypeGroupLabel": {"description": "Libellé visible et d'accessibilité (conteneur `Semantics`) du sélecteur de type de dé (grille de 7 tuiles d4 à d100)."},
   "freeDiceRollSheetDieOptionLabel": "dé à {sides} faces",
@@ -8299,6 +8328,34 @@
   "@lineageStepSpellcastingAbilityTitle": {"description": "Titre du choix de caractéristique d'incantation (Int/Sag/Cha) sous les lignées à sorts innés, écran « Lignée » de la création (Tieffelin 2024)."},
   "levelUpScreenRacialInnateSpellCastAtLevelSubtitle": "{spell} (lancé comme un sort de niveau {level})",
   "@levelUpScreenRacialInnateSpellCastAtLevelSubtitle": {"description": "Sous-titre de la ligne « Sort inné racial » du récapitulatif de montée de niveau pour un sort lancé à un niveau supérieur (Représailles infernales du Tieffelin 2014).", "placeholders": {"spell": {"type": "String"}, "level": {"type": "int"}}},
+  "groupNoteEntryActionSheetTitle": "Note",
+  "@groupNoteEntryActionSheetTitle": {
+    "description": "Titre du menu d'une note de groupe (`group_notes_tab_body.dart`)."
+  },
+  "abandonCreationTitle": "Abandonner la création ?",
+  "@abandonCreationTitle": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une création."
+  },
+  "abandonCreationMessage": "Les choix déjà faits dans ce brouillon seront perdus. Cette action est définitive.",
+  "@abandonCreationMessage": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une création."
+  },
+  "abandonEditTitle": "Annuler les modifications ?",
+  "@abandonEditTitle": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : titre, pendant une modification."
+  },
+  "abandonEditMessage": "Le personnage reste tel qu'il était : rien de ce qui a été changé dans cet assistant ne sera enregistré.",
+  "@abandonEditMessage": {
+    "description": "Confirmation d'abandon de l'assistant (`abandon_creation_flow.dart`) : texte, pendant une modification."
+  },
+  "abandonCreationContinueButton": "Continuer",
+  "@abandonCreationContinueButton": {
+    "description": "Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : rester dans l'assistant."
+  },
+  "abandonCreationDiscardButton": "Abandonner",
+  "@abandonCreationDiscardButton": {
+    "description": "Confirmation d'abandon de l'assistant de création ou de modification (`abandon_creation_flow.dart`) : tout perdre."
+  },
   "combatBannerTitle": "Combat en cours · round {round}",
   "@combatBannerTitle": {"description": "Bandeau du combat, ligne 1.", "placeholders": {"round": {"type": "int"}}},
   "combatBannerTurn": "Tour de {name} · Ouvrir le combat",
@@ -8309,8 +8366,8 @@
   "@combatBannerAwaitingMaster": {"description": "Bandeau du combat, ligne 2 quand le MJ est absent."},
   "combatBannerOffline": "Hors ligne · état de {time}",
   "@combatBannerOffline": {"description": "Bandeau du combat hors ligne.", "placeholders": {"time": {"type": "String"}}},
-  "combatScreenTitle": "COMBAT",
-  "@combatScreenTitle": {"description": "Titre de l'écran Combat (en-tête bois)."},
+  "combatScreenTitle": "Combat",
+  "@combatScreenTitle": {"description": "Titre de l'écran Combat (en-tête bois) et de son menu d'actions."},
   "combatRound": "Round {round}",
   "@combatRound": {"description": "Ligne 1 de l'en-tête du combat.", "placeholders": {"round": {"type": "int"}}},
   "combatTurnOf": "Tour de {name}",

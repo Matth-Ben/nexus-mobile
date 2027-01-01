@@ -4,15 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/tile_surface.dart';
 import '../../../../core/widgets/error_retry_state.dart';
-import '../../../../core/widgets/keyboard_safe_sheet_height.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_search_field.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/pact_weapon_option.dart';
 import '../../domain/pact_weapon_rules.dart';
 import '../providers/pact_weapon_providers.dart';
 
-/// Feuille « FORME DE L'ARME » (Pacte de la lame) : liste des armes de corps
+/// Feuille « Forme de l'arme » (Pacte de la lame) : liste des armes de corps
 /// à corps éligibles, un tap ferme la feuille et retourne l'arme choisie.
 ///
 /// Aucune écriture ici : l'appelant fait l'upsert (voir
@@ -29,10 +30,8 @@ Future<PactWeaponOption?> showPactWeaponPickerSheet(
   int? currentWeaponId,
   String edition = '2014',
 }) {
-  return showModalBottomSheet<PactWeaponOption>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showSheetWindow<PactWeaponOption>(
+    context,
     builder: (sheetContext) => _PactWeaponPickerContent(
       currentWeaponId: currentWeaponId,
       edition: edition,
@@ -59,22 +58,13 @@ class _PactWeaponPickerContent extends ConsumerStatefulWidget {
 class _PactWeaponPickerContentState
     extends ConsumerState<_PactWeaponPickerContent> {
   final TextEditingController _searchController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    _searchController.addListener(_handleSearchChanged);
-  }
+  final FocusNode _searchFocusNode = FocusNode();
 
   @override
   void dispose() {
-    _searchController.removeListener(_handleSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
-  }
-
-  void _handleSearchChanged() {
-    if (mounted) setState(() {});
   }
 
   @override
@@ -84,50 +74,26 @@ class _PactWeaponPickerContentState
       pactWeaponOptionsProvider(edition: widget.edition),
     );
 
-    return SafeArea(
-      top: false,
-      child: KeyboardSafeSheetHeight(
-        heightFactor: 0.9,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: l10n.pactWeaponPickerSheetTitle),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.md,
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                ),
-                child: TextFormField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: l10n.pactWeaponPickerSheetSearchHint,
-                    prefixIcon: const Icon(
-                      Icons.search,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: optionsAsync.when(
-                  data: (options) => _buildList(options, l10n),
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.woodMedium,
-                    ),
-                  ),
-                  error: (error, stackTrace) => ErrorRetryState(
-                    message: l10n.pactWeaponPickerSheetLoadErrorMessage,
-                    onRetry: () => ref.invalidate(
-                      pactWeaponOptionsProvider(edition: widget.edition),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return SheetWindow.search(
+      title: l10n.pactWeaponPickerSheetTitle,
+      search: SheetSearchField(
+        controller: _searchController,
+        focusNode: _searchFocusNode,
+        hintText: l10n.pactWeaponPickerSheetSearchHint,
+        clearTooltip: l10n.characterInventorySearchClear,
+        onChanged: (_) => setState(() {}),
+      ),
+      list: optionsAsync.when(
+        data: (options) => _buildList(options, l10n),
+        loading: () => const SheetListPlaceholder(
+          child: CircularProgressIndicator(color: AppColors.woodMedium),
+        ),
+        error: (error, stackTrace) => SheetListPlaceholder(
+          child: ErrorRetryState(
+            message: l10n.pactWeaponPickerSheetLoadErrorMessage,
+            onRetry: () => ref.invalidate(
+              pactWeaponOptionsProvider(edition: widget.edition),
+            ),
           ),
         ),
       ),
@@ -144,23 +110,17 @@ class _PactWeaponPickerContentState
     if (filtered.isEmpty) {
       return _CenteredMessage(l10n.pactWeaponPickerSheetNoResultsMessage);
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      children: [
-        for (final option in filtered) ...[
-          _WeaponRow(
-            option: option,
-            selected: option.id == widget.currentWeaponId,
-            onTap: () => Navigator.of(context).pop(option),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-        ],
-      ],
+    return SliverList.separated(
+      itemCount: filtered.length,
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+      itemBuilder: (context, index) {
+        final option = filtered[index];
+        return _WeaponRow(
+          option: option,
+          selected: option.id == widget.currentWeaponId,
+          onTap: () => Navigator.of(context).pop(option),
+        );
+      },
     );
   }
 }
@@ -172,9 +132,10 @@ class _CenteredMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return SheetListPlaceholder(
       child: Text(
         message,
+        textAlign: TextAlign.center,
         style: AppTypography.body(color: AppColors.textMuted),
       ),
     );
@@ -211,7 +172,7 @@ class _WeaponRow extends StatelessWidget {
               vertical: AppSpacing.xs,
             ),
             decoration: BoxDecoration(
-              color: selected ? AppColors.parchmentCard : null,
+              color: selected ? TileSurface.of(context) : null,
               borderRadius: BorderRadius.circular(AppRadius.md),
               border: selected
                   ? Border.all(color: AppColors.goldEnd, width: AppBorders.card)

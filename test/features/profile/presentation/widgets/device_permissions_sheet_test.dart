@@ -10,11 +10,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/profile/presentation/widgets/device_permissions_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../../support/sheet_button_finders.dart';
+
+const _title = 'GESTION DES AUTORISATIONS APPAREIL';
 
 Future<List<MethodCall>> _pumpSheet(
   WidgetTester tester, {
@@ -97,8 +98,8 @@ void main() {
     ),
   ]) {
     testWidgets('texte agrandi à 200 % sur petit écran (320×568), '
-        '$description : pas de débordement, "Ouvrir les réglages" reste '
-        'atteignable par défilement et actionnable', (tester) async {
+        '$description : pas de débordement, le texte défile sous un titre '
+        'et un bouton "Ouvrir les réglages" fixes', (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
       tester.view.padding = systemPadding;
@@ -111,32 +112,27 @@ void main() {
       // Tout débordement lèverait une exception, qui ferait échouer ce test.
       final calls = await _pumpSheet(tester);
 
-      // La barre de tête a grandi avec son titre et reste entière à l'écran.
-      final header = tester.getRect(find.byType(SheetHeaderBar));
+      // Le titre est passé sur plusieurs lignes, sous la barre d'état.
+      final header = tester.getRect(find.text(_title));
       expect(header.height, greaterThan(56));
-      expect(header.top, greaterThanOrEqualTo(0));
+      expect(header.top, greaterThanOrEqualTo(systemPadding.top));
 
-      // Le corps ne tient plus sous la barre : le bouton est d'abord hors de
-      // l'écran (avec la police de test, plus large que Work Sans, le corps
-      // dépasse nettement), puis ramené à l'écran par défilement.
+      // Bouton dans le pied : à l'écran sans défiler.
       final button = primarySheetButton('OUVRIR LES RÉGLAGES');
-      expect(tester.getRect(button).bottom, greaterThan(visibleBottom));
-
-      await tester.scrollUntilVisible(
-        button,
-        100,
-        scrollable: find.descendant(
-          of: find.byType(SingleChildScrollView),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await tester.pumpAndSettle();
-
       final visibleButton = tester.getRect(button);
       expect(visibleButton.top, greaterThanOrEqualTo(header.bottom));
       expect(visibleButton.bottom, lessThanOrEqualTo(visibleBottom));
-      // La barre de tête ne défile pas avec le corps.
-      expect(tester.getRect(find.byType(SheetHeaderBar)), header);
+
+      final body = find.textContaining("l'appareil photo et la galerie");
+      final bodyTop = tester.getRect(body).top;
+      await tester.dragFrom(
+        tester.getTopLeft(body) + const Offset(20, 20),
+        const Offset(0, -60),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(body).top, lessThan(bodyTop));
+      expect(tester.getRect(find.text(_title)), header);
+      expect(tester.getRect(button), visibleButton);
 
       await tester.tap(button);
       await tester.pumpAndSettle();

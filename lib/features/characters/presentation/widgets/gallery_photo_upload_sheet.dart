@@ -4,13 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_row.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_menu_row.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/portrait_url_fetcher.dart';
 import '../providers/character_detail_provider.dart';
@@ -38,9 +39,8 @@ Future<void> showAddGalleryPhotoSheet(
   required String characterId,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final action = await showModalBottomSheet<_AddPhotoAction>(
-    context: context,
-    backgroundColor: AppColors.parchmentCard,
+  final action = await showSheetWindow<_AddPhotoAction>(
+    context,
     builder: (sheetContext) => _AddPhotoSheetContent(l10n: l10n),
   );
   if (action == null || !context.mounted) return;
@@ -90,32 +90,28 @@ class _AddPhotoSheetContent extends StatelessWidget {
   final AppLocalizations l10n;
 
   @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SheetActionRow(
-            icon: Icons.photo_camera_outlined,
-            label: l10n.galleryPhotoUploadSheetCameraAction,
-            onTap: () => Navigator.of(context).pop(_AddPhotoAction.camera),
-          ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.image_outlined,
-            label: l10n.galleryPhotoUploadSheetGalleryAction,
-            onTap: () => Navigator.of(context).pop(_AddPhotoAction.gallery),
-          ),
-          const SheetActionDivider(),
-          SheetActionRow(
-            icon: Icons.link,
-            label: l10n.galleryPhotoUploadSheetUrlAction,
-            onTap: () => Navigator.of(context).pop(_AddPhotoAction.url),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetWindow(
+    title: l10n.galleryPhotoUploadSheetTitle,
+    content: SheetMenu(
+      children: [
+        SheetMenuRow(
+          glyph: SheetGlyph.camera,
+          label: l10n.galleryPhotoUploadSheetCameraAction,
+          onTap: () => Navigator.of(context).pop(_AddPhotoAction.camera),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.picture,
+          label: l10n.galleryPhotoUploadSheetGalleryAction,
+          onTap: () => Navigator.of(context).pop(_AddPhotoAction.gallery),
+        ),
+        SheetMenuRow(
+          glyph: SheetGlyph.link,
+          label: l10n.galleryPhotoUploadSheetUrlAction,
+          onTap: () => Navigator.of(context).pop(_AddPhotoAction.url),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Dialogue "Utiliser une URL" — calque de

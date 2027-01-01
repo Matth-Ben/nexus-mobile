@@ -58,6 +58,7 @@ const List<String> _bodyOnlyComponents = [
   // Composants de contenu de la Fiche V3 (ticket Project #7 #416).
   'lib/core/widgets/sheet_badge.dart',
   'lib/core/widgets/sheet_card.dart',
+  'lib/core/widgets/sheet_choice_chips.dart',
   'lib/core/widgets/sheet_info_tile.dart',
   'lib/core/widgets/sheet_list_row.dart',
   'lib/core/widgets/sheet_message_card.dart',
@@ -68,7 +69,7 @@ const List<String> _bodyOnlyComponents = [
 /// Motif des noms de fichiers de [_bodyOnlyComponents].
 /// Découpé sur `_` : `dice_type_badge.dart`, `pill_filter_chips.dart`,
 /// `stat_tile.dart` ou `sheet_list_row.dart` correspondent,
-/// `discard_dialog.dart`, `backcard.dart` ou `sheet_action_row.dart` non.
+/// `discard_dialog.dart`, `backcard.dart` ou `sheet_action_divider.dart` non.
 /// Tuiles et lignes de liste depuis le ticket Project #7 #416 (T10 : la
 /// police pixel n'y a pas sa place non plus).
 final _bodyOnlyFileName = RegExp(
@@ -785,7 +786,7 @@ SettingsListCard(
     test('accepte un DisplayText hors carte/badge ; limite connue (D403) : '
         'plus profond que deux niveaux hors title:, ou dans un builder', () {
       const src = '''
-SheetHeaderBar(title: DisplayText('TITRE')),
+SheetWindow(title: DisplayText('TITRE')),
 SegmentedToggle(child: DisplayText('SEG')),
 _InfoCard(child: Column(children: [Padding(padding: p, child: Center(child: DisplayText('X')))])),
 _FooCard(builder: (c) { return DisplayText('Y'); }),

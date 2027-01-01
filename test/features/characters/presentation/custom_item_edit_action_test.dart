@@ -9,7 +9,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/sheet_action_row.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_menu_row.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -18,6 +20,8 @@ import 'package:personnages/features/characters/domain/custom_item_enrichment.da
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
 import 'package:personnages/features/characters/presentation/widgets/custom_item_form_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_glyph_finders.dart';
 
 const _typed = CharacterInventoryItem(
   id: 'typed',
@@ -125,6 +129,9 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+Finder _inWindow(Finder matching) =>
+    find.descendant(of: find.byType(SheetWindow), matching: matching);
+
 Future<void> _openActions(WidgetTester tester, String name) async {
   await tester.ensureVisible(find.text(name));
   await tester.tap(find.text(name));
@@ -138,7 +145,7 @@ void main() {
   });
 
   group('présence de l\'action', () {
-    testWidgets('objet personnalisé typé : « Modifier » (icône edit, cible '
+    testWidgets('objet personnalisé typé : « Modifier » (crayon, cible '
         '>= 44)', (tester) async {
       await _pump(tester, [_typed]);
 
@@ -146,10 +153,10 @@ void main() {
 
       expect(find.text('Modifier'), findsOneWidget);
       expect(find.text('Enrichir'), findsNothing);
-      expect(find.byIcon(Icons.edit), findsOneWidget);
+      expect(_inWindow(findSheetGlyph(SheetGlyph.pencil)), findsOneWidget);
       final row = find.ancestor(
         of: find.text('Modifier'),
-        matching: find.byType(SheetActionRow),
+        matching: find.byType(SheetMenuRow),
       );
       expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
     });
@@ -175,7 +182,7 @@ void main() {
       expect(find.text('Infos'), findsOneWidget);
       expect(find.text('Modifier'), findsNothing);
       expect(find.text('Enrichir'), findsNothing);
-      expect(find.byIcon(Icons.edit), findsNothing);
+      expect(_inWindow(findSheetGlyph(SheetGlyph.pencil)), findsNothing);
     });
 
     testWidgets('sans callback (vue en lecture seule) : aucune action', (

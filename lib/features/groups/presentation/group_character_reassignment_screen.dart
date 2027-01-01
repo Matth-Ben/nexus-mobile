@@ -357,11 +357,8 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-/// Ligne sélectionnable de personnage — même patron que
-/// `GroupJoinScreen::_SelectableCharacterRow`/
-/// `GroupCreateScreen::_SelectableCharacterRow`, dupliqué ici (convention
-/// déjà en place dans ce module : classes privées dupliquées par fichier
-/// plutôt que partagées).
+/// Ligne sélectionnable de personnage — sur une page, sans le bord doré de la
+/// carte choisie des fenêtres (`GroupRoleTile`).
 class _SelectableCharacterRow extends StatelessWidget {
   const _SelectableCharacterRow({
     required this.character,
@@ -413,8 +410,7 @@ class _SelectableCharacterRow extends StatelessWidget {
   }
 }
 
-/// Bouton radio 20×20px du design système — duplication volontaire, même
-/// convention que `GroupJoinScreen::_RadioIndicator`.
+/// Bouton radio 20×20px du design système — copie de `SelectionRadio`.
 class _RadioIndicator extends StatelessWidget {
   const _RadioIndicator({required this.selected});
 

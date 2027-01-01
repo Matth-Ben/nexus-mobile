@@ -51,6 +51,15 @@ enum SheetGlyph {
 
   /// Fin d'une ligne qui ouvre un détail.
   chevron,
+
+  /// Actions des menus (`V3SheetPortrait.dc.html:304-314`,
+  /// `V3Menu.dc.html:298-300`, ticket Project #7 #418), avec [link] et
+  /// [pencil].
+  camera,
+  picture,
+  archive,
+  skull,
+  trash,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -471,6 +480,102 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(16, 12)
         ..lineTo(9, 19),
       2.6,
+      roundJoin: true,
+    ),
+  ],
+  // M4 8h3l2-2h6l2 2h3v11H4z ; cercle 12,13 r3,2
+  // (V3SheetPortrait.dc.html:304)
+  SheetGlyph.camera => [
+    _line(
+      Path()
+        ..moveTo(4, 8)
+        ..lineTo(7, 8)
+        ..lineTo(9, 6)
+        ..lineTo(15, 6)
+        ..lineTo(17, 8)
+        ..lineTo(20, 8)
+        ..lineTo(20, 19)
+        ..lineTo(4, 19)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+    _line(
+      Path()
+        ..addOval(Rect.fromCircle(center: const Offset(12, 13), radius: 3.2)),
+      1.9,
+      roundCap: false,
+    ),
+  ],
+  // rect 4,5 16×14 r2 ; M7 16l3.5-4 2.5 3 2-2 2 3z
+  // (V3SheetPortrait.dc.html:309)
+  SheetGlyph.picture => [
+    _line(Path()..addRRect(_roundRect(4, 5, 16, 14, 2)), 1.9, roundCap: false),
+    _fill(
+      Path()
+        ..moveTo(7, 16)
+        ..lineTo(10.5, 12)
+        ..lineTo(13, 15)
+        ..lineTo(15, 13)
+        ..lineTo(17, 16)
+        ..close(),
+    ),
+  ],
+  // rect 4,5 16×4 r1 ; M6 9v10h12V9M10 13h4 (V3Menu.dc.html:298)
+  SheetGlyph.archive => [
+    _line(Path()..addRRect(_roundRect(4, 5, 16, 4, 1)), 1.9, roundCap: false),
+    _line(
+      Path()
+        ..moveTo(6, 9)
+        ..lineTo(6, 19)
+        ..lineTo(18, 19)
+        ..lineTo(18, 9)
+        ..moveTo(10, 13)
+        ..lineTo(14, 13),
+      1.9,
+    ),
+  ],
+  // M5 11a7 7 0 0114 0c0 2.5-1 4-2.5 5v3h-9v-3C6 15 5 13.5 5 11z ; cercles
+  // 9,5 et 14,5 en 11,5 r1,4 (V3Menu.dc.html:299)
+  SheetGlyph.skull => [
+    _line(
+      Path()
+        ..moveTo(5, 11)
+        ..arcToPoint(const Offset(19, 11), radius: const Radius.circular(7))
+        ..cubicTo(19, 13.5, 18, 15, 16.5, 16)
+        ..lineTo(16.5, 19)
+        ..lineTo(7.5, 19)
+        ..lineTo(7.5, 16)
+        ..cubicTo(6, 15, 5, 13.5, 5, 11)
+        ..close(),
+      1.9,
+      roundCap: false,
+      roundJoin: true,
+    ),
+    _fill(
+      Path()
+        ..addOval(Rect.fromCircle(center: const Offset(9.5, 11.5), radius: 1.4))
+        ..addOval(
+          Rect.fromCircle(center: const Offset(14.5, 11.5), radius: 1.4),
+        ),
+    ),
+  ],
+  // M5 7h14M9 7V5h6v2M7 7l1 13h8l1-13 (V3Menu.dc.html:300)
+  SheetGlyph.trash => [
+    _line(
+      Path()
+        ..moveTo(5, 7)
+        ..lineTo(19, 7)
+        ..moveTo(9, 7)
+        ..lineTo(9, 5)
+        ..lineTo(15, 5)
+        ..lineTo(15, 7)
+        ..moveTo(7, 7)
+        ..lineTo(8, 20)
+        ..lineTo(16, 20)
+        ..lineTo(17, 7),
+      1.9,
       roundJoin: true,
     ),
   ],

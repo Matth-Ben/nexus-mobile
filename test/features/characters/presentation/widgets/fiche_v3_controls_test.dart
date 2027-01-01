@@ -283,41 +283,40 @@ void main() {
     });
 
     testWidgets('États : ANNULER / ENREGISTRER, 14 sous la liste, « Tout '
-        'décocher » dessous, 22 en bas', (tester) async {
+        'décocher » 10 dessous, 24 en bas', (tester) async {
       await _open(tester, _openConditions);
 
       final cancel = tester.getRect(_button('ANNULER'));
       final save = tester.getRect(_button('ENREGISTRER'));
-      expect(cancel.size, const Size(168, 46));
-      expect(save.size, const Size(168, 46));
+      expect(cancel.size, const Size(172, 46));
+      expect(save.size, const Size(172, 46));
       expect(cancel.top, save.top);
       expect(save.left - cancel.right, 10);
-      expect(save.top - tester.getRect(find.byType(ListView)).bottom, 14);
-      final clear = tester.getRect(
-        find.widgetWithText(TextButton, 'Tout décocher'),
-      );
-      expect(clear.top, greaterThanOrEqualTo(save.bottom));
-      expect(844 - clear.bottom, 22);
+      final clear = tester.getRect(find.byType(SheetFooterLink));
+      expect(clear.top - save.bottom, 10);
+      expect(844 - clear.bottom, 24);
 
       // En fin de liste, 14 aussi entre la dernière ligne et les boutons.
-      await tester.drag(find.byType(ListView), const Offset(0, -5000));
+      await tester.ensureVisible(find.text('Pétrifié'));
+      await tester.drag(find.text('Pétrifié'), const Offset(0, -500));
       await tester.pumpAndSettle();
       final lastRow = tester.getRect(
         find
             .ancestor(of: find.text('Pétrifié'), matching: find.byType(InkWell))
             .first,
       );
+      expect(tester.getRect(_button('ENREGISTRER')), save);
       expect(save.top - lastRow.bottom, moreOrLessEquals(14, epsilon: 0.5));
     });
 
-    testWidgets('États, sans case cochée : 22 sous les boutons', (
+    testWidgets('États, sans case cochée : 24 sous les boutons', (
       tester,
     ) async {
       await _open(
         tester,
         (context) => _openConditions(context, initial: const []),
       );
-      expect(844 - tester.getRect(_button('ENREGISTRER')).bottom, 22);
+      expect(844 - tester.getRect(_button('ENREGISTRER')).bottom, 24);
     });
 
     testWidgets('États, enregistrement en cours : hauteur inchangée, aucun '
@@ -352,8 +351,10 @@ void main() {
       expect(find.byType(SheetFooter), findsNothing);
     });
 
+    // À ×1,3 sur 320, les marges de 18 du cadre V3 laissent la place à la
+    // rangée (ticket Project #7 #418).
     testWidgets('critère 17 : États en rangée sur 390 à ×2,0, empilé sur 320 à '
-        '×1,3, ENREGISTRER en haut', (tester) async {
+        '×1,5, ENREGISTRER en haut', (tester) async {
       await _open(tester, _openConditions, scale: 2);
       expect(
         tester.getRect(_button('ANNULER')).top,
@@ -362,11 +363,11 @@ void main() {
 
       // Repart d'une app neuve, fenêtre fermée.
       await tester.pumpWidget(const SizedBox.shrink());
-      await _open(tester, _openConditions, width: 320, scale: 1.3);
+      await _open(tester, _openConditions, width: 320, scale: 1.5);
       final save = tester.getRect(_button('ENREGISTRER'));
       final cancel = tester.getRect(_button('ANNULER'));
       expect(cancel.top - save.bottom, 10);
-      expect(save.width, 320 - 44);
+      expect(save.width, 320 - 36);
       expect(cancel.width, save.width);
     });
   });

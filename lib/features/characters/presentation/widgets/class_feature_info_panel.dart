@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_footer.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
+import '../../../../core/widgets/sheet_window.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_class_feature.dart';
 import '../../domain/class_feature_usage_formatter.dart';
@@ -16,22 +15,18 @@ import 'feature_activation_label.dart';
 
 /// Ouvre le panneau "Infos" d'une aptitude de classe (passive ou à usage
 /// limité ; ouvert directement au tap sur la ligne depuis le 2026-09-24,
-/// demande utilisateur) —
-/// gabarit B ([SheetHeaderBar], contenu scrollable, pied fixe) : niveau
-/// d'obtention, compteur d'utilisation (`ClassFeatureUsageFormatter.format`,
-/// littéral), puis description, avec un bouton "Utiliser" en pied qui
-/// délègue directement à [onUseFeature] (mêmes états/logique que la sheet
-/// d'actions, pour éviter l'aller-retour).
+/// demande utilisateur) : niveau d'obtention, compteur d'utilisation
+/// (`ClassFeatureUsageFormatter.format`, littéral), puis description, avec un
+/// bouton "Utiliser" en pied qui délègue directement à [onUseFeature] (mêmes
+/// états/logique que la sheet d'actions, pour éviter l'aller-retour).
 Future<void> showClassFeatureInfoPanel(
   BuildContext context, {
   required CharacterClassFeature feature,
   required UseClassFeatureCallback onUseFeature,
   bool canUse = true,
 }) async {
-  final shouldUse = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final shouldUse = await showSheetWindow<bool>(
+    context,
     builder: (sheetContext) =>
         _ClassFeatureInfoPanelContent(feature: feature, canUse: canUse),
   );
@@ -60,105 +55,72 @@ class _ClassFeatureInfoPanelContent extends StatelessWidget {
     final exhausted = remaining <= 0;
     final activation = FeatureActivation.fromRaw(feature.activation);
 
-    return SafeArea(
-      top: false,
-      child: FractionallySizedBox(
-        heightFactor: 0.88,
-        child: Container(
-          decoration: const BoxDecoration(color: AppColors.parchmentBg),
-          child: Column(
-            children: [
-              SheetHeaderBar(title: feature.name.toUpperCase()),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                    isPassive ? AppSpacing.lg : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.classFeatureInfoPanelObtainedAtLevel(
-                          feature.level,
-                        ),
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      _FeatureInfoRow(
-                        label: l10n.classFeatureInfoPanelUsesLabel,
-                        value:
-                            ClassFeatureUsageFormatter.format(feature) ??
-                            l10n.classFeatureInfoPanelPassiveLabel,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      _FeatureInfoRow(
-                        label: l10n.classFeatureInfoPanelActivationLabel,
-                        value: featureActivationLabel(l10n, activation),
-                      ),
-                      if (activation == FeatureActivation.reaction &&
-                          feature.reactionTrigger != null &&
-                          feature.reactionTrigger!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        _FeatureInfoRow(
-                          label: l10n.classFeatureInfoPanelReactionTriggerLabel,
-                          value: feature.reactionTrigger!,
-                        ),
-                      ],
-                      if (feature.range != null &&
-                          feature.range!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        _FeatureInfoRow(
-                          label: l10n.classFeatureInfoPanelRangeLabel,
-                          value: feature.range!,
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.md),
-                      DisplayText(
-                        l10n.classFeatureInfoPanelDescriptionLabel,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        feature.description.isEmpty
-                            ? l10n.classFeatureInfoPanelDescriptionUnavailable
-                            : feature.description,
-                        style: AppTypography.body(fontSize: 14, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!isPassive)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg,
-                    0,
-                    AppSpacing.lg,
-                    AppSpacing.lg,
-                  ),
-                  child: SheetFooter(
-                    right: SheetButton(
-                      label: l10n.classFeatureInfoPanelUseButton,
-                      role: SheetButtonRole.primary,
-                      onPressed: exhausted || !canUse
-                          ? null
-                          : () => Navigator.of(context).pop(true),
-                    ),
-                  ),
-                ),
-            ],
+    return SheetWindow(
+      title: feature.name,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.classFeatureInfoPanelObtainedAtLevel(feature.level),
+            style: AppTypography.body(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
           ),
-        ),
+          const SizedBox(height: AppSpacing.md),
+          _FeatureInfoRow(
+            label: l10n.classFeatureInfoPanelUsesLabel,
+            value:
+                ClassFeatureUsageFormatter.format(feature) ??
+                l10n.classFeatureInfoPanelPassiveLabel,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          _FeatureInfoRow(
+            label: l10n.classFeatureInfoPanelActivationLabel,
+            value: featureActivationLabel(l10n, activation),
+          ),
+          if (activation == FeatureActivation.reaction &&
+              feature.reactionTrigger != null &&
+              feature.reactionTrigger!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _FeatureInfoRow(
+              label: l10n.classFeatureInfoPanelReactionTriggerLabel,
+              value: feature.reactionTrigger!,
+            ),
+          ],
+          if (feature.range != null && feature.range!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _FeatureInfoRow(
+              label: l10n.classFeatureInfoPanelRangeLabel,
+              value: feature.range!,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.classFeatureInfoPanelDescriptionLabel,
+            style: AppTypography.cardTitle,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            feature.description.isEmpty
+                ? l10n.classFeatureInfoPanelDescriptionUnavailable
+                : feature.description,
+            style: AppTypography.body(fontSize: 14, height: 1.4),
+          ),
+        ],
       ),
+      footer: isPassive
+          ? null
+          : SheetFooter(
+              right: SheetButton(
+                label: l10n.classFeatureInfoPanelUseButton,
+                role: SheetButtonRole.primary,
+                onPressed: exhausted || !canUse
+                    ? null
+                    : () => Navigator.of(context).pop(true),
+              ),
+            ),
     );
   }
 }

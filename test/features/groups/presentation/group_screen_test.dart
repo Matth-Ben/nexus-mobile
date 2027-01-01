@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:personnages/core/widgets/currency_picker_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/features/combat/presentation/providers/character_combat_provider.dart';
 import 'package:flutter/material.dart';
@@ -1749,7 +1750,7 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemClaimButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text("S'attribuer Potion"), findsOneWidget);
+      expect(find.text("S'ATTRIBUER POTION"), findsOneWidget);
       // Plafond : la quantité disponible (3).
       await tester.tap(find.byIcon(Icons.add).last);
       await tester.pump();
@@ -1824,7 +1825,7 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemEditButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Quantité de Potion'), findsOneWidget);
+      expect(find.text('QUANTITÉ DE POTION'), findsOneWidget);
       // Le stepper de quantité (`StepperCounter`), distinct du stepper de
       // prix (`NumericAmountStepper`, spec du prix d'un objet modifiable,
       // §4) qui porte lui aussi une icône `Icons.add`.
@@ -1862,8 +1863,8 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemEditButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Prix'), findsOneWidget);
-      expect(find.text('Retire la surcharge'), findsNothing);
+      expect(find.text('PRIX'), findsOneWidget);
+      expect(find.text('Retirer la surcharge'), findsNothing);
 
       await tester.enterText(
         find.descendant(
@@ -1873,7 +1874,12 @@ void main() {
         '15',
       );
       await tester.pump();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'PA'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CurrencyPickerChips),
+          matching: find.text('PA'),
+        ),
+      );
       await tester.pump();
       await tester.tap(find.text('ENREGISTRER'));
       await tester.pumpAndSettle();
@@ -1886,7 +1892,7 @@ void main() {
       expect(find.text('Objet modifié.'), findsOneWidget);
     });
 
-    testWidgets('« Retire la surcharge » : ferme directement, prix nul, '
+    testWidgets('« Retirer la surcharge » : ferme directement, prix nul, '
         'snackbar dédié (spec du prix d\'un objet modifiable, §2d)', (
       tester,
     ) async {
@@ -1908,8 +1914,8 @@ void main() {
       await tester.tap(find.byKey(const Key('groupTreasureItemEditButton')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Retire la surcharge'), findsOneWidget);
-      await tester.tap(find.text('Retire la surcharge'));
+      expect(find.text('Retirer la surcharge'), findsOneWidget);
+      await tester.tap(find.text('Retirer la surcharge'));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.lastUpdatedItem?.priceOverrideAmount, isNull);

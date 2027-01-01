@@ -276,8 +276,7 @@ void main() {
 
   // Ticket GitHub Project #7 ("Notes de groupe, drag-and-drop + redesign
   // plein écran", 11/12/2026) : le bug clavier global corrigé par PR #334
-  // (`KeyboardSafeSheetHeight`) ne concernait que les bottom sheets à
-  // `FractionallySizedBox` — ce nouvel écran est un `Scaffold` plein écran
+  // ne concernait que les bottom sheets — ce nouvel écran est un `Scaffold` plein écran
   // poussé, pas une sheet. Vérifié explicitement plutôt que supposé : le
   // champ corps (`expands: true` dans un `Expanded`) doit rester
   // entièrement visible au-dessus du clavier simulé, comportement par

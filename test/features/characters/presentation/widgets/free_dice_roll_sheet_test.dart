@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/dice_type_badge.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/core/widgets/stepper_counter.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -158,7 +158,7 @@ void main() {
 
       // L'ancienne feuille de configuration est fermée.
       expect(find.byType(StepperCounter), findsNothing);
-      expect(find.byType(SheetHeaderBar), findsOneWidget);
+      expect(find.byType(DiceSheetHeaderBar), findsOneWidget);
       expect(find.text('1D20'), findsOneWidget);
       final formulaPattern = RegExp(r'^1d20 \(\d+\) \+0 = \d+$');
       final formulaTexts = tester

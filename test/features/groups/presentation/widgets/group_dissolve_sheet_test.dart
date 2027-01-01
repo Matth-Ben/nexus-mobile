@@ -132,7 +132,7 @@ void main() {
   });
 
   // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
+  // texte en bas d'écran", 11/12/2026) : avant sa correction,
   // `FractionallySizedBox(heightFactor: 0.92)` gardait sa hauteur calculée
   // contre l'écran entier à l'ouverture du clavier, poussant le champ de
   // retape du nom sous le clavier simulé. Écran réduit (400×600) et clavier

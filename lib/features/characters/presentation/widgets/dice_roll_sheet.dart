@@ -10,12 +10,12 @@ import '../../../../core/widgets/pixel_icon.dart';
 import '../../../../core/widgets/pixel_icons/die_result_pixel_icons.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
-import '../../../../core/widgets/sheet_header_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/dice_roller.dart';
 import 'dice/d20_roll_sheet_state.dart';
 import 'dice/d20_roll_widgets.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
 import 'dice/die_static_face.dart';
@@ -209,7 +209,7 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SheetHeaderBar(title: widget.label.toUpperCase()),
+            DiceSheetHeaderBar(title: widget.label.toUpperCase()),
             Flexible(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.lg),

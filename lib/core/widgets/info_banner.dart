@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../theme/tile_surface.dart';
 
 /// "Bandeau d'info inline" du design système
 /// (`docs/cahier-des-charges/10-design-system.md` section 4) : nouveau
@@ -13,7 +14,7 @@ import '../theme/app_typography.dart';
 /// (fond `#FDECE0`, bordure `accent.brick`), jamais à de l'information
 /// neutre.
 ///
-/// Fond `parchment.card`, bordure 2px `gold-end`, icône [icon] en
+/// Fond [TileSurface], bordure 2px `gold-end`, icône [icon] en
 /// `accent.teal` (le token "info secondaire" de la palette, voir
 /// `AppColors`/section 1 du design système). Non interactif par nature (pas
 /// d'`InkWell`, pas de chevron) : instancié directement dans
@@ -53,7 +54,7 @@ class InfoBanner extends StatelessWidget {
         vertical: AppSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: _isSuccess ? const Color(0xFFE7F0E9) : AppColors.parchmentCard,
+        color: _isSuccess ? const Color(0xFFE7F0E9) : TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: _isSuccess ? AppColors.accentTeal : AppColors.goldEnd,

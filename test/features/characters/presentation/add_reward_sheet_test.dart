@@ -538,7 +538,7 @@ void main() {
       expect(button.onPressed, isNotNull);
 
       // Retire la ligne via le bouton close (le premier `Icons.close` est
-      // celui du `SheetHeaderBar`, le dernier celui de la ligne d'objet).
+      // celui de la fenêtre, le dernier celui de la ligne d'objet).
       await tester.tap(find.byIcon(Icons.close).last);
       await tester.pumpAndSettle();
 
@@ -579,6 +579,44 @@ void main() {
     expect(lastItems!.single.quantity, 1);
     expect(lastItems!.single.isCustom, isTrue);
     expect(lastItems!.single.customEnrichment?.kind, CustomItemKinds.other);
+  });
+
+  testWidgets('montant saisi puis objet personnalisé : le montant reste dans '
+      'son champ, les deux sont renvoyés à la validation', (tester) async {
+    await _pumpSheet(tester);
+    // Deuxième champ : PA (`_currencyFieldsOrder`).
+    final silver = find.byType(TextFormField).at(1);
+    await tester.enterText(silver, '12');
+    await tester.pump();
+
+    await tester.tap(find.text('Ajouter un objet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Objet personnalisé'));
+    await tester.pumpAndSettle();
+    final other = find.byKey(const Key('customItemKindOther'));
+    await tester.ensureVisible(other);
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('customItemNameField')),
+      'Amulette',
+    );
+    await tester.pump();
+    await tester.tap(primarySheetButton('AJOUTER'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: silver, matching: find.text('12')),
+      findsOneWidget,
+    );
+    expect(find.text('Amulette × 1'), findsOneWidget);
+
+    await tester.tap(primarySheetButton('AJOUTER LA RÉCOMPENSE'));
+    await tester.pumpAndSettle();
+
+    expect(lastCurrencyDeltas, {CurrencyKind.silver: 12});
+    expect(lastItems!.single.customName, 'Amulette');
+    expect(lastItems!.single.quantity, 1);
   });
 
   testWidgets(
@@ -723,16 +761,8 @@ void main() {
     });
   });
 
-  // Ticket GitHub Project #7 ("Bug clavier global : recouvre le champ de
-  // texte en bas d'écran", 11/12/2026) : avant `KeyboardSafeSheetHeight`,
-  // `FractionallySizedBox(heightFactor: 0.85)` gardait sa hauteur calculée
-  // contre l'écran entier à l'ouverture du clavier. Dernier des 5 champs de
-  // monnaie (PE) — écran réduit (400×600) et clavier occupant les 2/3 (400)
-  // nécessaires pour exposer réellement la régression, les champs de
-  // monnaie étant proches du haut de la sheet (même constat que
-  // `report_bug_sheet_test.dart`). Rejoué contre l'ancien
-  // `FractionallySizedBox` : échoue bien (champ à 342, au-delà des 200
-  // autorisés), confirmant que ce test détecte la régression corrigée ici.
+  // Ticket Project #7 (« Bug clavier global », 11/12/2026) : le dernier champ de monnaie (PE),
+  // le plus exposé, reste au-dessus du clavier.
   testWidgets(
     'clavier ouvert (dernier champ de monnaie, PE) : reste entièrement '
     'visible au-dessus du clavier simulé',

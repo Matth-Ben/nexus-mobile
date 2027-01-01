@@ -75,7 +75,7 @@ void main() {
       '"Utiliser" activée', (tester) async {
     await pumpSheet(tester, feature: _rage);
 
-    expect(find.text('Rage'), findsOneWidget);
+    expect(find.text('RAGE'), findsOneWidget);
     expect(find.text('1 / 2 · repos long'), findsOneWidget);
     expect(find.text('Infos'), findsOneWidget);
     expect(find.text('Utiliser'), findsOneWidget);
@@ -90,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(useCalls, [_rage]);
-    expect(find.text('Rage'), findsNothing);
+    expect(find.text('RAGE'), findsNothing);
   });
 
   testWidgets(
@@ -105,7 +105,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(useCalls, isEmpty);
-      expect(find.text('Conduit divin'), findsOneWidget);
+      expect(find.text('CONDUIT DIVIN'), findsOneWidget);
     },
   );
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
-import 'sheet_action_row.dart';
+import 'sheet_action_divider.dart';
 
 /// "Liste de réglages" du design système
 /// (`docs/cahier-des-charges/10-design-system.md` section 4) : "Groupe de

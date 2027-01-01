@@ -53,7 +53,7 @@ final _cases = <_Case>[
   (
     'Abandonner la modification',
     (context) => showAbandonCreationConfirmationDialog(context, editing: true),
-    destructiveSheetButton('ANNULER'),
+    destructiveSheetButton('ABANDONNER'),
     secondarySheetButton('CONTINUER'),
   ),
   (

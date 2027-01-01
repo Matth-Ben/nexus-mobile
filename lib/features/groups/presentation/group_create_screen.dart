@@ -7,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/tile_surface.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/sheet_header_bar.dart';
+import '../../../core/widgets/sheet_window.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../characters/domain/character_failure.dart';
 import '../../characters/domain/character_summary.dart';
@@ -19,6 +20,7 @@ import '../../characters/presentation/providers/character_providers.dart';
 import '../../characters/presentation/widgets/character_card.dart';
 import '../domain/group_failure.dart';
 import 'providers/group_providers.dart';
+import 'widgets/group_role_tile.dart';
 import '../../characters/presentation/character_failure_l10n.dart';
 import 'group_failure_l10n.dart';
 import '../../../l10n/app_localizations.dart';
@@ -37,7 +39,7 @@ import '../../../l10n/app_localizations.dart';
 ///
 /// **MJ sans personnage** (décision de Matthias du 12-13/10/2026) : le
 /// sélecteur devient tri-état — rien choisi / personnage choisi / MJ choisi
-/// ([_joinAsGameMaster]) — voir [_RoleSelectorTile]/[_GmOptionRow]. La ligne
+/// ([_joinAsGameMaster]) — voir [_RoleSelectorTile]/[GroupRoleTile]. La ligne
 /// MJ de la sheet reste toujours visible/sélectionnable quel que soit l'état
 /// de `charactersProvider` (correctif d'un bug trouvé par
 /// direction-artistique : la tuile/la sheet et le bouton primaire ne doivent
@@ -101,85 +103,69 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
     });
   }
 
-  /// Ouvre la sheet "CHOISIR TON RÔLE" (tap sur [_RoleSelectorTile]) — même
-  /// gabarit de sheet "mode liste" que `character_class_filter_sheet.dart`
-  /// (`SheetHeaderBar` + `ListView` occupant 75 % de la hauteur). La ligne MJ
-  /// ([_GmOptionRow]) est toujours en première position, toujours
+  /// Ouvre la sheet "Choisir ton rôle" (tap sur [_RoleSelectorTile]). La ligne
+  /// MJ ([GroupRoleTile]) est toujours en première position, toujours
   /// sélectionnable ; seule la zone SOUS elle reflète l'état de
   /// [charactersAsync] (chargement/erreur/liste/vide) — voir la doc de
   /// classe.
   Future<void> _openRolePicker(
     AsyncValue<List<CharacterSummary>> charactersAsync,
   ) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: FractionallySizedBox(
-          heightFactor: 0.75,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(color: AppColors.parchmentBg),
-            child: Column(
-              children: [
-                const SheetHeaderBar(title: 'CHOISIR TON RÔLE'),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    children: [
-                      _GmOptionRow(
-                        selected: _joinAsGameMaster,
-                        onTap: () {
-                          _selectGameMaster();
-                          Navigator.of(sheetContext).pop();
-                        },
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      charactersAsync.when(
-                        data: (characters) => characters.isEmpty
-                            ? const _NoCharacterNote()
-                            : Column(
-                                children: [
-                                  for (final character in characters) ...[
-                                    _SelectableCharacterRow(
-                                      character: character,
-                                      selected:
-                                          !_joinAsGameMaster &&
-                                          character.id == _selectedCharacterId,
-                                      onTap: () {
-                                        _selectCharacter(character.id);
-                                        Navigator.of(sheetContext).pop();
-                                      },
-                                    ),
-                                    const SizedBox(height: AppSpacing.md),
-                                  ],
-                                ],
-                              ),
-                        loading: () => const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.lg,
-                          ),
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.woodMedium,
-                            ),
-                          ),
+    final l10n = AppLocalizations.of(context)!;
+    return showSheetWindow<void>(
+      context,
+      builder: (sheetContext) => SheetWindow(
+        title: l10n.groupJoinRolePickerTitle,
+        content: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpacing.sm,
+          children: [
+            GroupRoleTile.gameMaster(
+              title: 'MJ — sans personnage',
+              selected: _joinAsGameMaster,
+              onTap: () {
+                _selectGameMaster();
+                Navigator.of(sheetContext).pop();
+              },
+            ),
+            ...charactersAsync.when(
+              data: (characters) => characters.isEmpty
+                  ? const [_NoCharacterNote()]
+                  : [
+                      for (final character in characters)
+                        GroupRoleTile.character(
+                          title: character.name,
+                          portraitUrl: character.portraitUrl,
+                          details: CharacterCardDetails(character: character),
+                          selected:
+                              !_joinAsGameMaster &&
+                              character.id == _selectedCharacterId,
+                          onTap: () {
+                            _selectCharacter(character.id);
+                            Navigator.of(sheetContext).pop();
+                          },
                         ),
-                        error: (error, stackTrace) => _ErrorState(
-                          message: error is CharacterFailure
-                              ? error.localized(context)
-                              : AppLocalizations.of(context)!
-                                    .characterLoadFailedErrorMessage,
-                          onRetry: () => ref.invalidate(charactersProvider),
-                        ),
-                      ),
                     ],
+              loading: () => const [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.woodMedium,
+                    ),
                   ),
                 ),
               ],
+              error: (error, stackTrace) => [
+                _ErrorState(
+                  message: error is CharacterFailure
+                      ? error.localized(context)
+                      : l10n.characterLoadFailedErrorMessage,
+                  onRetry: () => ref.invalidate(charactersProvider),
+                ),
+              ],
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -294,7 +280,7 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
                       // Correctif F01 (`docs/retours-utilisateurs.md`) :
                       // signale explicitement l'option "MJ — sans
                       // personnage" avant même d'ouvrir la sheet de choix de
-                      // rôle (voir [_GmOptionRow]).
+                      // rôle (voir [GroupRoleTile]).
                       Text(
                         'Choisis ton personnage, ou sélectionne '
                         '« MJ — sans personnage » si tu animes la partie '
@@ -357,137 +343,6 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
         const SizedBox(height: AppSpacing.sm),
         const _InviteCodeNote(),
       ],
-    );
-  }
-}
-
-/// Une ligne de la liste de personnages — réutilise `CharacterCard` pour le
-/// visuel (`onTap: null` : le tap est géré par l'`InkWell` englobant, pas par
-/// la carte elle-même), avec un bouton radio 20×20 en fin de ligne
-/// (sélection exclusive) — voir la spec de la tâche "Système de groupe".
-class _SelectableCharacterRow extends StatelessWidget {
-  const _SelectableCharacterRow({
-    required this.character,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final CharacterSummary character;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: IgnorePointer(
-                  child: CharacterCard(character: character),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _RadioIndicator(selected: selected),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ligne "MJ — sans personnage" de la sheet "CHOISIR TON RÔLE" — toujours en
-/// première position, toujours sélectionnable indépendamment de l'état de
-/// `charactersProvider` (voir la doc de classe de [GroupCreateScreen]). Même
-/// gabarit visuel que [_SelectableCharacterRow] (`parchment.card`/
-/// `wood.light` 2px, statique, ne change pas de couleur à la sélection — seul
-/// le radio change), même tuile 44×44 que [_RoleSelectorTile]. Pas de
-/// sous-titre sur cet écran (voir `group_join_screen.dart::_GmOptionRow` pour
-/// la variante avec sous-titre).
-class _GmOptionRow extends StatelessWidget {
-  const _GmOptionRow({required this.selected, required this.onTap});
-
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.parchmentCard,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: AppColors.woodLight,
-              width: AppBorders.card,
-            ),
-          ),
-          child: Row(
-            children: [
-              const PortraitFrame(
-                portraitUrl: null,
-                fallbackIcon: Icons.visibility_outlined,
-                classThemeColor: AppColors.woodMedium,
-                size: 44,
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  'MJ — sans personnage',
-                  style: AppTypography.body(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              _RadioIndicator(selected: selected),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bouton radio 20×20px du design système — duplication volontaire de
-/// `core/widgets/selectable_option_tile.dart::_RadioIndicator` (classe
-/// privée à ce fichier, non partageable telle quelle) : même convention de
-/// duplication que le reste de ce dépôt (voir `GroupMemberRowMapper`).
-class _RadioIndicator extends StatelessWidget {
-  const _RadioIndicator({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: selected ? AppColors.goldEnd : Colors.transparent,
-        border: Border.all(
-          color: selected ? AppColors.woodDark : AppColors.woodLight,
-          width: 2,
-        ),
-      ),
-      child: selected
-          ? const Icon(Icons.check, size: 14, color: Colors.white)
-          : null,
     );
   }
 }
@@ -653,10 +508,10 @@ class _CreatingGroupOverlay extends StatelessWidget {
   }
 }
 
-/// Note compacte "aucun personnage" affichée SOUS [_GmOptionRow] dans la
-/// sheet "CHOISIR TON RÔLE" — remplace l'ancien `_EmptyState` (grand état
+/// Note compacte "aucun personnage" affichée SOUS [GroupRoleTile] dans la
+/// sheet "Choisir ton rôle" — remplace l'ancien `_EmptyState` (grand état
 /// centré qui remplaçait tout le bloc de sélection, y compris la tuile) :
-/// même gabarit que [_InviteCodeNote] (boîte `parchment.card`/`wood.light`/
+/// même gabarit que [_InviteCodeNote] (boîte bordée `wood.light`/
 /// `radius.sm`, icône + texte sur une ligne), voir la doc de classe de
 /// [GroupCreateScreen].
 class _NoCharacterNote extends StatelessWidget {
@@ -667,7 +522,7 @@ class _NoCharacterNote extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.parchmentCard,
+        color: TileSurface.of(context),
         borderRadius: BorderRadius.circular(AppRadius.sm),
         border: Border.all(color: AppColors.woodLight, width: AppBorders.card),
       ),

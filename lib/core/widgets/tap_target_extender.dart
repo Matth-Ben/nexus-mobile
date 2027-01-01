@@ -34,11 +34,19 @@ class TapTargetExtender extends SingleChildRenderObjectWidget {
     this.minSize = kMinTapTargetSize,
     this.enabled = true,
     this.overlap = 0,
+    this.maxAbove = double.infinity,
     super.key,
-  }) : assert(overlap >= 0, 'overlap ne peut pas être négatif');
+  }) : assert(overlap >= 0, 'overlap ne peut pas être négatif'),
+       assert(maxAbove >= 0, 'maxAbove ne peut pas être négatif');
 
-  /// Taille minimale de la zone de tap, centrée sur l'enfant.
+  /// Taille minimale de la zone de tap, centrée sur l'enfant (en hauteur, dans
+  /// la limite de [maxAbove]).
   final Size minSize;
+
+  /// Place libre au-dessus de l'enfant, sans limite par défaut : la zone n'y
+  /// monte pas plus haut, le reste de sa hauteur est reporté dessous. Pour une
+  /// cible serrée sous une autre (lien sous un bouton).
+  final double maxAbove;
 
   /// Priorité limitée sur les cibles voisines, 0 par défaut : sous un
   /// [TapTargetHost], la zone gonflée peut mordre sur une cible dessinée
@@ -58,6 +66,7 @@ class TapTargetExtender extends SingleChildRenderObjectWidget {
         minSize: minSize,
         enabled: enabled,
         overlap: overlap,
+        maxAbove: maxAbove,
       );
 
   @override
@@ -68,7 +77,8 @@ class TapTargetExtender extends SingleChildRenderObjectWidget {
     renderObject
       ..minSize = minSize
       ..enabled = enabled
-      ..overlap = overlap;
+      ..overlap = overlap
+      ..maxAbove = maxAbove;
   }
 }
 
@@ -78,6 +88,7 @@ class RenderTapTargetExtender extends RenderProxyBox {
     required this.minSize,
     required this.enabled,
     this.overlap = 0,
+    this.maxAbove = double.infinity,
   });
 
   /// Taille minimale de la zone de tap (lue au test de toucher seulement :
@@ -90,16 +101,22 @@ class RenderTapTargetExtender extends RenderProxyBox {
   /// Voir [TapTargetExtender.overlap].
   double overlap;
 
-  /// Rectangle de l'enfant gonflé à [minSize], centré, en coordonnées
-  /// locales (égal aux limites de l'enfant si [enabled] est faux ou si
-  /// l'enfant dépasse déjà [minSize]).
+  /// Voir [TapTargetExtender.maxAbove].
+  double maxAbove;
+
+  /// Rectangle de l'enfant gonflé à [minSize], centré sauf [maxAbove], en
+  /// coordonnées locales (égal aux limites de l'enfant si [enabled] est faux ou
+  /// si l'enfant dépasse déjà [minSize]).
   Rect get extendedRect {
     final bounds = Offset.zero & size;
     if (!enabled) return bounds;
-    return Rect.fromCenter(
-      center: bounds.center,
-      width: math.max(size.width, minSize.width),
-      height: math.max(size.height, minSize.height),
+    final width = math.max(size.width, minSize.width);
+    final height = math.max(size.height, minSize.height);
+    return Rect.fromLTWH(
+      (size.width - width) / 2,
+      -math.min((height - size.height) / 2, maxAbove),
+      width,
+      height,
     );
   }
 

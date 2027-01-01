@@ -28,12 +28,15 @@ import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/profile_avatar.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/profile/presentation/profile_edit_screen.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../support/sheet_glyph_finders.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   final Completer<void> gate = Completer<void>();
@@ -204,12 +207,12 @@ void main() {
         await tester.tap(find.text('Prendre une photo'));
         await tester.pumpAndSettle();
 
-        // `Icons.photo_camera_outlined` n'existe que dans les lignes du
-        // sheet (`avatar_edit_sheet.dart`), jamais sur cet écran (badge
-        // caméra en `Icons.photo_camera` plein) : preuve non ambiguë que le
+        // `SheetGlyph.camera` n'existe que dans les lignes du sheet
+        // (`avatar_edit_sheet.dart`), jamais sur cet écran (badge caméra en
+        // `Icons.photo_camera` plein) : preuve non ambiguë que le
         // sheet est bien ouvert, malgré le libellé partagé avec le lien de
         // l'écran resté affiché en arrière-plan.
-        expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+        expect(findSheetGlyph(SheetGlyph.camera), findsOneWidget);
         expect(find.text('Choisir dans la galerie'), findsNWidgets(2));
       },
     );
@@ -222,7 +225,7 @@ void main() {
         await tester.tap(find.text('Choisir dans la galerie'));
         await tester.pumpAndSettle();
 
-        expect(find.byIcon(Icons.photo_camera_outlined), findsOneWidget);
+        expect(findSheetGlyph(SheetGlyph.camera), findsOneWidget);
         expect(find.text('Retirer la photo'), findsNothing);
       },
     );

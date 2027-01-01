@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/footer_scroll_view.dart';
+import 'package:personnages/core/widgets/sheet_window.dart';
 
 const List<Size> phoneSizes = [Size(320, 568), Size(360, 640), Size(390, 844)];
 
@@ -28,6 +29,15 @@ Future<void> openKeyboardAndExpectField(
   String? reason,
 }) async {
   final field = find.byType(TextField);
+  await openKeyboardOn(tester, field);
+
+  expect(tester.takeException(), isNull, reason: reason);
+  expect(field.hitTestable(), findsOneWidget, reason: reason);
+  _expectInside(tester.getRect(field), _window(tester), 'champ, $reason');
+}
+
+/// Focalise [field] et déroule le clavier en plusieurs images.
+Future<void> openKeyboardOn(WidgetTester tester, Finder field) async {
   await tester.showKeyboard(field);
   tester.view.padding = const FakeViewPadding(top: _systemMargin);
   const steps = 5;
@@ -38,10 +48,67 @@ Future<void> openKeyboardAndExpectField(
     await tester.pump(const Duration(milliseconds: 16));
   }
   await tester.pumpAndSettle();
+}
 
-  expect(tester.takeException(), isNull, reason: reason);
-  expect(field.hitTestable(), findsOneWidget, reason: reason);
-  _expectInside(tester.getRect(field), _window(tester), 'champ, $reason');
+/// Le curseur de [field] est au-dessus du clavier et dans la partie visible de
+/// ce qui défile : un champ de plusieurs lignes peut dépasser, pas l'endroit où
+/// l'on écrit.
+void expectCaretVisible(WidgetTester tester, Finder field, {String? reason}) {
+  final editable = find.descendant(
+    of: field,
+    matching: find.byType(EditableText),
+  );
+  final state = tester.state<EditableTextState>(editable);
+  final render = state.renderEditable;
+  final caret = render.getLocalRectForCaret(
+    state.textEditingValue.selection.extent,
+  );
+  _expectInside(
+    caret.shift(render.localToGlobal(Offset.zero)),
+    _visibleArea(tester, field),
+    'curseur, $reason',
+  );
+}
+
+/// [banner] se voit en entier, au-dessus du clavier et dans la partie visible
+/// de ce qui défile. Plus haut que cette place, il se voit depuis son début.
+void expectBannerVisible(WidgetTester tester, Finder banner, {String? reason}) {
+  final visible = _visibleArea(tester, banner);
+  final rect = tester.getRect(banner);
+  if (rect.height <= visible.height) {
+    _expectInside(rect, visible, 'bandeau, $reason');
+    return;
+  }
+  expect(
+    rect.top,
+    closeTo(visible.top, 0.01),
+    reason: 'début du bandeau, $reason : $rect dans $visible',
+  );
+}
+
+/// Partie de l'écran où [finder] peut se voir : entre les barres du système,
+/// au-dessus du clavier et dans toutes les zones défilantes qui l'entourent.
+Rect _visibleArea(WidgetTester tester, Finder finder) {
+  var visible = _safeArea(tester);
+  tester.element(finder).visitAncestorElements((element) {
+    if (element.widget is Scrollable) {
+      final box = element.renderObject! as RenderBox;
+      visible = visible.intersect(box.localToGlobal(Offset.zero) & box.size);
+    }
+    return true;
+  });
+  return visible;
+}
+
+Rect _safeArea(WidgetTester tester) {
+  final screen = tester.view.physicalSize;
+  return Rect.fromLTRB(
+    0,
+    _systemMargin,
+    screen.width,
+    screen.height -
+        math.max(tester.view.padding.bottom, tester.view.viewInsets.bottom),
+  );
 }
 
 /// Tous les [buttons] répondent : sans défiler si le pied est fixe, après
@@ -51,29 +118,32 @@ Future<bool> expectFooterReachable(
   List<Finder> buttons, {
   String? reason,
 }) async {
-  final window = _window(tester);
-  final screen = tester.view.physicalSize;
+  final safe = _safeArea(tester);
+  final frame = _window(tester);
+  // Le fond d'une `SheetWindow` descend sous la barre système, pas ses boutons.
+  final bottom = tester.any(find.byType(SheetWindow))
+      ? tester.view.physicalSize.height
+      : safe.bottom;
   _expectInside(
-    window,
-    Rect.fromLTRB(
-      0,
-      _systemMargin,
-      screen.width,
-      screen.height -
-          math.max(tester.view.padding.bottom, tester.view.viewInsets.bottom),
-    ),
+    frame,
+    Rect.fromLTRB(safe.left, safe.top, safe.right, bottom),
     'fenêtre, $reason',
   );
+  final window = frame.intersect(safe);
 
-  final page = tester.state<ScrollableState>(
-    find
-        .descendant(
-          of: find.byType(FooterScrollView),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  final pinned = page.position.maxScrollExtent == 0;
+  // Le pied d'une `SheetWindow.search` ne défile jamais.
+  final view = find.byType(FooterScrollView);
+  final pinned =
+      !tester.any(view) ||
+      tester
+              .state<ScrollableState>(
+                find
+                    .descendant(of: view, matching: find.byType(Scrollable))
+                    .first,
+              )
+              .position
+              .maxScrollExtent ==
+          0;
   for (final button in buttons) {
     if (!pinned) {
       await tester.ensureVisible(button);
@@ -85,8 +155,10 @@ Future<bool> expectFooterReachable(
   return pinned;
 }
 
-Rect _window(WidgetTester tester) =>
-    tester.getRect(find.byType(FooterScrollView));
+Rect _window(WidgetTester tester) {
+  final view = find.byType(FooterScrollView);
+  return tester.getRect(tester.any(view) ? view : find.byType(SheetWindow));
+}
 
 void _expectInside(Rect inner, Rect outer, String reason) {
   expect(

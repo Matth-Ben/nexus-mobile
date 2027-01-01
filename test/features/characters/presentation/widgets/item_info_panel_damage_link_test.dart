@@ -9,8 +9,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/sheet_header_bar.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/item_info_panel.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -120,7 +120,7 @@ void main() {
 
       await tester.tap(find.text('Lancer les dégâts'));
       await tester.pumpAndSettle();
-      expect(find.byType(SheetHeaderBar), findsOneWidget);
+      expect(find.byType(DiceSheetHeaderBar), findsOneWidget);
       expect(find.text('DÉGÂTS'), findsOneWidget);
       final formulaPattern = RegExp(r'^1d8 \(\d+\) \+2 = \d+ tranchant$');
       expect(

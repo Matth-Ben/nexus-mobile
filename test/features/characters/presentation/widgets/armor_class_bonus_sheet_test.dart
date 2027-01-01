@@ -51,7 +51,7 @@ void main() {
   ) async {
     await _open(tester, currentBonus: 0);
 
-    expect(find.text('Ajustement de CA'), findsOneWidget);
+    expect(find.text('AJUSTEMENT DE CA'), findsOneWidget);
     expect(find.text('BONUS'), findsOneWidget);
     expect(find.text('MALUS'), findsOneWidget);
   });
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(applied, 0);
-    expect(find.text('Ajustement de CA'), findsNothing);
+    expect(find.text('AJUSTEMENT DE CA'), findsNothing);
   });
 
   testWidgets(
@@ -267,7 +267,7 @@ void main() {
     testWidgets('titre et bascule en anglais', (tester) async {
       await _open(tester, currentBonus: 0, locale: const Locale('en'));
 
-      expect(find.text('AC Adjustment'), findsOneWidget);
+      expect(find.text('AC ADJUSTMENT'), findsOneWidget);
       expect(find.text('BONUS'), findsOneWidget);
       expect(find.text('PENALTY'), findsOneWidget);
     });

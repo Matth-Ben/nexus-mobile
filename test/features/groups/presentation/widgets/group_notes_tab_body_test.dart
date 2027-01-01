@@ -19,6 +19,7 @@ import 'package:personnages/features/groups/domain/group_failure.dart';
 import 'package:personnages/features/groups/domain/group_note_entry.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_notes_tab_body.dart';
+import 'package:personnages/l10n/app_localizations.dart';
 
 /// Double minimal — seules les méthodes d'écriture du carnet de notes sont
 /// exercées par `GroupNotesTabBody`/son écran d'édition, le reste lève
@@ -108,6 +109,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [groupRepositoryProvider.overrideWithValue(repository)],
       child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
         home: Scaffold(
           body: GroupNotesTabBody(groupId: 'group-1', entries: entries),
         ),
