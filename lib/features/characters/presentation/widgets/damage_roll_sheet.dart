@@ -13,6 +13,7 @@ import '../../domain/dice3d/die_geometries.dart';
 import '../../domain/dice_roller.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_frame.dart';
 import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_flight.dart';
 import 'dice/die_flight_layer.dart';
@@ -477,63 +478,59 @@ class _DamageRollSheetContentState extends State<_DamageRollSheetContent>
     final roll = _roll;
     final hasNext = _rollIndex < widget.rolls.length - 1;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DiceSheetHeaderBar(title: widget.label.toUpperCase()),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Semantics(
-                  liveRegion: true,
-                  container: true,
-                  label: _settled ? _semanticsLabel(l10n, roll) : '',
-                  child: ExcludeSemantics(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (roll.animated)
-                          _AnimatedRollBody(
-                            key: ValueKey('roll-$_rollIndex'),
-                            roll: roll,
-                            controller: _controller,
-                            overlayFailed: _overlayFailed,
-                            durationSeconds: _durationSeconds,
-                          )
-                        else
-                          _GroupedRollBody(
-                            key: ValueKey('roll-$_rollIndex'),
-                            roll: roll,
-                            controller: _controller,
-                          ),
-                      ],
-                    ),
+    return DiceSheetFrame(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DiceSheetHeaderBar(title: widget.label.toUpperCase()),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Semantics(
+                liveRegion: true,
+                container: true,
+                label: _settled ? _semanticsLabel(l10n, roll) : '',
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (roll.animated)
+                        _AnimatedRollBody(
+                          key: ValueKey('roll-$_rollIndex'),
+                          roll: roll,
+                          controller: _controller,
+                          overlayFailed: _overlayFailed,
+                          durationSeconds: _durationSeconds,
+                        )
+                      else
+                        _GroupedRollBody(
+                          key: ValueKey('roll-$_rollIndex'),
+                          roll: roll,
+                          controller: _controller,
+                        ),
+                    ],
                   ),
                 ),
               ),
             ),
-            if (hasNext)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: PrimaryButton(
-                  key: const Key('damageRollNextButton'),
-                  label: l10n.rollDamageActionLabel(
-                    widget.rolls[_rollIndex + 1].notation,
-                  ),
-                  onPressed: _isRolling ? null : _nextRoll,
-                ),
+          ),
+          if (hasNext)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
               ),
-          ],
-        ),
+              child: PrimaryButton(
+                key: const Key('damageRollNextButton'),
+                label: l10n.rollDamageActionLabel(
+                  widget.rolls[_rollIndex + 1].notation,
+                ),
+                onPressed: _isRolling ? null : _nextRoll,
+              ),
+            ),
+        ],
       ),
     );
   }

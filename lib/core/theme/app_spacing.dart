@@ -10,7 +10,8 @@ abstract final class AppSpacing {
 
   /// Marge haute du contenu d'une page de la Fiche V3 (ticket Project #7
   /// #415, T9 de `docs/audit-maquettes-fiche-v3.md`) : `V3Perso.dc.html:31`
-  /// (`padding:12px 16px 0`).
+  /// (`padding:12px 16px 0`). Comptée depuis le bois de l'en-tête, comme toute
+  /// marge haute d'une page : `WoodHeaderColumn` peint le trait par-dessus.
   static const double pageTop = 12;
 
   /// Marge latérale du contenu d'une page de la Fiche V3 (même source que
@@ -22,9 +23,13 @@ abstract final class AppSpacing {
   static const double blockGap = sm;
 
   /// Marge basse du contenu défilant d'une page de la Fiche V3 (ticket Project
-  /// #7 #417) : le bouton de dé flottant (56, à 16 du bas) ne couvre jamais la
-  /// dernière ligne.
-  static const double pageBottom = 56 + 2 * pageSide;
+  /// #7 #417) : le bouton de dé flottant ([diceButton], à 16 du bas) ne couvre
+  /// jamais la dernière ligne.
+  static const double pageBottom = diceButton + 2 * pageSide;
+
+  /// Diamètre du bouton de dé flottant (`V3Perso.dc.html:292`, ticket Project
+  /// #7 #419).
+  static const double diceButton = 50;
 
   /// Écart entre deux tuiles de stat d'une rangée (T5, ticket Project #7
   /// #416) : `V3Perso.dc.html:32` (`display:flex; gap:8px`).

@@ -16,12 +16,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/features/groups/data/group_repository.dart';
 import 'package:personnages/features/groups/domain/group_failure.dart';
 import 'package:personnages/features/groups/domain/group_note_entry.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_note_entry_edit_screen.dart';
+
+import '../../../../support/sheet_glyph_finders.dart';
 
 class _FakeGroupRepository implements GroupRepository {
   @override
@@ -139,7 +143,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Chapitre 1');
       await tester.enterText(find.byType(TextField).last, 'Note de séance.');
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pumpAndSettle();
 
       expect(repository.addCallCount, 1);
@@ -154,7 +158,7 @@ void main() {
     final repository = await _pumpScreen(tester);
 
     await tester.enterText(find.byType(TextField).last, 'Note sans titre.');
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(findSheetGlyph(SheetGlyph.check));
     await tester.pumpAndSettle();
 
     expect(repository.addCallCount, 1);
@@ -167,7 +171,7 @@ void main() {
     final repository = await _pumpScreen(tester);
 
     await tester.enterText(find.byType(TextField).first, 'Un titre.');
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(findSheetGlyph(SheetGlyph.check));
     await tester.pumpAndSettle();
 
     expect(repository.addCallCount, 0);
@@ -182,16 +186,16 @@ void main() {
       repository.gateAdd = true;
 
       await tester.enterText(find.byType(TextField).last, 'Note.');
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pump();
 
-      expect(find.byIcon(Icons.check), findsNothing);
+      expect(findSheetGlyph(SheetGlyph.check), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
       // Bouton retour du `WoodBackHeader` : `_cancel` ignore le tap pendant
       // la sauvegarde (même garde-fou que `portrait_crop_screen.dart` pour
       // `PopScope.canPop`, côté geste retour Android).
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
@@ -210,7 +214,7 @@ void main() {
       repository.addError = const GroupFailure('Erreur serveur.');
 
       await tester.enterText(find.byType(TextField).last, 'Note en cours.');
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pumpAndSettle();
 
       expect(find.text('Erreur serveur.'), findsOneWidget);
@@ -228,7 +232,7 @@ void main() {
     repository.addError = Exception('boom');
 
     await tester.enterText(find.byType(TextField).last, 'Note.');
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(findSheetGlyph(SheetGlyph.check));
     await tester.pumpAndSettle();
 
     expect(
@@ -241,7 +245,7 @@ void main() {
       'addGroupNoteEntry', (tester) async {
     final repository = await _pumpScreen(tester);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pumpAndSettle();
 
     expect(repository.addCallCount, 0);
@@ -265,7 +269,7 @@ void main() {
     expect(find.text('Chapitre 1'), findsOneWidget);
     expect(find.text('Note existante.'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.check));
+    await tester.tap(findSheetGlyph(SheetGlyph.check));
     await tester.pumpAndSettle();
 
     expect(repository.updateCallCount, 1);

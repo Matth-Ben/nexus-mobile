@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_identity_formatter.dart';
@@ -27,6 +26,10 @@ import '../../domain/character_identity_formatter.dart';
 /// personnage partagé disparaîtrait purement et simplement de cet écran
 /// (régression visible) : depuis le 14/12/2026, le nom/sous-titre ne vivent
 /// plus dans le corps défilant, seulement dans ce bandeau bois.
+///
+/// Cotes de `V3Perso.dc.html:23-26` (ticket Project #7 #419). L'agrandissement
+/// de la police est plafonné (l'en-tête ne défile pas) ; le nom passe sur deux
+/// lignes en grande police.
 class CharacterHeaderTitleContent extends StatelessWidget {
   const CharacterHeaderTitleContent({required this.detail, super.key});
 
@@ -36,31 +39,29 @@ class CharacterHeaderTitleContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = CharacterIdentityFormatter.subtitleLine1(detail);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          detail.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppTypography.body(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textOnWood,
-          ),
-        ),
-        if (subtitle.isNotEmpty)
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: AppTypography.maxTextScaleFactor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
           Text(
-            subtitle,
-            maxLines: 1,
+            detail.name,
+            maxLines: AppTypography.isStackedText(context) ? 2 : 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTypography.body(
-              fontSize: 11,
-              color: AppColors.textOnWoodMuted,
-            ),
+            style: AppTypography.headerName,
           ),
-      ],
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.headerSub,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

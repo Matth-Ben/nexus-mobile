@@ -218,6 +218,13 @@ contenu d'Histoire reste au #426, celui des fiches objet, sort et aptitude au #4
 Aide au #428. Les défauts relevés plus haut « pour le #418 » (filtre des sorts, « Nom affiché » clavier ouvert, boutons de
 « Objet du butin ») sont traités ; le titre d'une confirmation coupé à ×3 ne l'est pas.
 
+**Fait par le #419 (01/01/2027)** : barre d'onglets (`BottomTabBar`, aussi sur la vue partagée et le groupe), bouton du dé,
+en-tête bois sur tous les écrans à bandeau (`WoodHeaderColumn`, `WoodBackHeader`, `WoodHeaderSurface`), barres système. Un
+nouvel écran à bandeau utilise `WoodHeaderColumn` et non `Column`, sinon la page ne passe pas sous le trait de 3. Les 50 px
+du haut de la planche valent la barre d'état (47) **plus 3**, et non la barre d'état seule. Deux écarts assumés : sur Perso, le
+lien de partage a une zone de toucher de 32 de large (les trois icônes de la planche sont trop serrées pour 44) ; la roue
+dentée du groupe garde l'icône Material, le tracé de `GroupeTableauDeBord.dc.html:26` étant illisible.
+
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
 
@@ -239,7 +246,7 @@ son détail et la ligne lance l'attaque ; une infusion porte un mini-badge viole
 
 - Largeur 390 (planche) contre 411 dp (Pixel 7 Pro) : reprendre les valeurs fixes telles quelles en dp et laisser
   les éléments flexibles absorber l'écart, sans mise à l'échelle globale.
-- Barre d'état : les 50 px du haut de la planche sont la barre d'état (SafeArea).
+- Barre d'état : les 50 px du haut de la planche sont la barre d'état (SafeArea, 47) plus 3, voir le #419.
 - Interlignes CSS à reporter en `height:` explicites ; comparer les cotes, pas les pixels (rendu du texte différent).
 - Les données de Magnus diffèrent de celles des planches : comparer la structure et le style.
 - Le dé dessiné tient la place du modèle 3D : seuls le cadre, les textes et les tuiles sont au pixel.

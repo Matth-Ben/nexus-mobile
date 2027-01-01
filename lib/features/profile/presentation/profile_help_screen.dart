@@ -11,7 +11,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/menu_tile.dart';
 import '../../../core/widgets/settings_list_card.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import 'providers/package_info_provider.dart';
 import 'widgets/report_bug_sheet.dart';
@@ -77,7 +79,7 @@ class ProfileHelpScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profileHelpScreenTitle,
@@ -85,7 +87,8 @@ class ProfileHelpScreen extends ConsumerWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg)
+                  .aboveNavigationBar(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

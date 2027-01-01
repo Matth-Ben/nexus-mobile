@@ -19,6 +19,7 @@ import 'package:personnages/core/widgets/sheet_message_card.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -186,13 +187,11 @@ Future<void> _pump(
         child: child!,
       ),
       home: Scaffold(
-        body: Column(
+        body: WoodHeaderColumn(
           children: [
             WoodBackHeader(
               title: 'SAC',
-              titleContent: const CharacterInventoryHeaderTitle(),
               onBack: () {},
-              flushTrailing: true,
               trailing: CharacterInventoryHeaderActions(
                 controller: controller,
                 showSearch: detail.inventory.isNotEmpty,
@@ -275,7 +274,9 @@ void main() {
 
   group('cotes de la planche (critères 1.6)', () {
     testWidgets('1. en-tête : titre « SAC », « + » à 25 du bord, loupe à 57, '
-        'zones 44×44 contiguës', (tester) async {
+        'zones de 44 contiguës sur toute la hauteur de l’en-tête', (
+      tester,
+    ) async {
       await _pump(tester, _detail(_planche));
 
       final title = tester.widget<Text>(find.text('SAC'));
@@ -295,8 +296,8 @@ void main() {
 
       final add = tester.getRect(_add);
       final search = tester.getRect(_search);
-      expect(add, Rect.fromLTWH(346, add.top, 44, 44));
-      expect(search, Rect.fromLTWH(302, add.top, 44, 44));
+      expect(add, const Rect.fromLTWH(346, 0, 44, 45));
+      expect(search, const Rect.fromLTWH(302, 0, 44, 45));
       for (final (zone, finder) in [(add, _add), (search, _search)]) {
         final button = find.descendant(
           of: finder,
@@ -318,10 +319,10 @@ void main() {
 
       final tiles = find.byType(StatTile);
       expect(tiles, findsNWidgets(3));
-      final header = tester.getRect(find.byType(WoodBackHeader));
+      final wood = woodBottom(tester);
       final rects = [for (var i = 0; i < 3; i++) tester.getRect(tiles.at(i))];
       expect(rects.first.left, 16);
-      expect(rects.first.top - header.bottom, 12);
+      expect(rects.first.top - wood, 12);
       expect(rects.last.right, 374);
       for (final rect in rects) {
         expect(rect.height, 44);
@@ -380,7 +381,7 @@ void main() {
       );
     }
 
-    testWidgets('3. 10 entre tous les blocs, 88 sous le dernier', (
+    testWidgets('3. 10 entre tous les blocs, 82 sous le dernier', (
       tester,
     ) async {
       await _pump(tester, _detail(_planche));
@@ -396,7 +397,7 @@ void main() {
       }
       expect(
         tester.widget<ListView>(find.byType(ListView)).padding,
-        const EdgeInsets.fromLTRB(16, 0, 16, 88),
+        const EdgeInsets.fromLTRB(16, 0, 16, 82),
       );
     });
 
@@ -1165,8 +1166,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final field = tester.getRect(find.byType(SheetSearchField));
-      final header = tester.getRect(find.byType(WoodBackHeader));
-      expect(field.top - header.bottom, 12);
+      final wood = woodBottom(tester);
+      expect(field.top - wood, 12);
       expect(field.left, 16);
       expect(field.size, const Size(358, 34));
       expect(

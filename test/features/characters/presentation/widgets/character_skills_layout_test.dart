@@ -19,6 +19,7 @@ import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/sheet_segmented_control.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/core/widgets/wood_header_icon_button.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/characters/data/proficiency_catalog_repository.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -36,6 +37,7 @@ import 'package:personnages/features/characters/presentation/widgets/free_dice_r
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/sheet_glyph_finders.dart';
 
 /// Compétences de la planche : (nom, caractéristique, maîtrise, bonus).
 const _skills = [
@@ -140,12 +142,11 @@ Future<void> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('fr'),
         home: Scaffold(
-          body: Column(
+          body: WoodHeaderColumn(
             children: [
               WoodBackHeader(
                 title: 'APTITUDES',
                 onBack: () {},
-                flushTrailing: true,
                 trailing: WoodHeaderIconButton(
                   glyph: SheetGlyph.search,
                   tooltip: 'Rechercher une compétence',
@@ -163,6 +164,7 @@ Future<void> _pump(
             ],
           ),
           floatingActionButton: const FreeDiceRollButton(),
+          floatingActionButtonLocation: FreeDiceRollButton.location,
         ),
       ),
     ),
@@ -178,7 +180,7 @@ const _abbreviations = {
   'cha': 'CHA',
 };
 
-final _loupe = find.byType(WoodHeaderIconButton);
+final _loupe = findWoodHeaderButton(SheetGlyph.search);
 final _selector = find.byWidgetPredicate(
   (widget) => widget is SheetSegmentedControl,
 );
@@ -189,6 +191,11 @@ final _languages = find.byType(CharacterLanguagesCard);
 
 /// Liste défilante du volet affiché.
 final _list = find.byType(ListView);
+
+final _aptitudesSegment = find.descendant(
+  of: _selector,
+  matching: find.text('APTITUDES'),
+);
 
 Finder _row(int index) => find.byKey(ValueKey('skillRow-$index'));
 
@@ -276,7 +283,7 @@ void main() {
       '10 entre deux', (tester) async {
     await _pump(tester);
 
-    final header = tester.getRect(find.byType(WoodBackHeader));
+    final wood = woodBottom(tester);
     final blocks = [
       tester.getRect(_selector),
       tester.getRect(_field),
@@ -284,7 +291,7 @@ void main() {
       tester.getRect(_proficiencies),
       tester.getRect(_languages),
     ];
-    expect(blocks.first.top - header.bottom, 12);
+    expect(blocks.first.top - wood, 12);
     for (final (index, block) in blocks.indexed) {
       expect(block.left, 16, reason: 'bloc $index');
       expect(block.right, 374, reason: 'bloc $index');
@@ -297,10 +304,7 @@ void main() {
       }
     }
     // Ordonnées de la planche, en-tête à part.
-    expect(
-      [for (final b in blocks.take(3)) b.top - header.bottom],
-      [12, 62, 106],
-    );
+    expect([for (final b in blocks.take(3)) b.top - wood], [12, 62, 106]);
     expect(
       [for (final b in blocks.take(3)) b.height],
       [40, 34, closeTo(538, 1)],
@@ -323,7 +327,7 @@ void main() {
   });
 
   testWidgets('critère 28 : loupe de 18, centre à 25 du bord droit, zone de '
-      '44×44', (tester) async {
+      '44×45', (tester) async {
     await _pump(tester);
 
     final glyph = tester.getRect(
@@ -331,7 +335,7 @@ void main() {
     );
     expect(glyph.size, const Size.square(18));
     expect(390 - glyph.center.dx, 25);
-    expect(tester.getSize(_loupe), const Size.square(44));
+    expect(tester.getSize(_loupe), const Size(44, 45));
     expect(tester.getRect(_loupe).right, 390);
   });
 
@@ -341,7 +345,8 @@ void main() {
     await _pump(tester);
     expect(
       [for (final p in displayParagraphs(tester)) p.text.toPlainText()],
-      ['APTITUDES', 'COMPÉTENCES', 'APTITUDES'],
+      // Le sélecteur, puis le titre de l'en-tête.
+      ['COMPÉTENCES', 'APTITUDES', 'APTITUDES'],
     );
 
     await tester.enterText(find.byType(TextField), 'zzz');
@@ -437,7 +442,7 @@ void main() {
             await tester.drag(_list, const Offset(0, -9000));
             await tester.pumpAndSettle();
           }
-          await tester.tap(find.text('APTITUDES').last);
+          await tester.tap(_aptitudesSegment);
           await tester.pumpAndSettle();
           expect(_field, findsNothing);
 
@@ -746,7 +751,7 @@ void main() {
         invocations: const ['Armure des ombres'],
       ),
     );
-    await tester.tap(find.text('APTITUDES').last);
+    await tester.tap(_aptitudesSegment);
     await tester.pumpAndSettle();
 
     final first = tester.getRect(find.byType(SheetCard).first);

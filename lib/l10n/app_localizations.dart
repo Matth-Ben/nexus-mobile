@@ -2939,7 +2939,7 @@ abstract class AppLocalizations {
   /// **'Aucune compétence pour « {query} ».'**
   String characterSkillsTabBodyNoMatchMessage(String query);
 
-  /// Titre du bandeau bois de `ConnectionErrorState._Banner`, déjà en majuscules.
+  /// Titre de l'en-tête bois de `ConnectionErrorState`, déjà en majuscules.
   ///
   /// In fr, this message translates to:
   /// **'CONNEXION'**

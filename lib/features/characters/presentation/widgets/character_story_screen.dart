@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/wood_back_header.dart';
+import '../../../../core/widgets/wood_header_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_failure.dart';
@@ -73,7 +74,7 @@ class _LiveCharacterStoryScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.characterDetailTabStoryTitle,
@@ -118,7 +119,7 @@ class _StaticCharacterStoryScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.characterDetailTabStoryTitle,

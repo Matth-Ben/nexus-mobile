@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/characters/domain/custom_item_enrichment.dart';
 import 'package:personnages/features/combat/presentation/providers/grimoire_combat_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -35,7 +36,6 @@ import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/info_banner.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
-import 'package:personnages/core/widgets/wood_header_icon_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_class_choice.dart';
@@ -97,6 +97,7 @@ import 'package:personnages/features/characters/presentation/widgets/rest_button
 
 import '../../../core/widgets/display_scale_helpers.dart';
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   CharacterDetail? detailToReturn;
@@ -897,11 +898,11 @@ void main() {
   // Non-régression de la généricisation du 11/12/2026 (ancienne
   // `CharacterDetailTabBar` -> `BottomTabBar<CharacterDetailTab>`, voir
   // `core/widgets/bottom_tab_bar.dart`) : aucun changement visuel sur la
-  // fiche personnage — mêmes 5 icônes, même pastille dorée sur l'onglet
-  // actif, même hauteur minimale 62dp, même fond `woodMedium`.
+  // fiche personnage — 5 icônes et une pastille dorée sur l'onglet actif.
+  // Cotes de la planche V3 (ticket Project #7 #419).
   testWidgets(
     'pied de fiche : BottomTabBar<CharacterDetailTab> avec les 5 icônes, '
-    'pastille sur l\'onglet actif, hauteur 62dp',
+    'pastille sur l\'onglet actif, hauteur 51 + 3 de trait',
     (tester) async {
       fakeRepository.detailToReturn = _baseDetail;
 
@@ -910,22 +911,19 @@ void main() {
 
       final tabBarFinder = find.byType(BottomTabBar<CharacterDetailTab>);
       expect(tabBarFinder, findsOneWidget);
-      expect(tester.getSize(tabBarFinder).height, 62);
+      expect(tester.getSize(tabBarFinder).height, 54);
 
       for (final icon in const [
-        Icons.person,
-        Icons.star_outline,
-        Icons.auto_fix_high_outlined,
-        Icons.checkroom_outlined,
-        Icons.backpack_outlined,
+        SheetGlyph.person,
+        SheetGlyph.star,
+        SheetGlyph.wand,
+        SheetGlyph.shield,
+        SheetGlyph.bag,
       ]) {
-        // Scopé au pied de fiche (`tabBarFinder`) : `Icons.person` (onglet
-        // "Personnage") apparaît aussi ailleurs sur cet écran depuis le
-        // ticket Project #7 #346, point 5 — placeholder "disque plein" du
-        // portrait vide du composite radial (`_baseDetail` n'a pas de
-        // portrait).
+        // Limité au pied de fiche : d'autres parties de l'écran dessinent les
+        // mêmes glyphes.
         expect(
-          find.descendant(of: tabBarFinder, matching: find.byIcon(icon)),
+          find.descendant(of: tabBarFinder, matching: findSheetGlyph(icon)),
           findsOneWidget,
         );
       }
@@ -964,10 +962,9 @@ void main() {
 
   // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert de
   // Matthias, 11/12/2026) : bouton rond flottant, visible dès qu'une fiche
-  // est chargée, posé au-dessus de la `BottomTabBar` via
-  // `FloatingActionButtonLocation.endFloat`.
+  // est chargée, posé au-dessus de la `BottomTabBar`.
   testWidgets('bouton dé libre fixe : visible une fois la fiche chargée, posé '
-      'au-dessus de la BottomTabBar (FloatingActionButtonLocation.endFloat), '
+      'au-dessus de la BottomTabBar (FreeDiceRollButton.location), '
       'sémantique "Lancer un dé"', (tester) async {
     fakeRepository.detailToReturn = _baseDetail;
 
@@ -983,10 +980,7 @@ void main() {
           )
           .first,
     );
-    expect(
-      scaffold.floatingActionButtonLocation,
-      FloatingActionButtonLocation.endFloat,
-    );
+    expect(scaffold.floatingActionButtonLocation, FreeDiceRollButton.location);
 
     final handle = tester.ensureSemantics();
     final node = tester.getSemantics(find.byType(FreeDiceRollButton));
@@ -2455,7 +2449,7 @@ void main() {
     expect(find.text('Cheveux argentés.'), findsOneWidget);
     expect(find.text('HISTOIRE'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pumpAndSettle();
     expect(find.text('Halltesse Ambrelune'), findsOneWidget);
     expect(find.text('FICHE'), findsNothing);
@@ -2544,8 +2538,8 @@ void main() {
     );
 
     testWidgets('critère 28 (ticket #417) : loupe de 18 des onglets « Apt. » '
-        'et « Sorts », centre à 25 du bord droit, zone de 44×44, sans icône '
-        '« Infos »', (tester) async {
+        'et « Sorts », centre à 25 du bord droit, zone de 44 sur toute la '
+        'hauteur de l\'en-tête, sans icône « Infos »', (tester) async {
       fakeRepository.detailToReturn = _baseDetail.copyWith(
         spells: const [
           CharacterSpellEntry(
@@ -2566,7 +2560,7 @@ void main() {
         final header = find.byType(WoodBackHeader);
         final buttons = find.descendant(
           of: header,
-          matching: find.byType(WoodHeaderIconButton),
+          matching: findWoodHeaderButton(SheetGlyph.search),
         );
         expect(buttons, findsOneWidget, reason: tab);
         // Retour et loupe, rien d'autre.
@@ -2576,7 +2570,7 @@ void main() {
           reason: tab,
         );
         final box = tester.getRect(buttons);
-        expect(box.size, const Size.square(44), reason: tab);
+        expect(box.size, const Size(44, 45), reason: tab);
         expect(box.right, 800, reason: tab);
         final glyph = find.descendant(
           of: buttons,
@@ -2676,7 +2670,7 @@ void main() {
       );
       await pumpDetail(tester);
       await tester.pumpAndSettle();
-      final loupe = find.byType(WoodHeaderIconButton);
+      final loupe = findWoodHeaderButton(SheetGlyph.search);
       for (final (tab, content) in [
         ('APT.', 'LES 18 COMPÉTENCES'),
         ('SORTS', 'Bouclier'),
@@ -2710,7 +2704,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('SORTS'));
       await tester.pumpAndSettle();
-      expect(find.byType(WoodHeaderIconButton), findsNothing);
+      expect(findWoodHeaderButton(SheetGlyph.search), findsNothing);
     });
 
     testWidgets('onglet « Sac » : rechargement en échec, la loupe et le « + » '

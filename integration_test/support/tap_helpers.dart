@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 
 /// Timeout court (au lieu des 10 minutes par defaut de
 /// `WidgetTester.pumpAndSettle`) pour TOUS les `pumpAndSettle` de ce
@@ -209,3 +210,10 @@ Future<void> scrollUntilVisibleThenTap(
   // absent, plutôt qu'un échec silencieux).
   await tapText(tester, text);
 }
+
+/// Icône dessinée [glyph], équivalent de `find.byIcon` pour les écrans passés
+/// aux glyphes des planches (ticket Project #7 #419).
+Finder findSheetGlyph(SheetGlyph glyph) => find.byWidgetPredicate(
+  (widget) => widget is SheetGlyphIcon && widget.glyph == glyph,
+  description: 'glyphe ${glyph.name}',
+);

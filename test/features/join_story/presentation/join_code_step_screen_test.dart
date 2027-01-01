@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/join_story/presentation/join_code_step_screen.dart';
 
 import '../../../core/widgets/display_scale_helpers.dart';
@@ -101,7 +102,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_buildTestWidget());
 
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await tester.pumpAndSettle();
 
       expect(find.text('Liste des personnages'), findsOneWidget);

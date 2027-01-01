@@ -4,27 +4,31 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
+import 'sheet_glyph.dart';
+import 'wood_back_button.dart';
+import 'wood_header_icon_button.dart';
+import 'wood_header_surface.dart';
 
-/// Bandeau bois plein en tête d'écran, avec un bouton retour et un titre en
-/// majuscules (`font.display`) — voir
-/// `docs/cahier-des-charges/10-design-system.md` section 6.
+/// En-tête bois d'un écran : flèche de retour, titre et actions
+/// (`V3Perso.dc.html:20-29`, ticket Project #7 #419). Mêmes cotes partout, y
+/// compris hors Fiche V3.
 ///
-/// Extrait de `_Header` (`features/character_creation/presentation/race_step_screen.dart`,
-/// étape 1/9 "Race") en composant partagé (`core/widgets/`) à l'occasion de
-/// la fiche personnage (`features/characters/presentation/character_detail_screen.dart`,
-/// bandeau "FICHE"), qui a besoin exactement du même habillage sans barre de
-/// progression — pour ne pas dupliquer ce pattern une 3ᵉ fois. [title] est
-/// paramétrable ("CRÉATION", "FICHE", "RECADRAGE"...) là où l'original avait
-/// "CRÉATION" en dur.
+/// À placer en tête d'une [WoodHeaderColumn]. Sous la barre d'état, il mesure
+/// 3 + 28 (titre) + 11 + 3 (trait) = 45, et s'adapte à un [titleContent] ou à
+/// un titre plus haut. Le retour et [trailing] sont touchables sur toute cette
+/// hauteur.
 class WoodBackHeader extends StatelessWidget {
   const WoodBackHeader({
     required this.title,
     required this.onBack,
     this.trailing,
     this.titleContent,
-    this.flushTrailing = false,
+    this.bottom,
     super.key,
   });
+
+  /// Zone de tap du retour : jusqu'au titre.
+  static const double _backWidth = 48;
 
   /// Libellé affiché à droite de la flèche retour, déjà en majuscules
   /// (`font.display` ne transforme pas la casse automatiquement — voir
@@ -35,56 +39,48 @@ class WoodBackHeader extends StatelessWidget {
 
   final VoidCallback onBack;
 
-  /// Widget optionnel affiché à l'extrémité droite du bandeau (ex. un
-  /// `IconButton` "Ajouter une récompense" sur l'onglet "Inventaire" de la
-  /// fiche personnage, `presentation/character_detail_screen.dart`) — `null`
-  /// par défaut, comportement inchangé pour tous les usages existants
-  /// (`CRÉATION`/`FICHE`/`RECADRAGE`...). [title] reste enveloppé dans un
-  /// `Expanded` que [trailing] soit fourni ou non, pour ne rien changer à sa
-  /// position/son ellipsis quand ce dernier est absent.
+  /// Actions de droite, jusqu'au bord de l'écran : un [WoodHeaderIconButton] ou
+  /// une `Row` (`CrossAxisAlignment.stretch`) de ces boutons, qui portent la
+  /// marge droite. Étirées à la hauteur de l'en-tête.
   final Widget? trailing;
 
-  /// Contenu optionnel qui remplace le `DisplayText(title, ...)` par défaut,
-  /// à la même position (même `Expanded`, aligné à gauche de la flèche
-  /// retour, centré verticalement) — ticket Project #7, correctif visuel de
-  /// l'onglet "Personnage" (nom du personnage + sous-titre Race/Classe/
-  /// Niveau au lieu du titre générique "FICHE", voir
-  /// `character_detail_screen.dart`). `null` par défaut : comportement
-  /// inchangé pour tous les autres usages (les 3 autres onglets de la fiche,
-  /// `CRÉATION`, `RECADRAGE`...). [title] reste l'étiquette d'accessibilité
-  /// annoncée pour tout le bandeau, que [titleContent] soit fourni ou non —
-  /// décision de Matthias du 14/12/2026 : le nom/sous-titre visuels ne
-  /// remplacent pas l'annonce "FICHE" pour un lecteur d'écran.
+  /// Contenu optionnel qui remplace le titre, à la même position — ticket
+  /// Project #7, onglet "Personnage" (nom du personnage + sous-titre
+  /// Race/Classe/Niveau, voir `character_detail_screen.dart`). [title] reste
+  /// l'étiquette d'accessibilité annoncée pour tout le bandeau, que
+  /// [titleContent] soit fourni ou non — décision de Matthias du 14/12/2026 :
+  /// le nom/sous-titre visuels ne remplacent pas l'annonce "FICHE" pour un
+  /// lecteur d'écran.
   final Widget? titleContent;
 
-  /// `true` : [trailing] va jusqu'au bord droit de l'écran et porte ses propres
-  /// marges, pour des zones de tap de 44 collées au bord (onglet Sac,
-  /// `V3Sac.dc.html:25`, ticket Project #7 #416).
-  final bool flushTrailing;
+  /// Suite du bandeau sous le titre, au-dessus du trait (identité du profil,
+  /// `Profil.dc.html:20-30`).
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.sm,
-            AppSpacing.xs,
-            flushTrailing ? 0 : AppSpacing.sm,
-            AppSpacing.xs,
+    final bottom = this.bottom;
+    // `IntrinsicHeight` : la hauteur vient du titre, les boutons s'y étirent.
+    final row = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WoodHeaderIconButton(
+            key: WoodBackButton.buttonKey,
+            glyph: SheetGlyph.back,
+            glyphSize: WoodBackButton.glyphSize,
+            width: _backWidth,
+            glyphRight:
+                _backWidth - AppSpacing.pageSide - WoodBackButton.glyphSize,
+            onPressed: onBack,
           ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onBack,
-                icon: const Icon(
-                  Icons.arrow_back_ios_new,
-                  color: AppColors.textOnWood,
-                ),
+          Expanded(
+            child: Padding(
+              padding: WoodHeaderIconButton.paddingFor(
+                glyphRight: trailing == null ? AppSpacing.pageSide : 0,
               ),
-              Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
                 child: titleContent != null
                     ? Semantics(
                         container: true,
@@ -92,21 +88,49 @@ class WoodBackHeader extends StatelessWidget {
                         excludeSemantics: true,
                         child: titleContent,
                       )
-                    : DisplayText(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.display(
-                          fontSize: 11,
-                          color: AppColors.textOnWood,
-                        ),
-                      ),
+                    : _Title(title),
               ),
-              ?trailing,
-            ],
+            ),
           ),
-        ),
+          ?trailing,
+        ],
       ),
     );
+
+    return WoodHeaderSurface(
+      extendUnderTrait: bottom == null,
+      child: bottom == null
+          ? row
+          : Column(mainAxisSize: MainAxisSize.min, children: [row, bottom]),
+    );
   }
+}
+
+/// Titre d'onglet (`V3Apt.dc.html:23`, `padding:9px 0 8px`). Une ligne ; deux
+/// dès que la police du système est agrandie, pour ne pas couper un titre qui
+/// tenait.
+class _Title extends StatelessWidget {
+  const _Title(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 9, bottom: 8),
+    child: DisplayText(
+      title,
+      maxLines: AppTypography.textScaleOf(context) > 1 ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppTypography.pixelHeaderTitle.copyWith(
+        color: AppColors.textOnWood,
+        height: 1.5,
+      ),
+      // Interligne entre les deux lignes seulement : une ligne seule garde les
+      // 11 de la planche.
+      textHeightBehavior: const TextHeightBehavior(
+        applyHeightToFirstAscent: false,
+        applyHeightToLastDescent: false,
+      ),
+    ),
+  );
 }

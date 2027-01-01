@@ -18,6 +18,8 @@ import '../../../core/widgets/display_text.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/scene_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
+import '../../../core/widgets/wood_back_button.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../character_creation/presentation/providers/character_creation_draft_provider.dart';
 import '../../character_creation/presentation/providers/character_creation_return_route_provider.dart';
@@ -408,6 +410,7 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
     if (charactersAsync.hasError) {
       return ConnectionErrorState(
         onRetry: () => ref.invalidate(charactersProvider),
+        onBack: _goBack,
       );
     }
 
@@ -509,13 +512,15 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
                     ],
                   ),
                 ),
-                _buildFooter(
-                  context,
-                  characters: characters,
-                  side: side,
-                  availableHeight: constraints.maxHeight,
-                  largeText: largeText,
-                  compact: compact,
+                SnackBarFooter(
+                  child: _buildFooter(
+                    context,
+                    characters: characters,
+                    side: side,
+                    availableHeight: constraints.maxHeight,
+                    largeText: largeText,
+                    compact: compact,
+                  ),
                 ),
               ],
             );
@@ -775,13 +780,7 @@ class _Header extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
-        IconButton(
-          onPressed: onBack,
-          icon: const Icon(
-            Icons.arrow_back_ios_new,
-            color: AppColors.textOnWood,
-          ),
-        ),
+        WoodBackButton(onPressed: onBack),
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: DisplayText(

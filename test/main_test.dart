@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -52,6 +53,34 @@ void main() {
       version: '0.1.0',
       buildNumber: '1',
       buildSignature: '',
+    );
+  });
+
+  // Ticket Project #7 #419.
+  testWidgets('demande l\'affichage bord à bord au démarrage', (tester) async {
+    final calls = <MethodCall>[];
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        calls.add(call);
+        return null;
+      });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: AppBootstrap(
+          initialize: () => Completer<BootstrapResult>().future,
+        ),
+      ),
+    );
+
+    expect(
+      calls
+          .where((c) => c.method == 'SystemChrome.setEnabledSystemUIMode')
+          .map((c) => c.arguments),
+      ['SystemUiMode.edgeToEdge'],
     );
   });
 

@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/character_creation/domain/character_edit_snapshot.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_edit_session_provider.dart';
 import 'package:go_router/go_router.dart';
@@ -361,10 +362,7 @@ void main() {
       final woodBanner = find
           .ancestor(
             of: find.text('CRÉATION'),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is ColoredBox && widget.color == AppColors.woodMedium,
-            ),
+            matching: find.byType(WoodHeaderSurface),
           )
           .first;
       expect(

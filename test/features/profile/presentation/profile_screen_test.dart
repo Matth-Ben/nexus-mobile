@@ -33,6 +33,8 @@ import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/menu_tile.dart';
 import 'package:personnages/core/widgets/profile_avatar.dart';
 import 'package:personnages/core/widgets/settings_list_card.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
@@ -379,15 +381,26 @@ void main() {
     (tester) async {
       await pumpProfile(tester, user: _fakeUser(fullName: 'Aranea'));
 
-      final identityColoredBox = find.ancestor(
+      // Un seul bandeau pour le titre et l'identité, donc un seul trait
+      // (ticket Project #7 #419).
+      final wood = find.ancestor(
         of: find.byType(ProfileAvatar),
-        matching: find.byType(ColoredBox),
+        matching: find.byType(WoodHeaderSurface),
       );
-      expect(identityColoredBox, findsOneWidget);
+      expect(wood, findsOneWidget);
+      expect(find.byType(WoodHeaderSurface), findsOneWidget);
+      expect(
+        find.descendant(
+          of: wood,
+          matching: find.byKey(WoodBackButton.buttonKey),
+        ),
+        findsOneWidget,
+      );
 
       final scaffoldWidth = tester.getSize(find.byType(Scaffold)).width;
-      final identityWidth = tester.getSize(identityColoredBox).width;
-      expect(identityWidth, scaffoldWidth);
+      expect(tester.getSize(wood).width, scaffoldWidth);
+      final avatar = tester.getRect(find.byType(ProfileAvatar));
+      expect(avatar.center.dx, scaffoldWidth / 2);
     },
   );
 
@@ -619,7 +632,7 @@ void main() {
     await pumpProfile(tester, user: _fakeUser());
     expect(find.text('Ouvrir le profil'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Ouvrir le profil'), findsOneWidget);

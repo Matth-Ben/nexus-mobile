@@ -8,6 +8,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../domain/story_invite_failure.dart';
 import '../domain/story_preview.dart';
 import 'join_routes.dart';
@@ -62,7 +63,7 @@ class JoinConfirmationStepScreen extends ConsumerWidget {
 
     return Scaffold(
       body: previewAsync.when(
-        data: (preview) => Column(
+        data: (preview) => WoodHeaderColumn(
           children: [
             JoinStepHeader(
               stepTitle: 'Confirmation',
@@ -72,7 +73,7 @@ class JoinConfirmationStepScreen extends ConsumerWidget {
             Expanded(child: _buildConfirmation(context, preview)),
           ],
         ),
-        loading: () => Column(
+        loading: () => WoodHeaderColumn(
           children: [
             JoinStepMinimalHeader(onBack: () => _goBack(context)),
             const Expanded(
@@ -82,7 +83,7 @@ class JoinConfirmationStepScreen extends ConsumerWidget {
             ),
           ],
         ),
-        error: (error, stackTrace) => Column(
+        error: (error, stackTrace) => WoodHeaderColumn(
           children: [
             JoinStepMinimalHeader(onBack: () => _goBack(context)),
             Expanded(child: _buildError(context, ref, error)),

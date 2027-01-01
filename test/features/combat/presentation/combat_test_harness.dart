@@ -10,6 +10,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
+import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/features/combat/domain/combat_enums.dart';
 import 'package:personnages/features/combat/domain/combat_participant.dart';
 import 'package:personnages/features/combat/presentation/combat_screen.dart';
@@ -178,6 +180,7 @@ class CombatHarness {
     return UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
+        theme: AppTheme.light,
         routerConfig: router,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -185,7 +188,7 @@ class CombatHarness {
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(scale)),
-          child: child!,
+          child: SnackBarAwareScaffoldMessenger(child: child!),
         ),
       ),
     );

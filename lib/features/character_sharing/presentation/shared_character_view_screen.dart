@@ -12,6 +12,7 @@ import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_icon_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
@@ -112,7 +113,7 @@ class _SharedCharacterViewScreenState
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: currentDetail != null
@@ -132,13 +133,8 @@ class _SharedCharacterViewScreenState
               CharacterDetailTab.character => CharacterHeaderTitleContent(
                 detail: currentDetail,
               ),
-              CharacterDetailTab.inventory =>
-                const CharacterInventoryHeaderTitle(),
               _ => null,
             },
-            flushTrailing:
-                _tab == CharacterDetailTab.inventory ||
-                _tab == CharacterDetailTab.spells,
             // Lecture seule : la loupe du Sac et des Sorts, aucun « + ». Rien
             // quand l'écran d'erreur remplace une fiche encore en mémoire.
             trailing: switch (_tab) {
@@ -227,12 +223,10 @@ class _SharedCharacterViewScreenState
       // même garde que `bottomNavigationBar` ci-dessus (masqué pendant le
       // chargement/une erreur/un lien invalide) — jamais gaté par la
       // lecture seule (voir la doc de classe de `FreeDiceRollButton`).
-      // `FloatingActionButtonLocation.endFloat` se cale automatiquement
-      // au-dessus de la `BottomTabBar`.
       floatingActionButton: sharedAsync.value == null
           ? null
           : const FreeDiceRollButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FreeDiceRollButton.location,
     );
   }
 

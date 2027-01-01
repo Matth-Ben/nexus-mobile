@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'snack_bar_footer.dart';
 
 /// Contenu défilant au-dessus d'un pied fixe (ticket Project #7 #417).
 ///
@@ -23,6 +24,7 @@ class FooterScrollView extends StatelessWidget {
     required this.content,
     required this.footer,
     this.showScrollbar = false,
+    this.raisesSnackBars = false,
     super.key,
   });
 
@@ -35,6 +37,14 @@ class FooterScrollView extends StatelessWidget {
   /// basses n'en montrent pas.
   final bool showScrollbar;
 
+  /// Dans une page : ses messages passent au-dessus du pied tant qu'il est fixe
+  /// ([SnackBarFooter]).
+  final bool raisesSnackBars;
+
+  /// Au-delà, le pied défile avec le contenu.
+  static double _maxFooterHeight(BoxConstraints viewport) =>
+      viewport.maxHeight - minVisibleContent;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => _ScrollArea(
@@ -43,7 +53,12 @@ class FooterScrollView extends StatelessWidget {
       child: _FooterLayout(
         viewport: constraints,
         content: _ScrollArea(showScrollbar: showScrollbar, child: content),
-        footer: footer,
+        footer: raisesSnackBars
+            ? SnackBarFooter(
+                maxHeight: _maxFooterHeight(constraints),
+                child: footer,
+              )
+            : footer,
       ),
     ),
   );
@@ -143,14 +158,15 @@ class _RenderFooterLayout extends RenderBox
 
     footer.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
     final footerHeight = footer.size.height;
-    final room = _viewport.maxHeight - footerHeight;
-    final pinned = room >= FooterScrollView.minVisibleContent;
+    final pinned = footerHeight <= FooterScrollView._maxFooterHeight(_viewport);
     content.layout(
       BoxConstraints(
         minWidth: width,
         maxWidth: width,
         minHeight: math.max(0, _viewport.minHeight - footerHeight),
-        maxHeight: pinned ? room : double.infinity,
+        maxHeight: pinned
+            ? _viewport.maxHeight - footerHeight
+            : double.infinity,
       ),
       parentUsesSize: true,
     );

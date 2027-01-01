@@ -27,6 +27,7 @@ import 'package:personnages/core/widgets/info_banner.dart';
 import 'package:personnages/core/widgets/portrait_frame.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/app_update/data/app_version_repository.dart';
 import 'package:personnages/features/app_update/presentation/providers/app_version_providers.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
@@ -713,7 +714,7 @@ void main() {
       expect(find.text('GROUPES'), findsOneWidget);
       expect(find.byIcon(Icons.badge_outlined), findsOneWidget);
       expect(find.byIcon(Icons.person_outline), findsOneWidget);
-      expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+      expect(find.byKey(WoodBackButton.buttonKey), findsNothing);
     });
 
     testWidgets('le bouton "Voir mes personnages" précède le bouton profil '

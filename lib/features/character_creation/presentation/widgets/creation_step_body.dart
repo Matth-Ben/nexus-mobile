@@ -90,11 +90,14 @@ class CreationStatusBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!creationStepIsCompact(context)) {
-      return Column(
-        children: [
-          Expanded(child: body),
-          footer,
-        ],
+      return SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Expanded(child: body),
+            footer,
+          ],
+        ),
       );
     }
     return ListView(

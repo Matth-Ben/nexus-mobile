@@ -14,12 +14,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/groups/data/group_repository.dart';
 import 'package:personnages/features/groups/domain/group_failure.dart';
 import 'package:personnages/features/groups/domain/group_note_entry.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_notes_tab_body.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/sheet_glyph_finders.dart';
 
 /// Double minimal — seules les méthodes d'écriture du carnet de notes sont
 /// exercées par `GroupNotesTabBody`/son écran d'édition, le reste lève
@@ -207,7 +210,7 @@ void main() {
         find.byType(TextField).last,
         'Butin trouvé : 50 po.',
       );
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.addCallCount, 1);
@@ -242,7 +245,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField).last, 'Combat, corrigé.');
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pumpAndSettle();
 
       expect(fakeRepository.updateCallCount, 1);

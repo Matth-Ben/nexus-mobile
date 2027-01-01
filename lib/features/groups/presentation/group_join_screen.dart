@@ -1,3 +1,4 @@
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 
 import 'dart:async';
@@ -503,78 +504,75 @@ class _GroupJoinScreenState extends ConsumerState<GroupJoinScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Column(
+          WoodHeaderColumn(
             children: [
               WoodBackHeader(title: l10n.groupJoinTitle, onBack: _goBack),
               Expanded(
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_bannerMessage != null) ...[
-                          AlertBanner(message: _bannerMessage!.localized(l10n)),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        Text(
-                          l10n.groupJoinIntro,
-                          style: AppTypography.body(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        _SectionLabel(l10n.groupJoinCodeLabel),
-                        const SizedBox(height: AppSpacing.xs),
-                        _CodeField(
-                          controller: _codeController,
-                          enabled: !_isBusy,
-                          // Code modifié : l'erreur de code et le bandeau
-                          // portaient sur l'ancien code (sinon ils
-                          // resteraient à côté de l'aperçu du nouveau).
-                          onChanged: (_) => setState(() {
-                            _codeErrorMessage = null;
-                            _bannerMessage = null;
-                          }),
-                        ),
-                        if (codeErrorMessage != null) ...[
-                          const SizedBox(height: AppSpacing.xs),
-                          _CodeErrorHint(message: codeErrorMessage),
-                        ],
-                        if (preview != null) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          _GroupInvitePreviewCard(preview: preview),
-                        ] else if (isPreviewLoading) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          const _GroupInvitePreviewLoading(),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        _SectionLabel(l10n.groupJoinRoleLabel),
-                        const SizedBox(height: AppSpacing.xs),
-                        // Correctif F01 (`docs/retours-utilisateurs.md`) :
-                        // signale explicitement l'option "MJ — sans
-                        // personnage" avant même d'ouvrir la sheet de choix
-                        // de rôle (voir [GroupRoleTile]) — même texte que
-                        // `group_create_screen.dart`.
-                        Text(
-                          l10n.groupJoinRoleHelp,
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        _RoleSelectorTile(
-                          character: selectedCharacter,
-                          isGameMaster: _joinAsGameMaster,
-                          hasResolvedEmptyList: hasResolvedEmptyList,
-                          enabled: !_isBusy,
-                          onTap: () => _openRolePicker(charactersAsync),
-                        ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_bannerMessage != null) ...[
+                        AlertBanner(message: _bannerMessage!.localized(l10n)),
+                        const SizedBox(height: AppSpacing.md),
                       ],
-                    ),
+                      Text(
+                        l10n.groupJoinIntro,
+                        style: AppTypography.body(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      _SectionLabel(l10n.groupJoinCodeLabel),
+                      const SizedBox(height: AppSpacing.xs),
+                      _CodeField(
+                        controller: _codeController,
+                        enabled: !_isBusy,
+                        // Code modifié : l'erreur de code et le bandeau
+                        // portaient sur l'ancien code (sinon ils
+                        // resteraient à côté de l'aperçu du nouveau).
+                        onChanged: (_) => setState(() {
+                          _codeErrorMessage = null;
+                          _bannerMessage = null;
+                        }),
+                      ),
+                      if (codeErrorMessage != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        _CodeErrorHint(message: codeErrorMessage),
+                      ],
+                      if (preview != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        _GroupInvitePreviewCard(preview: preview),
+                      ] else if (isPreviewLoading) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        const _GroupInvitePreviewLoading(),
+                      ],
+                      const SizedBox(height: AppSpacing.lg),
+                      _SectionLabel(l10n.groupJoinRoleLabel),
+                      const SizedBox(height: AppSpacing.xs),
+                      // Correctif F01 (`docs/retours-utilisateurs.md`) :
+                      // signale explicitement l'option "MJ — sans
+                      // personnage" avant même d'ouvrir la sheet de choix
+                      // de rôle (voir [GroupRoleTile]) — même texte que
+                      // `group_create_screen.dart`.
+                      Text(
+                        l10n.groupJoinRoleHelp,
+                        style: AppTypography.body(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      _RoleSelectorTile(
+                        character: selectedCharacter,
+                        isGameMaster: _joinAsGameMaster,
+                        hasResolvedEmptyList: hasResolvedEmptyList,
+                        enabled: !_isBusy,
+                        onTap: () => _openRolePicker(charactersAsync),
+                      ),
+                    ],
                   ),
                 ),
               ),

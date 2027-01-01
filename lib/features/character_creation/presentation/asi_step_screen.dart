@@ -13,6 +13,8 @@ import '../../../core/widgets/segmented_toggle.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/step_progress_bar.dart';
 import '../../../core/widgets/stepper_counter.dart';
+import '../../../core/widgets/wood_back_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../characters/domain/level_up_feat_option.dart';
 import '../../characters/presentation/widgets/feat_info_panel.dart';
 import '../domain/ability_score_definitions.dart';
@@ -120,7 +122,7 @@ class AsiStepScreen extends ConsumerWidget {
     WidgetRef ref, {
     required Widget body,
   }) {
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           onBack: () => _goBack(context),
@@ -169,7 +171,7 @@ class AsiStepScreen extends ConsumerWidget {
       ),
     );
 
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           onBack: () => _goBack(context),
@@ -540,79 +542,69 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     const currentStep = AsiStepScreen._currentStep;
     const totalSteps = AsiStepScreen._totalSteps;
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                    const CreationModeTitle(),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onHelp,
-                      tooltip: 'Aide',
-                      icon: const Icon(
-                        Icons.help_outline,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                  ],
-                ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        Text(
-                          '$currentStep. Dons & augmentations',
-                          style: AppTypography.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textOnWood,
-                          ),
-                        ),
-                        Text(
-                          'Étape $currentStep / $totalSteps',
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textOnWoodMuted,
-                          ),
-                        ),
-                      ],
+              child: Row(
+                children: [
+                  WoodBackButton(onPressed: onBack),
+                  const CreationModeTitle(),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: onHelp,
+                    tooltip: 'Aide',
+                    icon: const Icon(
+                      Icons.help_outline,
+                      color: AppColors.textOnWood,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    StepProgressBar(
-                      totalSteps: totalSteps,
-                      currentStep: currentStep,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text(
+                        '$currentStep. Dons & augmentations',
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textOnWood,
+                        ),
+                      ),
+                      Text(
+                        'Étape $currentStep / $totalSteps',
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textOnWoodMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  StepProgressBar(
+                    totalSteps: totalSteps,
+                    currentStep: currentStep,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

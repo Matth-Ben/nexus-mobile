@@ -16,6 +16,7 @@ import '../../../core/widgets/dashed_border_painter.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/scene_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/sync_status_banner.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../app_update/presentation/widgets/update_suggested_banner.dart';
@@ -212,24 +213,31 @@ class _GroupListScreenState extends ConsumerState<GroupListScreen>
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.lg),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PrimaryButton(
-                            label: 'Créer un groupe',
-                            onPressed: () => context.push('/groups/new'),
+                  SnackBarFooter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        side,
+                        0,
+                        side,
+                        AppSpacing.lg,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: PrimaryButton(
+                              label: 'Créer un groupe',
+                              onPressed: () => context.push('/groups/new'),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: SecondaryButton(
-                            label: 'Rejoindre un groupe',
-                            onPressed: () => context.push('/groups/join'),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: SecondaryButton(
+                              label: 'Rejoindre un groupe',
+                              onPressed: () => context.push('/groups/join'),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],

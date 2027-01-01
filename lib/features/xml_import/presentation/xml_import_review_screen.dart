@@ -10,6 +10,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/tile_surface.dart';
 import '../../../core/widgets/alert_banner.dart';
+import '../../../core/widgets/footer_scroll_view.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
@@ -18,6 +19,9 @@ import '../../../core/widgets/sheet_dialog.dart';
 import '../../../core/widgets/sheet_footer.dart';
 import '../../../core/widgets/sheet_search_field.dart';
 import '../../../core/widgets/sheet_window.dart';
+import '../../../core/widgets/system_bars.dart';
+import '../../../core/widgets/wood_back_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_definitions.dart';
 import '../../character_creation/domain/character_creation_failure.dart';
@@ -116,7 +120,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
       body: Stack(
         children: [
           dataAsync.when(
-            data: (data) => Column(
+            data: (data) => WoodHeaderColumn(
               children: [
                 _Header(
                   title: 'VÉRIFICATION IMPORT',
@@ -126,7 +130,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
                 Expanded(child: _buildContent(context, data)),
               ],
             ),
-            loading: () => Column(
+            loading: () => WoodHeaderColumn(
               children: [
                 _Header(
                   title: 'VÉRIFICATION IMPORT',
@@ -152,7 +156,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
 
   Widget _buildError(BuildContext context, Object error) {
     if (error is XmlImportInvalidFileFailure) {
-      return Column(
+      return WoodHeaderColumn(
         children: [
           _Header(title: 'IMPORT XML', subtitle: null, onBack: _goBack),
           Expanded(
@@ -172,7 +176,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
     // sur le patron générique déjà utilisé par le reste de l'app
     // (message + bouton "Réessayer"), signalé ici plutôt qu'improvisé
     // silencieusement.
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           title: 'VÉRIFICATION IMPORT',
@@ -197,71 +201,71 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
       data.resolved,
     );
 
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.md,
-            ),
-            children: _buildRows(context, data),
-          ),
+    return FooterScrollView(
+      raisesSnackBars: true,
+      content: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            children: [
-              if (unresolvedCount == 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    'Tous les champs ont été reconnus automatiquement.',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accentTeal,
-                    ),
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    unresolvedCount == 1
-                        ? '1 champ nécessite une correction manuelle avant '
-                              'validation'
-                        : '$unresolvedCount champs nécessitent une '
-                              'correction manuelle avant validation',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accentBrick,
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: _buildRows(context, data),
+        ),
+      ),
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ).aboveNavigationBar(context),
+        child: Column(
+          children: [
+            if (unresolvedCount == 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  'Tous les champs ont été reconnus automatiquement.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentTeal,
                   ),
                 ),
-              if (_saveErrorMessage != null) ...[
-                AlertBanner(message: _saveErrorMessage!),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              PrimaryButton(
-                label: 'Valider le personnage',
-                isLoading: _isSaving,
-                onPressed: _isSaving
-                    ? null
-                    : () => _handleValidate(context, data, unresolvedCount),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  unresolvedCount == 1
+                      ? '1 champ nécessite une correction manuelle avant '
+                            'validation'
+                      : '$unresolvedCount champs nécessitent une '
+                            'correction manuelle avant validation',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentBrick,
+                  ),
+                ),
               ),
+            if (_saveErrorMessage != null) ...[
+              AlertBanner(message: _saveErrorMessage!),
+              const SizedBox(height: AppSpacing.sm),
             ],
-          ),
+            PrimaryButton(
+              label: 'Valider le personnage',
+              isLoading: _isSaving,
+              onPressed: _isSaving
+                  ? null
+                  : () => _handleValidate(context, data, unresolvedCount),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1414,56 +1418,46 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: IconButton(
-                  onPressed: onBack,
-                  icon: const Icon(
-                    Icons.arrow_back_ios_new,
-                    color: AppColors.textOnWood,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DisplayText(
-                        title,
-                        style: AppTypography.display(
-                          fontSize: 13,
-                          color: AppColors.textOnWood,
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 44,
+              height: 44,
+              child: WoodBackButton(onPressed: onBack),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DisplayText(
+                      title,
+                      style: AppTypography.display(
+                        fontSize: 13,
+                        color: AppColors.textOnWood,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        subtitle!,
+                        style: AppTypography.body(
+                          fontSize: 12,
+                          color: AppColors.textOnWoodMuted,
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          subtitle!,
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            color: AppColors.textOnWoodMuted,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-            ],
-          ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+          ],
         ),
       ),
     );

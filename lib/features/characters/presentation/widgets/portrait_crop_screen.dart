@@ -11,7 +11,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/secondary_button.dart';
+import '../../../../core/widgets/system_bars.dart';
 import '../../../../core/widgets/wood_back_header.dart';
+import '../../../../core/widgets/wood_header_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_failure.dart';
 import '../providers/character_detail_provider.dart';
@@ -133,7 +135,7 @@ class _PortraitCropScreenState extends ConsumerState<PortraitCropScreen> {
     return PopScope(
       canPop: !_isUploading,
       child: Scaffold(
-        body: Column(
+        body: WoodHeaderColumn(
           children: [
             WoodBackHeader(
               title: l10n.portraitCropScreenTitle,
@@ -192,7 +194,8 @@ class _PortraitCropScreenState extends ConsumerState<PortraitCropScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg)
+                  .aboveNavigationBar(context),
               child: Column(
                 children: [
                   if (_errorMessage != null) ...[

@@ -12,7 +12,9 @@ import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/menu_tile.dart';
 import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
@@ -192,7 +194,7 @@ class _CharacterShareScreenState extends ConsumerState<CharacterShareScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.characterShareScreenTitle,
@@ -224,7 +226,7 @@ class _CharacterShareScreenState extends ConsumerState<CharacterShareScreen> {
     final isActive = token != null && token.isNotEmpty;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg).aboveNavigationBar(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

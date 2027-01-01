@@ -14,6 +14,7 @@ import 'sheet_footer.dart';
 import 'sheet_glyph.dart';
 import 'sheet_round_button.dart';
 import 'sheet_search_field.dart';
+import 'system_bars.dart';
 import 'tap_target_extender.dart';
 
 /// Ouvre une fenêtre basse de la Fiche V3, dont [builder] renvoie une
@@ -164,48 +165,50 @@ class SheetWindow extends StatelessWidget {
           constraints: BoxConstraints(
             maxHeight: math.max(0, constraints.maxHeight - topGap),
           ),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.parchmentCard,
-              border: const Border(
-                top: BorderSide(
-                  color: AppColors.woodLight,
-                  width: AppBorders.cardEmphasis,
+          child: SystemBars.onLight(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.parchmentCard,
+                border: const Border(
+                  top: BorderSide(
+                    color: AppColors.woodLight,
+                    width: AppBorders.cardEmphasis,
+                  ),
                 ),
-              ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadius.sheet),
-              ),
-              boxShadow: AppShadows.sheet,
-            ),
-            // Au-dessus du parchemin, pour que l'encre d'appui s'y voie.
-            child: Material(
-              type: MaterialType.transparency,
-              child: Padding(
-                padding: EdgeInsets.only(
-                  top: AppBorders.cardEmphasis,
-                  bottom: keyboard,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet),
                 ),
-                child: Column(
-                  mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SheetWindowHeader(
-                      title: title,
-                      subtitle: subtitle,
-                      subtitleSemanticsLabel: subtitleSemanticsLabel,
-                      closeEnabled: closeEnabled,
-                    ),
-                    Flexible(
-                      fit: expand ? FlexFit.tight : FlexFit.loose,
-                      child: Theme(
-                        data: AppTheme.sheetWindow(Theme.of(context)),
-                        child: search == null
-                            ? _buildBody(bottomMargin)
-                            : _buildSearchBody(search, bottomMargin),
+                boxShadow: AppShadows.sheet,
+              ),
+              // Au-dessus du parchemin, pour que l'encre d'appui s'y voie.
+              child: Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: AppBorders.cardEmphasis,
+                    bottom: keyboard,
+                  ),
+                  child: Column(
+                    mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SheetWindowHeader(
+                        title: title,
+                        subtitle: subtitle,
+                        subtitleSemanticsLabel: subtitleSemanticsLabel,
+                        closeEnabled: closeEnabled,
                       ),
-                    ),
-                  ],
+                      Flexible(
+                        fit: expand ? FlexFit.tight : FlexFit.loose,
+                        child: Theme(
+                          data: AppTheme.sheetWindow(Theme.of(context)),
+                          child: search == null
+                              ? _buildBody(bottomMargin)
+                              : _buildSearchBody(search, bottomMargin),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

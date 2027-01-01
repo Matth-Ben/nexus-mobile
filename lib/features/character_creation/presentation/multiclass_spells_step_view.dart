@@ -14,6 +14,8 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/spell_level_tab_selector.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../../core/widgets/wood_back_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../characters/domain/invocations_known_progression.dart';
 import '../../characters/domain/warlock_pact.dart';
 import '../../characters/domain/warlock_pact_rewards.dart';
@@ -154,7 +156,7 @@ class _MulticlassSpellsStepViewState
   }
 
   Widget _statusBody({required Widget body}) {
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _MinimalHeader(onBack: _goBack, onHelp: _showHelp),
         Expanded(
@@ -185,7 +187,7 @@ class _MulticlassSpellsStepViewState
       // cet écran sans itération à proposer). Jamais bloquant : "Suivant"
       // actif, même convention que `_ExpertiseBody` ("aucune option
       // disponible").
-      return Column(
+      return WoodHeaderColumn(
         children: [
           _MinimalHeader(onBack: _goBack, onHelp: _showHelp),
           Expanded(
@@ -344,7 +346,7 @@ class _CasterItemView extends ConsumerWidget {
       selectedLevelOneSpells: selection.spells,
     );
 
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           title: '${item.className} (niveau ${item.classLevel})',
@@ -536,7 +538,7 @@ class _WarlockItemView extends ConsumerWidget {
         ) &&
         pactCanProceed;
 
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           title: 'Occultiste (niveau ${item.classLevel})',
@@ -856,87 +858,77 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                    const CreationModeTitle(),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onHelp,
-                      tooltip: 'Aide',
-                      icon: const Icon(
-                        Icons.help_outline,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                  ],
-                ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        Text(
-                          '8. Sorts — $title',
-                          style: AppTypography.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textOnWood,
-                          ),
-                        ),
-                        Text(
-                          'Étape $currentStep / $totalSteps',
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textOnWoodMuted,
-                          ),
-                        ),
-                      ],
+              child: Row(
+                children: [
+                  WoodBackButton(onPressed: onBack),
+                  const CreationModeTitle(),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: onHelp,
+                    tooltip: 'Aide',
+                    icon: const Icon(
+                      Icons.help_outline,
+                      color: AppColors.textOnWood,
                     ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text(
+                        '8. Sorts — $title',
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textOnWood,
+                        ),
+                      ),
+                      Text(
+                        'Étape $currentStep / $totalSteps',
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textOnWoodMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  StepProgressBar(
+                    totalSteps: totalSteps,
+                    currentStep: currentStep,
+                  ),
+                  if (progressBadge != null) ...[
                     const SizedBox(height: AppSpacing.sm),
-                    StepProgressBar(
-                      totalSteps: totalSteps,
-                      currentStep: currentStep,
-                    ),
-                    if (progressBadge != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      progressBadge!,
-                    ],
-                    if (tabSelector != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      tabSelector!,
-                    ],
+                    progressBadge!,
                   ],
-                ),
+                  if (tabSelector != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    tabSelector!,
+                  ],
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -951,36 +943,23 @@ class _MinimalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onBack,
-                icon: const Icon(
-                  Icons.arrow_back_ios_new,
-                  color: AppColors.textOnWood,
-                ),
-              ),
-              const CreationModeTitle(),
-              const Spacer(),
-              IconButton(
-                onPressed: onHelp,
-                tooltip: 'Aide',
-                icon: const Icon(
-                  Icons.help_outline,
-                  color: AppColors.textOnWood,
-                ),
-              ),
-            ],
-          ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            WoodBackButton(onPressed: onBack),
+            const CreationModeTitle(),
+            const Spacer(),
+            IconButton(
+              onPressed: onHelp,
+              tooltip: 'Aide',
+              icon: const Icon(Icons.help_outline, color: AppColors.textOnWood),
+            ),
+          ],
         ),
       ),
     );

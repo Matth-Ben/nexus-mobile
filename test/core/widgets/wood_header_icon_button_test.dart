@@ -1,5 +1,6 @@
-// Bouton d'en-tête bois de la Fiche V3 (ticket Project #7 #417). Son placement
-// dans l'en-tête est vérifié par les tests de mise en page de chaque onglet.
+// Bouton d'en-tête bois de la Fiche V3 (tickets Project #7 #417 et #419). Son
+// placement dans l'en-tête est vérifié par `wood_back_header_test.dart` et les
+// tests de mise en page de chaque onglet.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,10 +14,14 @@ Future<void> _pump(WidgetTester tester, VoidCallback? onPressed) =>
         home: Scaffold(
           body: Align(
             alignment: Alignment.topRight,
-            child: WoodHeaderIconButton(
-              glyph: SheetGlyph.search,
-              tooltip: 'Rechercher',
-              onPressed: onPressed,
+            // Hauteur de l'en-tête d'un onglet, que le bouton remplit.
+            child: SizedBox(
+              height: 45,
+              child: WoodHeaderIconButton(
+                glyph: SheetGlyph.search,
+                tooltip: 'Rechercher',
+                onPressed: onPressed,
+              ),
             ),
           ),
         ),
@@ -24,7 +29,7 @@ Future<void> _pump(WidgetTester tester, VoidCallback? onPressed) =>
     );
 
 void main() {
-  testWidgets('glyphe de 18 à 16 du bord, zone de 44×44 tappable aux coins', (
+  testWidgets('glyphe de 18 à 16 du bord, zone de 44×45 tappable aux coins', (
     tester,
   ) async {
     var taps = 0;
@@ -32,10 +37,11 @@ void main() {
 
     final box = tester.getRect(find.byType(WoodHeaderIconButton));
     final icon = find.byType(SheetGlyphIcon);
-    expect(box.size, const Size.square(44));
+    expect(box.size, const Size(44, 45));
     expect(tester.getSize(icon), const Size.square(18));
     expect(box.right - tester.getRect(icon).right, 16);
-    expect(tester.getCenter(icon).dy, box.center.dy);
+    // Centré sur les 28 du titre, entre 3 de marge et 14 de marge et trait.
+    expect(tester.getCenter(icon).dy, box.top + 3 + 14);
     expect(tester.widget<SheetGlyphIcon>(icon).color, AppColors.textOnWood);
 
     final zone = box.deflate(1);

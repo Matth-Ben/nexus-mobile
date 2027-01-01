@@ -26,6 +26,7 @@ import 'package:personnages/core/sync/sync_alerts_panel_providers.dart';
 import 'package:personnages/core/sync/sync_clock_provider.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/core/widgets/sync_alerts_sheet.dart';
@@ -35,6 +36,7 @@ import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_connectivity_checker.dart';
+import '../../support/system_bar_checks.dart';
 
 const _owner = 'owner-1';
 final _now = DateTime(2026, 11, 12, 12);
@@ -98,6 +100,7 @@ void main() {
         ...extra,
       ],
       child: MaterialApp(
+        theme: AppTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         locale: locale,
@@ -564,6 +567,45 @@ void main() {
       expect(top(tester, 'PV de Borin'), lessThan(top(tester, 'PV de Aria')));
       await finish(tester);
     });
+
+    // `MainActionsRapides.dc.html:104-108` (ticket Project #7 #419).
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(320, 568), 3.0),
+    ]) {
+      testWidgets('message par-dessus la fenêtre, au-dessus de la barre de '
+          'navigation, ${size.width} x$scale', (tester) async {
+        await add(tester, name: 'Aria');
+        await add(tester, name: 'Borin');
+        for (final bar in navigationBarHeights) {
+          await pumpApp(tester, size: size, scale: scale);
+          useSystemBars(tester, bottom: bar, size: size);
+          await open(tester);
+          await tester.ensureVisible(find.text('Écarter').first);
+          await tester.tap(find.text('Écarter').first);
+          await flushDb(tester);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.takeException(), isNull);
+
+          final box = tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(SnackBar),
+                  matching: find.byType(Material),
+                )
+                .first,
+          );
+          expect(box.bottom, size.height - bar - 10);
+          expect(box.top, greaterThanOrEqualTo(47));
+          expect(box.left, 18);
+          await tester.tap(find.text('ANNULER'));
+          await flushDb(tester);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(await inDb(tester), hasLength(2));
+          await finish(tester);
+        }
+      });
+    }
 
     testWidgets('« Écarter » ne touche pas aux écritures en attente', (
       tester,

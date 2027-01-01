@@ -12,7 +12,10 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/destructive_button.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 import '../../combat/presentation/providers/combat_providers.dart';
@@ -350,7 +353,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
           Expanded(
@@ -466,17 +469,19 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
           ),
         ),
         const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: PrimaryButton(
-            label: 'Enregistrer',
-            isLoading: _isSaving,
-            onPressed: _canSave ? _submitRename : null,
+        SnackBarFooter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ).aboveNavigationBar(context),
+            child: PrimaryButton(
+              label: 'Enregistrer',
+              isLoading: _isSaving,
+              onPressed: _canSave ? _submitRename : null,
+            ),
           ),
         ),
       ],

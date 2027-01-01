@@ -42,6 +42,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/network/env_config.dart';
 import 'package:personnages/core/widgets/numeric_amount_stepper.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_invite_code_chip.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -783,8 +784,8 @@ Finder get _profileButtonFinder => find.byWidgetPredicate(
 /// n'importe quel écran de ce scénario (fiche personnage, liste des
 /// personnages, écran Groupe, liste des groupes) en tapant le bouton retour
 /// autant de fois que nécessaire -- toutes les routes traversées par ce
-/// scénario partagent la même icône de retour (`WoodBackHeader`/
-/// `CharacterListScreen._Header`/`Icons.arrow_back_ios_new`). S'arrête dès
+/// scénario partagent la même clé de bouton retour (`WoodBackHeader`/
+/// `CharacterListScreen._Header`, `WoodBackButton.buttonKey`). S'arrête dès
 /// que le bouton profil de `GroupListScreen` ([_profileButtonFinder]) est
 /// visible, ou après 4 tentatives (garde-fou anti-boucle infinie).
 ///
@@ -796,7 +797,7 @@ Finder get _profileButtonFinder => find.byWidgetPredicate(
 Future<void> _goToRootScreen(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     if (_profileButtonFinder.evaluate().isNotEmpty) return;
-    final back = find.byIcon(Icons.arrow_back_ios_new);
+    final back = find.byKey(WoodBackButton.buttonKey);
     if (back.evaluate().isEmpty) break;
     await tester.tap(back.first);
     await pumpUntilSettled(tester, attempts: 4);

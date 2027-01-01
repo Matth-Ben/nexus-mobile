@@ -10,7 +10,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/system_bars.dart';
 import '../../../../core/widgets/wood_back_header.dart';
+import '../../../../core/widgets/wood_header_icon_button.dart';
+import '../../../../core/widgets/wood_header_surface.dart';
 import '../../domain/group_failure.dart';
 import '../../domain/group_note_entry.dart';
 import '../providers/group_providers.dart';
@@ -145,30 +149,28 @@ class _GroupNoteEntryEditScreenState
     return PopScope(
       canPop: !_isSaving,
       child: Scaffold(
-        body: Column(
+        body: WoodHeaderColumn(
           children: [
             WoodBackHeader(
               title: isEditing ? 'MODIFIER LA NOTE' : 'AJOUTER UNE NOTE',
               onBack: _cancel,
-              trailing: SizedBox(
-                width: 44,
-                height: 44,
-                child: _isSaving
-                    ? const Padding(
-                        padding: EdgeInsets.all(AppSpacing.sm),
+              trailing: _isSaving
+                  ? Container(
+                      width: WoodHeaderIconButton.tapWidth,
+                      padding: WoodHeaderIconButton.paddingFor(),
+                      alignment: Alignment.centerRight,
+                      child: const SizedBox.square(
+                        dimension: WoodHeaderIconButton.iconSize,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           color: AppColors.textOnWood,
                         ),
-                      )
-                    : IconButton(
-                        onPressed: _submit,
-                        icon: const Icon(
-                          Icons.check,
-                          color: AppColors.textOnWood,
-                        ),
                       ),
-              ),
+                    )
+                  : WoodHeaderIconButton(
+                      glyph: SheetGlyph.check,
+                      onPressed: _submit,
+                    ),
             ),
             if (_errorMessage != null)
               Padding(
@@ -208,7 +210,8 @@ class _GroupNoteEntryEditScreenState
             const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.lg)
+                    .aboveNavigationBar(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -193,6 +193,10 @@ abstract final class AppTypography {
   static TextStyle get pixelTab =>
       display(fontSize: 6.5, letterSpacing: 0, height: pixelNormalLineHeight);
 
+  /// Action d'un message de bas d'écran (« ANNULER »), 8 px.
+  static TextStyle get pixelSnackBarAction =>
+      display(fontSize: 8, letterSpacing: 0, height: pixelNormalLineHeight);
+
   /// Titre du lancer de dé plein écran (« DEXTÉRITÉ », « 2D6 + 3 »), 13 px.
   static TextStyle get pixelDiceTitle =>
       display(fontSize: 13, letterSpacing: 0, height: pixelNormalLineHeight);

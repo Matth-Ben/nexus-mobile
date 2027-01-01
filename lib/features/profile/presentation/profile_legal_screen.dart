@@ -5,7 +5,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/legal_section_block.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// Écran "Mentions légales / CGU", route `/profile/help/legal` — poussé
@@ -71,7 +73,7 @@ class ProfileLegalScreen extends StatelessWidget {
     final sections = _sections(l10n);
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profileLegalScreenTitle,
@@ -79,7 +81,8 @@ class ProfileLegalScreen extends StatelessWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg)
+                  .aboveNavigationBar(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

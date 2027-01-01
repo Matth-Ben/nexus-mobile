@@ -16,6 +16,8 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
+import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/features/app_update/data/app_version_repository.dart';
 import 'package:personnages/features/app_update/presentation/providers/app_version_providers.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
@@ -1165,21 +1167,38 @@ void main() {
         );
       });
 
-      testWidgets('aucune flèche retour dans le bandeau "CONNEXION" : '
-          '`CharacterListScreen` est l\'écran d\'accueil (route `/`), rien de '
-          'cohérent vers quoi revenir (écart assumé par rapport à la maquette, '
-          'voir la documentation de classe de `ConnectionErrorState`)', (
-        WidgetTester tester,
-      ) async {
-        fakeCharacterRepository.errorToThrow = const CharacterFailure(
-          'Impossible de charger vos personnages. Réessayez.',
-        );
+      for (final initialLocation in ['/', '/characters']) {
+        testWidgets('la flèche retour ramène à Groupes, liste ouverte '
+            '${initialLocation == '/' ? 'depuis Groupes' : 'sans page '
+                      'précédente'} (`ErreurReseau.dc.html:20-22`)', (
+          WidgetTester tester,
+        ) async {
+          fakeCharacterRepository.errorToThrow = const CharacterFailure(
+            'Impossible de charger vos personnages. Réessayez.',
+          );
 
-        await tester.pumpWidget(buildTestWidget());
-        await tester.pumpAndSettle();
+          await tester.pumpWidget(
+            buildTestWidget(initialLocation: initialLocation),
+          );
+          await tester.pumpAndSettle();
+          if (initialLocation == '/') {
+            unawaited(
+              GoRouter.of(tester.element(find.text('Écran Groupes')))
+                  .push('/characters'),
+            );
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('Connexion impossible'), findsOneWidget);
+          expect(find.byType(WoodBackHeader), findsOneWidget);
+          expect(find.text('Écran Groupes'), findsNothing);
 
-        expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
-      });
+          await tester.tap(find.byKey(WoodBackButton.buttonKey));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Écran Groupes'), findsOneWidget);
+          expect(find.text('Connexion impossible'), findsNothing);
+        });
+      }
     },
   );
 
@@ -1495,7 +1514,7 @@ void main() {
 
         expect(find.byIcon(Icons.groups_outlined), findsNothing);
         expect(find.byIcon(Icons.person_outline), findsNothing);
-        expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
+        expect(find.byKey(WoodBackButton.buttonKey), findsOneWidget);
       },
     );
 
@@ -1514,7 +1533,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Écran Groupes'), findsNothing);
 
-        await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+        await tester.tap(find.byKey(WoodBackButton.buttonKey));
         await tester.pumpAndSettle();
 
         expect(find.text('Écran Groupes'), findsOneWidget);
@@ -1532,7 +1551,7 @@ void main() {
       await tester.pumpWidget(buildTestWidget());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await tester.pumpAndSettle();
 
       expect(find.text('Écran Groupes'), findsOneWidget);
@@ -3103,7 +3122,7 @@ void main() {
                     ? 'TES AVENTURIERS'
                     : 'YOUR ADVENTURERS',
               );
-              final backArrow = find.byIcon(Icons.arrow_back_ios_new);
+              final backArrow = find.byKey(WoodBackButton.buttonKey);
               final titleRect = tester.getRect(title);
               final backRect = tester.getRect(backArrow);
               for (final r in [titleRect, backRect]) {

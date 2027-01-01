@@ -16,6 +16,7 @@ import 'package:personnages/core/widgets/sheet_message_card.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/core/widgets/wood_back_header.dart';
 import 'package:personnages/core/widgets/wood_header_icon_button.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
@@ -31,6 +32,7 @@ import 'package:personnages/l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/sheet_glyph_finders.dart';
 import '../../../../support/spell_row_finders.dart';
 
 CharacterDetailClassRow _class(int id, String name, [int level = 5]) =>
@@ -219,12 +221,11 @@ Future<void> _pump(
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('fr'),
         home: Scaffold(
-          body: Column(
+          body: WoodHeaderColumn(
             children: [
               WoodBackHeader(
                 title: 'SORTS',
                 onBack: () {},
-                flushTrailing: true,
                 trailing: shown.spells.isEmpty
                     ? null
                     : WoodHeaderIconButton(
@@ -245,6 +246,7 @@ Future<void> _pump(
             ],
           ),
           floatingActionButton: const FreeDiceRollButton(),
+          floatingActionButtonLocation: FreeDiceRollButton.location,
         ),
       ),
     ),
@@ -252,7 +254,7 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
-final _loupe = find.byType(WoodHeaderIconButton);
+final _loupe = findWoodHeaderButton(SheetGlyph.search);
 final _tiles = find.byType(CharacterSpellcastingTiles);
 final _slots = find.byType(CharacterSpellSlotsCard);
 final _preparation = find.byType(SpellPreparationCard);
@@ -332,7 +334,7 @@ void main() {
   testWidgets('critères 27, 41 : blocs de la planche, à 16 des bords, 12 sous '
       'l’en-tête, 10 entre deux', (tester) async {
     await _pump(tester);
-    final header = tester.getRect(find.byType(WoodBackHeader)).bottom;
+    final wood = woodBottom(tester);
     final blocks = [
       tester.getRect(_tiles),
       tester.getRect(_slots),
@@ -343,13 +345,13 @@ void main() {
     const board = [(101, 145), (155, 193.5), (203.5, 282.5), (292.5, null)];
     for (final (index, (top, bottom)) in board.indexed) {
       expect(
-        blocks[index].top - header + 89,
+        blocks[index].top - wood + 89,
         closeTo(top, 0.75),
         reason: 'bloc $index',
       );
       if (bottom != null) {
         expect(
-          blocks[index].bottom - header + 89,
+          blocks[index].bottom - wood + 89,
           closeTo(bottom, 0.75),
           reason: 'bloc $index',
         );
@@ -386,14 +388,14 @@ void main() {
   });
 
   testWidgets('critère 28 : loupe de 18, centre à 25 du bord droit, zone de '
-      '44×44, seul bouton d’en-tête', (tester) async {
+      '44×45, seul bouton d’en-tête avec le retour', (tester) async {
     await _pump(tester);
     final glyph = tester.getRect(
       find.descendant(of: _loupe, matching: find.byType(SheetGlyphIcon)),
     );
     expect(glyph.size, const Size.square(18));
     expect(390 - glyph.center.dx, 25);
-    expect(tester.getSize(_loupe), const Size.square(44));
+    expect(tester.getSize(_loupe), const Size(44, 45));
     expect(tester.getRect(_loupe).right, 390);
   });
 
@@ -495,10 +497,7 @@ void main() {
       expect(_preparation, findsNothing);
       expect(_loupe, findsNothing);
       final message = tester.getRect(find.byType(SheetMessageCard));
-      expect(
-        message.top - tester.getRect(find.byType(WoodBackHeader)).bottom,
-        closeTo(12, 0.01),
-      );
+      expect(message.top - woodBottom(tester), closeTo(12, 0.01));
       expect(find.text('Ce personnage ne lance pas de sorts.'), findsOneWidget);
     });
   });
@@ -692,11 +691,11 @@ void main() {
 
         final field = tester.getRect(find.byType(TextField));
         final button = tester.getRect(_filterButton);
-        final header = tester.getRect(find.byType(WoodBackHeader));
+        final wood = woodBottom(tester);
         expect(button.size, const Size.square(34));
         expect(button.right, width - 16);
         expect(button.left, greaterThan(field.right));
-        expect(field.top - header.bottom, lessThan(12 + 34 * scale));
+        expect(field.top - wood, lessThan(12 + 34 * scale));
       });
     }
 

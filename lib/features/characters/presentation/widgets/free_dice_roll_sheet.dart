@@ -11,6 +11,7 @@ import '../../domain/dice_roller.dart';
 import '../../domain/free_dice_range.dart';
 import '../../domain/signed_modifier_formatter.dart';
 import 'damage_roll_sheet.dart';
+import 'dice/dice_sheet_frame.dart';
 import 'dice/dice_sheet_header_bar.dart';
 
 /// Dés proposés par le sélecteur de type de dé, dans l'ordre d'affichage de
@@ -45,6 +46,8 @@ Future<void> showFreeDiceRollSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // Plus haute qu'un petit écran : son titre reste sous la barre d'état.
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (sheetContext) => const _FreeDiceRollSheetContent(),
@@ -114,141 +117,129 @@ class _FreeDiceRollSheetContentState extends State<_FreeDiceRollSheetContent> {
       fontWeight: FontWeight.w700,
     );
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DiceSheetHeaderBar(
-              title: l10n.freeDiceRollSheetTitle.toUpperCase(),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.freeDiceRollSheetDiceTypeGroupLabel,
-                      style: sectionLabelStyle,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Semantics(
-                      container: true,
-                      label: l10n.freeDiceRollSheetDiceTypeGroupLabel,
-                      child: Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.sm,
-                        children: [
-                          for (final sides in _freeDiceSides)
-                            _DiceTypeTile(
-                              sides: sides,
-                              selected: sides == _sides,
-                              onTap: () => _selectSides(sides),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      l10n.freeDiceRollSheetCountGroupLabel,
-                      style: sectionLabelStyle,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    if (_sides == 100)
-                      Text(
-                        l10n.freeDiceRollSheetD100CountNote,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      )
-                    else
-                      StepperCounter(
-                        value: _count,
-                        onIncrement: _count < _maxCount
-                            ? _incrementCount
-                            : null,
-                        onDecrement: _count > _minCount
-                            ? _decrementCount
-                            : null,
-                        decrementLabel:
-                            l10n.freeDiceRollSheetCountDecrementLabel,
-                        incrementLabel:
-                            l10n.freeDiceRollSheetCountIncrementLabel,
-                      ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      l10n.freeDiceRollSheetModifierGroupLabel,
-                      style: sectionLabelStyle,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        StepperButton(
-                          icon: Icons.remove,
-                          onPressed: _modifier > _minModifier
-                              ? _decrementModifier
-                              : null,
-                          semanticLabel:
-                              l10n.freeDiceRollSheetModifierDecrementLabel,
-                        ),
-                        SizedBox(
-                          width: 56,
-                          child: Text(
-                            SignedModifierFormatter.format(_modifier),
-                            textAlign: TextAlign.center,
-                            style: AppTypography.body(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        StepperButton(
-                          icon: Icons.add,
-                          onPressed: _modifier < _maxModifier
-                              ? _incrementModifier
-                              : null,
-                          semanticLabel:
-                              l10n.freeDiceRollSheetModifierIncrementLabel,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
+    return DiceSheetFrame(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DiceSheetHeaderBar(title: l10n.freeDiceRollSheetTitle.toUpperCase()),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _RangePreview(
-                    count: _count,
-                    sides: _sides,
-                    modifier: _modifier,
+                  Text(
+                    l10n.freeDiceRollSheetDiceTypeGroupLabel,
+                    style: sectionLabelStyle,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  PrimaryButton(
-                    key: const Key('freeDiceRollButton'),
-                    label: l10n.freeDiceRollSheetRollButton,
-                    onPressed: _roll,
+                  Semantics(
+                    container: true,
+                    label: l10n.freeDiceRollSheetDiceTypeGroupLabel,
+                    child: Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final sides in _freeDiceSides)
+                          _DiceTypeTile(
+                            sides: sides,
+                            selected: sides == _sides,
+                            onTap: () => _selectSides(sides),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    l10n.freeDiceRollSheetCountGroupLabel,
+                    style: sectionLabelStyle,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (_sides == 100)
+                    Text(
+                      l10n.freeDiceRollSheetD100CountNote,
+                      style: AppTypography.body(
+                        fontSize: 13,
+                        color: AppColors.textSecondary,
+                      ),
+                    )
+                  else
+                    StepperCounter(
+                      value: _count,
+                      onIncrement: _count < _maxCount ? _incrementCount : null,
+                      onDecrement: _count > _minCount ? _decrementCount : null,
+                      decrementLabel: l10n.freeDiceRollSheetCountDecrementLabel,
+                      incrementLabel: l10n.freeDiceRollSheetCountIncrementLabel,
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text(
+                    l10n.freeDiceRollSheetModifierGroupLabel,
+                    style: sectionLabelStyle,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      StepperButton(
+                        icon: Icons.remove,
+                        onPressed: _modifier > _minModifier
+                            ? _decrementModifier
+                            : null,
+                        semanticLabel:
+                            l10n.freeDiceRollSheetModifierDecrementLabel,
+                      ),
+                      SizedBox(
+                        width: 56,
+                        child: Text(
+                          SignedModifierFormatter.format(_modifier),
+                          textAlign: TextAlign.center,
+                          style: AppTypography.body(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      StepperButton(
+                        icon: Icons.add,
+                        onPressed: _modifier < _maxModifier
+                            ? _incrementModifier
+                            : null,
+                        semanticLabel:
+                            l10n.freeDiceRollSheetModifierIncrementLabel,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _RangePreview(
+                  count: _count,
+                  sides: _sides,
+                  modifier: _modifier,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                PrimaryButton(
+                  key: const Key('freeDiceRollButton'),
+                  label: l10n.freeDiceRollSheetRollButton,
+                  onPressed: _roll,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

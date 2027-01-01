@@ -7,6 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../character_creation/presentation/providers/character_creation_draft_provider.dart';
 import '../../character_creation/presentation/providers/character_creation_return_route_provider.dart';
 import '../../characters/domain/character_failure.dart';
@@ -122,7 +123,7 @@ class _JoinCharacterStepScreenState
     return Scaffold(
       body: Stack(
         children: [
-          Column(
+          WoodHeaderColumn(
             children: [
               JoinStepHeader(
                 stepTitle: 'Choix du personnage',

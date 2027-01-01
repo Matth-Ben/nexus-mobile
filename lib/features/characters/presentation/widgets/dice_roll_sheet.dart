@@ -15,6 +15,7 @@ import '../../domain/dice_roller.dart';
 import 'dice/d20_roll_sheet_state.dart';
 import 'dice/d20_roll_widgets.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_frame.dart';
 import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
@@ -202,127 +203,123 @@ class _DiceRollSheetContentState extends State<_DiceRollSheetContent>
     final isNatural20 = result.isNaturalTwenty;
     final isNatural1 = result.isNaturalOne;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DiceSheetHeaderBar(title: widget.label.toUpperCase()),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    RollModeSelector(
-                      mode: rollMode,
-                      // Changer de mode ne relance pas : seul "Relancer"
-                      // applique le nouveau mode.
-                      onChanged: (mode) => setState(() => rollMode = mode),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    // Région live : vide tant que le dé roule, le libellé complet
-                    // n'arrive (et n'est annoncé) qu'une fois le dé posé.
-                    DiceResultLiveRegion(
-                      key: resultKey,
-                      settled: rollSettled,
-                      label: _semanticsLabel(l10n, result),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Repli : si la couche plein écran échoue, l'ancien
-                          // dé statique reprend sa place dans la feuille.
-                          if (rollOverlayFailed)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.md,
-                              ),
-                              child: DieStaticFace(
-                                value: result.kept,
-                                emphasis: isNatural20
-                                    ? DieStaticFaceEmphasis.naturalTwenty
-                                    : isNatural1
-                                    ? DieStaticFaceEmphasis.naturalOne
-                                    : DieStaticFaceEmphasis.none,
-                              ),
+    return DiceSheetFrame(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DiceSheetHeaderBar(title: widget.label.toUpperCase()),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  RollModeSelector(
+                    mode: rollMode,
+                    // Changer de mode ne relance pas : seul "Relancer"
+                    // applique le nouveau mode.
+                    onChanged: (mode) => setState(() => rollMode = mode),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  // Région live : vide tant que le dé roule, le libellé complet
+                  // n'arrive (et n'est annoncé) qu'une fois le dé posé.
+                  DiceResultLiveRegion(
+                    key: resultKey,
+                    settled: rollSettled,
+                    label: _semanticsLabel(l10n, result),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Repli : si la couche plein écran échoue, l'ancien
+                        // dé statique reprend sa place dans la feuille.
+                        if (rollOverlayFailed)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.md,
                             ),
-                          const SizedBox(height: AppSpacing.md),
-                          // La formule (source de vérité) apparaît en fondu
-                          // en fin de lancer.
-                          FadeTransition(
-                            opacity: rollController.drive(
-                              CurveTween(
-                                curve: DiceEndFadeCurve(rollDurationSeconds),
-                              ),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                RollResultDetail(result: result),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  l10n.diceRollResultMode(
-                                    rollModeName(l10n, result.mode),
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  style: AppTypography.body(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                                if (isNatural20 || isNatural1) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  _NaturalBanner(isTwenty: isNatural20),
-                                ],
-                              ],
+                            child: DieStaticFace(
+                              value: result.kept,
+                              emphasis: isNatural20
+                                  ? DieStaticFaceEmphasis.naturalTwenty
+                                  : isNatural1
+                                  ? DieStaticFaceEmphasis.naturalOne
+                                  : DieStaticFaceEmphasis.none,
                             ),
                           ),
-                        ],
-                      ),
+                        const SizedBox(height: AppSpacing.md),
+                        // La formule (source de vérité) apparaît en fondu
+                        // en fin de lancer.
+                        FadeTransition(
+                          opacity: rollController.drive(
+                            CurveTween(
+                              curve: DiceEndFadeCurve(rollDurationSeconds),
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              RollResultDetail(result: result),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                l10n.diceRollResultMode(
+                                  rollModeName(l10n, result.mode),
+                                ),
+                                textAlign: TextAlign.center,
+                                style: AppTypography.body(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              if (isNatural20 || isNatural1) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                _NaturalBanner(isTwenty: isNatural20),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    // Avec `useResultLabel`, les actions sont dans un pied fixe
-                    // (jamais sous le pli à ×2,0/×3,0) ; sinon, comme avant,
-                    // « Relancer » reste dans la zone défilante.
-                    if (widget.useResultLabel == null) ...[
-                      const SizedBox(height: AppSpacing.lg),
-                      _rerollRow(l10n),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            if (widget.useResultLabel != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
-                ),
-                child: Column(
-                  key: const Key('diceRollFooter'),
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PrimaryButton(
-                      key: const Key('diceRollUseResult'),
-                      label: widget.useResultLabel!(result.total),
-                      // Inactif pendant le lancer : le total n'est connu du
-                      // joueur qu'une fois le dé posé.
-                      onPressed: isRolling
-                          ? null
-                          : () => Navigator.of(context).pop(result.total),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
+                  ),
+                  // Avec `useResultLabel`, les actions sont dans un pied fixe
+                  // (jamais sous le pli à ×2,0/×3,0) ; sinon, comme avant,
+                  // « Relancer » reste dans la zone défilante.
+                  if (widget.useResultLabel == null) ...[
+                    const SizedBox(height: AppSpacing.lg),
                     _rerollRow(l10n),
                   ],
-                ),
+                ],
               ),
-          ],
-        ),
+            ),
+          ),
+          if (widget.useResultLabel != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: Column(
+                key: const Key('diceRollFooter'),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  PrimaryButton(
+                    key: const Key('diceRollUseResult'),
+                    label: widget.useResultLabel!(result.total),
+                    // Inactif pendant le lancer : le total n'est connu du
+                    // joueur qu'une fois le dé posé.
+                    onPressed: isRolling
+                        ? null
+                        : () => Navigator.of(context).pop(result.total),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _rerollRow(l10n),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

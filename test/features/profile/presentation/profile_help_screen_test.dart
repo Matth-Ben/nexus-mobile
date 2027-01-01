@@ -37,6 +37,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:personnages/core/widgets/settings_list_card.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/onboarding/presentation/onboarding_screen.dart';
@@ -382,7 +383,7 @@ void main() {
     await _pumpScreen(tester);
     expect(find.text('Ouvrir'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Ouvrir'), findsOneWidget);

@@ -11,7 +11,9 @@ import '../../../core/widgets/menu_tile.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/profile_avatar.dart';
 import '../../../core/widgets/sheet_action_divider.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -177,7 +179,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(title: l10n.profileEditScreenTitle, onBack: _goBack),
           Expanded(
@@ -232,27 +234,29 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
-                    ),
-                    child: Column(
-                      children: [
-                        if (_errorMessage != null) ...[
-                          AlertBanner(message: _errorMessage!),
+                  SnackBarFooter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        0,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        children: [
+                          if (_errorMessage != null) ...[
+                            AlertBanner(message: _errorMessage!),
+                            const SizedBox(height: AppSpacing.sm),
+                          ],
+                          const SheetActionDivider(),
                           const SizedBox(height: AppSpacing.sm),
+                          PrimaryButton(
+                            label: l10n.profileEditSaveButton,
+                            isLoading: _isSaving,
+                            onPressed: _canSave ? _submit : null,
+                          ),
                         ],
-                        const SheetActionDivider(),
-                        const SizedBox(height: AppSpacing.sm),
-                        PrimaryButton(
-                          label: l10n.profileEditSaveButton,
-                          isLoading: _isSaving,
-                          onPressed: _canSave ? _submit : null,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],

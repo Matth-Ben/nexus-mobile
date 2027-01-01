@@ -17,6 +17,7 @@ import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/step_progress_bar.dart';
+import 'package:personnages/core/widgets/wood_header_surface.dart';
 import 'package:personnages/features/character_creation/domain/character_creation_draft.dart';
 import 'package:personnages/features/character_creation/presentation/appearance_and_backstory_step_screen.dart';
 import 'package:personnages/features/character_creation/presentation/providers/character_creation_draft_provider.dart';
@@ -178,10 +179,7 @@ void main() {
       final woodBanner = find
           .ancestor(
             of: find.text('CRÉATION'),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is ColoredBox && widget.color == AppColors.woodMedium,
-            ),
+            matching: find.byType(WoodHeaderSurface),
           )
           .first;
       expect(

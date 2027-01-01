@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Les 5 onglets de la fiche personnage — voir
@@ -28,27 +27,19 @@ import '../../../../l10n/app_localizations.dart';
 /// fonction `(l10n) => [...]`" déjà utilisé ailleurs dans ce dépôt pour le
 /// même problème sur des listes de catalogue.
 ///
-/// Le pied de fiche lui-même (barre d'onglets à icônes) n'est plus porté par
-/// ce fichier : depuis le 11/12/2026, il est rendu via le composant partagé
-/// générique `BottomTabBar<CharacterDetailTab>`
-/// (`core/widgets/bottom_tab_bar.dart`), construit à partir de [icon] et
-/// [label] à l'appel (`character_detail_screen.dart`/
-/// `shared_character_view_screen.dart`) — voir la doc de classe de
-/// `BottomTabBar` pour les valeurs visuelles (reprises à l'identique de
-/// l'ancienne `CharacterDetailTabBar` de ce fichier). Le nombre d'onglets
-/// reste inchangé à 5 par ce chantier (`story` retiré, `equipment` ajouté) :
-/// la règle de repli des libellés sous `BottomTabBar.compactWidth` (348 dp,
-/// calibrée pour 5 onglets) reste donc valable sans modification.
+/// Le pied de fiche lui-même est rendu par le composant partagé
+/// `BottomTabBar<CharacterDetailTab>` (`core/widgets/bottom_tab_bar.dart`), à
+/// partir de [icon] et [label] ; glyphes de `V3Perso.dc.html:270-287`.
 enum CharacterDetailTab {
-  character(Icons.person),
-  skills(Icons.star_outline),
-  spells(Icons.auto_fix_high_outlined),
-  equipment(Icons.checkroom_outlined),
-  inventory(Icons.backpack_outlined);
+  character(SheetGlyph.person),
+  skills(SheetGlyph.star),
+  spells(SheetGlyph.wand),
+  equipment(SheetGlyph.shield),
+  inventory(SheetGlyph.bag);
 
   const CharacterDetailTab(this.icon);
 
-  final IconData icon;
+  final SheetGlyph icon;
 
   /// Libellé affiché dans le pied de fiche (`BottomTabBar<CharacterDetailTab>`,
   /// voir `core/widgets/bottom_tab_bar.dart`), déjà en majuscules.

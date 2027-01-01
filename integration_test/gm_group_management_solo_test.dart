@@ -25,6 +25,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_invite_code_chip.dart';
 
 import 'support/app_launch.dart';
@@ -54,11 +55,11 @@ void main() {
 
       Future<void> goBack() async {
         // `.last` : si l'écran précédent reste monté sous celui-ci
-        // (Navigator), son propre bouton retour matcherait aussi ce même
-        // icône -- voir le commentaire de ce fichier plus bas pour le même
+        // (Navigator), son propre bouton retour matcherait aussi cette même
+        // clé -- voir le commentaire de ce fichier plus bas pour le même
         // raisonnement appliqué aux TextFormField d'une sheet de
         // confirmation.
-        await tester.tap(find.byIcon(Icons.arrow_back_ios_new).last);
+        await tester.tap(find.byKey(WoodBackButton.buttonKey).last);
         await pumpUntilSettled(tester, attempts: 6);
       }
 
