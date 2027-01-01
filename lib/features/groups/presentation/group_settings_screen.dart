@@ -12,6 +12,7 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/destructive_button.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_surface.dart';
@@ -350,27 +351,29 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
       _nameInitialized = true;
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.parchmentBg,
-      body: WoodHeaderColumn(
-        children: [
-          WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
-          Expanded(
-            child: detailAsync.when(
-              data: _buildBody,
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: AppColors.woodMedium),
-              ),
-              error: (error, stackTrace) => _ErrorState(
-                message: error is GroupFailure
-                    ? error.localized(context)
-                    : 'Impossible de charger ce groupe. Réessayez.',
-                onRetry: () =>
-                    ref.invalidate(groupDetailProvider(widget.groupId)),
+    return SnackBarFooterScope(
+      child: Scaffold(
+        backgroundColor: AppColors.parchmentBg,
+        body: WoodHeaderColumn(
+          children: [
+            WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
+            Expanded(
+              child: detailAsync.when(
+                data: _buildBody,
+                loading: () => const Center(
+                  child: CircularProgressIndicator(color: AppColors.woodMedium),
+                ),
+                error: (error, stackTrace) => _ErrorState(
+                  message: error is GroupFailure
+                      ? error.localized(context)
+                      : 'Impossible de charger ce groupe. Réessayez.',
+                  onRetry: () =>
+                      ref.invalidate(groupDetailProvider(widget.groupId)),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -468,17 +471,19 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
           ),
         ),
         const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            AppSpacing.sm,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ).aboveNavigationBar(context),
-          child: PrimaryButton(
-            label: 'Enregistrer',
-            isLoading: _isSaving,
-            onPressed: _canSave ? _submitRename : null,
+        SnackBarFooter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ).aboveNavigationBar(context),
+            child: PrimaryButton(
+              label: 'Enregistrer',
+              isLoading: _isSaving,
+              onPressed: _canSave ? _submitRename : null,
+            ),
           ),
         ),
       ],

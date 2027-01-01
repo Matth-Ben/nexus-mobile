@@ -49,6 +49,7 @@ void main() {
       h.repo.snapshot = fakeSnapshot(participants: roster);
       await h.pumpScreen(tester, size: _phone);
       await expectSystemBars(tester, icons: woodHeaderIcons, size: _phone);
+      if (!asPlayer) expectMessagesAboveFooter(tester);
     });
 
     testWidgets('$role : combat vide, puis terminé', (tester) async {

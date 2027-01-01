@@ -73,6 +73,8 @@ import 'package:personnages/features/characters/presentation/level_up_screen.dar
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../support/system_bar_checks.dart';
+
 class _AppliedLevelUp {
   const _AppliedLevelUp({
     required this.classId,
@@ -1112,6 +1114,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Bientôt disponible'), findsOneWidget);
+        expectMessagesAboveFooter(tester);
         // Aucune navigation : toujours sur l'étape "Points de vie".
         expect(find.text('Étape 1 sur 3 · Points de vie'), findsOneWidget);
       },

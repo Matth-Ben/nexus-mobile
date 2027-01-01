@@ -1811,5 +1811,6 @@ void main() {
     await settle(tester);
     expect(find.text('VALIDER LE PERSONNAGE'), findsOneWidget);
     await expectSystemBars(tester, icons: woodHeaderIcons);
+    expectMessagesAboveFooter(tester);
   });
 }

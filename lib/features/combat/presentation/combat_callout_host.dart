@@ -209,6 +209,11 @@ class _CombatCalloutHostState extends ConsumerState<CombatCalloutHost> {
         ? math.max(0, media.size.height - snackBarTop) + AppSpacing.sm
         : math.max(media.viewPadding.bottom, routes.visibleBottomBar) +
               AppSpacing.lg;
+    // Un long message en très grande police laisse moins de place au-dessus de
+    // lui : le signal se réduit (son texte défile) sous la barre d'état.
+    final room = keyboardOpen || snackBarTop == null
+        ? double.infinity
+        : snackBarTop - AppSpacing.sm - media.viewPadding.top;
     final padding = keyboardOpen
         ? EdgeInsets.fromLTRB(
             AppSpacing.lg,
@@ -227,7 +232,7 @@ class _CombatCalloutHostState extends ConsumerState<CombatCalloutHost> {
             child: _Callout(
               callout: shown,
               onScene: kSceneRouteNames.contains(routes.visiblePageName),
-              maxHeight: math.max(56, media.size.height * 0.25),
+              maxHeight: math.max(56, math.min(media.size.height * 0.25, room)),
               onOpen: () => _open(shown),
               onClose: () => ref
                   .read(combatCalloutControllerProvider.notifier)

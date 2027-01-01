@@ -19,6 +19,7 @@ import '../../../core/widgets/scene_scaffold.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/segmented_toggle.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/spell_level_tab_selector.dart';
 import '../../../core/widgets/stepper_counter.dart';
 import '../../character_creation/domain/ability_score_definitions.dart';
@@ -2537,36 +2538,43 @@ class _LevelUpScreenState extends ConsumerState<LevelUpScreen> {
             ),
           ),
         ),
-        _StepFooter(
-          onBack: _goBackToSheet,
-          onContinue: () => setState(() => _phase = _LevelUpPhase.abilities),
-        ),
-        // Lien "Voir l'historique des niveaux" sous le bouton "Continuer"
-        // (recettage direction-artistique du 13/09, point 3) : pas de vrai
-        // écran d'historique dans ce dépôt à ce jour, voir
-        // [_showLevelHistoryComingSoon].
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: InkWell(
-            onTap: _showLevelHistoryComingSoon,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Center(
-                child: Text(
-                  _l10n.levelUpScreenLevelHistoryLink,
-                  style: AppTypography.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ).copyWith(decoration: TextDecoration.underline),
+        SnackBarFooter(
+          child: Column(
+            children: [
+              _StepFooter(
+                onBack: _goBackToSheet,
+                onContinue: () =>
+                    setState(() => _phase = _LevelUpPhase.abilities),
+              ),
+              // Lien "Voir l'historique des niveaux" sous le bouton "Continuer"
+              // (recettage direction-artistique du 13/09, point 3) : pas de vrai
+              // écran d'historique dans ce dépôt à ce jour, voir
+              // [_showLevelHistoryComingSoon].
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: InkWell(
+                  onTap: _showLevelHistoryComingSoon,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Center(
+                      child: Text(
+                        _l10n.levelUpScreenLevelHistoryLink,
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ).copyWith(decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ],

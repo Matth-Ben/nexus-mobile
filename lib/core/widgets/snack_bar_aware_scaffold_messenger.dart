@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'snack_bar_body.dart';
+
 /// `ScaffoldMessenger` de l'app qui expose la `SnackBar` en cours
 /// ([SnackBarAwareScaffoldMessengerState.currentSnackBar]) : les signaux
 /// flottants posés au-dessus du navigateur (`CombatCallout`) se placent
@@ -12,8 +14,8 @@ import 'package:flutter/rendering.dart';
 /// Placé dans `MaterialApp.router(builder: ...)` avec la clé globale de
 /// l'app (`scaffoldMessengerKeyProvider`) : c'est le messager le plus proche
 /// de toutes les pages, donc celui auquel les `Scaffold` s'inscrivent et que
-/// `ScaffoldMessenger.of(context)` renvoie. Comportement des `SnackBar`
-/// inchangé.
+/// `ScaffoldMessenger.of(context)` renvoie. Chaque message y reçoit les marges
+/// de la planche ([SnackBarBody]), sans que les appels s'en occupent.
 class SnackBarAwareScaffoldMessenger extends ScaffoldMessenger {
   const SnackBarAwareScaffoldMessenger({required super.child, super.key});
 
@@ -35,7 +37,7 @@ class SnackBarAwareScaffoldMessengerState extends ScaffoldMessengerState {
     AnimationStyle? snackBarAnimationStyle,
   }) {
     final controller = super.showSnackBar(
-      snackBar,
+      _withBody(snackBar),
       snackBarAnimationStyle: snackBarAnimationStyle,
     );
     _queue.add(snackBar);
@@ -47,6 +49,34 @@ class SnackBarAwareScaffoldMessengerState extends ScaffoldMessengerState {
       }),
     );
     return controller;
+  }
+
+  /// Copie de [snackBar] au contenu posé dans un [SnackBarBody] (mêmes champs
+  /// que `SnackBar.withAnimation`).
+  static SnackBar _withBody(SnackBar snackBar) {
+    if (snackBar.content is SnackBarBody) return snackBar;
+    return SnackBar(
+      key: snackBar.key,
+      content: SnackBarBody(child: snackBar.content),
+      backgroundColor: snackBar.backgroundColor,
+      elevation: snackBar.elevation,
+      margin: snackBar.margin,
+      padding: snackBar.padding ?? EdgeInsets.zero,
+      width: snackBar.width,
+      shape: snackBar.shape,
+      hitTestBehavior: snackBar.hitTestBehavior,
+      behavior: snackBar.behavior,
+      action: snackBar.action,
+      actionOverflowThreshold: snackBar.actionOverflowThreshold,
+      showCloseIcon: snackBar.showCloseIcon,
+      closeIconColor: snackBar.closeIconColor,
+      duration: snackBar.duration,
+      persist: snackBar.persist,
+      animation: snackBar.animation,
+      onVisible: snackBar.onVisible,
+      dismissDirection: snackBar.dismissDirection,
+      clipBehavior: snackBar.clipBehavior,
+    );
   }
 
   @override
@@ -75,7 +105,7 @@ class SnackBarAwareScaffoldMessengerState extends ScaffoldMessengerState {
 ///
 /// Le `Scaffold` affiche une copie de la `SnackBar` demandée
 /// (`SnackBar.withAnimation`) : elle est reconnue à son contenu, transmis
-/// tel quel.
+/// tel quel ou posé dans un [SnackBarBody].
 ///
 /// L'entrée d'une `SnackBar` anime une hauteur partielle ancrée en bas
 /// (`Align(heightFactor)`) : la hauteur pleine est lue sur l'enfant de cet
@@ -85,9 +115,14 @@ double? snackBarTopIn(BuildContext scope, SnackBar snackBar) {
   void visit(Element element) {
     if (found != null) return;
     final widget = element.widget;
-    if (widget is SnackBar && identical(widget.content, snackBar.content)) {
-      found = element;
-      return;
+    if (widget is SnackBar) {
+      final content = widget.content;
+      if (identical(content, snackBar.content) ||
+          (content is SnackBarBody &&
+              identical(content.child, snackBar.content))) {
+        found = element;
+        return;
+      }
     }
     element.visitChildElements(visit);
   }

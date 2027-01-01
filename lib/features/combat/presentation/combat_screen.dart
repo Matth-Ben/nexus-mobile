@@ -16,6 +16,7 @@ import '../../../core/widgets/pixel_icon.dart';
 import '../../../core/widgets/pixel_icons/combat_pixel_icons.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_surface.dart';
@@ -550,16 +551,18 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
             ),
     );
 
-    return Scaffold(
-      backgroundColor: AppColors.parchmentBg,
-      body: WoodHeaderColumn(
-        children: [
-          WoodBackHeader(
-            title: l10n.combatScreenTitle.toUpperCase(),
-            onBack: _goBack,
-          ),
-          Expanded(child: _body(context, l10n, state, detailAsync)),
-        ],
+    return SnackBarFooterScope(
+      child: Scaffold(
+        backgroundColor: AppColors.parchmentBg,
+        body: WoodHeaderColumn(
+          children: [
+            WoodBackHeader(
+              title: l10n.combatScreenTitle.toUpperCase(),
+              onBack: _goBack,
+            ),
+            Expanded(child: _body(context, l10n, state, detailAsync)),
+          ],
+        ),
       ),
     );
   }
@@ -1053,46 +1056,48 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
           ),
         ),
         if (isOwner)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Tooltip(
-                    message: canPilot ? '' : disabledHint,
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: PrimaryButton(
-                        key: const Key('combatNextTurn'),
-                        label: l10n.combatNextTurn,
-                        isLoading: _advancingTurn,
-                        onPressed: canPilot && !_advancingTurn
-                            ? _advanceTurn
-                            : null,
+          SnackBarFooter(
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Tooltip(
+                      message: canPilot ? '' : disabledHint,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: PrimaryButton(
+                          key: const Key('combatNextTurn'),
+                          label: l10n.combatNextTurn,
+                          isLoading: _advancingTurn,
+                          onPressed: canPilot && !_advancingTurn
+                              ? _advanceTurn
+                              : null,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Tooltip(
-                    message: canPilot ? '' : disabledHint,
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: PrimaryButton(
-                        key: const Key('combatAddMonster'),
-                        label: l10n.combatAddMonster,
-                        onPressed: canPilot ? _addMonster : null,
+                    const SizedBox(height: AppSpacing.sm),
+                    Tooltip(
+                      message: canPilot ? '' : disabledHint,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: PrimaryButton(
+                          key: const Key('combatAddMonster'),
+                          label: l10n.combatAddMonster,
+                          onPressed: canPilot ? _addMonster : null,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

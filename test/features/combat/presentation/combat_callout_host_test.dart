@@ -16,14 +16,17 @@ import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/router/app_router.dart';
 import 'package:personnages/core/router/route_stack_observer.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
+import 'package:personnages/core/widgets/undo_snack_bar.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
 import 'package:personnages/features/character_sharing/presentation/shared_character_view_screen.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart';
+import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/features/combat/domain/combat_notification.dart';
 import 'package:personnages/features/combat/presentation/combat_callout_host.dart';
 import 'package:personnages/features/combat/presentation/providers/combat_callout_providers.dart';
@@ -237,6 +240,7 @@ class _Host {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp.router(
+          theme: AppTheme.light,
           routerConfig: router,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -588,6 +592,63 @@ void main() {
       expect(tester.getRect(_callout()).bottom, closeTo(alone.bottom, 0.5));
       await h.dispose(tester);
     });
+
+    for (final (size, scale, message) in const [
+      (Size(390, 844), 1.0, 'Emplacement de niveau 1 utilisé'),
+      (Size(320, 568), 1.0, 'Emplacement de niveau 1 utilisé'),
+      (Size(320, 568), 3.0, 'Emplacement de niveau 1 utilisé'),
+      (
+        Size(320, 568),
+        3.0,
+        'Emplacement de niveau 1 utilisé. Sera synchronisé dès le retour du '
+            'réseau.',
+      ),
+    ]) {
+      testWidgets('message au-dessus du bouton du dé, ${size.width} x$scale, '
+          '${message.length} caractères : le signal est encore au-dessus, les '
+          'deux se touchent', (tester) async {
+        final h = _Host()..scale = scale;
+        await h.pump(tester, size: size);
+        unawaited(h.router.push('/groups/$_g1'));
+        await h.settle(tester);
+        h.controller.showFromPush(_turn);
+        await h.settle(tester);
+        tester.takeException();
+
+        showUndoSnackBar(
+          tester.element(find.byType(GroupScreen)),
+          message: message,
+          undoLabel: 'Annuler',
+          announcement: message,
+          onUndo: () => h.undone++,
+        );
+        await h.settle(tester);
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(SnackBar),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final callout = tester.getRect(_callout());
+        expect(
+          box.bottom,
+          lessThan(tester.getRect(find.byType(FreeDiceRollButton)).top),
+        );
+        expect(callout.overlaps(box), isFalse);
+        expect(callout.top, greaterThanOrEqualTo(24));
+
+        await tester.tap(find.text('ANNULER'));
+        await h.settle(tester);
+        expect(h.undone, 1);
+        await tester.tap(find.byKey(const Key('combatCalloutClose')));
+        await h.settle(tester);
+        expect(_callout(), findsNothing);
+        await h.dispose(tester);
+      });
+    }
 
     testWidgets('échec doux : SnackBar introuvable dans la page, le signal '
         'reste à sa place habituelle, sans exception', (tester) async {

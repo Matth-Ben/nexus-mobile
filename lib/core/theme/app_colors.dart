@@ -219,6 +219,11 @@ abstract final class AppColors {
   /// Même valeur que [darkSegmentedTrack], rôle distinct.
   static const Color sheetShadow = Color(0x59000000);
 
+  /// Fond d'un message de l'app (ticket Project #7 #419,
+  /// `MainActionsRapides.dc.html:104`, `#2b1a10`). Même valeur que
+  /// [textPrimary], rôle distinct.
+  static const Color snackBarBg = Color(0xFF2B1A10);
+
   // Bouton primaire : ombre portée basse ("effet pressable").
   static const Color primaryButtonShadow = Color(0xFF7A4D1F);
 

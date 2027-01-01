@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/snack_bar_footer.dart';
 
 /// Barre de navigation en gestes, puis avec les trois boutons.
 const List<double> navigationBarHeights = [24, 48];
@@ -82,6 +83,21 @@ Future<void> expectSystemBars(
       reason: 'marge comptée une seule fois : $ends',
     );
   }
+}
+
+/// Vérifie que les messages de la page passeraient au-dessus de son pied fixe :
+/// leur marge du bas couvre toute sa hauteur, sans compter deux fois la barre
+/// de navigation.
+void expectMessagesAboveFooter(WidgetTester tester) {
+  final footer = find.byType(SnackBarFooter);
+  final view = tester.view;
+  final bottom =
+      (view.physicalSize.height - view.viewPadding.bottom) /
+      view.devicePixelRatio;
+  expect(
+    Theme.of(tester.element(footer)).snackBarTheme.insetPadding?.bottom,
+    closeTo(bottom - tester.getRect(footer).top, 0.01),
+  );
 }
 
 /// `pumpAndSettle` sans attendre un indicateur de chargement.

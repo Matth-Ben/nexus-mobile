@@ -1,7 +1,8 @@
 // Affichage bord à bord de chaque écran (ticket Project #7 #419) : icônes des
 // barres du système lisibles, dernier élément au-dessus de la barre de
-// navigation en gestes (24) comme avec trois boutons (48). Combat, import XML et
-// fenêtres de dé : voir leurs propres tests.
+// navigation en gestes (24) comme avec trois boutons (48), messages au-dessus de
+// ce qui est fixe. Combat, import XML et fenêtres de dé : voir leurs propres
+// tests.
 
 import 'dart:io';
 
@@ -16,7 +17,10 @@ import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
+import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
+import 'package:personnages/core/widgets/snack_bar_footer.dart';
 import 'package:personnages/core/widgets/system_bars.dart';
+import 'package:personnages/core/widgets/undo_snack_bar.dart';
 import 'package:personnages/features/app_update/domain/app_version_check_result.dart';
 import 'package:personnages/features/app_update/domain/app_version_status.dart';
 import 'package:personnages/features/app_update/presentation/force_update_screen.dart';
@@ -36,6 +40,7 @@ import 'package:personnages/features/characters/presentation/providers/character
 import 'package:personnages/features/characters/presentation/providers/level_up_provider.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_story_screen.dart';
 import 'package:personnages/features/characters/presentation/widgets/connection_error_state.dart';
+import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/gallery_photo_viewer_screen.dart';
 import 'package:personnages/features/characters/presentation/widgets/portrait_crop_screen.dart';
 import 'package:personnages/features/combat/presentation/providers/combat_providers.dart';
@@ -214,6 +219,7 @@ Future<void> _open(WidgetTester tester, Widget home) async {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: const Locale('fr'),
+          builder: (_, child) => SnackBarAwareScaffoldMessenger(child: child!),
           routerConfig: GoRouter(
             routes: [GoRoute(path: '/', builder: (_, _) => home)],
           ),
@@ -444,5 +450,140 @@ void main() {
       ..padding = const FakeViewPadding(top: 47);
     await settle(tester);
     expect(tester.getRect(button).bottom, _phone.height - 270 - AppSpacing.lg);
+  });
+
+  group('message', () {
+    var undone = 0;
+    setUp(() => undone = 0);
+
+    Future<void> show(WidgetTester tester, String message) async {
+      showUndoSnackBar(
+        tester.element(find.byType(Scaffold).first),
+        message: message,
+        undoLabel: 'Annuler',
+        announcement: message,
+        onUndo: () => undone++,
+      );
+      await settle(tester);
+    }
+
+    /// Boîte visible du message, hors marges extérieures.
+    Rect box(WidgetTester tester) => tester.getRect(
+      find
+          .descendant(
+            of: find.byType(SnackBar),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+
+    // `null` : rien de fixe, le message est au-dessus de la barre de navigation.
+    final pages = <String, (Widget, SystemBarIcons, Type?)>{
+      'fiche': (
+        const CharacterDetailScreen(characterId: '1'),
+        lightIcons,
+        FreeDiceRollButton,
+      ),
+      'groupe': (
+        const GroupScreen(groupId: 'g'),
+        lightIcons,
+        FreeDiceRollButton,
+      ),
+      'liste des personnages': (
+        const CharacterListScreen(),
+        lightIcons,
+        SnackBarFooter,
+      ),
+      'Groupes': (const GroupListScreen(), lightIcons, SnackBarFooter),
+      'réglages du groupe': (
+        const GroupSettingsScreen(groupId: 'g'),
+        woodHeaderIcons,
+        SnackBarFooter,
+      ),
+      'profil : modifier': (
+        const ProfileEditScreen(),
+        woodHeaderIcons,
+        SnackBarFooter,
+      ),
+      'profil : aide': (const ProfileHelpScreen(), woodHeaderIcons, null),
+    };
+
+    for (final MapEntry(key: name, value: (home, icons, fixed))
+        in pages.entries) {
+      testWidgets('$name : au-dessus de ce qui est fixe, icônes lisibles, '
+          '« Annuler » touchable', (tester) async {
+        await _open(tester, home);
+        for (final bar in navigationBarHeights) {
+          useSystemBars(tester, bottom: bar, size: _phone);
+          await settle(tester);
+          await show(tester, 'Emplacement de niveau 1 utilisé');
+          expect(tester.takeException(), isNull);
+
+          final limit = fixed == null
+              ? _phone.height - bar
+              : tester.getRect(find.byType(fixed)).top;
+          expect(box(tester).bottom, closeTo(limit - 10, 0.01));
+          expect(box(tester).left, 18);
+          expect(box(tester).right, _phone.width - 18);
+          expect(sentIcons(), icons, reason: 'barre de $bar');
+
+          undone = 0;
+          await tester.tap(find.text('ANNULER'));
+          await settle(tester);
+          expect(undone, 1);
+          expect(find.byType(SnackBar), findsNothing);
+        }
+      });
+
+      testWidgets('$name : clavier ouvert', (tester) async {
+        await _open(tester, home);
+        useSystemBars(tester, bottom: 48, size: _phone);
+        tester.view
+          ..viewInsets = const FakeViewPadding(bottom: 270)
+          ..padding = const FakeViewPadding(top: 47);
+        await settle(tester);
+        await show(tester, 'Emplacement de niveau 1 utilisé');
+        expect(tester.takeException(), isNull);
+        expect(box(tester).bottom, lessThanOrEqualTo(_phone.height - 270 - 10));
+        if (fixed == SnackBarFooter) {
+          expect(
+            box(tester).bottom,
+            closeTo(tester.getRect(find.byType(SnackBarFooter)).top - 10, 0.01),
+          );
+        }
+        await tester.tap(find.text('ANNULER'));
+        await settle(tester);
+        expect(undone, 1);
+      });
+
+      testWidgets('$name : 320x568 en police x3, texte long', (tester) async {
+        const size = Size(320, 568);
+        const message =
+            'Emplacement de niveau 1 utilisé. Sera synchronisé dès le retour '
+            'du réseau.';
+        tester.platformDispatcher.textScaleFactorTestValue = 3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _open(tester, home);
+        for (final bar in navigationBarHeights) {
+          useSystemBars(tester, bottom: bar, size: size);
+          await settle(tester);
+          tester.takeException();
+          await show(tester, message);
+          expect(tester.takeException(), isNull);
+
+          expect(box(tester).top, greaterThanOrEqualTo(47));
+          final text = tester.getRect(find.text(message));
+          expect(text.top, greaterThanOrEqualTo(box(tester).top + 12));
+          expect(
+            text.bottom,
+            lessThanOrEqualTo(tester.getRect(find.text('ANNULER')).top),
+          );
+          undone = 0;
+          await tester.tap(find.text('ANNULER'));
+          await settle(tester);
+          expect(undone, 1);
+        }
+      });
+    }
   });
 }

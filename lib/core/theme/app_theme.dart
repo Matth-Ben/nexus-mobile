@@ -65,6 +65,29 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      // `MainActionsRapides.dc.html:104-108` (ticket Project #7 #419). Le thème
+      // ne règle ni les marges internes (`SnackBarBody`), ni la police de
+      // l'action (`showUndoSnackBar`), ni l'ombre : l'élévation en approche
+      // `0 6px 16px rgba(0,0,0,.35)`.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.snackBarBg,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.tile),
+        ),
+        insetPadding: const EdgeInsets.fromLTRB(
+          AppSpacing.sheetSide,
+          0,
+          AppSpacing.sheetSide,
+          AppSpacing.sm,
+        ),
+        contentTextStyle: AppTypography.body(
+          fontSize: 12,
+          color: AppColors.textOnWood,
+        ),
+        actionTextColor: AppColors.goldStart,
+      ),
     );
   }
 
