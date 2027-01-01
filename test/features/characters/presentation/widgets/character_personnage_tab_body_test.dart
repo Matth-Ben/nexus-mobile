@@ -12,19 +12,34 @@
 // place.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_class_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_personnage_tab_body.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_rest_and_conditions_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
+import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
+import 'package:personnages/features/characters/presentation/widgets/history_button.dart';
+import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/elyra_detail.dart';
+import '../../../../support/tap_zone.dart';
 
 const _longbow = CharacterInventoryItem(
   id: 'inv-1',
@@ -111,6 +126,7 @@ Future<void> _pump(
   VoidCallback? onTapManageSpells,
 }) => tester.pumpWidget(
   MaterialApp(
+    theme: AppTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('fr'),
@@ -123,6 +139,8 @@ Future<void> _pump(
         onTapEquipment: () {},
         onTapHistory: () {},
         onTapManageSpells: onTapManageSpells ?? () {},
+        onTapRest: readOnly ? null : () {},
+        onTapConditions: readOnly ? null : () {},
         onTapToggleInspiration: onTapToggleInspiration,
         onSetActiveWeaponSlot: onSetActiveWeaponSlot,
         readOnly: readOnly,
@@ -131,7 +149,146 @@ Future<void> _pump(
   ),
 );
 
+/// Blocs de la page, de haut en bas.
+final _blocks = [
+  find.byType(CharacterClassPillsRow),
+  find.byType(CharacterStatPillsRow),
+  find.byType(CharacterRadialVitalsHub),
+  find.byType(CharacterRestAndConditionsRow),
+  find.byType(CharacterSavingThrowsCard),
+  find.byType(CharacterEquippedWeaponsCard),
+  find.byType(CharacterReadySpellsCard),
+];
+
 void main() {
+  // `V3Perso.dc.html:31` : `padding:12px 16px 0; gap:10px` (ticket Project #7
+  // #420).
+  group('gabarit de la page', () {
+    for (final classes in [1, 2]) {
+      testWidgets('marges de 12 et 16, blocs à 10 ($classes classe(s))', (
+        tester,
+      ) async {
+        await useScaledView(tester, scale: 1, width: 390, height: 2400);
+        await _pump(
+          tester,
+          detail: elyraDetail.copyWith(
+            classes: [
+              ...elyraDetail.classes,
+              if (classes == 2)
+                const CharacterDetailClassRow(
+                  classId: 99,
+                  className: 'Guerrier',
+                  level: 2,
+                  isPrimary: false,
+                  savingThrowProficiencies: [],
+                  hitDie: 10,
+                ),
+            ],
+          ),
+        );
+        expect(tester.takeException(), isNull);
+
+        final blocks = classes == 2 ? _blocks : _blocks.skip(1).toList();
+        expect(_blocks.first, classes == 2 ? findsOneWidget : findsNothing);
+        expect(tester.getRect(blocks.first).top, 12);
+        for (final (index, block) in blocks.indexed) {
+          final rect = tester.getRect(block);
+          expect(rect.left, 16, reason: '$block');
+          expect(rect.right, 390 - 16, reason: '$block');
+          if (index > 0) {
+            expect(
+              rect.top - tester.getRect(blocks[index - 1]).bottom,
+              closeTo(10, 0.01),
+              reason: '$block',
+            );
+          }
+        }
+      });
+    }
+
+    testWidgets('82 libres en bas, sous le bouton de dé', (tester) async {
+      await useScaledView(tester, scale: 1, width: 390, height: 600);
+      await _pump(tester, detail: elyraDetail);
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(
+        600 - tester.getRect(find.byType(CharacterReadySpellsCard)).bottom,
+        closeTo(82, 0.01),
+      );
+    });
+
+    testWidgets('zones de toucher de 44 dans les écarts de la page', (
+      tester,
+    ) async {
+      await useScaledView(tester, scale: 1, width: 390, height: 2400);
+      await _pump(tester, detail: elyraDetail);
+
+      for (final button in [
+        find.byType(RestButton),
+        find.byType(HistoryButton),
+        find.byType(ConditionsAddSquareButton),
+      ]) {
+        expect(tapZone(tester, button).height, greaterThanOrEqualTo(43.5));
+      }
+      final hpPill = find.ancestor(
+        of: find.byKey(const Key('characterHpPill')),
+        matching: find.byType(TapTargetExtender),
+      );
+      expect(tapZone(tester, hpPill).height, closeTo(44, 0.25));
+    });
+
+    // D457 : rien de coupé ni de recouvert en portrait, sur le plus petit écran.
+    // La vue est haute pour monter toute la liste d'un coup.
+    for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+      for (final hp in [131, 0]) {
+        testWidgets(
+          'à 320 en police x$scale, $hp PV : aucun débordement ni mot '
+          'coupé, blocs à 10',
+          (tester) async {
+            await useScaledView(tester, scale: scale, width: 320, height: 6000);
+            await _pump(
+              tester,
+              detail: elyraDetail.copyWith(
+                currentHp: hp,
+                maxHp: 138,
+                temporaryHp: 12,
+                conditions: const [
+                  ConditionType.incapacitated,
+                  ConditionType.poisoned,
+                ],
+              ),
+            );
+            expect(tester.takeException(), isNull);
+
+            final blocks = _blocks.skip(1).take(4).toList();
+            for (final (index, block) in blocks.indexed) {
+              final rect = tester.getRect(block);
+              expect(rect.left, 16, reason: '$block');
+              expect(rect.right, 320 - 16, reason: '$block');
+              if (index > 0) {
+                expect(
+                  rect.top - tester.getRect(blocks[index - 1]).bottom,
+                  closeTo(10, 0.01),
+                  reason: '$block',
+                );
+              }
+              for (final paragraph in tester.renderObjectList<RenderParagraph>(
+                find.descendant(of: block, matching: find.byType(RichText)),
+              )) {
+                expectNoSplitWord(paragraph);
+                expect(
+                  paragraph.didExceedMaxLines,
+                  isFalse,
+                  reason: paragraph.text.toPlainText(),
+                );
+              }
+            }
+          },
+        );
+      }
+    }
+  });
+
   group('CharacterPersonnageTabBody (smoke)', () {
     testWidgets('rendu de base : cartes principales présentes', (tester) async {
       final detail = _detail(

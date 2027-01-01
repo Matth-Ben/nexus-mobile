@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 import '../../../../core/widgets/stat_tile.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -119,6 +120,7 @@ class CharacterStatPillsRow extends StatelessWidget {
           child: StatTile(
             label: l10n.characterStatPillsInspirationLabel,
             value: inspiration ? '✓' : '—',
+            valueGlyph: inspiration ? SheetGlyph.check : null,
             // Or sur crème (~2,4:1) : dérogation AA assumée, décision A de
             // Matthias du 29/12/2026 (dette D405), voir [StatTileVariant].
             variant: inspiration

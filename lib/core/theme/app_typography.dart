@@ -82,11 +82,6 @@ abstract final class AppTypography {
   /// autorisé et hauteur élastique du conteneur.
   static const double maxControlScaleFactor = 1.5;
 
-  /// Plafond du texte [body] jumelé à l'étiquette display PV de la carte
-  /// de signes vitaux (x1,6), uniquement dans un conteneur de taille contrainte
-  /// hors zone défilante, décision du 10/11/2026. Ne pas généraliser au corps.
-  static const double maxVitalsValueScaleFactor = 1.6;
-
   /// Taille de police système à partir de laquelle les tuiles de choix cessent
   /// de tronquer leurs libellés (retour à la ligne) et les étapes de
   /// l'assistant de création passent en mode « tout défile » (D192).
@@ -498,6 +493,18 @@ abstract final class AppTypography {
     height: workSansNormalLineHeight,
   );
 
+  /// Libellé d'un jet de sauvegarde (« FOR ») : 8/700,
+  /// [AppColors.textSecondary] (`V3Perso.dc.html:133`, ticket Project #7 #420).
+  /// Ligne de 9, comme [skillAbility] : le navigateur arrondit l'interligne
+  /// naturel.
+  static TextStyle get saveLabel => body(
+    fontSize: 8,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+    height: 9 / 8,
+  );
+
   /// Valeur d'un jet de sauvegarde : 13/800, interligne 1,2.
   static TextStyle get saveValue => body(
     fontSize: 13,
@@ -517,12 +524,16 @@ abstract final class AppTypography {
   );
 
   /// Valeur d'une caractéristique : 21/800, interligne 1.
+  ///
+  /// Interligne réparti dessus et dessous comme dans les planches, ici et dans
+  /// [modifierPill], [levelLabel] et [levelValue] (ticket Project #7 #420) :
+  /// Flutter remonterait ce chiffre de 1 dp.
   static TextStyle get abilityValue => body(
     fontSize: 21,
     fontWeight: FontWeight.w800,
     letterSpacing: 0,
     height: 1,
-  );
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
   /// Pastille de modificateur de caractéristique : 10/800, interligne 1,5
   /// (`line-height:15px`), [AppColors.abilityModifierPillText] (`#4A3120`,
@@ -534,7 +545,7 @@ abstract final class AppTypography {
     letterSpacing: 0,
     height: 1.5,
     color: AppColors.abilityModifierPillText,
-  );
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
   /// Libellé « NIV. » de l'anneau de portrait : 7/700, interlettrage 0,5,
   /// interligne 1 ([minBodyFontSize]), [AppColors.woodDark] (`#3E2415`).
@@ -544,7 +555,7 @@ abstract final class AppTypography {
     letterSpacing: 0.5,
     height: 1,
     color: AppColors.woodDark,
-  );
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
   /// Valeur du niveau dans l'anneau de portrait : 17/800, interligne 1.
   static TextStyle get levelValue => body(
@@ -552,7 +563,7 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w800,
     letterSpacing: 0,
     height: 1,
-  );
+  ).copyWith(leadingDistribution: TextLeadingDistribution.even);
 
   /// Pastille de PV sous le portrait : 13,5/800.
   static TextStyle get hpPill => body(
@@ -577,6 +588,34 @@ abstract final class AppTypography {
     fontWeight: FontWeight.w700,
     letterSpacing: 0,
     color: AppColors.textSecondary,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Nom de la classe principale dans sa pastille : 11/700,
+  /// [AppColors.woodDark] (`FicheV2Multi.dc.html:41`, ticket Project #7 #420).
+  static TextStyle get classPillName => body(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0,
+    color: AppColors.woodDark,
+    height: workSansNormalLineHeight,
+  );
+
+  /// Nom d'une classe secondaire dans sa pastille : 11/600,
+  /// [AppColors.abilityModifierPillText] (`#4A3120`,
+  /// `FicheV2Multi.dc.html:45`, ticket Project #7 #420).
+  static TextStyle get classPillNameSecondary => classPillName.copyWith(
+    fontWeight: FontWeight.w600,
+    color: AppColors.abilityModifierPillText,
+  );
+
+  /// Niveau dans le rond d'une pastille de classe : 9,5/800
+  /// (`FicheV2Multi.dc.html:42`, ticket Project #7 #420). Couleur donnée au
+  /// point d'usage.
+  static TextStyle get classPillLevel => body(
+    fontSize: 9.5,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
     height: workSansNormalLineHeight,
   );
 

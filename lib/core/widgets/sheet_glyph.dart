@@ -75,6 +75,10 @@ enum SheetGlyph {
   back,
   info,
   more,
+
+  /// Repos et histoire (`V3Perso.dc.html:120-121`, ticket Project #7 #420).
+  moon,
+  story,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -710,6 +714,50 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
       _circle(12, 5, 1.7)
         ..addPath(_circle(12, 12, 1.7), Offset.zero)
         ..addPath(_circle(12, 19, 1.7), Offset.zero),
+    ),
+  ],
+  // M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z (V3Perso.dc.html:120) :
+  // l'arc de 7 est trop court pour sa corde (14,85), un navigateur l'agrandit
+  // à 7,425
+  SheetGlyph.moon => [
+    _fill(
+      Path()
+        ..moveTo(20, 14.5)
+        ..arcToPoint(
+          const Offset(9.5, 4),
+          radius: const Radius.circular(8.5),
+          largeArc: true,
+        )
+        ..arcToPoint(
+          const Offset(20, 14.5),
+          radius: const Radius.circular(7.425),
+          clockwise: false,
+        )
+        ..close(),
+    ),
+  ],
+  // M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z ; M9 9h6M9 13h4
+  // (V3Perso.dc.html:121)
+  SheetGlyph.story => [
+    _line(
+      Path()
+        ..moveTo(5, 4)
+        ..lineTo(16, 4)
+        ..arcToPoint(const Offset(19, 7), radius: const Radius.circular(3))
+        ..lineTo(19, 20)
+        ..lineTo(8, 20)
+        ..arcToPoint(const Offset(5, 17), radius: const Radius.circular(3))
+        ..close(),
+      2,
+      cap: StrokeCap.butt,
+    ),
+    _line(
+      Path()
+        ..moveTo(9, 9)
+        ..lineTo(15, 9)
+        ..moveTo(9, 13)
+        ..lineTo(13, 13),
+      1.8,
     ),
   ],
 };

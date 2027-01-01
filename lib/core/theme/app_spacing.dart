@@ -84,12 +84,6 @@ abstract final class AppRadius {
   /// `border-radius:5px`) : alias de [md].
   static const double segment = md;
 
-  /// Rayon de coin dédié au bouton "+" d'ajout de condition
-  /// ([ConditionsAddSquareButton], ticket Project #7 #352, point 3 —
-  /// `FicheV2Multi5.dc.html.html:166` : `border-radius:4px`) : alias de
-  /// [badge] depuis le ticket #415 (même valeur, pas de doublon).
-  static const double conditionsAddButton = badge;
-
   /// Rayon « pilule » (coins entièrement arrondis, quelle que soit la
   /// hauteur) du composant « puce de filtre pilule »
   /// (`core/widgets/pill_filter_chips.dart`, ticket Project #7 #377, spec

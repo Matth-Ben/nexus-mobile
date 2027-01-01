@@ -23,6 +23,7 @@ import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/cache_providers.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart'
@@ -70,7 +71,6 @@ import 'package:personnages/features/characters/domain/rest_type.dart';
 import 'package:personnages/features/characters/domain/reward_item_draft.dart';
 import 'package:personnages/features/characters/domain/weapon_slot.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
-import 'package:personnages/core/widgets/portrait_frame.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_tab_body.dart';
@@ -90,6 +90,7 @@ import 'package:personnages/features/groups/presentation/providers/group_provide
 import 'package:personnages/features/characters/presentation/widgets/character_class_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
@@ -1210,12 +1211,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('JETS DE SAUVEGARDE'), findsOneWidget);
-      expect(find.text('For'), findsOneWidget);
-      expect(find.text('Dex'), findsOneWidget);
-      expect(find.text('Con'), findsOneWidget);
-      expect(find.text('Int'), findsOneWidget);
-      expect(find.text('Sag'), findsOneWidget);
-      expect(find.text('Cha'), findsOneWidget);
+      for (final ability in ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA']) {
+        expect(
+          find.descendant(
+            of: find.byType(CharacterSavingThrowsCard),
+            matching: find.text(ability),
+          ),
+          findsOneWidget,
+          reason: ability,
+        );
+      }
     },
   );
 
@@ -2133,7 +2138,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('✓'), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.check), findsOneWidget);
     });
 
     testWidgets(
@@ -2296,7 +2301,7 @@ void main() {
       await pumpDetail(tester);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(PortraitFrame));
+      await tester.tap(find.byKey(const Key('characterPortraitTap')));
       await tester.pumpAndSettle();
 
       expect(find.text('Prendre une photo'), findsOneWidget);
@@ -2315,7 +2320,7 @@ void main() {
     await pumpDetail(tester);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(PortraitFrame));
+    await tester.tap(find.byKey(const Key('characterPortraitTap')));
     await tester.pumpAndSettle();
 
     expect(find.text('Retirer le portrait'), findsOneWidget);
@@ -3034,12 +3039,16 @@ void main() {
       });
     }
 
-    // Ticket Project #7 #358 (demande de Matthias du 16/12/2026) : annule
-    // les 3 branchements des tickets #340/#350/#354 (largeur de "Repos"
-    // variable, styles de chip/bouton "+" différents pour 1 condition) —
-    // comportement UNIQUE quel que soit le nombre de conditions actives.
+    // Demande de Matthias du 16/12/2026 (ticket Project #7 #358) : même
+    // comportement quel que soit le nombre de conditions actives. Cotes de la
+    // planche V3 (`V3Perso.dc.html:118-125`, ticket #420).
     group('ligne "Repos" + "État" unifiée, quel que soit le nombre de '
         'conditions actives (ticket Project #7 #358)', () {
+      final stripChevron = find.descendant(
+        of: find.byType(ConditionsScrollStrip),
+        matching: findSheetGlyph(SheetGlyph.chevron),
+      );
+
       // Boucle à l'EXTÉRIEUR de `testWidgets` (une invocation par cas, même
       // patron que le groupe "V3-4" de `condition_chips_test.dart`) : enchaîner
       // plusieurs `pumpDetail` DANS un seul test n'est pas un patron déjà
@@ -3052,11 +3061,8 @@ void main() {
         '2 conditions': [ConditionType.poisoned, ConditionType.prone],
       }.entries) {
         testWidgets(
-          '${entry.key} : le bouton "Repos" fait TOUJOURS exactement 74dp, '
-          'le séparateur vertical dividerMuted est TOUJOURS présent, '
-          'toujours `ConditionDotChip` + `ConditionsAddSquareButton` — plus '
-          'jamais `ConditionSoloChip`/`ConditionsAddFixedButton` (retirés, '
-          'aucun appelant restant)',
+          '${entry.key} : "Repos" fait 74 de large, un filet avant les '
+          'états et le « + »',
           (tester) async {
             fakeRepository.detailToReturn = _baseDetail.copyWith(
               conditions: entry.value,
@@ -3066,7 +3072,7 @@ void main() {
             await tester.pumpAndSettle();
 
             final width = tester.getSize(find.byType(RestButton)).width;
-            expect(width, 74);
+            expect(width, closeTo(74, 0.5));
             final dividers = tester
                 .widgetList<Container>(find.byType(Container))
                 .where((c) => c.color == AppColors.dividerMuted);
@@ -3080,17 +3086,19 @@ void main() {
               findsNWidgets(entry.value.length),
             );
             expect(find.byType(ConditionsAddSquareButton), findsOneWidget);
-            expect(find.byType(ConditionsScrollStrip), findsOneWidget);
+            expect(
+              find.byType(ConditionsScrollStrip),
+              entry.value.isEmpty ? findsNothing : findsOneWidget,
+            );
           },
         );
       }
 
       testWidgets(
         'peu de conditions (2, tient largement dans la largeur dispo) : le '
-        'bouton "+" vient APRÈS la bande, collé à elle (espace AppSpacing.xs '
-        'exact), de la place libre reste à droite du bouton — jamais de '
-        'chevron (ticket Project #7 #358, points 3 et 4 : `Flexible`, pas '
-        '`Expanded`, sur `ConditionsScrollStrip`)',
+        'bouton "+" vient APRÈS la bande, à 6 d\'elle, de la place libre '
+        'reste à droite du bouton, pas de chevron (ticket Project #7 #358, '
+        'points 3 et 4)',
         (tester) async {
           fakeRepository.detailToReturn = _baseDetail.copyWith(
             conditions: const [ConditionType.poisoned, ConditionType.prone],
@@ -3111,17 +3119,11 @@ void main() {
                 'la bande défilante doit être placée avant le bouton "+" '
                 'dans la ligne, pas après',
           );
-          // Collé : l'espacement entre la bande et le bouton est EXACTEMENT
-          // le `SizedBox(width: AppSpacing.xs)` de `_RestAndConditionsRow`,
-          // pas un grand espace vide.
-          expect(buttonRect.left - stripRect.right, 4);
-          // Écran de test 800dp large (voir `pumpDetail`), padding de page
-          // `AppSpacing.lg` (22dp) : il reste largement plus de 50dp libres
-          // après le bouton, la bande n'ayant pas été étirée pour le
-          // repousser au bord droit de la carte (régression visée par ce
-          // ticket, cf. `Expanded` avant correctif).
-          expect(800 - 22 - buttonRect.right, greaterThan(50));
-          expect(find.byIcon(Icons.chevron_right), findsNothing);
+          expect(buttonRect.left - stripRect.right, closeTo(6, 0.01));
+          // Écran de 800 : la bande n'est pas étirée pour repousser le bouton
+          // au bord droit.
+          expect(800 - AppSpacing.pageSide - buttonRect.right, greaterThan(50));
+          expect(stripChevron, findsNothing);
         },
       );
 
@@ -3138,7 +3140,7 @@ void main() {
           await pumpDetail(tester);
           await tester.pumpAndSettle();
 
-          expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+          expect(stripChevron, findsOneWidget);
           expect(
             find.byType(ConditionDotChip),
             findsNWidgets(ConditionType.values.length),
@@ -3146,9 +3148,8 @@ void main() {
           final buttonRect = tester.getRect(
             find.byType(ConditionsAddSquareButton),
           );
-          // Plus d'espace libre notable après le bouton : le total
-          // (Repos + bande + bouton) occupe toute la largeur disponible.
-          expect(800 - 22 - buttonRect.right, lessThan(5));
+          // La ligne occupe toute la largeur de la page.
+          expect(buttonRect.right, closeTo(800 - AppSpacing.pageSide, 0.01));
         },
       );
     });

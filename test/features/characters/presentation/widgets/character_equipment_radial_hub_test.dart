@@ -11,6 +11,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_inventory_item.dart';
@@ -19,6 +20,8 @@ import 'package:personnages/features/characters/presentation/widgets/character_e
 import 'package:personnages/features/characters/presentation/widgets/character_equipment_radial_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/tap_zone.dart';
 
 const _baseDetail = CharacterDetail(
   id: '1',
@@ -216,6 +219,23 @@ void main() {
       expect(find.text('5'), findsOneWidget);
     },
   );
+
+  // La page d'« Équip. » n'a pas d'hôte : le bloc porte le sien (ticket Project
+  // #7 #420).
+  testWidgets('médaillon et pastille de PV : zone de toucher de 44 dans le '
+      'bloc', (tester) async {
+    await _pumpEquipmentHub(tester, 390);
+
+    expect(
+      tester.getSize(find.byKey(const Key('characterLevelBubbleTapTarget'))),
+      const Size(44, 44),
+    );
+    final hpPill = find.ancestor(
+      of: find.byKey(const Key('characterHpPill')),
+      matching: find.byType(TapTargetExtender),
+    );
+    expect(tapZone(tester, hpPill).height, closeTo(44, 0.25));
+  });
 
   testWidgets('6 cercles occupés : libellés et pastilles attendus', (
     tester,

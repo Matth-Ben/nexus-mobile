@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/armor_proficiency_rules.dart';
 import '../../domain/armor_slot_rules.dart';
@@ -213,104 +214,123 @@ class CharacterPersonnageTabBody extends StatelessWidget {
       proficiencyBonus: proficiencyBonus,
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        if (vitalsDetail.classes.length > 1) ...[
-          CharacterClassPillsRow(
-            classes: vitalsDetail.classes,
-            onTap: () => _openClassesSheet(context),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        CharacterStatPillsRow(
-          speed: vitalsDetail.speed,
-          armorClass: vitalsDetail.armorClass,
-          armorClassBonus: vitalsDetail.armorClassBonus,
-          initiative: vitalsDetail.initiative,
-          inspiration: vitalsDetail.inspiration,
-          onTapInspiration: onTapToggleInspiration,
-          onTapInitiative: () => showDiceRollSheet(
-            context,
-            label: AppLocalizations.of(context)!.characterDetailInitiativeLabel,
-            modifier: vitalsDetail.initiative,
-          ),
-          onTapArmorClass: onTapAdjustArmorClass,
+    // Blocs dont la zone de toucher dépasse le dessin.
+    final head = [
+      if (vitalsDetail.classes.length > 1)
+        CharacterClassPillsRow(
+          classes: vitalsDetail.classes,
+          onTap: () => _openClassesSheet(context),
         ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterRadialVitalsHub(
+      CharacterStatPillsRow(
+        speed: vitalsDetail.speed,
+        armorClass: vitalsDetail.armorClass,
+        armorClassBonus: vitalsDetail.armorClassBonus,
+        initiative: vitalsDetail.initiative,
+        inspiration: vitalsDetail.inspiration,
+        onTapInspiration: onTapToggleInspiration,
+        onTapInitiative: () => showDiceRollSheet(
+          context,
+          label: AppLocalizations.of(context)!.characterDetailInitiativeLabel,
+          modifier: vitalsDetail.initiative,
+        ),
+        onTapArmorClass: onTapAdjustArmorClass,
+      ),
+      CharacterRadialVitalsHub(
+        detail: vitalsDetail,
+        onTapPortrait: onTapPortrait,
+        onTapAdjustHp: onTapAdjustHp,
+        onTapClasses: () => _openClassesSheet(context),
+        hpActionsDisabled: hpActionsDisabled,
+      ),
+      CharacterRestAndConditionsRow(
+        conditions: vitalsDetail.conditions,
+        onTapConditions: onTapConditions,
+        onTapRest: hpActionsDisabled ? null : onTapRest,
+        onTapHistory: onTapHistory,
+      ),
+      CharacterSavingThrowsCard(results: savingThrows),
+    ];
+    final cards = [
+      CharacterEquippedWeaponsCard(
+        weapons: vitalsDetail.inventory
+            .where((i) => i.isWeapon && i.equipped)
+            .toList(),
+        shields: _equippedShields(),
+        abilityScores: vitalsDetail.abilityScores,
+        proficiencyBonus: proficiencyBonus,
+        weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
+        activeSlot: vitalsDetail.activeWeaponSlot,
+        onSetActiveSlot: onSetActiveWeaponSlot,
+        onTapEquipment: onTapEquipment,
+        // Ticket Project #7 #375 (lève D93) : critère d'acceptation
+        // "affichée sur Perso/Apt./Sac" — voir aussi
+        // `character_inventory_item_card.dart` (onglet "Sac").
+        infusedItemNames: {
+          for (final infusion in vitalsDetail.knownInfusions)
+            if (infusion.assignedInventoryItemId != null)
+              infusion.assignedInventoryItemId!: infusion.name,
+        },
+        attackProfile: WeaponAttackProfile.fromDetail(vitalsDetail),
+        // Ticket Project #7 #378 : bouclier, états actifs et armure non
+        // maîtrisée (fiche du propriétaire seulement, comme l'onglet Sac)
+        // pour la feuille de jet d'attaque.
+        attackSituation: WeaponAttackSituation.fromDetail(
+          vitalsDetail,
+          evaluateArmorProficiency: !readOnly,
+        ),
+      ),
+      if (vitalsDetail.hasBladePact)
+        CharacterPactWeaponCard(
+          weapon: vitalsDetail.pactWeapon,
+          hasCursedBlade: vitalsDetail.hasCursedBladeSubclass,
+          onChangeForm: pactWeaponActionsDisabled ? null : onChangePactWeapon,
+          readOnly: readOnly,
+        ),
+      if (CharacterReadySpellsCard.hasContent(vitalsDetail))
+        CharacterReadySpellsCard(
           detail: vitalsDetail,
-          onTapPortrait: onTapPortrait,
-          onTapAdjustHp: onTapAdjustHp,
-          onTapClasses: () => _openClassesSheet(context),
-          hpActionsDisabled: hpActionsDisabled,
+          onTapManage: onTapManageSpells,
         ),
-        const SizedBox(height: AppSpacing.sm),
-        CharacterRestAndConditionsRow(
-          conditions: vitalsDetail.conditions,
-          onTapConditions: onTapConditions,
-          onTapRest: hpActionsDisabled ? null : onTapRest,
-          onTapHistory: onTapHistory,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        CharacterSavingThrowsCard(results: savingThrows),
-        const SizedBox(height: AppSpacing.md),
-        CharacterEquippedWeaponsCard(
-          weapons: vitalsDetail.inventory
-              .where((i) => i.isWeapon && i.equipped)
-              .toList(),
-          shields: _equippedShields(),
-          abilityScores: vitalsDetail.abilityScores,
-          proficiencyBonus: proficiencyBonus,
-          weaponProficiencyNames: vitalsDetail.weaponProficiencyNames,
-          activeSlot: vitalsDetail.activeWeaponSlot,
-          onSetActiveSlot: onSetActiveWeaponSlot,
-          onTapEquipment: onTapEquipment,
-          // Ticket Project #7 #375 (lève D93) : critère d'acceptation
-          // "affichée sur Perso/Apt./Sac" — voir aussi
-          // `character_inventory_item_card.dart` (onglet "Sac").
-          infusedItemNames: {
-            for (final infusion in vitalsDetail.knownInfusions)
-              if (infusion.assignedInventoryItemId != null)
-                infusion.assignedInventoryItemId!: infusion.name,
-          },
-          attackProfile: WeaponAttackProfile.fromDetail(vitalsDetail),
-          // Ticket Project #7 #378 : bouclier, états actifs et armure non
-          // maîtrisée (fiche du propriétaire seulement, comme l'onglet Sac)
-          // pour la feuille de jet d'attaque.
-          attackSituation: WeaponAttackSituation.fromDetail(
-            vitalsDetail,
-            evaluateArmorProficiency: !readOnly,
+      // `CharacterAppearanceCard` (7 champs Sexe/Âge/Taille/Poids/Yeux/
+      // Peau/Cheveux) n'est plus insérée ici depuis le recettage
+      // direction-artistique du 13/09 — absente de la maquette actuelle de
+      // cet onglet. Réintégrée dans l'onglet "Histoire" à la place (voir
+      // `character_story_tab_body.dart`), pas perdue pour le propriétaire :
+      // seul ce point d'insertion précis, propre à l'onglet "Personnage",
+      // est retiré.
+      if (CharacterAdventuresCard.hasContent(vitalsDetail))
+        CharacterAdventuresCard(detail: vitalsDetail, readOnly: readOnly),
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpacing.pageBottom),
+      children: [
+        // Hôte commun, marges et écarts compris : classes, pastille de PV,
+        // Repos, Histoire, états et « + », plus petits que 44, prennent leur
+        // zone de toucher autour d'eux.
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.pageSide,
+              AppSpacing.pageTop,
+              AppSpacing.pageSide,
+              AppSpacing.blockGap,
+            ),
+            child: _blocks(head),
           ),
         ),
-        if (vitalsDetail.hasBladePact) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterPactWeaponCard(
-            weapon: vitalsDetail.pactWeapon,
-            hasCursedBlade: vitalsDetail.hasCursedBladeSubclass,
-            onChangeForm: pactWeaponActionsDisabled ? null : onChangePactWeapon,
-            readOnly: readOnly,
-          ),
-        ],
-        if (CharacterReadySpellsCard.hasContent(vitalsDetail)) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterReadySpellsCard(
-            detail: vitalsDetail,
-            onTapManage: onTapManageSpells,
-          ),
-        ],
-        // `CharacterAppearanceCard` (7 champs Sexe/Âge/Taille/Poids/Yeux/
-        // Peau/Cheveux) n'est plus insérée ici depuis le recettage
-        // direction-artistique du 13/09 — absente de la maquette actuelle de
-        // cet onglet. Réintégrée dans l'onglet "Histoire" à la place (voir
-        // `character_story_tab_body.dart`), pas perdue pour le propriétaire :
-        // seul ce point d'insertion précis, propre à l'onglet "Personnage",
-        // est retiré.
-        if (CharacterAdventuresCard.hasContent(vitalsDetail)) ...[
-          const SizedBox(height: AppSpacing.md),
-          CharacterAdventuresCard(detail: vitalsDetail, readOnly: readOnly),
-        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.pageSide),
+          child: _blocks(cards),
+        ),
       ],
     );
   }
+
+  static Widget _blocks(List<Widget> blocks) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppSpacing.blockGap,
+    children: blocks,
+  );
 }

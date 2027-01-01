@@ -11,12 +11,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
 import 'package:personnages/core/widgets/segmented_toggle.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/dice_roller.dart';
 import 'package:personnages/features/characters/domain/saving_throw_calculator.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_saving_throws_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice_roll_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../support/tap_zone.dart';
 
 /// Random figé : `nextInt(20)` renvoie `valeur - 1`, donc chaque tirage vaut la
 /// valeur donnée. Lève une `RangeError` si un tirage de trop est effectué
@@ -446,7 +449,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        for (final text in ['For', 'Dex', 'Con', 'Int', 'Sag', 'Cha']) {
+        for (final text in ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA']) {
           final rect = tester.getRect(find.text(text));
           expect(rect.left, greaterThanOrEqualTo(0), reason: text);
           expect(rect.right, lessThanOrEqualTo(320), reason: text);
@@ -554,23 +557,22 @@ void main() {
       expect(find.text('WISDOM SAVING THROW'), findsOneWidget);
     });
 
-    testWidgets('chaque ligne fait au moins 44 dp de haut et de large', (
-      tester,
-    ) async {
-      await pumpCard(tester);
-      for (final label in [
-        'Sauvegarde de Force',
-        'Sauvegarde de Dextérité',
-        'Sauvegarde de Constitution',
-        "Sauvegarde d'Intelligence",
-        'Sauvegarde de Sagesse',
-        'Sauvegarde de Charisme',
-      ]) {
-        final size = tester.getSize(find.bySemanticsLabel(label));
-        expect(size.height, greaterThanOrEqualTo(44), reason: label);
-        expect(size.width, greaterThanOrEqualTo(44), reason: label);
-      }
-    });
+    // Case de 34,6 sur la planche : la zone de toucher déborde du dessin
+    // (ticket Project #7 #420).
+    testWidgets(
+      'chaque case se touche sur au moins 44 dp de haut et de large',
+      (tester) async {
+        await pumpCard(tester);
+        for (final text in ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA']) {
+          final cell = find.ancestor(
+            of: find.text(text),
+            matching: find.byType(TapTargetExtender),
+          );
+          expect(tapZone(tester, cell).height, greaterThanOrEqualTo(44));
+          expect(tapZoneAcross(tester, cell).width, greaterThanOrEqualTo(44));
+        }
+      },
+    );
 
     testWidgets('x2,0 sur 360 dp : aucune exception', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
