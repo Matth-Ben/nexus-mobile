@@ -108,6 +108,11 @@ void main() {
       tester.getRect(find.text('FOR')).left - tester.getRect(dot).right,
       closeTo(3, 0.01),
     );
+    // `vertical-align:1px` : 1 au-dessus du milieu du libellé.
+    expect(
+      tester.getCenter(find.text('FOR')).dy - tester.getCenter(dot).dy,
+      closeTo(1, 0.01),
+    );
     final dotDecoration =
         tester.widget<Container>(dot).decoration! as BoxDecoration;
     expect(dotDecoration.color, AppColors.goldEnd);

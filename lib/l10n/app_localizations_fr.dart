@@ -3193,6 +3193,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String characterReadySpellsCardChooseCastSemanticsLabel(String name) {
+    return 'Choisir comment lancer $name';
+  }
+
+  @override
   String get characterReadySpellsCardFiendishLegacyTitle => 'Legs fiélon';
 
   @override

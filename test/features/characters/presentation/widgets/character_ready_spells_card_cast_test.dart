@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_control_surface.dart';
 import 'package:personnages/core/widgets/sheet_dialog.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
@@ -80,6 +81,51 @@ Future<List<_Cast>> _pump(
   );
   return casts;
 }
+
+/// Sort du Legs fiélon 2024 : un lancer gratuit par repos long, et tout
+/// emplacement de son niveau.
+const _ray = CharacterSpellEntry(
+  id: 90,
+  name: 'Rayon empoisonné',
+  level: 1,
+  school: '',
+  status: SpellStatus.innate,
+  hasInnateRoute: true,
+  racialInnate: RacialInnateSpellTraits(
+    castableWithSlot: true,
+    fromLineage: true,
+    abilityRule: 'int|wis|cha',
+    spellcasting: InnateSpellcasting(
+      abilityKey: 'cha',
+      attackBonus: 5,
+      saveDc: 13,
+    ),
+  ),
+);
+
+/// Sort à double route (D43) : préparé par la classe et inné.
+const _dual = CharacterSpellEntry(
+  id: 91,
+  name: 'Lueurs féeriques',
+  level: 1,
+  school: '',
+  status: SpellStatus.prepared,
+  hasInnateRoute: true,
+  racialInnate: RacialInnateSpellTraits(),
+);
+
+CharacterDetail _tiefling(
+  CharacterSpellEntry spell,
+  List<CharacterSpellSlot> slots,
+) => elyraDetail.copyWith(
+  raceId: 9,
+  edition: '2024',
+  spellSlots: slots,
+  spells: [spell],
+);
+
+bool _enabled(WidgetTester tester, Finder button) =>
+    tester.widget<SheetButton>(button).onPressed != null;
 
 void main() {
   setUpAll(loadAppFonts);
@@ -264,44 +310,151 @@ void main() {
       await tester.pumpAndSettle();
       expect((spent?.level, spent?.isPact), (2, true));
     });
+  });
 
-    testWidgets('sort du legs sans emplacement de son niveau : confirmation, '
-        'puis l’usage gratuit', (tester) async {
-      const ray = CharacterSpellEntry(
-        id: 90,
-        name: 'Rayon empoisonné',
-        level: 1,
-        school: '',
-        status: SpellStatus.innate,
-        hasInnateRoute: true,
-        racialInnate: RacialInnateSpellTraits(
-          castableWithSlot: true,
-          fromLineage: true,
-          abilityRule: 'int|wis|cha',
-          spellcasting: InnateSpellcasting(
-            abilityKey: 'cha',
-            attackBonus: 5,
-            saveDc: 13,
-          ),
-        ),
+  group('sort avec un lancer gratuit et une route « emplacement »', () {
+    final innateButton = secondarySheetButton('LANCER (SORT INNÉ)');
+
+    for (final (kind, free, spentFree) in [
+      ('Legs fiélon 2024', _ray, _ray.copyWithInnateUsesSpent(1)),
+      ('double route (D43)', _dual, _dual.copyWithInnateUsesSpent(1)),
+    ]) {
+      group(kind, () {
+        testWidgets('gratuit et emplacement disponibles : ouvre « Infos » et '
+            'ses deux boutons, ne dépense rien', (tester) async {
+          final casts = await _pump(
+            tester,
+            detail: _tiefling(free, _level1Only),
+          );
+          expect(_opacity(tester, free.name), 1);
+          await tester.tap(_button(free.name));
+          await tester.pumpAndSettle();
+          expect(casts, isEmpty);
+          expect(_enabled(tester, primarySheetButton('LANCER')), isTrue);
+          expect(_enabled(tester, innateButton), isTrue);
+
+          await tester.pump(_afterPause);
+          await tester.tap(primarySheetButton('LANCER'));
+          await tester.pumpAndSettle();
+          expect(casts, [(spell: free.name, slot: 1)]);
+        });
+
+        testWidgets('le lancer gratuit se choisit dans « Infos »', (
+          tester,
+        ) async {
+          final casts = await _pump(
+            tester,
+            detail: _tiefling(free, _level1Only),
+          );
+          await tester.tap(_button(free.name));
+          await tester.pumpAndSettle();
+          await tester.pump(_afterPause);
+          await tester.tap(innateButton);
+          await tester.pumpAndSettle();
+          expect(find.byType(SheetDialog), findsOneWidget);
+          await tester.tap(primarySheetButton('LANCER').last);
+          await tester.pumpAndSettle();
+          expect(casts, [(spell: free.name, slot: null)]);
+          expect(_window, findsNothing);
+        });
+
+        testWidgets('gratuit dépensé : lance avec l’emplacement, sans '
+            'fenêtre', (tester) async {
+          final casts = await _pump(
+            tester,
+            detail: _tiefling(spentFree, _level1Only),
+          );
+          await tester.tap(_button(free.name));
+          await tester.pumpAndSettle();
+          expect(casts, [(spell: free.name, slot: 1)]);
+          expect(_window, findsNothing);
+        });
+
+        testWidgets('gratuit dépensé, plusieurs niveaux : fenêtre de choix', (
+          tester,
+        ) async {
+          await _pump(
+            tester,
+            detail: _tiefling(spentFree, elyraDetail.spellSlots),
+          );
+          await tester.tap(_button(free.name));
+          await tester.pumpAndSettle();
+          expect(_window, findsOneWidget);
+          expect(innateButton, findsNothing);
+        });
+
+        testWidgets('emplacements épuisés, gratuit disponible : pas grisé, '
+            'ouvre « Infos » où seul le gratuit répond', (tester) async {
+          final casts = await _pump(tester, detail: _tiefling(free, _spent));
+          expect(_opacity(tester, free.name), 1);
+          await tester.tap(_button(free.name));
+          await tester.pumpAndSettle();
+          expect(casts, isEmpty);
+          expect(_enabled(tester, primarySheetButton('LANCER')), isFalse);
+          expect(_enabled(tester, innateButton), isTrue);
+        });
+
+        testWidgets('tout épuisé : grisé', (tester) async {
+          await _pump(tester, detail: _tiefling(spentFree, _spent));
+          expect(
+            _opacity(tester, free.name),
+            SheetControlSurface.disabledOpacity,
+          );
+        });
+      });
+    }
+
+    testWidgets('sans route « emplacement » : inchangé, confirmation puis '
+        'usage gratuit', (tester) async {
+      final casts = await _pump(tester, detail: _tiefling(_ray, const []));
+      expect(
+        tester.widget<SheetRoundButton>(_button(_ray.name)).semanticLabel,
+        'Lancer Rayon empoisonné',
       );
-      final casts = await _pump(
-        tester,
-        detail: elyraDetail.copyWith(
-          raceId: 9,
-          edition: '2024',
-          spellSlots: const [],
-          spells: const [ray],
-        ),
-      );
-      await tester.tap(_button('Rayon empoisonné'));
+      await tester.tap(_button(_ray.name));
       await tester.pumpAndSettle();
       expect(find.byType(SheetDialog), findsOneWidget);
+      expect(_window, findsNothing);
       expect(casts, isEmpty);
 
+      await tester.pump(_afterPause);
       await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
-      expect(casts, [(spell: 'Rayon empoisonné', slot: null)]);
+      expect(casts, [(spell: _ray.name, slot: null)]);
+    });
+
+    testWidgets(
+      'libellé lu : « Choisir comment lancer », seulement tant que le '
+      'gratuit est disponible',
+      (tester) async {
+        for (final (spell, locale, label) in [
+          (_ray, 'fr', 'Choisir comment lancer Rayon empoisonné'),
+          (_ray, 'en', 'Choose how to cast Rayon empoisonné'),
+          (_ray.copyWithInnateUsesSpent(1), 'fr', 'Lancer Rayon empoisonné'),
+        ]) {
+          await _pump(
+            tester,
+            detail: _tiefling(spell, _level1Only),
+            locale: Locale(locale),
+          );
+          expect(
+            tester.widget<SheetRoundButton>(_button(spell.name)).semanticLabel,
+            label,
+          );
+        }
+      },
+    );
+
+    testWidgets('écriture en cours : grisé et inerte', (tester) async {
+      await _pump(
+        tester,
+        detail: _tiefling(_ray, _level1Only),
+        actionsDisabled: true,
+      );
+      expect(_opacity(tester, _ray.name), SheetControlSurface.disabledOpacity);
+      await tester.tap(_button(_ray.name));
+      await tester.pumpAndSettle();
+      expect(_window, findsNothing);
     });
   });
 
@@ -349,6 +502,46 @@ void main() {
       await tester.pumpAndSettle();
       expect(_window, findsOneWidget);
     });
+
+    for (final (label, detail, spell) in [
+      ('« Infos »', _tiefling(_ray, _level1Only), _ray.name),
+      ('choix de l’emplacement', elyraDetail, 'Soins'),
+    ]) {
+      testWidgets('fenêtre qui s’ouvre ($label) : le second appui ne touche '
+          'aucun de ses boutons et ne la referme pas', (tester) async {
+        // Places des cibles une fois la fenêtre ouverte.
+        await _pump(tester, detail: detail);
+        final gold = tester.getCenter(_button(spell));
+        await tester.tapAt(gold);
+        await tester.pumpAndSettle();
+        final targets = [
+          gold,
+          const Offset(4, 4),
+          for (final button in find.byType(SheetButton).evaluate())
+            tester.getCenter(find.byElementPredicate((e) => e == button)),
+        ];
+        expect(targets, hasLength(4));
+        await tester.pumpWidget(const SizedBox());
+
+        for (final target in targets) {
+          for (final gap in [16, 100, 200, 300, 500]) {
+            final casts = await _pump(tester, detail: detail);
+            await tester.tapAt(gold);
+            // La fenêtre se construit à l'image suivante, puis s'anime.
+            await tester.pump();
+            await tester.pump(Duration(milliseconds: gap));
+            await tester.tapAt(target);
+            await tester.pumpAndSettle();
+            final reason = '$target, $gap ms';
+            expect(casts, isEmpty, reason: reason);
+            expect(_window, findsOneWidget, reason: reason);
+            expect(find.byType(SheetDialog), findsNothing, reason: reason);
+            await tester.pumpWidget(const SizedBox());
+            expect(tester.takeException(), isNull);
+          }
+        }
+      });
+    }
 
     testWidgets('sur « Lancer » d’une fenêtre : le second appui, qui tombe sur '
         'la page quand elle se ferme, ne lance rien', (tester) async {

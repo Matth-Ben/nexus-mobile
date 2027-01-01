@@ -8,11 +8,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/core/widgets/sheet_control_surface.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_window.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
+import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/character_detail_screen.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
@@ -54,6 +57,52 @@ class _SlowRepository extends FakeSlotRepository {
     );
   }
 }
+
+/// Retient aussi les lancers gratuits d'un sort inné.
+class _InnateRepository extends FakeSlotRepository {
+  _InnateRepository(super.current);
+
+  final innateWrites = <({int spellId, int spent})>[];
+
+  @override
+  Future<WriteOutcome> setInnateSpellUsesSpent({
+    required String characterId,
+    required int spellId,
+    required int usesSpent,
+  }) async {
+    innateWrites.add((spellId: spellId, spent: usesSpent));
+    current = current.copyWith(
+      spells: [
+        for (final spell in current.spells)
+          spell.id == spellId
+              ? spell.copyWithInnateUsesSpent(usesSpent)
+              : spell,
+      ],
+    );
+    return outcome;
+  }
+}
+
+/// Sort du Legs fiélon 2024, lançable gratuitement une fois par repos long ou
+/// avec un emplacement.
+const _ray = CharacterSpellEntry(
+  id: 90,
+  name: 'Rayon empoisonné',
+  level: 3,
+  school: '',
+  status: SpellStatus.innate,
+  hasInnateRoute: true,
+  racialInnate: RacialInnateSpellTraits(
+    castableWithSlot: true,
+    fromLineage: true,
+    abilityRule: 'int|wis|cha',
+    spellcasting: InnateSpellcasting(
+      abilityKey: 'cha',
+      attackBonus: 5,
+      saveDc: 13,
+    ),
+  ),
+);
 
 Finder _button(String name) => inSpellRow(name, find.byType(SheetRoundButton));
 final _window = find.byType(SheetWindow);
@@ -268,6 +317,45 @@ void main() {
     expect(repository.writes, isEmpty);
     expect(_window, findsOneWidget);
   });
+
+  for (final outcome in [WriteOutcome.synced, WriteOutcome.queued]) {
+    testWidgets(
+      'legs (${outcome.name}) : lancer gratuit choisi dans « Infos », '
+      'puis l’emplacement directement',
+      (tester) async {
+        final detail = wizardDetail().copyWith(raceId: 9, edition: '2024');
+        final repository = _InnateRepository(
+          detail.copyWith(spells: [...detail.spells, _ray]),
+        )..outcome = outcome;
+        await _pump(tester, repository);
+
+        await tester.tap(_button(_ray.name));
+        await tester.pumpAndSettle();
+        expect(_window, findsOneWidget);
+        expect(repository.writes, isEmpty);
+        expect(repository.innateWrites, isEmpty);
+
+        await tester.pump(_afterPause);
+        await tester.tap(secondarySheetButton('LANCER (SORT INNÉ)'));
+        await tester.pumpAndSettle();
+        await tester.tap(primarySheetButton('LANCER').last);
+        await tester.pumpAndSettle();
+        expect(repository.innateWrites, [(spellId: 90, spent: 1)]);
+        expect(repository.writes, isEmpty);
+        expect(_window, findsNothing);
+        expect(_remaining(tester, 3), 2);
+        expect(inSpellRow(_ray.name, find.text('Épuisé')), findsOneWidget);
+
+        await tester.pump(_afterPause);
+        await tester.tap(_button(_ray.name));
+        await tester.pumpAndSettle();
+        expect(_window, findsNothing);
+        expect(repository.writes, [(level: 3, used: 1, isPact: false)]);
+        expect(repository.innateWrites, hasLength(1));
+        expect(_remaining(tester, 3), 1);
+      },
+    );
+  }
 
   testWidgets('« Infos » ouvert par la ligne lance aussi le sort', (
     tester,

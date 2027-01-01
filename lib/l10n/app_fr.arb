@@ -4204,6 +4204,16 @@
       }
     }
   },
+  "characterReadySpellsCardChooseCastSemanticsLabel": "Choisir comment lancer {name}",
+  "@characterReadySpellsCardChooseCastSemanticsLabel": {
+    "description": "Libellé lu du même bouton quand le sort a encore un lancer gratuit en plus des emplacements : il ouvre le panneau « Infos », qui propose les deux.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Rayon empoisonné"
+      }
+    }
+  },
   "characterReadySpellsCardFiendishLegacyTitle": "Legs fiélon",
   "@characterReadySpellsCardFiendishLegacyTitle": {
     "description": "Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte \"Sorts prêts\" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité."

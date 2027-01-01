@@ -40,7 +40,12 @@ import 'spell_info_panel.dart';
 ///   [castSpellFlow] : aussitôt s'il n'y a qu'un emplacement possible, sinon
 ///   après la fenêtre de choix. Il est grisé quand [SpellCastBlockReason.of]
 ///   donne une raison, et c'est alors la ligne qui répond : « Infos » dit la
-///   raison.
+///   raison ;
+/// - exception (décision de Matthias du 01/01/2027) : tant qu'un sort à deux
+///   routes ([InnateSpellUsage.hasDualRoute]) garde son lancer gratuit, son
+///   bouton ouvre « Infos », qui propose les deux, au lieu de dépenser
+///   l'emplacement sans rien dire. Il n'est alors jamais grisé, même sans
+///   emplacement.
 ///
 /// Un seul groupe de classe : ses valeurs sont sur la première ligne, sans
 /// sous-titre. Plusieurs classes lanceuses, ou un Legs fiélon 2024 (ticket Nexus
@@ -98,6 +103,11 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
   bool _paused = false;
   Timer? _pauseEnd;
 
+  /// Couvre l'écran pendant la pause quand un bouton doré ouvre une fenêtre : le
+  /// second appui d'un double appui toucherait l'un de ses boutons, ou la
+  /// refermerait.
+  OverlayEntry? _shield;
+
   /// Une fenêtre est ouverte par-dessus la page.
   bool _covered = false;
 
@@ -115,28 +125,60 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
   @override
   void dispose() {
     _pauseEnd?.cancel();
+    _removeShield();
     super.dispose();
   }
 
   void _startPauseEnd() {
     _pauseEnd?.cancel();
-    _pauseEnd = Timer(_pressPause, () => setState(() => _paused = false));
+    _pauseEnd = Timer(_pressPause, () {
+      _removeShield();
+      setState(() => _paused = false);
+    });
   }
+
+  void _removeShield() {
+    _shield
+      ?..remove()
+      ..dispose();
+    _shield = null;
+  }
+
+  List<CharacterSpellSlot> get _slots => [
+    ...widget.detail.spellSlots,
+    ?widget.detail.pactSpellSlot,
+  ];
+
+  /// Le lancer gratuit de [spell] est disponible en plus de sa route
+  /// « emplacement ».
+  bool _offersFreeCast(CharacterSpellEntry spell) =>
+      InnateSpellUsage.hasDualRoute(spell, _slots) &&
+      InnateSpellUsage.hasUseAvailable(spell);
 
   void _cast(CharacterSpellEntry spell) {
     final onCastSpell = widget.onCastSpell;
     if (_paused || onCastSpell == null) return;
     setState(() => _paused = true);
     _startPauseEnd();
-    unawaited(
-      castSpellFlow(
-        context,
-        spell: spell,
-        spellSlots: widget.detail.spellSlots,
-        pactSlot: widget.detail.pactSpellSlot,
-        onCastSpell: onCastSpell,
-      ),
-    );
+    if (_offersFreeCast(spell)) {
+      _openInfoPanel(spell);
+    } else {
+      unawaited(
+        castSpellFlow(
+          context,
+          spell: spell,
+          spellSlots: widget.detail.spellSlots,
+          pactSlot: widget.detail.pactSpellSlot,
+          onCastSpell: onCastSpell,
+        ),
+      );
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      final shield = _shield = OverlayEntry(
+        builder: (_) => const AbsorbPointer(child: SizedBox.expand()),
+      );
+      Overlay.of(context).insert(shield);
+    }
   }
 
   void _openInfoPanel(CharacterSpellEntry spell) => unawaited(
@@ -280,15 +322,14 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
               ? null
               : _CastButton(
                   spell: spell,
+                  offersFreeCast: _offersFreeCast(spell),
                   blocked:
+                      !_offersFreeCast(spell) &&
                       SpellCastBlockReason.of(
-                        spell: spell,
-                        spellSlots: [
-                          ...widget.detail.spellSlots,
-                          ?widget.detail.pactSpellSlot,
-                        ],
-                      ) !=
-                      null,
+                            spell: spell,
+                            spellSlots: _slots,
+                          ) !=
+                          null,
                   writing: widget.actionsDisabled,
                   paused: _paused,
                   onPressed: () => _cast(spell),
@@ -418,10 +459,13 @@ class _ReadySpellRow extends StatelessWidget {
 ///
 /// - [blocked] : grisé, le toucher va à la ligne, zone de 44 comprise ;
 /// - [writing] : grisé, le toucher est pris sans rien faire ;
-/// - [paused] : juste après un appui, même chose sans changer le dessin.
+/// - [paused] : juste après un appui, même chose sans changer le dessin ;
+/// - [offersFreeCast] : il ouvre un choix au lieu de lancer, son libellé lu le
+///   dit.
 class _CastButton extends StatelessWidget {
   const _CastButton({
     required this.spell,
+    required this.offersFreeCast,
     required this.blocked,
     required this.writing,
     required this.paused,
@@ -431,6 +475,7 @@ class _CastButton extends StatelessWidget {
   static const double _diameter = 26;
 
   final CharacterSpellEntry spell;
+  final bool offersFreeCast;
   final bool blocked;
   final bool writing;
   final bool paused;
@@ -438,6 +483,7 @@ class _CastButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return TapTargetExtender(
       // Active, la zone prend le toucher à la ligne même si le bouton est grisé.
       enabled: !blocked || writing || paused,
@@ -446,8 +492,9 @@ class _CastButton extends StatelessWidget {
         glyph: SheetGlyph.wand,
         diameter: _diameter,
         glyphSize: 14,
-        semanticLabel: AppLocalizations.of(context)!
-            .characterReadySpellsCardCastSemanticsLabel(spell.name),
+        semanticLabel: offersFreeCast
+            ? l10n.characterReadySpellsCardChooseCastSemanticsLabel(spell.name)
+            : l10n.characterReadySpellsCardCastSemanticsLabel(spell.name),
         onPressed: blocked || writing ? null : onPressed,
       ),
     );

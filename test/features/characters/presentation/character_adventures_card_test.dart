@@ -45,6 +45,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_a
 import 'package:personnages/l10n/app_localizations.dart';
 
 import '../../../support/sheet_glyph_finders.dart';
+import '../../../support/tap_zone.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   String? lastLeftCharacterCampaignId;
@@ -597,7 +598,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('« Quitter » : dessin de 24, zone de tap de '
+  testWidgets('« Quitter » : dessin de 18 calé à droite, zone de tap de '
       '44', (tester) async {
     await _pump(
       tester,
@@ -613,7 +614,18 @@ void main() {
       fakeRepository,
     );
     final icon = tester.getRect(find.byIcon(Icons.logout));
-    expect(icon.size, const Size.square(24));
+    expect(icon.size, const Size.square(18));
+    expect(
+      icon.right,
+      closeTo(tester.getRect(find.byType(SheetListRow)).right, 0.01),
+    );
+    final zone = find.ancestor(
+      of: find.byIcon(Icons.logout),
+      matching: find.byType(InkWell),
+    );
+    expect(tapZone(tester, zone).height, 44);
+    // 22 à gauche du centre ; à droite, la zone s'arrête au bord de la carte.
+    expect(tapZoneAcross(tester, zone).left, closeTo(icon.center.dx - 22, 0.3));
     for (final offset in const [
       Offset(0, 21),
       Offset(0, -21),

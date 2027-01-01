@@ -181,13 +181,18 @@ class _SavingThrowItem extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (isProficient) ...[
-                          Container(
-                            key: const Key('savingThrowProficientDot'),
-                            width: 5,
-                            height: 5,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.goldEnd,
+                          // Remonté de 1 par rapport au libellé
+                          // (`vertical-align:1px`).
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              key: const Key('savingThrowProficientDot'),
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.goldEnd,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 3),

@@ -219,6 +219,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 - "Connexion impossible" a maintenant une flèche de retour (ticket #419).
 - Import depuis aidedd.org : "Valider le personnage" reste accessible sur un petit téléphone avec la police
   au maximum (ticket #419).
+- Onglet "Perso" refait d'après la maquette : portrait et points de vie, icônes des six caractéristiques,
+  Repos, Histoire et états sur une ligne, jets de sauvegarde, pastilles de classes. Avec une grande police,
+  plus aucune valeur n'est coupée ni recouverte (ticket #420).
+- "Sorts prêts" montre les emplacements restants, le niveau et les dés de chaque sort. Le bouton doré lance
+  un sort sans passer par l'onglet "Sorts", avec le même message pour annuler. Si un lancer gratuit est
+  encore disponible (Legs fiélon), il laisse choisir entre le gratuit et l'emplacement (ticket #420).
+- Arme de pacte : toucher l'arme lance ses dégâts (ticket #420).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
   tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
   par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,

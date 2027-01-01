@@ -187,13 +187,9 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // #403) : même présentation qu'un sort à double route — le bouton
     // principal lance avec un emplacement ([castSpellFlow]), le second bouton
     // lance la route gratuite 1/repos long.
-    final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, [
-      ...spellSlots,
-      ?pactSlot,
-    ]);
-    final innateDualRoute =
-        innateLimited &&
-        (spell.status != SpellStatus.innate || innateSlotRoute);
+    final combinedSlots = [...spellSlots, ?pactSlot];
+    final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, combinedSlots);
+    final innateDualRoute = InnateSpellUsage.hasDualRoute(spell, combinedSlots);
     final racialInnate = spell.racialInnate;
     final innateBlockReason = innateDualRoute
         ? SpellCastBlockReason.ofInnateRoute(spell)

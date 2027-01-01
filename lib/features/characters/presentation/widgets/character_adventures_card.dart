@@ -170,7 +170,11 @@ class _AdventureRow extends StatelessWidget {
                 style: const ButtonStyle(
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                icon: const Icon(Icons.logout, color: AppColors.accentBrick),
+                icon: const Icon(
+                  Icons.logout,
+                  size: 18,
+                  color: AppColors.accentBrick,
+                ),
               ),
             ),
     );

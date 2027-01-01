@@ -882,6 +882,7 @@
   "characterReadySpellsCardCantripMarker": "0",
   "characterReadySpellsCardLevelSemanticsLabel": "{level, plural, =0{cantrip} other{level {level}}}",
   "characterReadySpellsCardCastSemanticsLabel": "Cast {name}",
+  "characterReadySpellsCardChooseCastSemanticsLabel": "Choose how to cast {name}",
   "characterReadySpellsCardFiendishLegacyTitle": "Fiendish Legacy",
   "addItemFlowCatalogEntryLabel": "From the catalog",
   "addItemFlowCustomEntryLabel": "Custom item",

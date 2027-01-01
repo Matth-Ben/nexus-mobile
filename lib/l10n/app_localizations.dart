@@ -5123,6 +5123,12 @@ abstract class AppLocalizations {
   /// **'Lancer {name}'**
   String characterReadySpellsCardCastSemanticsLabel(String name);
 
+  /// Libellé lu du même bouton quand le sort a encore un lancer gratuit en plus des emplacements : il ouvre le panneau « Infos », qui propose les deux.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir comment lancer {name}'**
+  String characterReadySpellsCardChooseCastSemanticsLabel(String name);
+
   /// Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte "Sorts prêts" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité.
   ///
   /// In fr, this message translates to:

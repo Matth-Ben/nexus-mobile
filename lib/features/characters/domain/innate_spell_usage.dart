@@ -89,6 +89,19 @@ abstract final class InnateSpellUsage {
       isLimited(spell) &&
       spellSlots.any((slot) => slot.level >= spell.level && slot.total > 0);
 
+  /// `true` si [spell] garde une route innée gratuite SÉPARÉE de sa route
+  /// « emplacement », donc deux façons de le lancer : sort à double route (D43)
+  /// ou Legs fiélon 2024 ([hasSlotRoute]). Ne dit pas laquelle est disponible.
+  ///
+  /// Règle commune au second bouton du panneau « Infos » et au bouton doré de la
+  /// carte « Sorts prêts ».
+  static bool hasDualRoute(
+    CharacterSpellEntry spell,
+    List<CharacterSpellSlot> spellSlots,
+  ) =>
+      isLimited(spell) &&
+      (spell.status != SpellStatus.innate || hasSlotRoute(spell, spellSlots));
+
   /// Usages restants avant le prochain repos long, jamais négatif (ni
   /// supérieur à [usesPerLongRest] : une valeur stockée aberrante est
   /// bornée).
