@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/system_bars.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_story_field.dart';
@@ -90,7 +91,7 @@ class CharacterStoryTabBody extends StatelessWidget {
     final rows = CharacterStoryFieldsResolver.resolveRows(detail);
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg).aboveNavigationBar(context),
       children: [
         if (CharacterAppearanceCard.hasContent(detail)) ...[
           CharacterAppearanceCard(detail: detail),

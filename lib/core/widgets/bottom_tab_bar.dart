@@ -5,6 +5,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
 import 'sheet_glyph.dart';
+import 'system_bars.dart';
 
 /// Une option de [BottomTabBar].
 class BottomTabBarOption<T> {
@@ -57,28 +58,30 @@ class BottomTabBar<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.woodMedium,
-        border: Border(
-          top: BorderSide(color: AppColors.woodDark, width: traitHeight),
+    return SystemBars.onDark(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.woodMedium,
+          border: Border(
+            top: BorderSide(color: AppColors.woodDark, width: traitHeight),
+          ),
         ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, traitHeight, 4, 0),
-          child: Row(
-            children: [
-              for (final option in options)
-                Expanded(
-                  child: _TabButton<T>(
-                    option: option,
-                    selected: option.value == value,
-                    onTap: () => onChanged(option.value),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(4, traitHeight, 4, 0),
+            child: Row(
+              children: [
+                for (final option in options)
+                  Expanded(
+                    child: _TabButton<T>(
+                      option: option,
+                      selected: option.value == value,
+                      onTap: () => onChanged(option.value),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

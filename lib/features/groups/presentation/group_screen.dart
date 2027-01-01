@@ -13,7 +13,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
 import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
-import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_icon_button.dart';
 import '../../../core/widgets/wood_header_surface.dart';
@@ -653,8 +652,10 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
             trailing: detail == null
                 ? null
                 : detail.isOwner
-                ? WoodHeaderIconButton(
-                    glyph: SheetGlyph.settings,
+                // Le tracé de la planche (`GroupeTableauDeBord.dc.html:26`) ne
+                // se lit pas comme une roue dentée : icône Material.
+                ? WoodHeaderIconButton.material(
+                    icon: Icons.settings_outlined,
                     onPressed: () =>
                         context.push('/groups/${widget.groupId}/settings'),
                   )

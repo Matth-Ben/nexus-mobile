@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:posthog_flutter/posthog_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +23,7 @@ import 'core/sync/pending_write_sync_hook_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/display_text.dart';
 import 'core/widgets/snack_bar_aware_scaffold_messenger.dart';
+import 'core/widgets/system_bars.dart';
 import 'features/app_update/domain/app_version_status.dart';
 import 'features/app_update/presentation/force_update_screen.dart';
 import 'features/app_update/presentation/providers/app_version_providers.dart';
@@ -35,6 +39,9 @@ import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Imposé d'office à partir d'Android 15 et sur iOS, sans effet avant
+  // Android 10.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
 
   // `runApp` est appelé avant toute initialisation asynchrone (Supabase,
   // Firebase) : c'est `AppBootstrap` (ci-dessous), pas `main`, qui les
@@ -410,64 +417,68 @@ class _AppBootstrapState extends ConsumerState<AppBootstrap> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<BootstrapResult>(
-      future: _initialization,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return _splashApp();
-        }
+    // Au-dessus de tous les `MaterialApp` de l'app.
+    return SystemBars.onLight(
+      child: FutureBuilder<BootstrapResult>(
+        future: _initialization,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return _splashApp();
+          }
 
-        // `result == null` couvre `snapshot.hasError` (défense en
-        // profondeur : ne devrait pas arriver puisque cette fonction ne
-        // laisse plus rien remonter, mais un `initialize` substitué en test
-        // pourrait toujours le faire) ; `!result.supabaseReady` couvre
-        // l'échec intercepté par [_initializeSupabaseAndFirebase] — dans les
-        // deux cas, ni la vérification de version ni [child] ne sont sûrs à
-        // construire.
-        final result = snapshot.data;
-        if (result == null || !result.supabaseReady) {
-          return MaterialApp(
-            theme: AppTheme.light,
-            debugShowCheckedModeBanner: false,
-            home: SupabaseUnavailableScreen(onRetry: _retryInitialization),
+          // `result == null` couvre `snapshot.hasError` (défense en
+          // profondeur : ne devrait pas arriver puisque cette fonction ne
+          // laisse plus rien remonter, mais un `initialize` substitué en test
+          // pourrait toujours le faire) ; `!result.supabaseReady` couvre
+          // l'échec intercepté par [_initializeSupabaseAndFirebase] — dans les
+          // deux cas, ni la vérification de version ni [child] ne sont sûrs à
+          // construire.
+          final result = snapshot.data;
+          if (result == null || !result.supabaseReady) {
+            return MaterialApp(
+              theme: AppTheme.light,
+              debugShowCheckedModeBanner: false,
+              home: SupabaseUnavailableScreen(onRetry: _retryInitialization),
+            );
+          }
+
+          final versionCheck = ref.watch(appVersionCheckProvider);
+          return versionCheck.when(
+            // Toujours affiché plutôt qu'une exception non gérée : un
+            // provider `keepAlive` déjà en `AsyncError` (ex. lu une première
+            // fois avant que Supabase soit prêt dans un test) ne devrait
+            // normalement jamais arriver ici (`appVersionCheckProvider`
+            // intercepte lui-même toute exception, voir sa documentation),
+            // mais retomber sur [child] reste le choix le plus sûr si jamais
+            // c'était le cas — jamais bloquant pour un souci de version.
+            error: (error, stackTrace) => _wrapChild(result),
+            loading: _splashApp,
+            data: (versionResult) {
+              if (versionResult.status == AppVersionStatus.updateRequired) {
+                // Textes localisés (D141) : même configuration de langue que
+                // `NexusJdrApp` (préférence explicite, sinon langue du
+                // téléphone, repli français) — cet écran bloquant vit dans son
+                // propre `MaterialApp`, hors de celui de l'app.
+                return MaterialApp(
+                  theme: AppTheme.light,
+                  debugShowCheckedModeBanner: false,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  localeResolutionCallback: resolveAppLocale,
+                  locale: ref.watch(localePreferenceControllerProvider),
+                  home: ForceUpdateScreen(
+                    installedVersion: versionResult.installedVersion,
+                    minimumVersion: versionResult.minimumVersion,
+                    storeUrl: versionResult.storeUrl,
+                  ),
+                );
+              }
+              return _wrapChild(result);
+            },
           );
-        }
-
-        final versionCheck = ref.watch(appVersionCheckProvider);
-        return versionCheck.when(
-          // Toujours affiché plutôt qu'une exception non gérée : un
-          // provider `keepAlive` déjà en `AsyncError` (ex. lu une première
-          // fois avant que Supabase soit prêt dans un test) ne devrait
-          // normalement jamais arriver ici (`appVersionCheckProvider`
-          // intercepte lui-même toute exception, voir sa documentation),
-          // mais retomber sur [child] reste le choix le plus sûr si jamais
-          // c'était le cas — jamais bloquant pour un souci de version.
-          error: (error, stackTrace) => _wrapChild(result),
-          loading: _splashApp,
-          data: (versionResult) {
-            if (versionResult.status == AppVersionStatus.updateRequired) {
-              // Textes localisés (D141) : même configuration de langue que
-              // `NexusJdrApp` (préférence explicite, sinon langue du
-              // téléphone, repli français) — cet écran bloquant vit dans son
-              // propre `MaterialApp`, hors de celui de l'app.
-              return MaterialApp(
-                theme: AppTheme.light,
-                debugShowCheckedModeBanner: false,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
-                supportedLocales: AppLocalizations.supportedLocales,
-                localeResolutionCallback: resolveAppLocale,
-                locale: ref.watch(localePreferenceControllerProvider),
-                home: ForceUpdateScreen(
-                  installedVersion: versionResult.installedVersion,
-                  minimumVersion: versionResult.minimumVersion,
-                  storeUrl: versionResult.storeUrl,
-                ),
-              );
-            }
-            return _wrapChild(result);
-          },
-        );
-      },
+        },
+      ),
     );
   }
 

@@ -11,6 +11,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/alert_banner.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/system_bars.dart';
 import '../../../../core/widgets/wood_back_header.dart';
 import '../../../../core/widgets/wood_header_icon_button.dart';
 import '../../../../core/widgets/wood_header_surface.dart';
@@ -209,7 +210,8 @@ class _GroupNoteEntryEditScreenState
             const Divider(height: 1, thickness: 1, color: AppColors.gaugeTrack),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.lg)
+                    .aboveNavigationBar(context),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

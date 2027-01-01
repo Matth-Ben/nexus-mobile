@@ -16,6 +16,7 @@ import '../../../core/widgets/pixel_icon.dart';
 import '../../../core/widgets/pixel_icons/combat_pixel_icons.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
@@ -90,6 +91,13 @@ class CombatScreen extends ConsumerStatefulWidget {
 }
 
 class _CombatScreenState extends ConsumerState<CombatScreen> {
+  static const _listPadding = EdgeInsets.fromLTRB(
+    AppSpacing.lg,
+    AppSpacing.xs,
+    AppSpacing.lg,
+    AppSpacing.lg,
+  );
+
   final ScrollController _scroll = ScrollController();
   final GlobalKey _listKey = GlobalKey();
   final Map<String, GlobalKey> _rowKeys = {};
@@ -714,7 +722,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       key: key,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg).aboveNavigationBar(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -807,7 +815,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
     String? body,
   }) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg).aboveNavigationBar(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1036,12 +1044,10 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
               // Toutes les lignes restent construites : le défilement vers le
               // tour actif ne dépend jamais d'une ligne hors fenêtre.
               scrollCacheExtent: const ScrollCacheExtent.pixels(100000),
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.xs,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
+              // Le MJ a ses boutons sous la liste.
+              padding: isOwner
+                  ? _listPadding
+                  : _listPadding.aboveNavigationBar(context),
               children: children,
             ),
           ),

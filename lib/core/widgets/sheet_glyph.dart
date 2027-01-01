@@ -75,9 +75,6 @@ enum SheetGlyph {
   back,
   info,
   more,
-
-  /// Réglages du groupe (`GroupeTableauDeBord.dc.html:26`).
-  settings,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -713,51 +710,6 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
       _circle(12, 5, 1.7)
         ..addPath(_circle(12, 12, 1.7), Offset.zero)
         ..addPath(_circle(12, 19, 1.7), Offset.zero),
-    ),
-  ],
-  // cercle 12,12 r3 ; M19.4 13.5a1.7 1.7 0 000-3l1-1.7-1.7-1.7-1.7 1a1.7 1.7 0
-  // 00-3 0l-1-1.7-1.7 1.7 1 1.7a1.7 1.7 0 000 3l-1 1.7 1.7 1.7 1.7-1a1.7 1.7 0
-  // 003 0l1.7 1 1.7-1.7z (GroupeTableauDeBord.dc.html:26)
-  SheetGlyph.settings => [
-    _line(_circle(12, 12, 3), 1.6, cap: StrokeCap.butt),
-    _line(
-      Path()
-        ..moveTo(19.4, 13.5)
-        ..arcToPoint(
-          const Offset(19.4, 10.5),
-          radius: const Radius.circular(1.7),
-          clockwise: false,
-        )
-        ..lineTo(20.4, 8.8)
-        ..lineTo(18.7, 7.1)
-        ..lineTo(17, 8.1)
-        ..arcToPoint(
-          const Offset(14, 8.1),
-          radius: const Radius.circular(1.7),
-          clockwise: false,
-        )
-        ..lineTo(13, 6.4)
-        ..lineTo(11.3, 8.1)
-        ..lineTo(12.3, 9.8)
-        ..arcToPoint(
-          const Offset(12.3, 12.8),
-          radius: const Radius.circular(1.7),
-          clockwise: false,
-        )
-        ..lineTo(11.3, 14.5)
-        ..lineTo(13, 16.2)
-        ..lineTo(14.7, 15.2)
-        ..arcToPoint(
-          const Offset(17.7, 15.2),
-          radius: const Radius.circular(1.7),
-          clockwise: false,
-        )
-        ..lineTo(19.4, 16.2)
-        ..lineTo(21.1, 14.5)
-        ..close(),
-      1.3,
-      cap: StrokeCap.butt,
-      roundJoin: true,
     ),
   ],
 };

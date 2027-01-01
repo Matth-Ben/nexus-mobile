@@ -20,6 +20,7 @@ import 'package:personnages/core/widgets/selectable_option_tile.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_window.dart';
+import 'package:personnages/core/widgets/system_bars.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
 import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
 import 'package:personnages/features/character_creation/domain/alignment_catalog.dart';
@@ -75,6 +76,7 @@ import 'package:personnages/l10n/app_localizations.dart';
 import '../../../core/widgets/display_scale_helpers.dart';
 import '../../../support/phone_window_checks.dart';
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/system_bar_checks.dart';
 
 class _FakeCharacterCreationRepository implements CharacterCreationRepository {
   @override
@@ -1193,19 +1195,7 @@ void main() {
         '${size.width.toInt()}x${size.height.toInt()}, de ×1 à ×3 : pied fixe, '
         'les deux boutons répondent', (WidgetTester tester) async {
       for (final scale in [1.0, 1.5, 2.0, 3.0]) {
-        // Là, le bas de la page déborde (hors #417) et VALIDER LE PERSONNAGE
-        // sort de l'écran : police agrandie une fois le dialogue ouvert.
-        final pageOverflows = size.height == 568 && scale == 3;
-        await openUnresolvedDialog(
-          tester,
-          size: size,
-          scale: pageOverflows ? 1 : scale,
-        );
-        if (pageOverflows) {
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          await tester.pumpAndSettle();
-          expect('${tester.takeException()}', contains('overflowed'));
-        }
+        await openUnresolvedDialog(tester, size: size, scale: scale);
         expect(tester.takeException(), isNull, reason: '×$scale');
         final pinned = await expectFooterReachable(tester, [
           primarySheetButton('CONTINUER'),
@@ -1808,4 +1798,18 @@ void main() {
       }
     },
   );
+
+  // Ticket Project #7 #419.
+  testWidgets('bord à bord : le bouton au-dessus de la barre de navigation', (
+    tester,
+  ) async {
+    await loadAppFonts();
+    useSystemBars(tester, bottom: 24);
+    await tester.pumpWidget(
+      SystemBars.onLight(child: buildTestWidget(xmlSource: _cleanXml)),
+    );
+    await settle(tester);
+    expect(find.text('VALIDER LE PERSONNAGE'), findsOneWidget);
+    await expectSystemBars(tester, icons: woodHeaderIcons);
+  });
 }

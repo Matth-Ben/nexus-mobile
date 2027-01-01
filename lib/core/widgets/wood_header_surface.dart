@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'system_bars.dart';
 
 /// Bois d'un en-tête : fond jusque sous la barre d'état et trait de
 /// [traitHeight] en bas (`V3Perso.dc.html:20`, `box-shadow:0 3px 0 #3e2415`,
@@ -31,21 +32,23 @@ class WoodHeaderSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.woodMedium,
-        border: Border(
-          bottom: BorderSide(color: AppColors.woodDark, width: traitHeight),
+    return SystemBars.onDark(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.woodMedium,
+          border: Border(
+            bottom: BorderSide(color: AppColors.woodDark, width: traitHeight),
+          ),
         ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: extendUnderTrait
-            ? child
-            : Padding(
-                padding: const EdgeInsets.only(bottom: traitHeight),
-                child: child,
-              ),
+        child: SafeArea(
+          bottom: false,
+          child: extendUnderTrait
+              ? child
+              : Padding(
+                  padding: const EdgeInsets.only(bottom: traitHeight),
+                  child: child,
+                ),
+        ),
       ),
     );
   }

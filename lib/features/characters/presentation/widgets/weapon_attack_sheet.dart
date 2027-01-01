@@ -23,6 +23,7 @@ import 'damage_roll_sheet.dart';
 import 'dice/d20_roll_sheet_state.dart';
 import 'dice/d20_roll_widgets.dart';
 import 'dice/dice_haptics.dart';
+import 'dice/dice_sheet_frame.dart';
 import 'dice/dice_sheet_header_bar.dart';
 import 'dice/die_shader_cache.dart';
 import 'dice/die_skin.dart';
@@ -255,91 +256,87 @@ class _WeaponAttackSheetContentState extends State<_WeaponAttackSheetContent>
     final showDamageButton =
         !_naturalOne && spec != null && _rollableSides.contains(spec.sides);
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        decoration: const BoxDecoration(color: AppColors.parchmentBg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DiceSheetHeaderBar(title: widget.weaponName.toUpperCase()),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _AttackBonusBlock(
-                      stats: _stats,
-                      infusionName: widget.infusionName,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    RollModeSelector(
-                      mode: rollMode,
-                      // Changer de mode ne relance pas : seul « Relancer »
-                      // applique le nouveau mode.
-                      onChanged: (mode) => setState(() => rollMode = mode),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    DiceResultLiveRegion(
-                      key: resultKey,
-                      settled: rollSettled,
-                      label: _attackSemantics(l10n, result),
-                      child: _AttackResult(
-                        result: result,
-                        overlayFailed: rollOverlayFailed,
-                        controller: rollController,
-                        durationSeconds: rollDurationSeconds,
-                      ),
-                    ),
-                    // B après D (décision du chef de projet du 23/12/2026) :
-                    // le résultat du d20 reste visible sans défilement,
-                    // même avec plusieurs rappels.
-                    ..._reminders(l10n),
-                    if (!_naturalOne) ..._damageBlock(l10n, formula),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.lg,
-              ),
+    return DiceSheetFrame(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DiceSheetHeaderBar(title: widget.weaponName.toUpperCase()),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
-                key: const Key('weaponAttackFooter'),
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (showDamageButton) ...[
-                    PrimaryButton(
-                      key: const Key('weaponAttackDamageButton'),
-                      label: _critical
-                          ? l10n.weaponAttackSheetCriticalDamageButton
-                          : l10n.rollDamageLinkLabel,
-                      onPressed: isRolling ? null : () => _rollDamage(spec),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                  ],
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      SecondaryButton(
-                        key: const Key('weaponAttackRerollButton'),
-                        label: l10n.diceRollSheetRerollButton,
-                        surface: SecondaryButtonSurface.parchment,
-                        onPressed: isRolling ? null : _reroll,
-                      ),
-                    ],
+                  _AttackBonusBlock(
+                    stats: _stats,
+                    infusionName: widget.infusionName,
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  RollModeSelector(
+                    mode: rollMode,
+                    // Changer de mode ne relance pas : seul « Relancer »
+                    // applique le nouveau mode.
+                    onChanged: (mode) => setState(() => rollMode = mode),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  DiceResultLiveRegion(
+                    key: resultKey,
+                    settled: rollSettled,
+                    label: _attackSemantics(l10n, result),
+                    child: _AttackResult(
+                      result: result,
+                      overlayFailed: rollOverlayFailed,
+                      controller: rollController,
+                      durationSeconds: rollDurationSeconds,
+                    ),
+                  ),
+                  // B après D (décision du chef de projet du 23/12/2026) :
+                  // le résultat du d20 reste visible sans défilement,
+                  // même avec plusieurs rappels.
+                  ..._reminders(l10n),
+                  if (!_naturalOne) ..._damageBlock(l10n, formula),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.sm,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              key: const Key('weaponAttackFooter'),
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showDamageButton) ...[
+                  PrimaryButton(
+                    key: const Key('weaponAttackDamageButton'),
+                    label: _critical
+                        ? l10n.weaponAttackSheetCriticalDamageButton
+                        : l10n.rollDamageLinkLabel,
+                    onPressed: isRolling ? null : () => _rollDamage(spec),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    SecondaryButton(
+                      key: const Key('weaponAttackRerollButton'),
+                      label: l10n.diceRollSheetRerollButton,
+                      surface: SecondaryButtonSurface.parchment,
+                      onPressed: isRolling ? null : _reroll,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

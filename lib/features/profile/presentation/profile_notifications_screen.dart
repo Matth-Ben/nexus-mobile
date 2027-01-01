@@ -13,6 +13,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/settings_list_card.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
@@ -209,7 +210,7 @@ class _ProfileNotificationsScreenState
 
   Widget _buildBody(AppLocalizations l10n, NotificationPreferences prefs) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg).aboveNavigationBar(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

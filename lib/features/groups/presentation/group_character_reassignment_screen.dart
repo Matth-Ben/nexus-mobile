@@ -230,34 +230,29 @@ class _GroupCharacterReassignmentScreenState
                 onBack: _goBack,
               ),
               Expanded(
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_bannerMessage != null) ...[
-                          AlertBanner(message: _bannerMessage!),
-                          const SizedBox(height: AppSpacing.md),
-                        ],
-                        Text(
-                          'Ton précédent personnage a été supprimé. Choisis '
-                          'celui qui te représentera désormais dans ce '
-                          'groupe.',
-                          style: AppTypography.body(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        const _SectionLabel(
-                          'Qui te représente dans ce groupe ?',
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        _buildCharacterSection(charactersAsync),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_bannerMessage != null) ...[
+                        AlertBanner(message: _bannerMessage!),
+                        const SizedBox(height: AppSpacing.md),
                       ],
-                    ),
+                      Text(
+                        'Ton précédent personnage a été supprimé. Choisis '
+                        'celui qui te représentera désormais dans ce '
+                        'groupe.',
+                        style: AppTypography.body(
+                          fontSize: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.lg),
+                      const _SectionLabel('Qui te représente dans ce groupe ?'),
+                      const SizedBox(height: AppSpacing.sm),
+                      _buildCharacterSection(charactersAsync),
+                    ],
                   ),
                 ),
               ),

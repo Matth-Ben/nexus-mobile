@@ -208,6 +208,14 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   dessin à la création et à l'arrivée dans un groupe (ticket #418).
 - Import depuis aidedd.org : "Garder comme élément personnalisé" est maintenant la première
   ligne de la liste, au lieu d'un bouton en bas (ticket #418).
+- Barre d'onglets, bouton du dé et en-têtes refaits d'après les maquettes : icônes dessinées (un bouclier
+  pour "Équip."), libellés plus petits, trait foncé sous l'en-tête et au-dessus des onglets. Le bouton du
+  dé est un peu plus petit et cache moins la liste. Le même en-tête sert au profil, aux groupes, au partage
+  et au combat (ticket #419).
+- L'app occupe tout l'écran : plus de bande foncée derrière l'heure, ni de bande noire en bas à partir
+  d'Android 10. L'heure et les boutons du système restent lisibles (ticket #419).
+- Messages en bas d'écran ("Objet ajouté", "Annuler"...) : petit cadre brun détaché du bord, comme sur la
+  maquette, au lieu d'une bande grise (ticket #419).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
   tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
   par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,

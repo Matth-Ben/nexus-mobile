@@ -10,6 +10,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/info_banner.dart';
 import '../../../core/widgets/pixel_icon.dart';
 import '../../../core/widgets/pixel_icons/combat_pixel_icons.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../groups/domain/group_detail.dart';
 import '../domain/combat_participant.dart';
@@ -377,7 +378,7 @@ class _GrimoireCombatBodyState extends ConsumerState<GrimoireCombatBody> {
               AppSpacing.xs,
               AppSpacing.lg,
               AppSpacing.lg,
-            ),
+            ).aboveNavigationBar(context),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -531,7 +532,7 @@ class _GrimoireCombatBodyState extends ConsumerState<GrimoireCombatBody> {
                 AppSpacing.xs,
                 AppSpacing.lg,
                 AppSpacing.lg,
-              ),
+              ).aboveNavigationBar(context),
               children: [
                 for (final entry in _entries(view))
                   if (entry.leaving)

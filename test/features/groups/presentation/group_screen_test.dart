@@ -587,7 +587,7 @@ void main() {
       expect(
         find.descendant(
           of: header,
-          matching: findSheetGlyph(SheetGlyph.settings),
+          matching: find.byIcon(Icons.settings_outlined),
         ),
         findsOneWidget,
       );
@@ -613,7 +613,7 @@ void main() {
         expect(
           find.descendant(
             of: header,
-            matching: findSheetGlyph(SheetGlyph.settings),
+            matching: find.byIcon(Icons.settings_outlined),
           ),
           findsNothing,
         );
@@ -2766,7 +2766,7 @@ void main() {
         await tester.pumpWidget(_buildTestWidget(fakeRepository));
         await tester.pumpAndSettle();
 
-        await tester.tap(findSheetGlyph(SheetGlyph.settings));
+        await tester.tap(find.byIcon(Icons.settings_outlined));
         await tester.pumpAndSettle();
 
         expect(find.text('Paramètres du groupe group-1'), findsOneWidget);

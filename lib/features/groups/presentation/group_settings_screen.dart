@@ -12,6 +12,7 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/destructive_button.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
@@ -473,7 +474,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
             AppSpacing.sm,
             AppSpacing.lg,
             AppSpacing.lg,
-          ),
+          ).aboveNavigationBar(context),
           child: PrimaryButton(
             label: 'Enregistrer',
             isLoading: _isSaving,

@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/footer_scroll_view.dart';
+import 'package:personnages/core/widgets/sheet_dialog.dart';
 import 'package:personnages/core/widgets/sheet_window.dart';
 
 const List<Size> phoneSizes = [Size(320, 568), Size(360, 640), Size(390, 844)];
@@ -132,7 +133,7 @@ Future<bool> expectFooterReachable(
   final window = frame.intersect(safe);
 
   // Le pied d'une `SheetWindow.search` ne défile jamais.
-  final view = find.byType(FooterScrollView);
+  final view = _footerScrollView;
   final pinned =
       !tester.any(view) ||
       tester
@@ -155,8 +156,16 @@ Future<bool> expectFooterReachable(
   return pinned;
 }
 
+/// Celui de la fenêtre : la page en dessous peut avoir le sien.
+Finder get _footerScrollView => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is SheetWindow || widget is SheetDialog,
+  ),
+  matching: find.byType(FooterScrollView),
+);
+
 Rect _window(WidgetTester tester) {
-  final view = find.byType(FooterScrollView);
+  final view = _footerScrollView;
   return tester.getRect(tester.any(view) ? view : find.byType(SheetWindow));
 }
 

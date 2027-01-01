@@ -14,6 +14,7 @@ import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/sheet_window.dart';
+import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../characters/domain/character_failure.dart';
 import '../../characters/domain/character_summary.dart';
@@ -298,7 +299,8 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(AppSpacing.lg)
+                    .aboveNavigationBar(context),
                 child: PrimaryButton(
                   label: 'Créer le groupe',
                   onPressed: _canSubmit ? _submit : null,
