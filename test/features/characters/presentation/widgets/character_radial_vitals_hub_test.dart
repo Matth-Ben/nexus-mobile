@@ -479,6 +479,29 @@ void main() {
       expect(find.byType(Image), findsNothing);
     });
 
+    testWidgets('image : silhouette le temps du chargement, puis l\'image '
+        'dans un cercle', (tester) async {
+      await _pump(
+        tester,
+        detail: _baseDetail.copyWith(portraitUrl: 'https://example.com/a.png'),
+      );
+      final image = tester.widget<Image>(
+        find.descendant(of: _portrait, matching: find.byType(Image)),
+      );
+      expect((image.image as NetworkImage).url, 'https://example.com/a.png');
+      expect(image.fit, BoxFit.cover);
+      expect(silhouette, findsOneWidget);
+
+      const loaded = SizedBox();
+      final context = tester.element(find.byType(Image));
+      expect(image.frameBuilder!(context, loaded, 0, false), loaded);
+      expect(image.frameBuilder!(context, loaded, null, false), isNot(loaded));
+      expect(
+        find.ancestor(of: find.byType(Image), matching: find.byType(ClipOval)),
+        findsOneWidget,
+      );
+    });
+
     // Le réseau de test répond toujours en erreur.
     testWidgets('image en échec : la silhouette la remplace', (tester) async {
       await _pump(

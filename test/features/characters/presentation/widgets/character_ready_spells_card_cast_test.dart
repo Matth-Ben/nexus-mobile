@@ -50,6 +50,7 @@ Future<List<_Cast>> _pump(
   required CharacterDetail detail,
   bool castable = true,
   bool actionsDisabled = false,
+  ValueChanged<CharacterSpellEntry>? onTogglePrepared,
   Locale locale = const Locale('fr'),
 }) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -72,6 +73,7 @@ Future<List<_Cast>> _pump(
                   ? (spell, slot) =>
                         casts.add((spell: spell.name, slot: slot?.level))
                   : null,
+              onTogglePrepared: onTogglePrepared,
               actionsDisabled: actionsDisabled,
             ),
           ],
@@ -542,6 +544,222 @@ void main() {
         }
       });
     }
+
+    for (final (label, detail, spell) in [
+      ('« Infos »', _tiefling(_ray, _level1Only), _ray.name),
+      ('choix de l’emplacement', elyraDetail, 'Soins'),
+    ]) {
+      testWidgets('retour système sous le voile ($label) : la fenêtre se '
+          'ferme, rien n’est lancé, la page répond de nouveau', (tester) async {
+        final casts = await _pump(tester, detail: detail);
+        await tester.tap(_button(spell));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(_window, findsNothing);
+        expect(casts, isEmpty);
+
+        await tester.pump(_afterPause);
+        // Toute la page, pas seulement les boutons dorés.
+        await tester.tap(find.text(spell));
+        await tester.pumpAndSettle();
+        expect(_window, findsOneWidget);
+        expect(casts, isEmpty);
+      });
+    }
+
+    group('appui sur la ligne', () {
+      final row = find.text('Soins');
+      final unprepare = find.text('Ne plus préparer');
+
+      testWidgets('le second appui ne touche ni « Lancer », ni « Ne plus '
+          'préparer », et ne referme pas « Infos »', (tester) async {
+        // Places des cibles une fois la fenêtre ouverte.
+        await _pump(tester, detail: oneLevel);
+        final first = tester.getCenter(row);
+        await tester.tapAt(first);
+        await tester.pumpAndSettle();
+        final targets = {
+          'la ligne': first,
+          'le fond': const Offset(4, 4),
+          '« Ne plus préparer »': tester.getCenter(unprepare),
+          '« Lancer »': tester.getCenter(primarySheetButton('LANCER')),
+        };
+        await tester.pumpWidget(const SizedBox());
+
+        for (final MapEntry(key: label, value: target) in targets.entries) {
+          for (final gap in [0, 16, 80, 150, 200, 300, 500, 580]) {
+            final toggled = <String>[];
+            final casts = await _pump(
+              tester,
+              detail: oneLevel,
+              onTogglePrepared: (spell) => toggled.add(spell.name),
+            );
+            await tester.tapAt(first);
+            if (gap > 0) {
+              // La fenêtre se construit à l'image suivante, puis s'anime.
+              await tester.pump();
+              await tester.pump(Duration(milliseconds: gap));
+            }
+            await tester.tapAt(target);
+            await tester.pumpAndSettle();
+            final reason = '$label, $gap ms';
+            expect(casts, isEmpty, reason: reason);
+            expect(toggled, isEmpty, reason: reason);
+            expect(_window, findsOneWidget, reason: reason);
+            await tester.pumpWidget(const SizedBox());
+            expect(tester.takeException(), isNull);
+          }
+        }
+      });
+
+      testWidgets('rafale : aucun appui ne passe, même après 600 ms ; un appui '
+          'posé ensuite répond', (tester) async {
+        final toggled = <String>[];
+        final casts = await _pump(
+          tester,
+          detail: oneLevel,
+          onTogglePrepared: (spell) => toggled.add(spell.name),
+        );
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final cast = tester.getCenter(primarySheetButton('LANCER'));
+        for (var i = 0; i < 6; i++) {
+          await tester.tapAt(cast);
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+        await tester.pumpAndSettle();
+        expect(casts, isEmpty);
+        expect(_window, findsOneWidget);
+
+        await tester.pump(_afterPause);
+        await tester.tap(unprepare);
+        await tester.pumpAndSettle();
+        expect(toggled, ['Soins']);
+      });
+
+      testWidgets('retour système sous le voile : « Infos » se ferme et la '
+          'page répond aussitôt', (tester) async {
+        final casts = await _pump(tester, detail: oneLevel);
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(_window, findsNothing);
+
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+        expect(_window, findsOneWidget);
+        expect(casts, isEmpty);
+      });
+    });
+
+    testWidgets('fenêtre et page retirées ensemble : le voile part aussi', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () {
+                  taps++;
+                  Navigator.of(context).push(
+                    PageRouteBuilder<void>(
+                      transitionDuration: Duration.zero,
+                      reverseTransitionDuration: Duration.zero,
+                      pageBuilder: (_, _, _) => Scaffold(
+                        body: SingleChildScrollView(
+                          child: CharacterReadySpellsCard(
+                            detail: oneLevel,
+                            onTapManage: () {},
+                            onCastSpell: (_, _) => fail('rien à lancer'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      final navigator = Navigator.of(tester.element(find.text('Soins')));
+      await tester.tap(find.text('Soins'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      navigator.popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+      expect(find.byType(CharacterReadySpellsCard), findsNothing);
+
+      await tester.tap(find.text('ouvrir'));
+      expect(taps, 2);
+    });
+
+    testWidgets('page fermée sous le voile : il part avec elle', (
+      tester,
+    ) async {
+      var taps = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('fr'),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () {
+                  taps++;
+                  Navigator.of(context).push(
+                    // Sans transition : la page part avant la fin de la pause.
+                    PageRouteBuilder<void>(
+                      transitionDuration: Duration.zero,
+                      reverseTransitionDuration: Duration.zero,
+                      pageBuilder: (_, _, _) => Scaffold(
+                        body: SingleChildScrollView(
+                          child: CharacterReadySpellsCard(
+                            detail: elyraDetail,
+                            onTapManage: () {},
+                            onCastSpell: (_, _) => fail('rien à lancer'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                child: const Text('ouvrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(_button('Soins'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      // La fenêtre, puis la page.
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(CharacterReadySpellsCard), findsNothing);
+
+      await tester.tap(find.text('ouvrir'));
+      expect(taps, 2);
+    });
 
     testWidgets('sur « Lancer » d’une fenêtre : le second appui, qui tombe sur '
         'la page quand elle se ferme, ne lance rien', (tester) async {

@@ -45,7 +45,9 @@ import 'spell_info_panel.dart';
 ///   routes ([InnateSpellUsage.hasDualRoute]) garde son lancer gratuit, son
 ///   bouton ouvre « Infos », qui propose les deux, au lieu de dépenser
 ///   l'emplacement sans rien dire. Il n'est alors jamais grisé, même sans
-///   emplacement.
+///   emplacement ;
+/// - un double appui, ou une rafale, ne compte que pour un : voir
+///   [_CharacterReadySpellsCardState._pressPause].
 ///
 /// Un seul groupe de classe : ses valeurs sont sur la première ligne, sans
 /// sous-titre. Plusieurs classes lanceuses, ou un Legs fiélon 2024 (ticket Nexus
@@ -92,20 +94,24 @@ class CharacterReadySpellsCard extends StatefulWidget {
 }
 
 class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
-  /// Durée pendant laquelle les boutons dorés ignorent un nouvel appui, après un
-  /// lancer ou la fermeture d'une fenêtre. Le verrou de l'écriture ne suffit
-  /// pas : hors ligne elle se termine avant le second appui d'un double appui,
-  /// qui dépenserait un second emplacement. De même, le second appui sur
-  /// « Lancer » d'une fenêtre qui se ferme tombe sur la page, peut-être sur un
-  /// bouton doré.
+  /// Pause pendant laquelle un nouvel appui est ignoré, et la relance. Elle
+  /// bloque les boutons dorés, et toute fenêtre ouverte par la carte
+  /// ([_shield]). Elle part :
+  /// - d'un appui sur une ligne ou un bouton doré. Le verrou de l'écriture ne
+  ///   suffit pas : hors ligne elle se termine avant le second appui d'un double
+  ///   appui, qui dépenserait un second emplacement ;
+  /// - de la fin d'une écriture, qui peut durer plus que la pause de l'appui ;
+  /// - de la fermeture d'une fenêtre : le second appui sur son « Lancer » tombe
+  ///   sur la page, peut-être sur un bouton doré.
   static const Duration _pressPause = Duration(milliseconds: 600);
 
   bool _paused = false;
   Timer? _pauseEnd;
 
-  /// Couvre l'écran pendant la pause quand un bouton doré ouvre une fenêtre : le
-  /// second appui d'un double appui toucherait l'un de ses boutons, ou la
-  /// refermerait.
+  /// Voile invisible au-dessus d'une fenêtre ouverte par la carte, le temps de
+  /// la pause : le second appui d'un double appui toucherait l'un de ses
+  /// boutons (« Lancer », « Ne plus préparer »), ou la refermerait. Il part avec
+  /// la fenêtre si le retour système la ferme avant.
   OverlayEntry? _shield;
 
   /// Une fenêtre est ouverte par-dessus la page.
@@ -118,8 +124,14 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
     if (covered == _covered) return;
     _covered = covered;
     if (covered) return;
-    _paused = true;
-    _startPauseEnd();
+    _removeShield();
+    _startPause();
+  }
+
+  @override
+  void didUpdateWidget(CharacterReadySpellsCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.actionsDisabled && !widget.actionsDisabled) _startPause();
   }
 
   @override
@@ -129,7 +141,9 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
     super.dispose();
   }
 
-  void _startPauseEnd() {
+  /// Commence la pause, ou la reprend du début.
+  void _startPause() {
+    _paused = true;
     _pauseEnd?.cancel();
     _pauseEnd = Timer(_pressPause, () {
       _removeShield();
@@ -155,14 +169,30 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
       InnateSpellUsage.hasDualRoute(spell, _slots) &&
       InnateSpellUsage.hasUseAvailable(spell);
 
+  /// Réponse à un appui : commence la pause, puis [action]. Si elle ouvre une
+  /// fenêtre, le voile la couvre.
+  void _press(VoidCallback action) {
+    setState(_startPause);
+    action();
+    if (ModalRoute.of(context)?.isCurrent != false) return;
+    _removeShield();
+    final shield = _shield = OverlayEntry(
+      builder: (_) => Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => _startPause(),
+      ),
+    );
+    Overlay.of(context).insert(shield);
+  }
+
   void _cast(CharacterSpellEntry spell) {
     final onCastSpell = widget.onCastSpell;
     if (_paused || onCastSpell == null) return;
-    setState(() => _paused = true);
-    _startPauseEnd();
-    if (_offersFreeCast(spell)) {
-      _openInfoPanel(spell);
-    } else {
+    _press(() {
+      if (_offersFreeCast(spell)) {
+        _openInfoPanel(spell);
+        return;
+      }
       unawaited(
         castSpellFlow(
           context,
@@ -172,13 +202,7 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
           onCastSpell: onCastSpell,
         ),
       );
-    }
-    if (ModalRoute.of(context)?.isCurrent == false) {
-      final shield = _shield = OverlayEntry(
-        builder: (_) => const AbsorbPointer(child: SizedBox.expand()),
-      );
-      Overlay.of(context).insert(shield);
-    }
+    });
   }
 
   void _openInfoPanel(CharacterSpellEntry spell) => unawaited(
@@ -317,7 +341,7 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
         _ReadySpellRow(
           spell: spell,
           showDivider: !isLastGroup || index < spells.length - 1,
-          onTap: () => _openInfoPanel(spell),
+          onTap: () => _press(() => _openInfoPanel(spell)),
           castButton: widget.onCastSpell == null || spell.level == 0
               ? null
               : _CastButton(
@@ -331,7 +355,7 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
                           ) !=
                           null,
                   writing: widget.actionsDisabled,
-                  paused: _paused,
+                  onPausedPress: _paused ? _startPause : null,
                   onPressed: () => _cast(spell),
                 ),
         ),
@@ -459,7 +483,8 @@ class _ReadySpellRow extends StatelessWidget {
 ///
 /// - [blocked] : grisé, le toucher va à la ligne, zone de 44 comprise ;
 /// - [writing] : grisé, le toucher est pris sans rien faire ;
-/// - [paused] : juste après un appui, même chose sans changer le dessin ;
+/// - [onPausedPress] non nul : pause en cours, même chose sans changer le
+///   dessin, et l'appui la relance ;
 /// - [offersFreeCast] : il ouvre un choix au lieu de lancer, son libellé lu le
 ///   dit.
 class _CastButton extends StatelessWidget {
@@ -468,7 +493,7 @@ class _CastButton extends StatelessWidget {
     required this.offersFreeCast,
     required this.blocked,
     required this.writing,
-    required this.paused,
+    required this.onPausedPress,
     required this.onPressed,
   });
 
@@ -478,24 +503,30 @@ class _CastButton extends StatelessWidget {
   final bool offersFreeCast;
   final bool blocked;
   final bool writing;
-  final bool paused;
+  final VoidCallback? onPausedPress;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final onPausedPress = this.onPausedPress;
     return TapTargetExtender(
       // Active, la zone prend le toucher à la ligne même si le bouton est grisé.
-      enabled: !blocked || writing || paused,
+      enabled: !blocked || writing || onPausedPress != null,
       overlap: (kMinTapTargetSize.height - _diameter) / 2,
-      child: SheetRoundButton.gold(
-        glyph: SheetGlyph.wand,
-        diameter: _diameter,
-        glyphSize: 14,
-        semanticLabel: offersFreeCast
-            ? l10n.characterReadySpellsCardChooseCastSemanticsLabel(spell.name)
-            : l10n.characterReadySpellsCardCastSemanticsLabel(spell.name),
-        onPressed: blocked || writing ? null : onPressed,
+      child: Listener(
+        onPointerDown: onPausedPress == null ? null : (_) => onPausedPress(),
+        child: SheetRoundButton.gold(
+          glyph: SheetGlyph.wand,
+          diameter: _diameter,
+          glyphSize: 14,
+          semanticLabel: offersFreeCast
+              ? l10n.characterReadySpellsCardChooseCastSemanticsLabel(
+                  spell.name,
+                )
+              : l10n.characterReadySpellsCardCastSemanticsLabel(spell.name),
+          onPressed: blocked || writing ? null : onPressed,
+        ),
       ),
     );
   }
