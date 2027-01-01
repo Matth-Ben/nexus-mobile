@@ -421,6 +421,36 @@ void main() {
     );
   });
 
+  testWidgets(
+    'SheetCardGroupLabel(semanticsLabel:) : lu à la place du libellé, '
+    'en en-tête, séparé de l’élément de droite',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        const Column(
+          children: [
+            SheetCardGroupLabel(
+              'Legs fiélon · Charisme',
+              semanticsLabel: 'Legs fiélon, Charisme',
+              trailing: Text('DD 13'),
+            ),
+          ],
+        ),
+      );
+      expect(find.text('LEGS FIÉLON · CHARISME'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Legs fiélon, Charisme')),
+        isSemantics(label: 'Legs fiélon, Charisme', isHeader: true),
+      );
+      expect(
+        tester.getSemantics(find.text('DD 13')),
+        isSemantics(label: 'DD 13', isHeader: false),
+      );
+      handle.dispose();
+    },
+  );
+
   for (final scale in [1.5, 3.0]) {
     testWidgets('SheetCardGroupLabel x$scale à 260 dp : élément de droite sous '
         'le libellé, calé à gauche, à 4', (tester) async {

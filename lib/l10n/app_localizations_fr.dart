@@ -3174,20 +3174,23 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get characterReadySpellsCardConcentrationBadge => 'C';
+  String get characterReadySpellsCardCantripMarker => 'M';
 
   @override
-  String get characterReadySpellsCardConcentrationTooltip =>
-      'Nécessite de la concentration';
-
-  @override
-  String characterReadySpellsCardSpellSemanticsLabel(String name) {
-    return 'Sort prêt : $name';
+  String characterReadySpellsCardLevelSemanticsLabel(int level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      level,
+      locale: localeName,
+      other: 'niveau $level',
+      zero: 'sort mineur',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get characterReadySpellsCardConcentrationSemanticsSuffix =>
-      ', nécessite de la concentration';
+  String characterReadySpellsCardCastSemanticsLabel(String name) {
+    return 'Lancer $name';
+  }
 
   @override
   String get characterReadySpellsCardFiendishLegacyTitle => 'Legs fiélon';

@@ -177,7 +177,8 @@ void main() {
     expect(pact.setCalls, [('1', 2)]);
     expect(characters.fetchCount, greaterThan(fetchesBefore));
     expect(find.text("Forme de l'arme de pacte : Dague."), findsOneWidget);
-    expect(find.text('1d4 perforant'), findsOneWidget);
+    expect(find.text('Perforant · finesse, légère'), findsOneWidget);
+    expect(find.text('1d4'), findsOneWidget);
     expect(find.text('Changer de forme'), findsOneWidget);
   });
 

@@ -1,77 +1,76 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sheet_action_divider.dart';
-import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_badge.dart';
+import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_list_row.dart';
+import '../../../../core/widgets/sheet_round_button.dart';
+import '../../../../core/widgets/sheet_split_row.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail.dart';
 import '../../domain/character_spell_entry.dart';
+import '../../domain/character_spell_slot.dart';
+import '../../domain/innate_spell_usage.dart';
 import '../../domain/ready_spells_grouper.dart';
 import '../../domain/signed_modifier_formatter.dart';
-import '../../domain/spellcasting_stats.dart';
-import '../../domain/spells_by_level_grouper.dart';
+import '../../domain/spell_cast_block_reason.dart';
+import '../../domain/spell_damage_dice_extractor.dart';
+import '../../domain/spell_row_subtitle_formatter.dart';
+import 'character_spell_slots_card.dart';
+import 'character_spells_section.dart';
 import 'racial_spellcasting_ability_sheet.dart';
+import 'spell_action_sheet.dart';
+import 'spell_info_panel.dart';
 
-/// Carte "SORTS PRÊTS" de l'onglet "Personnage" (ticket Project #7 #369,
-/// chantier "Fiche V3") — maquette source `V3Perso.dc.html`/
-/// `V3PersoSuite.dc.html` (copie locale, voir le chef de projet pour la
-/// retrouver via `docs/cahier-des-charges/09-maquettes-captures.md` si
-/// besoin de la ressynchroniser).
+/// Carte « SORTS PRÊTS » de l'onglet « Personnage » (`V3Perso.dc.html:190-267`,
+/// tickets Project #7 #369 et #420) : attaque, DD et emplacements restants, puis
+/// une ligne par sort prêt ([ReadySpellsGrouper] : définition exacte), par
+/// niveau croissant, sans intertitre.
 ///
-/// Même gabarit que [CharacterEquippedWeaponsCard] (conteneur
-/// [AppColors.parchmentCard], titre body bold caps + lien de navigation à
-/// droite) : en-tête "SORTS PRÊTS" + lien [onTapManage] ("Gérer ›", ouvre
-/// l'onglet "Sorts", même convention que
-/// [CharacterEquippedWeaponsCard.onTapEquipment] vers l'onglet "Équip.") ;
-/// puis, pour CHAQUE classe lanceuse du personnage
-/// ([CharacterDetail.spellcastingStatsByClass]/[ReadySpellsGrouper.group]),
-/// son propre DD de sauvegarde/bonus d'attaque ([SpellcastingStats], calcul
-/// RAW validé par `regles-dnd` le 21/12/2026 : 8 + bonus de maîtrise + mod.
-/// de la caractéristique d'incantation DE CETTE CLASSE, jamais une valeur
-/// unique agrégée) au-dessus de SES sorts "prêts" (voir
-/// [ReadySpellsGrouper] pour la définition exacte), groupés par niveau
-/// ([SpellsByLevelGrouper]).
+/// Gestes :
+/// - toucher une ligne ouvre le panneau « Infos » ([showSpellInfoPanel]), comme
+///   dans l'onglet « Sorts » ;
+/// - toucher le bouton doré d'un sort de niveau 1 ou plus le lance par
+///   [castSpellFlow] : aussitôt s'il n'y a qu'un emplacement possible, sinon
+///   après la fenêtre de choix. Il est grisé quand [SpellCastBlockReason.of]
+///   donne une raison, et c'est alors la ligne qui répond : « Infos » dit la
+///   raison.
 ///
-/// Mono-classe lanceuse (l'immense majorité des personnages) : un seul
-/// groupe, SANS sous-titre de classe (juste la ligne DD/Attaque) — plusieurs
-/// classes lanceuses (multiclassage, ex. Magicien/Occultiste) : un
-/// sous-titre par classe au-dessus de chacun de ses groupes, jamais fusionné
-/// (RAW 5e, PHB "Multiclassing").
+/// Un seul groupe de classe : ses valeurs sont sur la première ligne, sans
+/// sous-titre. Plusieurs classes lanceuses, ou un Legs fiélon 2024 (ticket Nexus
+/// #403) : les emplacements une seule fois en haut, puis un sous-titre par
+/// groupe avec **son** attaque et **son** DD, jamais fusionnés (RAW 5e).
 ///
-/// Tieffelin 2024 (ticket Nexus #403) : un dernier groupe « LEGS FIÉLON ·
-/// CHARISME » porte les sorts du legs absents des groupes de classe (pas de
-/// doublon, ticket Nexus #405), avec le DD/l'attaque de la caractéristique
-/// d'incantation raciale (ou la mention « Caractéristique à choisir »). Son
-/// titre est toujours affiché, même seul, et sa présence fait apparaître le
-/// sous-titre de la classe.
-///
-/// Simplification volontaire par rapport à la maquette source (effort/
-/// risque de ce ticket, signalée au chef de projet) : ni dégâts de sort
-/// (`CharacterSpellEntry` ne porte aucun champ de dégâts générique
-/// aujourd'hui, contrairement à une arme — voir `WeaponAttackCalculator`),
-/// ni action "Lancer" directe (aucun callback de lancer demandé par le
-/// périmètre du ticket #369, seul [onTapManage] navigue vers l'onglet
-/// "Sorts" pour cette action), ni pastilles d'emplacements restants par
-/// niveau (déjà portées par la carte "Emplacements de sorts" de l'onglet
-/// "Sorts", `character_spells_tab_body.dart::_SpellSlotsCard` — éviter la
-/// duplication visuelle d'une même donnée sur deux onglets).
-///
-/// [onTapManage] non-nullable (comme [onTapHistory]/[onTapEquipment] de
-/// `character_personnage_tab_body.dart`) : une pure navigation de
-/// consultation, câblée dans les deux contextes (fiche authentifiée ET vue
-/// partagée/MJ en lecture seule), jamais une écriture.
-class CharacterReadySpellsCard extends StatelessWidget {
+/// [onTapManage] (« Gérer › », onglet « Sorts ») est toujours câblé, même en
+/// lecture seule.
+class CharacterReadySpellsCard extends StatefulWidget {
   const CharacterReadySpellsCard({
     required this.detail,
     required this.onTapManage,
+    this.onCastSpell,
+    this.onTogglePrepared,
+    this.actionsDisabled = false,
     super.key,
   });
 
+  /// Fiche *effective* : emplacements et usages déjà dépensés compris.
   final CharacterDetail detail;
   final VoidCallback onTapManage;
+
+  /// Mêmes callbacks que `CharacterSpellsTabBody`. [onCastSpell] nul (vue
+  /// partagée) : aucun bouton doré, panneau « Infos » en lecture seule.
+  final CastSpellCallback? onCastSpell;
+  final ToggleSpellFlagCallback? onTogglePrepared;
+
+  /// Verrou des sorts pendant une écriture, voir
+  /// `CharacterSpellsTabBody.actionsDisabled`.
+  final bool actionsDisabled;
 
   /// `true` si cette carte doit être affichée : au moins une classe
   /// lanceuse, ou au moins un sort du Legs fiélon — voir
@@ -83,72 +82,151 @@ class CharacterReadySpellsCard extends StatelessWidget {
       ReadySpellsGrouper.hasContent(detail);
 
   @override
+  State<CharacterReadySpellsCard> createState() =>
+      _CharacterReadySpellsCardState();
+}
+
+class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
+  /// Durée pendant laquelle les boutons dorés ignorent un nouvel appui, après un
+  /// lancer ou la fermeture d'une fenêtre. Le verrou de l'écriture ne suffit
+  /// pas : hors ligne elle se termine avant le second appui d'un double appui,
+  /// qui dépenserait un second emplacement. De même, le second appui sur
+  /// « Lancer » d'une fenêtre qui se ferme tombe sur la page, peut-être sur un
+  /// bouton doré.
+  static const Duration _pressPause = Duration(milliseconds: 600);
+
+  bool _paused = false;
+  Timer? _pauseEnd;
+
+  /// Une fenêtre est ouverte par-dessus la page.
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covered = ModalRoute.isCurrentOf(context) == false;
+    if (covered == _covered) return;
+    _covered = covered;
+    if (covered) return;
+    _paused = true;
+    _startPauseEnd();
+  }
+
+  @override
+  void dispose() {
+    _pauseEnd?.cancel();
+    super.dispose();
+  }
+
+  void _startPauseEnd() {
+    _pauseEnd?.cancel();
+    _pauseEnd = Timer(_pressPause, () => setState(() => _paused = false));
+  }
+
+  void _cast(CharacterSpellEntry spell) {
+    final onCastSpell = widget.onCastSpell;
+    if (_paused || onCastSpell == null) return;
+    setState(() => _paused = true);
+    _startPauseEnd();
+    unawaited(
+      castSpellFlow(
+        context,
+        spell: spell,
+        spellSlots: widget.detail.spellSlots,
+        pactSlot: widget.detail.pactSpellSlot,
+        onCastSpell: onCastSpell,
+      ),
+    );
+  }
+
+  void _openInfoPanel(CharacterSpellEntry spell) => unawaited(
+    showSpellInfoPanel(
+      context,
+      spell: spell,
+      spellSlots: widget.detail.spellSlots,
+      pactSlot: widget.detail.pactSpellSlot,
+      spellcastingStatsByClass: widget.detail.spellcastingStatsByClass,
+      onCastSpell: widget.onCastSpell ?? (_, _) {},
+      onTogglePrepared: widget.onTogglePrepared ?? (_) {},
+      readOnly: widget.onCastSpell == null || widget.actionsDisabled,
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final detail = widget.detail;
     final allGroups = ReadySpellsGrouper.group(detail);
     // Calculé AVANT le filtrage des groupes vides : une classe seule à avoir
     // des sorts prêts garde son sous-titre si le personnage a d'autres
     // groupes.
     final showClassLabel = allGroups.length > 1;
-    final groups = [
+    final readyGroups = [
       for (final group in allGroups)
         if (!group.isEmpty) group,
     ];
+    // Aucun sort prêt : les valeurs de chaque classe restent affichées.
+    final groups = readyGroups.isEmpty ? allGroups : readyGroups;
+    final slots = CharacterSpellSlotsCard.availableSlots(
+      detail.spellSlots,
+      detail.pactSpellSlot,
+    );
+    final titles = [
+      for (final group in groups)
+        _titleOf(l10n, group, showClassLabel: showClassLabel),
+    ];
+    final headStats = titles.length == 1 && titles.single.isEmpty
+        ? _stats(l10n, groups.single)
+        : const <Widget>[];
+    final hasHead = headStats.isNotEmpty || slots.isNotEmpty;
 
     return SheetCard(
       title: l10n.characterReadySpellsCardTitle,
-      // 9 en bas sous une ligne sans marge propre, comme sur la planche.
-      // Revenir à `list` quand les lignes passeront à `SheetListRow`
-      // (`V3Perso.dc.html:190`, ticket #420).
-      padding: SheetCardPadding.grid,
       trailing: SheetCardLink(
         label: l10n.characterReadySpellsCardManageLink,
-        onTap: onTapManage,
+        onTap: widget.onTapManage,
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (groups.isEmpty)
-            Text(
-              l10n.characterReadySpellsCardEmptyMessage,
-              style: AppTypography.body(
-                fontSize: 12,
-                color: AppColors.textMuted,
+          if (hasHead) _HeadLine(stats: headStats, slots: slots),
+          for (final (index, group) in groups.indexed) ...[
+            if (titles[index] case final parts when parts.isNotEmpty)
+              SheetCardGroupLabel(
+                parts.join(' · '),
+                semanticsLabel: parts.join(', '),
+                first: index == 0 && !hasHead,
+                trailing: _groupTrailing(l10n, group),
+              )
+            // Sorts d'origine inconnue d'un multiclassé, sans titre ni DD : un
+            // écart les sépare de la classe du dessus.
+            else if (index > 0)
+              const SizedBox(height: AppSpacing.blockGap),
+            ..._rows(group, isLastGroup: index == groups.length - 1),
+          ],
+          if (readyGroups.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Text(
+                l10n.characterReadySpellsCardEmptyMessage,
+                style: AppTypography.rowSubtitle,
               ),
-            )
-          else
-            for (var i = 0; i < groups.length; i++) ...[
-              _ReadySpellsGroupSection(
-                group: groups[i],
-                showClassLabel: showClassLabel,
-              ),
-              if (i < groups.length - 1) const SizedBox(height: AppSpacing.md),
-            ],
+            ),
         ],
       ),
     );
   }
-}
 
-/// Un groupe non vide (les groupes vides sont filtrés par la carte) :
-/// sous-titre (classe si [showClassLabel], ou « Legs fiélon » toujours),
-/// pastilles Attaque/DD — ou mention « Caractéristique à choisir » pour un
-/// legs sans caractéristique —, puis les sorts "prêts" groupés par niveau.
-class _ReadySpellsGroupSection extends StatelessWidget {
-  const _ReadySpellsGroupSection({
-    required this.group,
-    required this.showClassLabel,
-  });
-
-  final ReadySpellsGroup group;
-  final bool showClassLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+  /// « LEGS FIÉLON · CHARISME », nom de la classe si [showClassLabel], ou rien.
+  List<String> _titleOf(
+    AppLocalizations l10n,
+    ReadySpellsGroup group, {
+    required bool showClassLabel,
+  }) {
     final stats = group.stats;
     final legacy = group.legacySpellcasting;
-    final titleParts = [
+    return [
       if (group.isFiendishLegacy) ...[
         l10n.characterReadySpellsCardFiendishLegacyTitle,
         if (legacy != null)
@@ -156,206 +234,221 @@ class _ReadySpellsGroupSection extends StatelessWidget {
       ] else if (showClassLabel && stats != null)
         stats.className,
     ];
-    final attackBonus = stats?.attackBonus ?? legacy?.attackBonus;
-    final saveDc = stats?.saveDc ?? legacy?.saveDc;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (titleParts.isNotEmpty) ...[
-          _GroupTitle(parts: titleParts),
-          const SizedBox(height: AppSpacing.xs),
-        ],
-        if (attackBonus != null && saveDc != null) ...[
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              SheetBadge(
-                l10n.characterReadySpellsCardAttackBadge(
-                  SignedModifierFormatter.format(attackBonus),
-                ),
-                variant: SheetBadgeVariant.strong,
-              ),
-              SheetBadge(
-                l10n.characterReadySpellsCardSaveDcBadge(saveDc),
-                variant: SheetBadgeVariant.strong,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ] else if (group.isFiendishLegacy) ...[
-          Text(
-            l10n.innateSpellAbilityPendingValue,
-            style: AppTypography.body(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.accentBrick,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-        ],
-        for (var i = 0; i < group.levels.length; i++) ...[
-          _SpellLevelGroupSection(level: group.levels[i]),
-          if (i < group.levels.length - 1)
-            const SizedBox(height: AppSpacing.sm),
-        ],
-      ],
-    );
   }
-}
 
-/// Sous-titre d'un groupe : [parts] en majuscules séparées par « · » à
-/// l'écran (« LEGS FIÉLON · CHARISME »), en casse normale séparées par une
-/// virgule pour un lecteur d'écran. Passe à la ligne si besoin.
-class _GroupTitle extends StatelessWidget {
-  const _GroupTitle({required this.parts});
-
-  final List<String> parts;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      header: true,
-      label: parts.join(', '),
-      excludeSemantics: true,
-      child: Text(
-        parts.join(' · ').toUpperCase(),
-        style: AppTypography.body(
-          fontSize: 11,
-          fontWeight: FontWeight.w800,
-          color: AppColors.textSecondary,
+  /// Pastilles « Attaque +7 » et « DD 15 », aucune si elles sont inconnues.
+  List<Widget> _stats(AppLocalizations l10n, ReadySpellsGroup group) {
+    final legacy = group.legacySpellcasting;
+    final attackBonus = group.stats?.attackBonus ?? legacy?.attackBonus;
+    final saveDc = group.stats?.saveDc ?? legacy?.saveDc;
+    if (attackBonus == null || saveDc == null) return const [];
+    return [
+      SheetBadge(
+        l10n.characterReadySpellsCardAttackBadge(
+          SignedModifierFormatter.format(attackBonus),
         ),
+        variant: SheetBadgeVariant.strong,
       ),
-    );
+      SheetBadge(
+        l10n.characterReadySpellsCardSaveDcBadge(saveDc),
+        variant: SheetBadgeVariant.strong,
+      ),
+    ];
+  }
+
+  Widget? _groupTrailing(AppLocalizations l10n, ReadySpellsGroup group) {
+    final stats = _stats(l10n, group);
+    if (stats.isNotEmpty) return _HeadLine.statsWrap(stats);
+    return group.isFiendishLegacy
+        ? Text(
+            l10n.innateSpellAbilityPendingValue,
+            style: AppTypography.rowNote.copyWith(color: AppColors.accentBrick),
+          )
+        : null;
+  }
+
+  /// Seule la toute dernière ligne de la carte n'a pas de filet.
+  Iterable<Widget> _rows(ReadySpellsGroup group, {required bool isLastGroup}) {
+    final spells = [for (final level in group.levels) ...level.spells];
+    return [
+      for (final (index, spell) in spells.indexed)
+        _ReadySpellRow(
+          spell: spell,
+          showDivider: !isLastGroup || index < spells.length - 1,
+          onTap: () => _openInfoPanel(spell),
+          castButton: widget.onCastSpell == null || spell.level == 0
+              ? null
+              : _CastButton(
+                  spell: spell,
+                  blocked:
+                      SpellCastBlockReason.of(
+                        spell: spell,
+                        spellSlots: [
+                          ...widget.detail.spellSlots,
+                          ?widget.detail.pactSpellSlot,
+                        ],
+                      ) !=
+                      null,
+                  writing: widget.actionsDisabled,
+                  paused: _paused,
+                  onPressed: () => _cast(spell),
+                ),
+        ),
+    ];
   }
 }
 
-/// Un niveau de sort ("Sorts mineurs"/"Niveau N", voir
-/// [SpellLevelGroup.label]) et ses sorts "prêts", séparés par
-/// [SheetActionDivider].
-class _SpellLevelGroupSection extends StatelessWidget {
-  const _SpellLevelGroupSection({required this.level});
+/// Pastilles [stats] à gauche, [slots] à droite (`V3Perso.dc.html:195-199`).
+/// S'ils ne tiennent pas côte à côte (trois niveaux, grande police), les
+/// emplacements passent dessous, toujours calés à droite.
+class _HeadLine extends StatelessWidget {
+  const _HeadLine({required this.stats, required this.slots});
 
-  final SpellLevelGroup level;
+  final List<Widget> stats;
+  final List<CharacterSpellSlot> slots;
+
+  static const double _gap = 10;
+  static const double _runGap = 4;
+
+  static Widget statsWrap(List<Widget> stats) =>
+      Wrap(spacing: _gap, runSpacing: _runGap, children: stats);
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          level.label,
-          style: AppTypography.body(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: AppColors.textSecondary,
+    final levels = Wrap(
+      alignment: WrapAlignment.end,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: _gap,
+      runSpacing: _runGap,
+      children: [for (final slot in slots) SpellSlotLevel.compact(slot)],
+    );
+    final Widget line;
+    if (slots.isEmpty) {
+      line = statsWrap(stats);
+    } else if (stats.isEmpty) {
+      line = Align(alignment: Alignment.centerRight, child: levels);
+    } else if (AppTypography.isStackedText(context)) {
+      line = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: _runGap,
+        children: [
+          statsWrap(stats),
+          Align(alignment: Alignment.centerRight, child: levels),
+        ],
+      );
+    } else {
+      line = SheetSplitRow(
+        gap: _gap,
+        wrapGap: _runGap,
+        // Largeur minimale = largeur entière : les pastilles ne se coupent pas,
+        // ce sont les emplacements qui passent dessous.
+        start: IntrinsicWidth(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: _gap,
+            children: stats,
           ),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        for (var i = 0; i < level.spells.length; i++) ...[
-          _ReadySpellRow(spell: level.spells[i]),
-          if (i < level.spells.length - 1) ...[
-            const SizedBox(height: AppSpacing.xs),
-            const SheetActionDivider(),
-            const SizedBox(height: AppSpacing.xs),
-          ],
-        ],
-      ],
-    );
+        end: levels,
+      );
+    }
+    return Padding(padding: const EdgeInsets.only(bottom: 4), child: line);
   }
 }
 
-/// Une ligne de sort "prêt" : nom (+ pastille "C" de concentration), temps
-/// d'incantation/portée en sous-titre. Pas d'action "Lancer" ici (voir la
-/// documentation de classe de [CharacterReadySpellsCard]).
+/// Ligne d'un sort prêt (`V3Perso.dc.html:200-266`).
 class _ReadySpellRow extends StatelessWidget {
-  const _ReadySpellRow({required this.spell});
+  const _ReadySpellRow({
+    required this.spell,
+    required this.showDivider,
+    required this.onTap,
+    required this.castButton,
+  });
 
   final CharacterSpellEntry spell;
+  final bool showDivider;
+  final VoidCallback onTap;
+  final Widget? castButton;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final subtitle = [
-      spell.castingTime,
-      spell.range,
-    ].where((part) => part.isNotEmpty).join(' · ');
-
-    final semanticsLabel = StringBuffer(
-      l10n.characterReadySpellsCardSpellSemanticsLabel(spell.name),
+    final damage = SpellDamageDiceExtractor.extract(
+      name: spell.name,
+      description: spell.description,
     );
-    if (spell.concentration) {
-      semanticsLabel.write(
-        l10n.characterReadySpellsCardConcentrationSemanticsSuffix,
-      );
-    }
-    if (subtitle.isNotEmpty) semanticsLabel.write(', $subtitle');
-
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: semanticsLabel.toString(),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        spell.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.body(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    if (spell.concentration) ...[
-                      const SizedBox(width: AppSpacing.xs),
-                      _ConcentrationTag(l10n: l10n),
-                    ],
-                  ],
-                ),
-                if (subtitle.isNotEmpty)
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.body(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-              ],
-            ),
+    final dice = damage == null ? null : '${damage.count}d${damage.sides}';
+    return SheetListRow(
+      marker: spell.level == 0
+          ? SheetRowMarker.minorSpell(
+              l10n.characterReadySpellsCardCantripMarker,
+            )
+          : SheetRowMarker.level('${spell.level}'),
+      title: spell.name,
+      // Concentration et dés sont dans le libellé de la ligne.
+      titleBadge: spell.concentration
+          ? const ExcludeSemantics(child: SpellConcentrationBadge())
+          : null,
+      subtitle: SpellRowSubtitleFormatter.formatReady(spell),
+      trailing: [
+        if (InnateSpellUsage.isLimited(spell)) InnateSpellUsageMark(spell),
+        if (dice != null)
+          ExcludeSemantics(
+            child: SheetBadge(dice, variant: SheetBadgeVariant.filled),
           ),
-        ],
-      ),
+      ],
+      action: castButton,
+      showDivider: showDivider,
+      onTap: onTap,
+      semanticsLabel: [
+        spell.name,
+        l10n.characterReadySpellsCardLevelSemanticsLabel(spell.level),
+        if (spell.concentration)
+          l10n.characterSpellsSectionConcentrationSemanticLabel,
+        SpellRowSubtitleFormatter.formatReady(spell, separator: ', '),
+        ?dice,
+      ].where((part) => part.isNotEmpty).join(', '),
     );
   }
 }
 
-/// Pastille "C" de concentration — même teinte violette que la pastille de
-/// même nom du panneau "Infos" (`spell_info_panel.dart`).
-class _ConcentrationTag extends StatelessWidget {
-  const _ConcentrationTag({required this.l10n});
+/// Bouton doré « lancer » (`V3Perso.dc.html:230`) : rond de 26, zone de 44 qui
+/// passe devant les lignes dessinées dessous ([TapTargetExtender.overlap]).
+///
+/// - [blocked] : grisé, le toucher va à la ligne, zone de 44 comprise ;
+/// - [writing] : grisé, le toucher est pris sans rien faire ;
+/// - [paused] : juste après un appui, même chose sans changer le dessin.
+class _CastButton extends StatelessWidget {
+  const _CastButton({
+    required this.spell,
+    required this.blocked,
+    required this.writing,
+    required this.paused,
+    required this.onPressed,
+  });
 
-  final AppLocalizations l10n;
+  static const double _diameter = 26;
+
+  final CharacterSpellEntry spell;
+  final bool blocked;
+  final bool writing;
+  final bool paused;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: l10n.characterReadySpellsCardConcentrationTooltip,
-      child: SheetBadge.concentration(
-        l10n.characterReadySpellsCardConcentrationBadge,
+    return TapTargetExtender(
+      // Active, la zone prend le toucher à la ligne même si le bouton est grisé.
+      enabled: !blocked || writing || paused,
+      overlap: (kMinTapTargetSize.height - _diameter) / 2,
+      child: SheetRoundButton.gold(
+        glyph: SheetGlyph.wand,
+        diameter: _diameter,
+        glyphSize: 14,
+        semanticLabel: AppLocalizations.of(context)!
+            .characterReadySpellsCardCastSemanticsLabel(spell.name),
+        onPressed: blocked || writing ? null : onPressed,
       ),
     );
   }

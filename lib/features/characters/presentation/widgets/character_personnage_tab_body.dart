@@ -22,6 +22,7 @@ import 'character_rest_and_conditions_row.dart';
 import 'character_saving_throws_card.dart';
 import 'character_stat_pills_row.dart';
 import 'dice_roll_sheet.dart';
+import 'spell_action_sheet.dart';
 
 /// Contenu de l'onglet "Personnage" — composite radial (ticket Project #7
 /// #340) : identité/PV/caractéristiques ([CharacterRadialVitalsHub]), rangée
@@ -73,6 +74,9 @@ class CharacterPersonnageTabBody extends StatelessWidget {
     this.onChangePactWeapon,
     this.onSetActiveWeaponSlot,
     this.pactWeaponActionsDisabled = false,
+    this.onCastSpell,
+    this.onTogglePrepared,
+    this.spellActionsDisabled = false,
     this.readOnly = false,
     super.key,
   });
@@ -163,6 +167,13 @@ class CharacterPersonnageTabBody extends StatelessWidget {
   /// les deux contextes : même convention que [onTapEquipment]/[onTapHistory],
   /// une pure navigation de consultation, jamais une écriture.
   final VoidCallback onTapManageSpells;
+
+  /// Bouton doré et panneau « Infos » de [CharacterReadySpellsCard] (ticket
+  /// Project #7 #420) : mêmes callbacks et même verrou que
+  /// `CharacterSpellsTabBody`. `null` en vue partagée/MJ : aucun lancer.
+  final CastSpellCallback? onCastSpell;
+  final ToggleSpellFlagCallback? onTogglePrepared;
+  final bool spellActionsDisabled;
 
   /// `true` en vue partagée/MJ de la fiche d'UN AUTRE joueur (ticket Project
   /// #7 #361) — propagé à `CharacterPactWeaponCard`/`CharacterAdventuresCard`
@@ -290,6 +301,9 @@ class CharacterPersonnageTabBody extends StatelessWidget {
         CharacterReadySpellsCard(
           detail: vitalsDetail,
           onTapManage: onTapManageSpells,
+          onCastSpell: onCastSpell,
+          onTogglePrepared: onTogglePrepared,
+          actionsDisabled: spellActionsDisabled,
         ),
       // `CharacterAppearanceCard` (7 champs Sexe/Âge/Taille/Poids/Yeux/
       // Peau/Cheveux) n'est plus insérée ici depuis le recettage

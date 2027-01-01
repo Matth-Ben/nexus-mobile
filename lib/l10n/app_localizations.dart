@@ -5105,29 +5105,23 @@ abstract class AppLocalizations {
   /// **'DD {saveDc}'**
   String characterReadySpellsCardSaveDcBadge(int saveDc);
 
-  /// Pastille de concentration d'un sort prêt (même lettre que `spell_info_panel.dart`).
+  /// Rond en tête de la ligne d'un sort mineur, à la place du niveau (planche V3Perso).
   ///
   /// In fr, this message translates to:
-  /// **'C'**
-  String get characterReadySpellsCardConcentrationBadge;
+  /// **'M'**
+  String get characterReadySpellsCardCantripMarker;
 
-  /// Infobulle de la pastille de concentration d'un sort prêt.
+  /// Niveau d'un sort prêt, après son nom dans le libellé lu d'une ligne de la carte « Sorts prêts ».
   ///
   /// In fr, this message translates to:
-  /// **'Nécessite de la concentration'**
-  String get characterReadySpellsCardConcentrationTooltip;
+  /// **'{level, plural, =0{sort mineur} other{niveau {level}}}'**
+  String characterReadySpellsCardLevelSemanticsLabel(int level);
 
-  /// Début du libellé d'accessibilité d'un sort prêt — `name` reste le nom du sort, donnée de contenu D&D.
+  /// Libellé lu du bouton doré d'un sort de la carte « Sorts prêts » (lance le sort).
   ///
   /// In fr, this message translates to:
-  /// **'Sort prêt : {name}'**
-  String characterReadySpellsCardSpellSemanticsLabel(String name);
-
-  /// Segment "concentration" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite.
-  ///
-  /// In fr, this message translates to:
-  /// **', nécessite de la concentration'**
-  String get characterReadySpellsCardConcentrationSemanticsSuffix;
+  /// **'Lancer {name}'**
+  String characterReadySpellsCardCastSemanticsLabel(String name);
 
   /// Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte "Sorts prêts" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité.
   ///

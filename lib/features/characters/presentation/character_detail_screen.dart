@@ -3720,6 +3720,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     );
   }
 
+  /// Verrou des sorts, commun à l'onglet « Sorts » et à la carte « Sorts
+  /// prêts ».
+  bool get _spellActionsDisabled =>
+      _isApplyingRest || _isCastingSpell || _isUsingFeature;
+
   Widget _buildTabBody(CharacterDetail detail) {
     return switch (_tab) {
       CharacterDetailTab.skills => CharacterSkillsTabBody(
@@ -3751,7 +3756,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         onCorrectSlots: _openSlotCorrection,
         onChooseRacialSpellcastingAbility: () =>
             _chooseRacialSpellcastingAbility(detail),
-        actionsDisabled: _isApplyingRest || _isCastingSpell || _isUsingFeature,
+        actionsDisabled: _spellActionsDisabled,
         controller: _spellsController,
       ),
       CharacterDetailTab.inventory => CharacterInventoryTabBody(
@@ -3851,6 +3856,10 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         ),
         onTapManageSpells: () =>
             setState(() => _tab = CharacterDetailTab.spells),
+        onCastSpell: (spell, slot) =>
+            _castSpell(_effectiveDetail(detail), spell, slot),
+        onTogglePrepared: _toggleSpellPrepared,
+        spellActionsDisabled: _spellActionsDisabled,
       ),
     };
   }

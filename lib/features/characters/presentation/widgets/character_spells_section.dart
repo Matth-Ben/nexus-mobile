@@ -282,7 +282,7 @@ class _SpellRow extends StatelessWidget {
         ritualLabel: l10n.characterSpellsRitualSubtitle,
       ),
       trailing: [
-        if (InnateSpellUsage.isLimited(spell)) _InnateUsage(spell: spell),
+        if (InnateSpellUsage.isLimited(spell)) InnateSpellUsageMark(spell),
         if (dice != null)
           SheetBadge(
             '${dice.count}d${dice.sides}',
@@ -341,15 +341,7 @@ class _SpellRow extends StatelessWidget {
   Widget? _titleBadge(AppLocalizations l10n) {
     final raceName = this.raceName;
     final badges = [
-      if (spell.concentration)
-        Semantics(
-          label: l10n.characterSpellsSectionConcentrationSemanticLabel,
-          excludeSemantics: true,
-          child: SheetBadge.concentration(
-            l10n.characterSpellsSectionConcentrationBadgeLabel,
-            key: const ValueKey('spellConcentrationMarker'),
-          ),
-        ),
+      if (spell.concentration) const SpellConcentrationBadge(),
       if (spell.hasInnateRoute || spell.racialInnate != null)
         SheetBadge.origin(
           spell.racialInnate != null && raceName != null && raceName.isNotEmpty
@@ -370,11 +362,30 @@ class _SpellRow extends StatelessWidget {
   }
 }
 
+/// « C » d'un sort à concentration, collé à son nom : onglet « Sorts » et carte
+/// « Sorts prêts ».
+class SpellConcentrationBadge extends StatelessWidget {
+  const SpellConcentrationBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Semantics(
+      label: l10n.characterSpellsSectionConcentrationSemanticLabel,
+      excludeSemantics: true,
+      child: SheetBadge.concentration(
+        l10n.characterSpellsSectionConcentrationBadgeLabel,
+        key: const ValueKey('spellConcentrationMarker'),
+      ),
+    );
+  }
+}
+
 /// Usage d'un sort inné de niveau >= 1 ([InnateSpellUsage.isLimited]), lancé
 /// sans emplacement une fois par repos long : un point tant que l'usage est
 /// disponible, « Épuisé » sinon.
-class _InnateUsage extends StatelessWidget {
-  const _InnateUsage({required this.spell});
+class InnateSpellUsageMark extends StatelessWidget {
+  const InnateSpellUsageMark(this.spell, {super.key});
 
   final CharacterSpellEntry spell;
 

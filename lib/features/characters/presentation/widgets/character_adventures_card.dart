@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/portrait_frame.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_list_row.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_adventure.dart';
 import '../../domain/character_detail.dart';
@@ -18,12 +20,10 @@ import '../providers/character_providers.dart';
 /// Carte "Aventures" de l'onglet "Personnage" — voir
 /// `docs/cahier-des-charges/04-fonctionnalites-app-mobile.md` section 7.2 et
 /// `05-ux-navigation.md`. Une ligne par histoire rattachée
-/// (`CharacterDetail.adventures`), séparées par un `Divider`.
+/// (`CharacterDetail.adventures`).
 ///
-/// Même gabarit que `CharacterAppearanceCard` (`parchment.card`, bordure 2px
-/// `wood.light`, `radius.md`, titre en majuscules) — voir sa documentation
-/// de classe pour le rationale de ne pas factoriser ce gabarit en composant
-/// partagé (`core/widgets`) à ce stade.
+/// Absente des planches V3 : lignes de la Fiche V3 ([SheetListRow]), vignette de
+/// 30 (`FicheV2Multi.dc.html:250-259`, ticket Project #7 #420).
 ///
 /// `ConsumerWidget` (plutôt qu'un simple `StatelessWidget` + callback
 /// remonté à l'écran appelant) : contrairement à `CharacterAppearanceCard`
@@ -72,28 +72,18 @@ class CharacterAdventuresCard extends ConsumerWidget {
     return SheetCard(
       title: l10n.characterAdventuresCardTitle,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < adventures.length; i++) ...[
-            if (i > 0)
-              // `AppColors.gaugeTrack` (même valeur `0xFFE0D2AB` déjà
-              // dupliquée en dur ailleurs dans ce dépôt pour ce même usage
-              // de séparateur, ex. `portrait_upload_sheet.dart::_SheetDivider` —
-              // revue de code : préférer le token nommé ici plutôt que de
-              // reconduire la duplication en dur une fois de plus).
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColors.gaugeTrack,
-              ),
+          for (final (index, adventure) in adventures.indexed)
             _AdventureRow(
               l10n: l10n,
-              adventure: adventures[i],
+              adventure: adventure,
+              showDivider: index < adventures.length - 1,
               onLeave: readOnly
                   ? null
-                  : () => _confirmAndLeave(context, ref, adventures[i]),
+                  : () => _confirmAndLeave(context, ref, adventure),
             ),
-          ],
         ],
       ),
     );
@@ -135,19 +125,20 @@ class CharacterAdventuresCard extends ConsumerWidget {
   }
 }
 
-/// Une ligne = portrait de substitution + nom de l'histoire (+ "MJ : {nom}"
-/// si renseigné) + "Quitter" — `gmDisplayName` `null` : la ligne "MJ" est
-/// simplement absente, voir la documentation de classe de
-/// [CharacterAdventure].
+/// Une ligne = vignette + nom de l'histoire (+ "MJ : {nom}" si renseigné) +
+/// "Quitter" — `gmDisplayName` `null` : la ligne "MJ" est simplement absente,
+/// voir la documentation de classe de [CharacterAdventure].
 class _AdventureRow extends StatelessWidget {
   const _AdventureRow({
     required this.l10n,
     required this.adventure,
+    required this.showDivider,
     required this.onLeave,
   });
 
   final AppLocalizations l10n;
   final CharacterAdventure adventure;
+  final bool showDivider;
 
   /// `null` en vue partagée/MJ en lecture seule
   /// ([CharacterAdventuresCard.readOnly]) : le bouton "Quitter" n'est alors
@@ -157,52 +148,58 @@ class _AdventureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        children: [
-          PortraitFrame(
-            portraitUrl: adventure.storyCoverUrl,
-            size: 40,
-            fallbackIcon: Icons.auto_stories,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  adventure.storyTitle,
-                  style: AppTypography.body(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (adventure.gmDisplayName != null)
-                  Text(
-                    l10n.characterAdventuresCardGmLabel(
-                      adventure.gmDisplayName!,
-                    ),
-                    style: AppTypography.body(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (onLeave != null)
-            SizedBox(
-              width: 44,
-              height: 44,
+    final gmDisplayName = adventure.gmDisplayName;
+    final onLeave = this.onLeave;
+    return SheetListRow(
+      leading: _Cover(adventure.storyCoverUrl),
+      title: adventure.storyTitle,
+      // Aucun détail à ouvrir : le titre doit se lire en entier ici.
+      keepsTitleWhole: true,
+      subtitle: gmDisplayName == null
+          ? null
+          : l10n.characterAdventuresCardGmLabel(gmDisplayName),
+      showDivider: showDivider,
+      action: onLeave == null
+          ? null
+          : TapTargetExtender(
               child: IconButton(
                 tooltip: l10n.characterAdventuresCardLeaveTooltip,
                 onPressed: onLeave,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                style: const ButtonStyle(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 icon: const Icon(Icons.logout, color: AppColors.accentBrick),
               ),
             ),
-        ],
+    );
+  }
+}
+
+/// Couverture de l'histoire, ou une tuile au livre si elle n'en a pas (ou
+/// qu'elle ne se charge pas).
+class _Cover extends StatelessWidget {
+  const _Cover(this.url);
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    const placeholder = SheetRowIconTile.glyph(
+      glyph: SheetGlyph.story,
+      color: AppColors.accentTeal,
+    );
+    final url = this.url;
+    if (url == null) return placeholder;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.tile),
+      child: Image.network(
+        url,
+        width: placeholder.size,
+        height: placeholder.size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => placeholder,
       ),
     );
   }

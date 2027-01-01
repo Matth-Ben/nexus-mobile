@@ -79,6 +79,7 @@ class SheetListRow extends StatelessWidget {
     this.action,
     this.showChevron = false,
     this.showDivider = true,
+    this.keepsTitleWhole = false,
     this.onTap,
     this.semanticsLabel,
     super.key,
@@ -110,6 +111,7 @@ class SheetListRow extends StatelessWidget {
        marker = null,
        trailing = badge == null ? const [] : [badge],
        action = null,
+       keepsTitleWhole = false,
        _compact = true;
 
   /// Hauteur d'une ligne compacte (`height:30px`) : minimum, la ligne grandit
@@ -169,6 +171,11 @@ class SheetListRow extends StatelessWidget {
   final bool showChevron;
 
   final bool showDivider;
+
+  /// `true` : un titre trop long s'empile au lieu d'être coupé. Pour une ligne
+  /// qui n'ouvre aucun détail où le lire en entier.
+  final bool keepsTitleWhole;
+
   final VoidCallback? onTap;
   final String? semanticsLabel;
 
@@ -189,7 +196,10 @@ class SheetListRow extends StatelessWidget {
           : null,
       child: _compact
           ? _content(stacked: false)
-          : SheetAutoStack(builder: (stacked) => _content(stacked: stacked)),
+          : SheetAutoStack(
+              keepsTitleWhole: keepsTitleWhole,
+              builder: (stacked) => _content(stacked: stacked),
+            ),
     );
     final handler = onTap;
     // `container` et non `MergeSemantics` : les textes se fondent dans la

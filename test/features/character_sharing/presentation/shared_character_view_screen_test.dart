@@ -25,6 +25,7 @@ import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_list_row.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
@@ -51,6 +52,7 @@ import 'package:personnages/features/characters/presentation/widgets/character_d
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
@@ -1330,6 +1332,43 @@ void main() {
     });
   });
 
+  testWidgets('carte "SORTS PRÊTS" en lecture seule : emplacements affichés, '
+      'aucun bouton pour lancer, « Infos » par la ligne', (tester) async {
+    fakeRepository.detailToReturn = _baseDetail.copyWith(
+      classes: _preparingClass,
+      spells: const [
+        CharacterSpellEntry(
+          id: 1,
+          name: 'Bouclier',
+          level: 1,
+          school: 'Abjuration',
+          status: SpellStatus.prepared,
+        ),
+      ],
+      spellSlots: const [CharacterSpellSlot(level: 1, total: 4, used: 2)],
+    );
+    await pumpSharedView(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CharacterReadySpellsCard), findsOneWidget);
+    expect(find.text('NIV. 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CharacterReadySpellsCard),
+        matching: find.byType(SheetRoundButton),
+      ),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(spellRow('Bouclier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bouclier'));
+    await tester.pumpAndSettle();
+    expect(find.text('BOUCLIER'), findsOneWidget);
+    expect(find.text('LANCER'), findsNothing);
+    expect(find.text('Ne plus préparer'), findsNothing);
+  });
+
   group('carte "ARME DE PACTE" en lecture seule (Pacte de la lame)', () {
     testWidgets('Occultiste Pacte de la lame : carte affichée sans bouton', (
       tester,
@@ -1366,6 +1405,7 @@ void main() {
       expect(find.byType(CharacterPactWeaponCard), findsOneWidget);
       expect(find.text('ARME DE PACTE'), findsOneWidget);
       expect(find.text('Rapière'), findsOneWidget);
+      expect(find.text('Perforant · finesse'), findsOneWidget);
       expect(find.text('Choisir une forme'), findsNothing);
       expect(find.text('Changer de forme'), findsNothing);
     });

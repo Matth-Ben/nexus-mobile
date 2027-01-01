@@ -254,23 +254,37 @@ class SheetCardLink extends StatelessWidget {
 /// libellé, calé à gauche, à 4. Il doit accepter d'être borné en largeur.
 ///
 /// Un élément à part pour un lecteur d'écran, comme les lignes qui suivent ;
-/// un bouton placé dans [trailing] y reste distinct s'il a son propre nœud.
+/// un bouton placé dans [trailing] y reste distinct s'il a son propre nœud. Avec
+/// [semanticsLabel], lu à la place de [label], le libellé est un en-tête, séparé
+/// de [trailing].
 class SheetCardGroupLabel extends StatelessWidget {
   const SheetCardGroupLabel(
     this.label, {
     this.trailing,
     this.first = false,
+    this.semanticsLabel,
     super.key,
   });
 
   final String label;
+  final String? semanticsLabel;
   final Widget? trailing;
   final bool first;
 
   @override
   Widget build(BuildContext context) {
     final trailing = this.trailing;
-    final text = Text(label.toUpperCase(), style: AppTypography.groupLabel);
+    final semanticsLabel = this.semanticsLabel;
+    Widget text = Text(label.toUpperCase(), style: AppTypography.groupLabel);
+    if (semanticsLabel != null) {
+      text = Semantics(
+        container: true,
+        header: true,
+        label: semanticsLabel,
+        excludeSemantics: true,
+        child: text,
+      );
+    }
     final Widget content;
     if (trailing == null) {
       content = text;

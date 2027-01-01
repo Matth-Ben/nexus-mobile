@@ -4180,26 +4180,29 @@
       }
     }
   },
-  "characterReadySpellsCardConcentrationBadge": "C",
-  "@characterReadySpellsCardConcentrationBadge": {
-    "description": "Pastille de concentration d'un sort prêt (même lettre que `spell_info_panel.dart`)."
+  "characterReadySpellsCardCantripMarker": "M",
+  "@characterReadySpellsCardCantripMarker": {
+    "description": "Rond en tête de la ligne d'un sort mineur, à la place du niveau (planche V3Perso)."
   },
-  "characterReadySpellsCardConcentrationTooltip": "Nécessite de la concentration",
-  "@characterReadySpellsCardConcentrationTooltip": {
-    "description": "Infobulle de la pastille de concentration d'un sort prêt."
-  },
-  "characterReadySpellsCardSpellSemanticsLabel": "Sort prêt : {name}",
-  "@characterReadySpellsCardSpellSemanticsLabel": {
-    "description": "Début du libellé d'accessibilité d'un sort prêt — `name` reste le nom du sort, donnée de contenu D&D.",
+  "characterReadySpellsCardLevelSemanticsLabel": "{level, plural, =0{sort mineur} other{niveau {level}}}",
+  "@characterReadySpellsCardLevelSemanticsLabel": {
+    "description": "Niveau d'un sort prêt, après son nom dans le libellé lu d'une ligne de la carte « Sorts prêts ».",
     "placeholders": {
-      "name": {
-        "type": "String"
+      "level": {
+        "type": "int",
+        "example": "2"
       }
     }
   },
-  "characterReadySpellsCardConcentrationSemanticsSuffix": ", nécessite de la concentration",
-  "@characterReadySpellsCardConcentrationSemanticsSuffix": {
-    "description": "Segment \"concentration\" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite."
+  "characterReadySpellsCardCastSemanticsLabel": "Lancer {name}",
+  "@characterReadySpellsCardCastSemanticsLabel": {
+    "description": "Libellé lu du bouton doré d'un sort de la carte « Sorts prêts » (lance le sort).",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Bouclier"
+      }
+    }
   },
   "characterReadySpellsCardFiendishLegacyTitle": "Legs fiélon",
   "@characterReadySpellsCardFiendishLegacyTitle": {

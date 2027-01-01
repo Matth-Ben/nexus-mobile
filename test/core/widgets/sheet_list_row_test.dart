@@ -1373,6 +1373,42 @@ void main() {
       expect(tester.getSize(find.byType(SheetListRow)).height, 41);
     });
 
+    testWidgets('keepsTitleWhole : un titre trop long s’empile au lieu d’être '
+        'coupé, un titre court garde une ligne', (tester) async {
+      for (final (title, keeps, stacked) in [
+        (_longTitle, false, false),
+        (_longTitle, true, true),
+        ('Épée', true, false),
+      ]) {
+        await pumpAt(
+          tester,
+          260,
+          SheetListRow(
+            title: title,
+            subtitle: 'MJ : Florian',
+            keepsTitleWhole: keeps,
+            leading: const SheetRowIconTile.glyph(
+              glyph: SheetGlyph.story,
+              color: AppColors.accentTeal,
+            ),
+            action: const SizedBox.square(dimension: 24),
+          ),
+        );
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text(title),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(
+          paragraph.maxLines,
+          stacked ? isNull : 1,
+          reason: '$title $keeps',
+        );
+        expect(paragraph.didExceedMaxLines, title == _longTitle && !keeps);
+      }
+    });
+
     testWidgets('titre changé : la ligne reprend la bonne disposition, y '
         'compris construite pendant la mise en page', (tester) async {
       for (final (title, stacked) in [

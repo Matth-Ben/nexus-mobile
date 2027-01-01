@@ -1,17 +1,31 @@
 // Tests de widget de la carte "SORTS PRÊTS" de l'onglet "Personnage"
 // (ticket Project #7 #369) — couvre le masquage total pour un personnage
 // non lanceur, le rendu mono-classe et multiclassé du DD/bonus d'attaque,
-// et le lien "Gérer ›".
+// le lien "Gérer ›", et la mise en page de `V3Perso.dc.html:190-267` (ticket
+// #420). Lancer depuis la carte : `character_ready_spells_card_cast_test.dart`.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_typography.dart';
+import 'package:personnages/core/widgets/sheet_badge.dart';
+import 'package:personnages/core/widgets/sheet_card.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_spells_section.dart';
+import 'package:personnages/features/characters/presentation/widgets/spell_action_sheet.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/elyra_detail.dart';
+import '../../../../support/spell_row_finders.dart';
 
 CharacterDetailClassRow _row(String name, int level, {Object? classId}) =>
     CharacterDetailClassRow(
@@ -89,6 +103,9 @@ const _shield = CharacterSpellEntry(
 
 const _emptyMessage = 'Aucun sort prêt à être lancé pour l\'instant.';
 
+Finder badge(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(SheetBadge));
+
 void main() {
   Future<void> pumpCard(
     WidgetTester tester, {
@@ -96,6 +113,7 @@ void main() {
     VoidCallback? onTapManage,
     Locale locale = const Locale('fr'),
     double textScale = 1,
+    CastSpellCallback? onCastSpell,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -110,6 +128,7 @@ void main() {
               child: CharacterReadySpellsCard(
                 detail: detail,
                 onTapManage: onTapManage ?? () {},
+                onCastSpell: onCastSpell,
               ),
             ),
           ),
@@ -161,10 +180,10 @@ void main() {
       expect(find.text('DD 14'), findsOneWidget);
       // Pas de sous-titre de classe en mono-classe.
       expect(find.text('MAGICIEN'), findsNothing);
-      expect(find.text('Projectile magique'), findsOneWidget);
-      expect(find.text('Lumière'), findsOneWidget);
-      expect(find.text('Sorts mineurs'), findsOneWidget);
-      expect(find.text('Niveau 1'), findsOneWidget);
+      // Niveau croissant, sans intertitre (`V3Perso.dc.html:200`).
+      expect(spellNamesInOrder(tester), ['Lumière', 'Projectile magique']);
+      expect(find.text('Sorts mineurs'), findsNothing);
+      expect(find.text('Niveau 1'), findsNothing);
     });
 
     testWidgets(
@@ -226,6 +245,315 @@ void main() {
 
       expect(tapped, isTrue);
     });
+  });
+
+  group('mise en page de la planche (ticket Project #7 #420)', () {
+    setUpAll(loadAppFonts);
+
+    void useWidth(WidgetTester tester, double width) {
+      tester.view.physicalSize = Size(width, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Rect level(WidgetTester tester, String label) => tester.getRect(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byType(SpellSlotLevel),
+      ),
+    );
+
+    testWidgets('ligne de tête : pastilles à gauche (écart 10), emplacements '
+        'calés à droite (écart 10), sur une ligne', (tester) async {
+      useWidth(tester, 358);
+      await pumpCard(tester, detail: elyraDetail);
+
+      final card = tester.getRect(find.byType(SheetCard));
+      final attack = tester.getRect(badge('Attaque +7'));
+      final saveDc = tester.getRect(badge('DD 15'));
+      final first = level(tester, 'NIV. 1');
+      final second = level(tester, 'NIV. 2');
+      expect(attack.left, card.left + 2 + 12);
+      expect(saveDc.left - attack.right, closeTo(10, 0.01));
+      expect(second.right, closeTo(card.right - 2 - 12, 0.01));
+      expect(second.left - first.right, closeTo(10, 0.01));
+      for (final rect in [saveDc, first, second]) {
+        expect(rect.center.dy, closeTo(attack.center.dy, 0.01));
+      }
+      expect(
+        tester.widget<Text>(find.text('NIV. 1')).style,
+        AppTypography.spellSlotLevelCompact,
+      );
+      // 5 entre « NIV. 1 » et ses points.
+      expect(
+        tester
+                .getRect(
+                  find.descendant(
+                    of: find.byType(SpellSlotLevel).first,
+                    matching: find.byType(SpellSlotDots),
+                  ),
+                )
+                .left -
+            tester.getRect(find.text('NIV. 1')).right,
+        closeTo(5, 0.01),
+      );
+      // 4 sous la ligne de tête, puis la première ligne.
+      expect(
+        tester.getRect(spellRow('Acide fusant')).top - attack.bottom,
+        closeTo(4, 0.01),
+      );
+    });
+
+    testWidgets('un seul niveau d’emplacements, points utilisés vides', (
+      tester,
+    ) async {
+      useWidth(tester, 358);
+      await pumpCard(
+        tester,
+        detail: elyraDetail.copyWith(
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 4, used: 1)],
+        ),
+      );
+      expect(find.byType(SpellSlotLevel), findsOneWidget);
+      final dots = tester.widget<SpellSlotDots>(find.byType(SpellSlotDots));
+      expect((dots.slot.remaining, dots.slot.total), (3, 4));
+      expect(dots.filledColor, AppColors.goldEnd);
+    });
+
+    testWidgets('niveau sans emplacement (total 0) : rien', (tester) async {
+      await pumpCard(
+        tester,
+        detail: elyraDetail.copyWith(
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 0, used: 0)],
+        ),
+      );
+      expect(find.byType(SpellSlotLevel), findsNothing);
+      expect(find.text('Attaque +7'), findsOneWidget);
+    });
+
+    testWidgets('trois niveaux et plus : sous les pastilles, calés à droite, à '
+        'la ligne si besoin', (tester) async {
+      useWidth(tester, 358);
+      const slots = [
+        CharacterSpellSlot(level: 1, total: 4, used: 0),
+        CharacterSpellSlot(level: 2, total: 3, used: 0),
+        CharacterSpellSlot(level: 3, total: 2, used: 0),
+        CharacterSpellSlot(level: 4, total: 3, used: 0),
+        CharacterSpellSlot(level: 5, total: 1, used: 0),
+      ];
+      for (final count in [3, 5]) {
+        await pumpCard(
+          tester,
+          detail: elyraDetail.copyWith(spellSlots: slots.take(count).toList()),
+        );
+        final right = tester.getRect(find.byType(SheetCard)).right - 14;
+        final attack = tester.getRect(badge('Attaque +7'));
+        final first = level(tester, 'NIV. 1');
+        final last = level(tester, 'NIV. $count');
+        expect(first.top, greaterThan(attack.bottom), reason: '$count');
+        expect(last.right, closeTo(right, 0.01), reason: '$count');
+        expect(
+          last.top > first.bottom,
+          count == 5,
+          reason: 'cinq niveaux tiennent sur deux rangées, trois sur une',
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+
+    testWidgets('magie de pacte : « PACTE NIV. 2 » après les classiques, '
+        'points sarcelle', (tester) async {
+      useWidth(tester, 358);
+      await pumpCard(
+        tester,
+        detail: elyraDetail.copyWith(
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 2, used: 0)],
+          pactSpellSlot: const CharacterSpellSlot(
+            level: 2,
+            total: 2,
+            used: 1,
+            isPact: true,
+          ),
+        ),
+      );
+      expect(
+        [
+          for (final row in tester.widgetList<SpellSlotLevel>(
+            find.byType(SpellSlotLevel),
+          ))
+            row.slot.isPact,
+        ],
+        [false, true],
+      );
+      expect(find.text('PACTE NIV. 2'), findsOneWidget);
+      expect(
+        tester
+            .widget<SpellSlotDots>(find.byType(SpellSlotDots).last)
+            .filledColor,
+        AppColors.accentTeal,
+      );
+    });
+
+    testWidgets('plusieurs classes lanceuses et legs : emplacements une seule '
+        'fois en haut, attaque et DD à droite de chaque sous-titre', (
+      tester,
+    ) async {
+      useWidth(tester, 358);
+      await pumpCard(
+        tester,
+        detail: _tiefling('Magicien', spells: [_ray(), _shield]).copyWith(
+          spellSlots: const [CharacterSpellSlot(level: 1, total: 4, used: 0)],
+        ),
+      );
+      expect(find.byType(SpellSlotLevel), findsOneWidget);
+      final right = tester.getRect(find.byType(SheetCard)).right - 14;
+      final slots = level(tester, 'NIV. 1');
+      expect(slots.right, closeTo(right, 0.01));
+      for (final (title, attack, saveDc) in [
+        ('MAGICIEN', 'Attaque +7', 'DD 15'),
+        ('LEGS FIÉLON · CHARISME', 'Attaque +5', 'DD 13'),
+      ]) {
+        final titleRect = tester.getRect(find.text(title));
+        expect(titleRect.top, greaterThan(slots.bottom));
+        expect(tester.getRect(badge(saveDc)).right, closeTo(right, 0.01));
+        expect(
+          tester.getRect(badge(attack)).center.dy,
+          closeTo(titleRect.center.dy, 1),
+        );
+      }
+      // Un seul filet manque : celui de la toute dernière ligne.
+      expect(
+        [
+          for (final row in tester.widgetList<SheetListRow>(
+            find.byType(SheetListRow),
+          ))
+            row.showDivider,
+        ],
+        [true, false],
+      );
+    });
+
+    testWidgets('sans sort prêt : pastilles et emplacements, puis le message', (
+      tester,
+    ) async {
+      useWidth(tester, 358);
+      await pumpCard(tester, detail: elyraDetail.copyWith(spells: const []));
+      expect(find.text('Attaque +7'), findsOneWidget);
+      expect(find.byType(SpellSlotLevel), findsNWidgets(2));
+      final message = find.text(_emptyMessage);
+      expect(tester.widget<Text>(message).style, AppTypography.rowSubtitle);
+      expect(
+        tester.getRect(message).top -
+            tester.getRect(badge('Attaque +7')).bottom,
+        closeTo(4 + 5, 0.01),
+      );
+      expect(find.byType(SheetListRow), findsNothing);
+    });
+
+    testWidgets('lignes : rond du niveau, sous-titre court, « C », dés', (
+      tester,
+    ) async {
+      useWidth(tester, 358);
+      await pumpCard(tester, detail: elyraDetail);
+
+      expect(
+        [
+          for (final row in tester.widgetList<SheetListRow>(
+            find.byType(SheetListRow),
+          ))
+            (
+              (row.marker! as SheetRowMarker).label,
+              row.title,
+              row.subtitle,
+              row.titleBadge != null,
+              row.trailing.length,
+            ),
+        ],
+        [
+          ('M', 'Acide fusant', 'Action · 18 m', false, 1),
+          ('M', 'Aspersion empoisonnée', 'Action · 3 m', false, 1),
+          ('1', 'Absorption des éléments', 'Réaction', false, 1),
+          ('1', 'Héroïsme', 'Action · contact', true, 0),
+          // Dés de soin : ticket nexus-mobile #438.
+          ('1', 'Soins', 'Action · contact', false, 0),
+          ('2', 'Arme magique', 'Action bonus · contact', true, 0),
+        ],
+      );
+      expect(
+        tester.widget<SheetBadge>(badge('2d6')).variant,
+        SheetBadgeVariant.filled,
+      );
+      // 28 de texte, 4 de marge de chaque côté, 1 de filet.
+      expect(tester.getSize(spellRow('Acide fusant')).height, 37);
+      expect(tester.getSize(spellRow('Arme magique')).height, 36);
+    });
+
+    testWidgets('sort inné à usage limité : un point, puis « Épuisé »', (
+      tester,
+    ) async {
+      for (final spent in [0, 1]) {
+        await pumpCard(
+          tester,
+          detail: _tiefling(
+            'Guerrier',
+            spells: [_ray().copyWithInnateUsesSpent(spent)],
+          ),
+        );
+        expect(find.byType(InnateSpellUsageMark), findsOneWidget);
+        expect(find.text('Épuisé'), spent == 0 ? findsNothing : findsOneWidget);
+      }
+    });
+
+    testWidgets('lecteur d’écran : nom, niveau, concentration, sous-titre et '
+        'dés en un seul bouton', (tester) async {
+      final handle = tester.ensureSemantics();
+      useWidth(tester, 358);
+      await pumpCard(tester, detail: elyraDetail);
+      for (final label in [
+        'Acide fusant, sort mineur, Action, 18 m, 2d6',
+        'Absorption des éléments, niveau 1, Réaction, 1d6',
+        'Arme magique, niveau 2, Concentration, Action bonus, '
+            'contact',
+      ]) {
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(label)),
+          isSemantics(label: label, isButton: true, hasTapAction: true),
+          reason: label,
+        );
+      }
+      // Ni le rond, ni « C », ni les dés ne sont relus à part.
+      for (final label in ['M', 'C', '2d6']) {
+        expect(find.bySemanticsLabel(label), findsNothing, reason: label);
+      }
+      expect(
+        find.bySemanticsLabel('Niveau 1 : 3 sur 4 emplacements disponibles'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    for (final scale in [1.0, 1.5, 2.0, 3.0]) {
+      testWidgets('320 dp, police ×$scale : emplacements sous les pastilles, '
+          'aucun débordement', (tester) async {
+        useWidth(tester, 288);
+        await pumpCard(
+          tester,
+          detail: elyraDetail,
+          textScale: scale,
+          onCastSpell: (_, _) {},
+        );
+        expect(tester.takeException(), isNull);
+        final slots = level(tester, 'NIV. 1');
+        expect(
+          slots.top,
+          greaterThanOrEqualTo(tester.getRect(badge('DD 15')).bottom),
+        );
+        final card = tester.getRect(find.byType(SheetCard));
+        for (final name in ['NIV. 1', 'NIV. 2']) {
+          expect(level(tester, name).right, lessThanOrEqualTo(card.right - 13));
+        }
+      });
+    }
   });
 
   group('Legs fiélon 2024 (ticket Nexus #403)', () {
@@ -343,7 +671,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('sous-titres à 11 px, pastilles à 10 px (planche)', (
+    testWidgets('sous-titres à 9 px, pastilles à 10 px (planche)', (
       tester,
     ) async {
       await pumpCard(
@@ -351,8 +679,9 @@ void main() {
         detail: _tiefling('Magicien', spells: [_ray(), _shield]),
       );
       const sizes = {
-        'MAGICIEN': 11,
-        'LEGS FIÉLON · CHARISME': 11,
+        // `SheetCardGroupLabel` (`V3Perso.dc.html:161`).
+        'MAGICIEN': 9,
+        'LEGS FIÉLON · CHARISME': 9,
         // `SheetBadge` (`V3Perso.dc.html:196`, ticket #416).
         'Attaque +7': 10,
         'DD 15': 10,

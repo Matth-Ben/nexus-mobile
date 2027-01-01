@@ -49,7 +49,8 @@ typedef ToggleSpellFlagCallback = FutureOr<void> Function(
 
 /// Orchestre l'action "Lancer" (bouton en pied du panneau "Infos",
 /// [showSpellInfoPanel] — seul point d'entrée depuis l'onglet "Sorts", voir
-/// `character_spells_section.dart::_SpellRow`) : appelle directement
+/// `character_spells_section.dart::_SpellRow` — ou bouton doré de
+/// `CharacterReadySpellsCard`) : appelle directement
 /// [onCastSpell] quand un seul emplacement est éligible (ou pour un sort
 /// niveau 0, `slot: null`), ouvre sinon une sheet de choix
 /// ([_SpellSlotChoiceSheetContent]). Pour un sort inné à charge limitée

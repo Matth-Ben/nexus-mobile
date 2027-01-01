@@ -212,13 +212,13 @@ final _cards = <(String, SheetCardPadding, Widget Function())>[
     () => _weapons(const [_hammer, _crossbow]),
   ),
   (
-    'SORTS PRÊTS', // V3Perso:190, 9 en bas : lignes sans marge propre
-    SheetCardPadding.grid,
+    'SORTS PRÊTS', // V3Perso:190
+    SheetCardPadding.list,
     () => CharacterReadySpellsCard(detail: _detail, onTapManage: () {}),
   ),
   (
     'ARME DE PACTE',
-    SheetCardPadding.grid,
+    SheetCardPadding.list,
     () => CharacterPactWeaponCard(
       weapon: const PactWeaponOption(
         id: 1,
@@ -473,8 +473,9 @@ void main() {
         ),
         (
           CharacterReadySpellsCard(detail: _detail, onTapManage: () {}),
-          find.text('Action · Personnelle'),
-          9,
+          // Une ligne de sort garde 4 sous ses textes, l'arme 5 sous sa tuile.
+          find.text('Action'),
+          8,
         ),
         (
           CharacterReadySpellsCard(detail: bare, onTapManage: () {}),

@@ -9,9 +9,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/portrait_frame.dart';
+import 'package:personnages/core/widgets/sheet_dialog.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_adventure.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -40,6 +43,8 @@ import 'package:personnages/features/characters/domain/write_outcome.dart';
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_adventures_card.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_glyph_finders.dart';
 
 class _FakeCharacterRepository implements CharacterRepository {
   String? lastLeftCharacterCampaignId;
@@ -505,8 +510,8 @@ void main() {
   });
 
   testWidgets(
-    'affiche une ligne par histoire (titre + portrait de substitution '
-    '`Icons.auto_stories`) séparées par un Divider',
+    'affiche une ligne par histoire (titre + tuile au livre), un filet entre '
+    'les deux',
     (tester) async {
       const adventures = [
         CharacterAdventure(
@@ -526,16 +531,101 @@ void main() {
       expect(find.text('AVENTURES'), findsOneWidget);
       expect(find.text('La Malédiction du Nord'), findsOneWidget);
       expect(find.text('Les Ombres de Faerûn'), findsOneWidget);
-      expect(find.byType(Divider), findsOneWidget);
+      final rows = tester
+          .widgetList<SheetListRow>(find.byType(SheetListRow))
+          .toList();
+      expect([for (final row in rows) row.showDivider], [true, false]);
+      expect(findSheetGlyph(SheetGlyph.story), findsNWidgets(2));
+      // Vignette de 30 (`FicheV2Multi.dc.html:250`).
       expect(
-        find.descendant(
-          of: find.byType(PortraitFrame).first,
-          matching: find.byIcon(Icons.auto_stories),
-        ),
-        findsOneWidget,
+        tester.getSize(find.byType(SheetRowIconTile).first),
+        const Size.square(30),
       );
     },
   );
+
+  testWidgets('couverture : 30 et rognée, tuile au livre si elle ne se charge '
+      'pas', (tester) async {
+    await _pump(
+      tester,
+      _detail(
+        adventures: const [
+          CharacterAdventure(
+            characterCampaignId: 'cc-1',
+            storyId: 'story-1',
+            storyTitle: 'La Malédiction du Nord',
+            storyCoverUrl: 'https://exemple.test/couverture.png',
+          ),
+        ],
+      ),
+      fakeRepository,
+    );
+    final cover = tester.widget<Image>(find.byType(Image));
+    expect((cover.width, cover.height, cover.fit), (30, 30, BoxFit.cover));
+
+    // Le client HTTP des tests répond toujours 400.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(findSheetGlyph(SheetGlyph.story), findsOneWidget);
+  });
+
+  testWidgets('titre long à 320 dp : entier sur plusieurs lignes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const title = 'Les mines perdues de la montagne de Phandelver';
+    await _pump(
+      tester,
+      _detail(
+        adventures: const [
+          CharacterAdventure(
+            characterCampaignId: 'cc-1',
+            storyId: 'story-1',
+            storyTitle: title,
+          ),
+        ],
+      ),
+      fakeRepository,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.renderObject<RenderParagraph>(find.text(title)).didExceedMaxLines,
+      isFalse,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('« Quitter » : dessin de 24, zone de tap de '
+      '44', (tester) async {
+    await _pump(
+      tester,
+      _detail(
+        adventures: const [
+          CharacterAdventure(
+            characterCampaignId: 'cc-1',
+            storyId: 'story-1',
+            storyTitle: 'La Malédiction du Nord',
+          ),
+        ],
+      ),
+      fakeRepository,
+    );
+    final icon = tester.getRect(find.byIcon(Icons.logout));
+    expect(icon.size, const Size.square(24));
+    for (final offset in const [
+      Offset(0, 21),
+      Offset(0, -21),
+      Offset(-21, 0),
+    ]) {
+      await tester.tapAt(icon.center + offset);
+      await tester.pumpAndSettle();
+      expect(find.byType(SheetDialog), findsOneWidget, reason: '$offset');
+      await tester.tap(find.text('ANNULER'));
+      await tester.pumpAndSettle();
+    }
+  });
 
   testWidgets(
     'affiche "MJ : {nom}" sous le titre quand gmDisplayName est renseigné, '

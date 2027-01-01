@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_badge.dart';
 import '../../../../core/widgets/sheet_card.dart';
 import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/sheet_glyph_link.dart';
 import '../../../../core/widgets/sheet_list_row.dart';
-import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_inventory_item.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -206,7 +205,7 @@ class CharacterEquippedWeaponsCard extends StatelessWidget {
 /// Lien « Prendre en main » du set inactif (`V3Perso.dc.html:180`) — voir
 /// [CharacterEquippedWeaponsCard.onSetActiveSlot]. Sans marge visible, zone de
 /// tap étendue à 44×44 là où rien de cliquable n'est dessiné
-/// ([TapTargetExtender]), et qui mord de [_overlap] sur les lignes voisines : un
+/// ([SheetGlyphLink]), et qui mord de [_overlap] sur les lignes voisines : un
 /// geste fait en plein combat (arbitrage du 30/12/2026). Hors de portée : les
 /// pastilles voisines, et le lien « Équipement › » de l'en-tête quand le set
 /// secondaire est en main (le lien le plus proche du doigt l'emporte).
@@ -218,42 +217,13 @@ class _TakeInHandLink extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return TapTargetExtender(
-      overlap: _overlap,
-      child: Semantics(
-        container: true,
-        button: true,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                const SheetGlyphIcon(
-                  SheetGlyph.swap,
-                  size: 12,
-                  color: AppColors.textSecondary,
-                ),
-                Flexible(
-                  child: Text(
-                    l10n.characterEquippedWeaponsCardTakeInHandLink,
-                    style: AppTypography.cardMeta.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SheetGlyphLink(
+    glyph: SheetGlyph.swap,
+    label: AppLocalizations.of(context)!
+        .characterEquippedWeaponsCardTakeInHandLink,
+    onTap: onTap,
+    overlap: _overlap,
+  );
 }
 
 /// Mini-badge « Infusion » d'un titre. Muet pour un lecteur d'écran : le

@@ -89,6 +89,22 @@ class RollDamageLink extends StatelessWidget {
     return parts.join(', ');
   }
 
+  /// Ouvre la feuille du lancer, sans passer par ce lien : ligne de
+  /// `CharacterPactWeaponCard`.
+  void open(BuildContext context) => showDamageRollSheet(
+    context,
+    label: label,
+    rolls: [
+      DamageRollSpec(
+        count: count,
+        sides: sides,
+        modifier: modifier,
+        damageType: damageType,
+      ),
+    ],
+    floorTotalAtZero: true,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -97,19 +113,7 @@ class RollDamageLink extends StatelessWidget {
       label: _semanticsLabel(l10n),
       excludeSemantics: true,
       child: InkWell(
-        onTap: () => showDamageRollSheet(
-          context,
-          label: label,
-          rolls: [
-            DamageRollSpec(
-              count: count,
-              sides: sides,
-              modifier: modifier,
-              damageType: damageType,
-            ),
-          ],
-          floorTotalAtZero: true,
-        ),
+        onTap: () => open(context),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           // Jamais `mainAxisSize: MainAxisSize.min` ici : `Flexible` a

@@ -376,6 +376,17 @@ abstract final class AppTypography {
     height: workSansNormalLineHeight,
   );
 
+  /// Niveau d'emplacements de la carte « Sorts prêts » (« NIV. 1 ») : 9/800,
+  /// [AppColors.textSecondary] (`V3Perso.dc.html:197`, ticket Project #7 #420).
+  /// Ligne de 10, comme [skillAbility].
+  static TextStyle get spellSlotLevelCompact => body(
+    fontSize: 9,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0,
+    color: AppColors.textSecondary,
+    height: 10 / 9,
+  );
+
   /// Décompte des sorts préparés (« 4 / 6 ») : 12/800 (`V3Sorts.dc.html:56`,
   /// ticket Project #7 #417 ; limite dépassée : [AppColors.accentBrick] au
   /// point d'usage).
