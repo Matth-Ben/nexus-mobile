@@ -15,11 +15,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
+import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_window.dart';
+import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/core/widgets/system_bars.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
 import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
@@ -915,6 +917,8 @@ void main() {
     return UncontrolledProviderScope(
       container: container,
       child: MaterialApp.router(
+        theme: AppTheme.light,
+        builder: (_, child) => SnackBarAwareScaffoldMessenger(child: child!),
         locale: const Locale('fr'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -1811,6 +1815,29 @@ void main() {
     await settle(tester);
     expect(find.text('VALIDER LE PERSONNAGE'), findsOneWidget);
     await expectSystemBars(tester, icons: woodHeaderIcons);
-    expectMessagesAboveFooter(tester);
   });
+
+  // Ticket Project #7 #419 : en très grande police sur un petit écran, le pied
+  // défile avec la page et ne réserve plus rien.
+  for (final (size, scale, pinned) in const [
+    (Size(390, 844), 1.0, true),
+    (Size(390, 844), 3.0, true),
+    (Size(375, 667), 3.0, false),
+    (Size(320, 568), 2.0, true),
+    (Size(320, 568), 3.0, false),
+  ]) {
+    testWidgets('message au-dessus de ce qui est fixe, ${size.width} x$scale', (
+      tester,
+    ) async {
+      await loadAppFonts();
+      useSystemBars(tester, bottom: 24, size: size);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        buildTestWidget(xmlSource: _raceAndClassUnresolvedXml),
+      );
+      await settle(tester);
+      await expectMessageAboveFooter(tester, pinned: pinned);
+    });
+  }
 }

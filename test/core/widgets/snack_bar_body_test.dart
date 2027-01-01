@@ -6,12 +6,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/display_text.dart';
+import 'package:personnages/core/widgets/footer_scroll_view.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/core/widgets/snack_bar_footer.dart';
 import 'package:personnages/core/widgets/undo_snack_bar.dart';
 
+import '../../support/system_bar_checks.dart';
 import 'display_scale_helpers.dart';
 
 void main() {
@@ -167,31 +172,85 @@ void main() {
     });
   }
 
-  testWidgets('message sans fin : réduit, jamais hors de l\'écran', (
-    tester,
-  ) async {
-    await pump(tester, size: const Size(320, 568), scale: 3);
-    await show(tester, '$long $long');
-    expect(tester.takeException(), isNull);
-    final box = tester.getRect(_box);
-    expect(box.top, greaterThanOrEqualTo(47));
-    expect(
-      tester.getRect(find.text('$long $long')).bottom,
-      lessThanOrEqualTo(box.bottom - 12 + 0.01),
-    );
-  });
-
-  group('pied fixe', () {
-    Widget footerPage(Widget? footer) => SnackBarFooterScope(
-      child: Scaffold(
-        body: Column(
-          children: [
-            const Spacer(),
-            if (footer != null)
-              SnackBarFooter(key: ValueKey(footer.key), child: footer),
+  // La place retirée est celle qui est prise, sans reste : le message va jusqu'à
+  // la barre d'état.
+  for (final (name, bottom, home) in [
+    ('sans rien en bas', 48, const Scaffold(body: SizedBox.expand())),
+    (
+      'avec barre d\'onglets et bouton du dé',
+      48 + 57 + 66,
+      Scaffold(
+        body: const SizedBox.expand(),
+        bottomNavigationBar: BottomTabBar<int>(
+          options: const [
+            BottomTabBarOption(
+              value: 0,
+              icon: SheetGlyph.hammer,
+              label: 'PERSO',
+            ),
           ],
+          value: 0,
+          onChanged: (_) {},
+        ),
+        floatingActionButton: const SizedBox.square(
+          dimension: AppSpacing.diceButton,
         ),
       ),
+    ),
+  ]) {
+    testWidgets('message sans fin, page $name : réduit, jamais hors de '
+        'l\'écran', (tester) async {
+      const size = Size(320, 568);
+      await pump(tester, size: size, scale: 3, home: home);
+      useSystemBars(tester, bottom: 48, size: size);
+      await show(tester, '$long $long');
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(_box);
+      expect(box.top, 47);
+      expect(box.bottom, 568 - bottom - 10);
+      expect(
+        tester.getRect(find.text('$long $long')).bottom,
+        lessThanOrEqualTo(box.bottom - 12 + 0.01),
+      );
+    });
+  }
+
+  group('pied fixe', () {
+    Widget footerPage(Widget? footer) => Scaffold(
+      body: Column(
+        children: [
+          const Spacer(),
+          if (footer != null)
+            SnackBarFooter(key: ValueKey(footer.key), child: footer),
+        ],
+      ),
+    );
+
+    testWidgets(
+      'pied de FooterScrollView : rien de réservé quand le clavier le '
+      'fait défiler, puis au-dessus de lui quand il redevient fixe',
+      (tester) async {
+        await pump(
+          tester,
+          home: const Scaffold(
+            body: FooterScrollView(
+              raisesSnackBars: true,
+              content: SizedBox(height: 1000),
+              footer: SizedBox(height: 200),
+            ),
+          ),
+        );
+        await show(tester, 'Fait');
+        expect(tester.getRect(_box).bottom, 844 - 200 - 10);
+
+        tester.view.viewInsets = const FakeViewPadding(bottom: 560);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(_box).bottom, 844 - 560 - 10);
+
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        expect(tester.getRect(_box).bottom, 844 - 200 - 10);
+      },
     );
 
     testWidgets('le message suit la hauteur du pied, change de pied et '

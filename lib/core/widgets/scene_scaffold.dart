@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import 'snack_bar_footer.dart';
 import 'system_bars.dart';
 
 /// [Scaffold] avec le fond "scène" (dégradé bois foncé + effet planche en
@@ -20,17 +19,13 @@ class SceneScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SystemBars.onDark(
-      child: SnackBarFooterScope(
-        child: Scaffold(
-          appBar: appBar,
-          backgroundColor: Colors.transparent,
-          extendBodyBehindAppBar: true,
-          body: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: AppColors.sceneBackground,
-            ),
-            child: CustomPaint(painter: const WoodPlankPainter(), child: body),
-          ),
+      child: Scaffold(
+        appBar: appBar,
+        backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: AppColors.sceneBackground),
+          child: CustomPaint(painter: const WoodPlankPainter(), child: body),
         ),
       ),
     );

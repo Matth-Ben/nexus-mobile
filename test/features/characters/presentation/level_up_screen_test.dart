@@ -10,6 +10,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
+import 'package:personnages/core/widgets/snack_bar_footer.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/features/character_creation/data/character_creation_repository.dart';
 import 'package:personnages/features/character_creation/domain/class_feature_option.dart';
@@ -73,6 +76,7 @@ import 'package:personnages/features/characters/presentation/level_up_screen.dar
 import 'package:personnages/features/characters/presentation/providers/character_providers.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
+import '../../../core/widgets/display_scale_helpers.dart';
 import '../../../support/system_bar_checks.dart';
 
 class _AppliedLevelUp {
@@ -928,6 +932,8 @@ void main() {
       // portent sur le texte français, sauf le groupe "locale anglaise"
       // plus bas.
       child: MaterialApp.router(
+        theme: AppTheme.light,
+        builder: (_, child) => SnackBarAwareScaffoldMessenger(child: child!),
         routerConfig: buildTestRouter(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -1114,11 +1120,37 @@ void main() {
         await tester.pump();
 
         expect(find.text('Bientôt disponible'), findsOneWidget);
-        expectMessagesAboveFooter(tester);
         // Aucune navigation : toujours sur l'étape "Points de vie".
         expect(find.text('Étape 1 sur 3 · Points de vie'), findsOneWidget);
       },
     );
+
+    // Ticket Project #7 #419.
+    for (final (size, scale) in const [
+      (Size(390, 844), 1.0),
+      (Size(320, 568), 2.0),
+    ]) {
+      testWidgets('étape "Points de vie" : message au-dessus du bouton et du '
+          'lien, puis en bas de l\'étape suivante, sans pied, '
+          '${size.width} x$scale', (tester) async {
+        await loadAppFonts();
+        useSystemBars(tester, bottom: 48, size: size);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await pushPastAnnouncement(tester, 5);
+        await expectMessageAboveFooter(tester);
+
+        await tester.tap(find.text("Voir l'historique des niveaux"));
+        await settle(tester);
+        final footer = tester.getRect(find.byType(SnackBarFooter));
+        expect(messageBox(tester).bottom, closeTo(footer.top - 10, 0.01));
+
+        await tester.tap(find.text('CONTINUER'));
+        await settle(tester);
+        expect(find.byType(SnackBarFooter), findsNothing);
+        expect(messageBox(tester).bottom, size.height - 48 - 10);
+      });
+    }
 
     testWidgets(
       'étape "Aptitudes de classe automatiques" affiche les aptitudes '

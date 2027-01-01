@@ -351,29 +351,27 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
       _nameInitialized = true;
     }
 
-    return SnackBarFooterScope(
-      child: Scaffold(
-        backgroundColor: AppColors.parchmentBg,
-        body: WoodHeaderColumn(
-          children: [
-            WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
-            Expanded(
-              child: detailAsync.when(
-                data: _buildBody,
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.woodMedium),
-                ),
-                error: (error, stackTrace) => _ErrorState(
-                  message: error is GroupFailure
-                      ? error.localized(context)
-                      : 'Impossible de charger ce groupe. Réessayez.',
-                  onRetry: () =>
-                      ref.invalidate(groupDetailProvider(widget.groupId)),
-                ),
+    return Scaffold(
+      backgroundColor: AppColors.parchmentBg,
+      body: WoodHeaderColumn(
+        children: [
+          WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
+          Expanded(
+            child: detailAsync.when(
+              data: _buildBody,
+              loading: () => const Center(
+                child: CircularProgressIndicator(color: AppColors.woodMedium),
+              ),
+              error: (error, stackTrace) => _ErrorState(
+                message: error is GroupFailure
+                    ? error.localized(context)
+                    : 'Impossible de charger ce groupe. Réessayez.',
+                onRetry: () =>
+                    ref.invalidate(groupDetailProvider(widget.groupId)),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

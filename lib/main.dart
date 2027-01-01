@@ -39,9 +39,6 @@ import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Imposé d'office à partir d'Android 15 et sur iOS, sans effet avant
-  // Android 10.
-  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
 
   // `runApp` est appelé avant toute initialisation asynchrone (Supabase,
   // Firebase) : c'est `AppBootstrap` (ci-dessous), pas `main`, qui les
@@ -404,6 +401,14 @@ class AppBootstrap extends ConsumerStatefulWidget {
 
 class _AppBootstrapState extends ConsumerState<AppBootstrap> {
   late Future<BootstrapResult> _initialization = widget.initialize();
+
+  @override
+  void initState() {
+    super.initState();
+    // Imposé d'office à partir d'Android 15 et sur iOS, sans effet avant
+    // Android 10.
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  }
 
   void _retryInitialization() {
     // Corps de bloc, pas d'expression : `setState(() => _initialization =

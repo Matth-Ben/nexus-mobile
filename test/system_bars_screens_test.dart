@@ -6,12 +6,16 @@
 
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:personnages/core/cache/app_database.dart';
+import 'package:personnages/core/cache/cache_providers.dart';
+import 'package:personnages/core/cache/sync_alert_store.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
@@ -226,11 +230,15 @@ List<Override> _overrides() => [
 ];
 
 /// Ouvre [home] sous le style de la racine, comme `AppBootstrap`.
-Future<void> _open(WidgetTester tester, Widget home) async {
+Future<void> _open(
+  WidgetTester tester,
+  Widget home, {
+  List<Override> extra = const [],
+}) async {
   useSystemBars(tester, bottom: 24, size: _phone);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: _overrides(),
+      overrides: [..._overrides(), ...extra],
       child: SystemBars.onLight(
         child: MaterialApp.router(
           theme: AppTheme.light,
@@ -524,16 +532,6 @@ void main() {
       await settle(tester);
     }
 
-    /// Boîte visible du message, hors marges extérieures.
-    Rect box(WidgetTester tester) => tester.getRect(
-      find
-          .descendant(
-            of: find.byType(SnackBar),
-            matching: find.byType(Material),
-          )
-          .first,
-    );
-
     // `null` : rien de fixe, le message est au-dessus de la barre de navigation.
     final pages = <String, (Widget, SystemBarIcons, Type?)>{
       'fiche': (
@@ -592,11 +590,54 @@ void main() {
           find.text('Impossible de retirer cette photo. Réessayez.'),
           findsOneWidget,
         );
-        expect(box(tester).bottom, tester.getRect(remove).top - 10);
+        expect(messageBox(tester).bottom, tester.getRect(remove).top - 10);
 
         ScaffoldMessenger.of(tester.element(remove)).removeCurrentSnackBar();
         await settle(tester);
       }
+    });
+
+    // Sa hauteur de pied vaut pour Groupes, pas pour la fenêtre ouverte dessus.
+    testWidgets('alertes de synchro ouvertes depuis Groupes : en bas de la '
+        'fenêtre', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      final store = SyncAlertStore(db);
+      Future<void> flush() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await settle(tester);
+      }
+
+      await tester.runAsync(
+        () => store.add(
+          ownerId: 'user-1',
+          kind: SyncAlertKind.abandon,
+          characterId: '1',
+          characterName: 'Aria',
+          dataKind: 'hp',
+          serverValue: const {'currentHp': 7, 'maxHp': 12},
+        ),
+      );
+      await _open(
+        tester,
+        const GroupListScreen(),
+        extra: [
+          appDatabaseProvider.overrideWithValue(db),
+          syncOwnerIdProvider.overrideWithValue('user-1'),
+        ],
+      );
+      await flush();
+      expect(find.byType(SnackBarFooter), findsOneWidget);
+      await tester.tap(find.textContaining('synchro').first);
+      await flush();
+      await tester.tap(find.text('Écarter'));
+      await flush();
+      expect(messageBox(tester).bottom, _phone.height - 24 - 10);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+      await tester.runAsync(db.close);
     });
 
     for (final MapEntry(key: name, value: (home, icons, fixed))
@@ -613,9 +654,9 @@ void main() {
           final limit = fixed == null
               ? _phone.height - bar
               : tester.getRect(find.byType(fixed)).top;
-          expect(box(tester).bottom, closeTo(limit - 10, 0.01));
-          expect(box(tester).left, 18);
-          expect(box(tester).right, _phone.width - 18);
+          expect(messageBox(tester).bottom, closeTo(limit - 10, 0.01));
+          expect(messageBox(tester).left, 18);
+          expect(messageBox(tester).right, _phone.width - 18);
           expect(sentIcons(), icons, reason: 'barre de $bar');
 
           undone = 0;
@@ -635,10 +676,13 @@ void main() {
         await settle(tester);
         await show(tester, 'Emplacement de niveau 1 utilisé');
         expect(tester.takeException(), isNull);
-        expect(box(tester).bottom, lessThanOrEqualTo(_phone.height - 270 - 10));
+        expect(
+          messageBox(tester).bottom,
+          lessThanOrEqualTo(_phone.height - 270 - 10),
+        );
         if (fixed == SnackBarFooter) {
           expect(
-            box(tester).bottom,
+            messageBox(tester).bottom,
             closeTo(tester.getRect(find.byType(SnackBarFooter)).top - 10, 0.01),
           );
         }
@@ -647,34 +691,44 @@ void main() {
         expect(undone, 1);
       });
 
-      testWidgets('$name : 320x568 en police x3, texte long', (tester) async {
-        const size = Size(320, 568);
-        const message =
-            'Emplacement de niveau 1 utilisé. Sera synchronisé dès le retour '
-            'du réseau.';
-        tester.platformDispatcher.textScaleFactorTestValue = 3;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await _open(tester, home);
-        for (final bar in navigationBarHeights) {
-          useSystemBars(tester, bottom: bar, size: size);
-          await settle(tester);
-          tester.takeException();
-          await show(tester, message);
-          expect(tester.takeException(), isNull);
+      for (final keyboard in [0.0, 260.0]) {
+        testWidgets('$name : 320x568 en police x3, texte long, clavier de '
+            '$keyboard', (tester) async {
+          const size = Size(320, 568);
+          const message =
+              'Emplacement de niveau 1 utilisé. Sera synchronisé dès le retour '
+              'du réseau.';
+          tester.platformDispatcher.textScaleFactorTestValue = 3;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await _open(tester, home);
+          for (final bar in navigationBarHeights) {
+            useSystemBars(tester, bottom: bar, size: size);
+            if (keyboard > 0) {
+              tester.view
+                ..viewInsets = FakeViewPadding(bottom: keyboard)
+                ..padding = const FakeViewPadding(top: 47);
+            }
+            await settle(tester);
+            tester.takeException();
+            await show(tester, message);
+            expect(tester.takeException(), isNull);
 
-          expect(box(tester).top, greaterThanOrEqualTo(47));
-          final text = tester.getRect(find.text(message));
-          expect(text.top, greaterThanOrEqualTo(box(tester).top + 12));
-          expect(
-            text.bottom,
-            lessThanOrEqualTo(tester.getRect(find.text('ANNULER')).top),
-          );
-          undone = 0;
-          await tester.tap(find.text('ANNULER'));
-          await settle(tester);
-          expect(undone, 1);
-        }
-      });
+            expect(messageBox(tester).top, greaterThanOrEqualTo(47));
+            // Jamais sous la taille de la planche, même réduit.
+            expect(messageFontSize(tester, message), greaterThanOrEqualTo(12));
+            final text = tester.getRect(find.text(message));
+            expect(text.top, greaterThanOrEqualTo(messageBox(tester).top + 12));
+            expect(
+              text.bottom,
+              lessThanOrEqualTo(tester.getRect(find.text('ANNULER')).top),
+            );
+            undone = 0;
+            await tester.tap(find.text('ANNULER'));
+            await settle(tester);
+            expect(undone, 1);
+          }
+        });
+      }
     }
   });
 }

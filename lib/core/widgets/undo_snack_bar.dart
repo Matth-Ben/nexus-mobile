@@ -73,10 +73,7 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(
                     tier: DisplayTier.control,
                     maxLines: 2,
                     textAlign: TextAlign.center,
-                    style: AppTypography.display(
-                      fontSize: 8,
-                      letterSpacing: 0,
-                      height: AppTypography.pixelNormalLineHeight,
+                    style: AppTypography.pixelSnackBarAction.copyWith(
                       color: AppColors.goldStart,
                     ),
                   ),

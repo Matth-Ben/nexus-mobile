@@ -551,18 +551,16 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
             ),
     );
 
-    return SnackBarFooterScope(
-      child: Scaffold(
-        backgroundColor: AppColors.parchmentBg,
-        body: WoodHeaderColumn(
-          children: [
-            WoodBackHeader(
-              title: l10n.combatScreenTitle.toUpperCase(),
-              onBack: _goBack,
-            ),
-            Expanded(child: _body(context, l10n, state, detailAsync)),
-          ],
-        ),
+    return Scaffold(
+      backgroundColor: AppColors.parchmentBg,
+      body: WoodHeaderColumn(
+        children: [
+          WoodBackHeader(
+            title: l10n.combatScreenTitle.toUpperCase(),
+            onBack: _goBack,
+          ),
+          Expanded(child: _body(context, l10n, state, detailAsync)),
+        ],
       ),
     );
   }

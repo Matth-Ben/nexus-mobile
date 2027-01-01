@@ -17,6 +17,7 @@ import '../theme/app_typography.dart';
 import '../theme/tile_surface.dart';
 import 'sheet_button.dart';
 import 'sheet_window.dart';
+import 'snack_bar_aware_scaffold_messenger.dart';
 import 'undo_snack_bar.dart';
 
 /// Échelle de police au-delà de laquelle la marge interne d'une carte se
@@ -52,7 +53,7 @@ class _SyncAlertsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ScaffoldMessenger(
+    return SnackBarAwareScaffoldMessenger(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Stack(

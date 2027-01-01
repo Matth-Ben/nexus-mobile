@@ -19,7 +19,6 @@ import '../../../core/widgets/sheet_dialog.dart';
 import '../../../core/widgets/sheet_footer.dart';
 import '../../../core/widgets/sheet_search_field.dart';
 import '../../../core/widgets/sheet_window.dart';
-import '../../../core/widgets/snack_bar_footer.dart';
 import '../../../core/widgets/system_bars.dart';
 import '../../../core/widgets/wood_back_button.dart';
 import '../../../core/widgets/wood_header_surface.dart';
@@ -117,42 +116,40 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
   Widget build(BuildContext context) {
     final dataAsync = ref.watch(_provider);
 
-    return SnackBarFooterScope(
-      child: Scaffold(
-        body: Stack(
-          children: [
-            dataAsync.when(
-              data: (data) => WoodHeaderColumn(
-                children: [
-                  _Header(
-                    title: 'VÉRIFICATION IMPORT',
-                    subtitle: '${widget.fileName} importé depuis aidedd.org',
-                    onBack: _goBack,
-                  ),
-                  Expanded(child: _buildContent(context, data)),
-                ],
-              ),
-              loading: () => WoodHeaderColumn(
-                children: [
-                  _Header(
-                    title: 'VÉRIFICATION IMPORT',
-                    subtitle: 'Analyse de ${widget.fileName} en cours...',
-                    onBack: _goBack,
-                  ),
-                  const Expanded(
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.woodMedium,
-                      ),
+    return Scaffold(
+      body: Stack(
+        children: [
+          dataAsync.when(
+            data: (data) => WoodHeaderColumn(
+              children: [
+                _Header(
+                  title: 'VÉRIFICATION IMPORT',
+                  subtitle: '${widget.fileName} importé depuis aidedd.org',
+                  onBack: _goBack,
+                ),
+                Expanded(child: _buildContent(context, data)),
+              ],
+            ),
+            loading: () => WoodHeaderColumn(
+              children: [
+                _Header(
+                  title: 'VÉRIFICATION IMPORT',
+                  subtitle: 'Analyse de ${widget.fileName} en cours...',
+                  onBack: _goBack,
+                ),
+                const Expanded(
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.woodMedium,
                     ),
                   ),
-                ],
-              ),
-              error: (error, stackTrace) => _buildError(context, error),
+                ),
+              ],
             ),
-            if (_isSaving) const _SavingOverlay(),
-          ],
-        ),
+            error: (error, stackTrace) => _buildError(context, error),
+          ),
+          if (_isSaving) const _SavingOverlay(),
+        ],
       ),
     );
   }
@@ -205,6 +202,7 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
     );
 
     return FooterScrollView(
+      raisesSnackBars: true,
       content: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -215,59 +213,57 @@ class _XmlImportReviewScreenState extends ConsumerState<XmlImportReviewScreen> {
           children: _buildRows(context, data),
         ),
       ),
-      footer: SnackBarFooter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ).aboveNavigationBar(context),
-          child: Column(
-            children: [
-              if (unresolvedCount == 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    'Tous les champs ont été reconnus automatiquement.',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accentTeal,
-                    ),
-                  ),
-                )
-              else
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Text(
-                    unresolvedCount == 1
-                        ? '1 champ nécessite une correction manuelle avant '
-                              'validation'
-                        : '$unresolvedCount champs nécessitent une '
-                              'correction manuelle avant validation',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accentBrick,
-                    ),
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ).aboveNavigationBar(context),
+        child: Column(
+          children: [
+            if (unresolvedCount == 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  'Tous les champs ont été reconnus automatiquement.',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentTeal,
                   ),
                 ),
-              if (_saveErrorMessage != null) ...[
-                AlertBanner(message: _saveErrorMessage!),
-                const SizedBox(height: AppSpacing.sm),
-              ],
-              PrimaryButton(
-                label: 'Valider le personnage',
-                isLoading: _isSaving,
-                onPressed: _isSaving
-                    ? null
-                    : () => _handleValidate(context, data, unresolvedCount),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(
+                  unresolvedCount == 1
+                      ? '1 champ nécessite une correction manuelle avant '
+                            'validation'
+                      : '$unresolvedCount champs nécessitent une '
+                            'correction manuelle avant validation',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.accentBrick,
+                  ),
+                ),
               ),
+            if (_saveErrorMessage != null) ...[
+              AlertBanner(message: _saveErrorMessage!),
+              const SizedBox(height: AppSpacing.sm),
             ],
-          ),
+            PrimaryButton(
+              label: 'Valider le personnage',
+              isLoading: _isSaving,
+              onPressed: _isSaving
+                  ? null
+                  : () => _handleValidate(context, data, unresolvedCount),
+            ),
+          ],
         ),
       ),
     );

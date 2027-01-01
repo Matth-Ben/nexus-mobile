@@ -85,19 +85,52 @@ Future<void> expectSystemBars(
   }
 }
 
-/// Vérifie que les messages de la page passeraient au-dessus de son pied fixe :
-/// leur marge du bas couvre toute sa hauteur, sans compter deux fois la barre
-/// de navigation.
-void expectMessagesAboveFooter(WidgetTester tester) {
+/// Boîte visible du message, hors marges extérieures.
+Rect messageBox(WidgetTester tester) => tester.getRect(
+  find
+      .descendant(of: find.byType(SnackBar), matching: find.byType(Material))
+      .first,
+);
+
+/// Taille du texte [message] telle qu'affichée : police 12 de la planche, x
+/// échelle du système, x réduction d'un message trop long.
+double messageFontSize(WidgetTester tester, String message) {
+  final text = find.text(message);
+  final reduction =
+      tester.getRect(text).width /
+      tester.renderObject<RenderBox>(text).size.width;
+  return MediaQuery.textScalerOf(tester.element(text)).scale(12) * reduction;
+}
+
+/// Montre un message de deux phrases et vérifie sa vraie place : à 10 au-dessus
+/// du pied de la page, ou de la barre de navigation quand ce pied défile
+/// ([pinned] à `false`), sans passer sous la barre d'état ni sous la taille de
+/// la planche.
+Future<void> expectMessageAboveFooter(
+  WidgetTester tester, {
+  bool pinned = true,
+}) async {
+  const message =
+      'Emplacement de niveau 1 utilisé. Sera synchronisé dès le retour du '
+      'réseau.';
   final footer = find.byType(SnackBarFooter);
+  final messenger = ScaffoldMessenger.of(tester.element(footer));
+  messenger.showSnackBar(const SnackBar(content: Text(message)));
+  await settle(tester);
+  expect(tester.takeException(), isNull);
+
   final view = tester.view;
-  final bottom =
-      (view.physicalSize.height - view.viewPadding.bottom) /
-      view.devicePixelRatio;
-  expect(
-    Theme.of(tester.element(footer)).snackBarTheme.insetPadding?.bottom,
-    closeTo(bottom - tester.getRect(footer).top, 0.01),
-  );
+  final limit = pinned
+      ? tester.getRect(footer).top
+      : (view.physicalSize.height - view.viewPadding.bottom) /
+            view.devicePixelRatio;
+  final box = messageBox(tester);
+  expect(box.bottom, closeTo(limit - 10, 0.01));
+  expect(box.top, greaterThanOrEqualTo(view.viewPadding.top));
+  expect(messageFontSize(tester, message), greaterThanOrEqualTo(12));
+
+  messenger.removeCurrentSnackBar();
+  await settle(tester);
 }
 
 /// `pumpAndSettle` sans attendre un indicateur de chargement.

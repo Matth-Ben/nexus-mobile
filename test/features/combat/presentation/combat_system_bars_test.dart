@@ -49,7 +49,6 @@ void main() {
       h.repo.snapshot = fakeSnapshot(participants: roster);
       await h.pumpScreen(tester, size: _phone);
       await expectSystemBars(tester, icons: woodHeaderIcons, size: _phone);
-      if (!asPlayer) expectMessagesAboveFooter(tester);
     });
 
     testWidgets('$role : combat vide, puis terminé', (tester) async {
@@ -65,6 +64,25 @@ void main() {
       await settle(tester);
       expect(find.text('RETOUR AU GROUPE'), findsOneWidget);
       await expectSystemBars(tester, icons: woodHeaderIcons, size: size);
+    });
+  }
+
+  for (final (size, scale) in const [
+    (_phone, 1.0),
+    (Size(320, 568), 2.0),
+    (Size(320, 568), 3.0),
+  ]) {
+    testWidgets('MJ : message au-dessus des boutons, ${size.width} x$scale', (
+      tester,
+    ) async {
+      final h = _Harness()..scale = scale;
+      h.repo.snapshot = fakeSnapshot(participants: roster);
+      await h.pumpScreen(tester, size: size);
+      for (final bar in navigationBarHeights) {
+        useSystemBars(tester, bottom: bar, size: size);
+        await settle(tester);
+        await expectMessageAboveFooter(tester);
+      }
     });
   }
 

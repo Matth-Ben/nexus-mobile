@@ -3,7 +3,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// Rapporte la taille de [child] après chaque mise en page qui la change
-/// (après l'image, jamais pendant la mise en page).
+/// (après l'image, jamais pendant la mise en page), et à chaque nouveau
+/// [onSize].
 class SizeReporter extends SingleChildRenderObjectWidget {
   const SizeReporter({required this.onSize, required super.child, super.key});
 
@@ -20,9 +21,16 @@ class SizeReporter extends SingleChildRenderObjectWidget {
 }
 
 class _RenderSizeReporter extends RenderProxyBox {
-  _RenderSizeReporter(this.onSize);
+  _RenderSizeReporter(this._onSize);
 
-  ValueChanged<Size> onSize;
+  ValueChanged<Size> _onSize;
+  set onSize(ValueChanged<Size> value) {
+    if (value == _onSize) return;
+    _onSize = value;
+    _reported = null;
+    markNeedsLayout();
+  }
+
   Size? _reported;
 
   @override
@@ -31,6 +39,6 @@ class _RenderSizeReporter extends RenderProxyBox {
     final current = size;
     if (current == _reported) return;
     _reported = current;
-    SchedulerBinding.instance.addPostFrameCallback((_) => onSize(current));
+    SchedulerBinding.instance.addPostFrameCallback((_) => _onSize(current));
   }
 }

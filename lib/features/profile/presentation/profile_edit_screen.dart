@@ -177,95 +177,93 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
     final avatarUrl = user?.userMetadata?['avatar_url'] as String?;
     final email = user?.email ?? '';
 
-    return SnackBarFooterScope(
-      child: Scaffold(
-        backgroundColor: AppColors.parchmentBg,
-        body: WoodHeaderColumn(
-          children: [
-            WoodBackHeader(title: l10n.profileEditScreenTitle, onBack: _goBack),
-            Expanded(
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                          children: [
-                            _AvatarSection(avatarUrl: avatarUrl),
-                            const SizedBox(height: AppSpacing.lg),
-                            _FieldLabel(l10n.profileEditPseudoLabel),
-                            const SizedBox(height: AppSpacing.xs),
-                            TextFormField(
-                              controller: _pseudoController,
-                              enabled: !_isSaving,
-                              minLines: 1,
-                              maxLines: 1,
-                              textInputAction: TextInputAction.done,
-                              decoration: InputDecoration(
-                                hintText: l10n.profileEditPseudoHint,
-                              ),
+    return Scaffold(
+      backgroundColor: AppColors.parchmentBg,
+      body: WoodHeaderColumn(
+        children: [
+          WoodBackHeader(title: l10n.profileEditScreenTitle, onBack: _goBack),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        children: [
+                          _AvatarSection(avatarUrl: avatarUrl),
+                          const SizedBox(height: AppSpacing.lg),
+                          _FieldLabel(l10n.profileEditPseudoLabel),
+                          const SizedBox(height: AppSpacing.xs),
+                          TextFormField(
+                            controller: _pseudoController,
+                            enabled: !_isSaving,
+                            minLines: 1,
+                            maxLines: 1,
+                            textInputAction: TextInputAction.done,
+                            decoration: InputDecoration(
+                              hintText: l10n.profileEditPseudoHint,
                             ),
-                            const SizedBox(height: AppSpacing.md),
-                            _FieldLabel(l10n.profileEditEmailLabel),
-                            const SizedBox(height: AppSpacing.xs),
-                            _DisabledEmailField(
-                              email: email,
-                              onTap: () => showChangeEmailSheet(
-                                context,
-                                currentEmail: email,
-                              ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _FieldLabel(l10n.profileEditEmailLabel),
+                          const SizedBox(height: AppSpacing.xs),
+                          _DisabledEmailField(
+                            email: email,
+                            onTap: () => showChangeEmailSheet(
+                              context,
+                              currentEmail: email,
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              l10n.profileEditEmailChangeNotice,
-                              style: AppTypography.body(
-                                fontSize: 12,
-                                color: AppColors.textMuted,
-                              ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            l10n.profileEditEmailChangeNotice,
+                            style: AppTypography.body(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
                             ),
-                            const SizedBox(height: AppSpacing.md),
-                            MenuTile(
-                              icon: Icons.lock_outline,
-                              label: l10n.profileEditChangePassword,
-                              onTap: () => showChangePasswordSheet(context),
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          MenuTile(
+                            icon: Icons.lock_outline,
+                            label: l10n.profileEditChangePassword,
+                            onTap: () => showChangePasswordSheet(context),
+                          ),
+                        ],
                       ),
                     ),
-                    SnackBarFooter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.lg,
-                          0,
-                          AppSpacing.lg,
-                          AppSpacing.lg,
-                        ),
-                        child: Column(
-                          children: [
-                            if (_errorMessage != null) ...[
-                              AlertBanner(message: _errorMessage!),
-                              const SizedBox(height: AppSpacing.sm),
-                            ],
-                            const SheetActionDivider(),
+                  ),
+                  SnackBarFooter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        0,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        children: [
+                          if (_errorMessage != null) ...[
+                            AlertBanner(message: _errorMessage!),
                             const SizedBox(height: AppSpacing.sm),
-                            PrimaryButton(
-                              label: l10n.profileEditSaveButton,
-                              isLoading: _isSaving,
-                              onPressed: _canSave ? _submit : null,
-                            ),
                           ],
-                        ),
+                          const SheetActionDivider(),
+                          const SizedBox(height: AppSpacing.sm),
+                          PrimaryButton(
+                            label: l10n.profileEditSaveButton,
+                            isLoading: _isSaving,
+                            onPressed: _canSave ? _submit : null,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
