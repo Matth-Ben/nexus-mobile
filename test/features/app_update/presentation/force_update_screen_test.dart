@@ -10,6 +10,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:personnages/features/app_update/presentation/force_update_screen.dart';
 
@@ -71,7 +72,7 @@ void main() {
 
     expect(find.byType(AppBar), findsNothing);
     expect(find.byIcon(Icons.arrow_back), findsNothing);
-    expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+    expect(find.byKey(WoodBackButton.buttonKey), findsNothing);
   });
 
   testWidgets('affiche le badge doré avec l\'icône de téléchargement', (

@@ -32,6 +32,7 @@ import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/destructive_menu_tile.dart';
 import 'package:personnages/core/widgets/settings_list_card.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
 import 'package:personnages/features/profile/data/data_export_repository.dart';
@@ -335,7 +336,7 @@ void main() {
     await _pumpScreen(tester);
     expect(find.text('Ouvrir'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pumpAndSettle();
 
     expect(find.text('Ouvrir'), findsOneWidget);

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/wood_header_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// Écran plein écran "Connexion impossible" — recettage direction
@@ -50,7 +51,7 @@ class ConnectionErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           const _Banner(),
           Expanded(
@@ -131,21 +132,17 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.sm + AppSpacing.xs,
-          ),
-          child: DisplayText(
-            l10n.connectionErrorStateBannerTitle,
-            style: AppTypography.display(
-              fontSize: 11,
-              color: AppColors.textOnWood,
-            ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm + AppSpacing.xs,
+        ),
+        child: DisplayText(
+          l10n.connectionErrorStateBannerTitle,
+          style: AppTypography.display(
+            fontSize: 11,
+            color: AppColors.textOnWood,
           ),
         ),
       ),

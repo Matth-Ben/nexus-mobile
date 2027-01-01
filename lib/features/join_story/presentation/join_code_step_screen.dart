@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import 'join_routes.dart';
 import 'widgets/join_step_header.dart';
 
@@ -58,7 +59,7 @@ class _JoinCodeStepScreenState extends State<JoinCodeStepScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           JoinStepHeader(stepTitle: 'Code', currentStep: 1, onBack: _goBack),
           Expanded(

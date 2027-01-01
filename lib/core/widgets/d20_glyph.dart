@@ -3,24 +3,32 @@ import 'package:flutter/widgets.dart';
 import '../theme/app_colors.dart';
 
 /// d20 à facettes des planches Fiche V3 (`V3Apt.dc.html:48`, ticket Project #7
-/// #417) : corps [AppColors.goldEnd], arêtes [AppColors.woodDark], dans un
-/// carré de [size].
+/// #417) : corps de couleur [body], arêtes [AppColors.woodDark], dans un carré
+/// de [size].
 ///
 /// À part de `SheetGlyphIcon`, qui n'a qu'une couleur. Décoratif : rien pour un
 /// lecteur d'écran.
 class D20Glyph extends StatelessWidget {
-  const D20Glyph({this.size = 14, super.key});
+  const D20Glyph({this.size = 14, this.body = AppColors.goldEnd, super.key});
 
   final double size;
 
+  /// Doré par défaut ; [AppColors.woodLight] sur un fond déjà doré (bouton de
+  /// dé flottant, `V3Perso.dc.html:292`).
+  final Color body;
+
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: const D20GlyphPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: D20GlyphPainter(body: body),
+  );
 }
 
 /// Peintre de [D20Glyph], public pour être testé directement.
 class D20GlyphPainter extends CustomPainter {
-  const D20GlyphPainter();
+  const D20GlyphPainter({this.body = AppColors.goldEnd});
+
+  final Color body;
 
   /// Côté du `viewBox` des planches.
   static const double _viewBox = 24;
@@ -28,7 +36,7 @@ class D20GlyphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // M12 2.5l8.2 4.7v9.6L12 21.5l-8.2-4.7V7.2z
-    final body = Path()
+    final outline = Path()
       ..moveTo(12, 2.5)
       ..lineTo(20.2, 7.2)
       ..lineTo(20.2, 16.8)
@@ -61,7 +69,7 @@ class D20GlyphPainter extends CustomPainter {
     canvas
       ..save()
       ..scale(size.width / _viewBox, size.height / _viewBox)
-      ..drawPath(body, Paint()..color = AppColors.goldEnd)
+      ..drawPath(outline, Paint()..color = body)
       ..drawPath(
         edges,
         Paint()
@@ -73,5 +81,5 @@ class D20GlyphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(D20GlyphPainter oldDelegate) => false;
+  bool shouldRepaint(D20GlyphPainter oldDelegate) => oldDelegate.body != body;
 }

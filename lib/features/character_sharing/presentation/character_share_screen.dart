@@ -13,6 +13,7 @@ import '../../../core/widgets/menu_tile.dart';
 import '../../../core/widgets/portrait_frame.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/character_detail.dart';
 import '../../characters/domain/character_failure.dart';
@@ -192,7 +193,7 @@ class _CharacterShareScreenState extends ConsumerState<CharacterShareScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.characterShareScreenTitle,

@@ -1,3 +1,4 @@
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 
 import 'package:flutter/material.dart';
@@ -222,7 +223,7 @@ class _GroupCreateScreenState extends ConsumerState<GroupCreateScreen> {
       backgroundColor: AppColors.parchmentBg,
       body: Stack(
         children: [
-          Column(
+          WoodHeaderColumn(
             children: [
               WoodBackHeader(title: 'CRÉER UN GROUPE', onBack: _goBack),
               Expanded(

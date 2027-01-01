@@ -18,6 +18,7 @@ import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/undo_snack_bar.dart';
 import '../../../core/widgets/wood_back_header.dart';
 import '../../../core/widgets/wood_header_icon_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../character_creation/domain/ability_score_rules.dart';
 import '../../xml_export/presentation/character_xml_export_action.dart';
@@ -3525,7 +3526,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: _tab.headerTitle(l10n),
@@ -3533,18 +3534,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             titleContent: switch (_tab) {
               CharacterDetailTab.character when currentDetail != null =>
                 CharacterHeaderTitleContent(detail: currentDetail),
-              CharacterDetailTab.inventory =>
-                const CharacterInventoryHeaderTitle(),
               _ => null,
-            },
-            // Onglets dont les boutons portent leurs marges
-            // (`WoodHeaderIconButton`).
-            flushTrailing: switch (_tab) {
-              CharacterDetailTab.skills ||
-              CharacterDetailTab.spells ||
-              CharacterDetailTab.inventory => true,
-              CharacterDetailTab.character ||
-              CharacterDetailTab.equipment => false,
             },
             trailing: currentDetail == null
                 ? null
@@ -3557,43 +3547,36 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
                     // chef de projet plutôt que d'improviser un nouvel écran.
                     CharacterDetailTab.character => Row(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: IconButton(
-                            tooltip: l10n.characterDetailHelpTooltip,
-                            onPressed: () => showStepHelpSheet(
-                              context,
-                              CharacterSheetHelp.personnage,
-                            ),
-                            icon: const Icon(
-                              Icons.info_outline,
-                              color: AppColors.textOnWood,
-                            ),
+                        WoodHeaderIconButton(
+                          glyph: SheetGlyph.info,
+                          glyphRight: WoodHeaderIconButton.innerGlyphRight,
+                          tooltip: l10n.characterDetailHelpTooltip,
+                          onPressed: () => showStepHelpSheet(
+                            context,
+                            CharacterSheetHelp.personnage,
+                          ),
+                        ),
+                        // 32 et non 44 : la planche espace les icônes de 14, et
+                        // les zones voisines ne se recouvrent pas.
+                        WoodHeaderIconButton(
+                          glyph: SheetGlyph.link,
+                          width: 32,
+                          glyphRight: WoodHeaderIconButton.innerGlyphRight,
+                          tooltip: l10n.characterCardActionSheetShare,
+                          onPressed: () => context.push(
+                            '/characters/${widget.characterId}/share',
                           ),
                         ),
                         SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: IconButton(
-                            tooltip: l10n.characterCardActionSheetShare,
-                            onPressed: () => context.push(
-                              '/characters/${widget.characterId}/share',
-                            ),
-                            icon: const Icon(
-                              Icons.link,
-                              color: AppColors.textOnWood,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 44,
-                          height: 44,
+                          width: WoodHeaderIconButton.tapWidth,
                           child: PopupMenuButton<_CharacterHeaderMenuAction>(
                             tooltip: l10n.characterDetailMoreOptionsTooltip,
-                            icon: const Icon(
-                              Icons.more_vert,
+                            style: WoodHeaderIconButton.styleFor(),
+                            icon: const SheetGlyphIcon(
+                              SheetGlyph.more,
+                              size: WoodHeaderIconButton.iconSize,
                               color: AppColors.textOnWood,
                             ),
                             onSelected: (action) => switch (action) {
@@ -3729,13 +3712,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       ),
       // Bouton dé libre fixe (ticket "Bouton dé libre fixe", 11/12/2026) :
       // visible dès qu'une fiche est chargée, masqué pendant le chargement/
-      // une erreur (même garde que `bottomNavigationBar` ci-dessus) —
-      // `FloatingActionButtonLocation.endFloat` se cale automatiquement
-      // au-dessus de la `BottomTabBar`.
+      // une erreur (même garde que `bottomNavigationBar` ci-dessus).
       floatingActionButton: currentDetail == null
           ? null
           : const FreeDiceRollButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FreeDiceRollButton.location,
     );
   }
 

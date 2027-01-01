@@ -32,6 +32,7 @@ import 'package:personnages/core/network/connectivity_checker.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/auth/data/auth_repository.dart';
 import 'package:personnages/features/auth/domain/auth_failure.dart';
 import 'package:personnages/features/auth/presentation/providers/auth_providers.dart';
@@ -332,7 +333,7 @@ void main() {
 
     expect(repository.updateAvatarCallCount, 1);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pump();
     // Horloge simulee : laisse a une eventuelle transition de fermeture le
     // temps de se terminer. Sans cette avance, l'ecran reste trouve pendant

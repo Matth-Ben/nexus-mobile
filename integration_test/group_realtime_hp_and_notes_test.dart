@@ -39,6 +39,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/network/env_config.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_invite_code_chip.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -349,7 +351,7 @@ void main() {
         }
         await tester.enterText(find.byType(TextField).last, body);
         await tester.pump();
-        await tester.tap(find.byIcon(Icons.check));
+        await tester.tap(findSheetGlyph(SheetGlyph.check));
         await pumpUntilSettled(tester, attempts: 6);
       }
 
@@ -419,7 +421,7 @@ void main() {
       // "check".
       await tester.enterText(find.byType(TextField).last, noteBody2Edited);
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await pumpUntilSettled(tester, attempts: 6);
       observe(
         'Etape7 - carnet apres modification de Chapitre 2',
@@ -506,7 +508,7 @@ Finder get _profileButtonFinder => find.byWidgetPredicate(
 Future<void> _goToRootScreen(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     if (_profileButtonFinder.evaluate().isNotEmpty) return;
-    final back = find.byIcon(Icons.arrow_back_ios_new);
+    final back = find.byKey(WoodBackButton.buttonKey);
     if (back.evaluate().isEmpty) break;
     await tester.tap(back.first);
     await pumpUntilSettled(tester, attempts: 4);

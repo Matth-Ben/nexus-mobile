@@ -12,6 +12,8 @@ import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/segmented_toggle.dart';
 import '../../../core/widgets/step_progress_bar.dart';
 import '../../../core/widgets/stepper_counter.dart';
+import '../../../core/widgets/wood_back_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../domain/ability_score_definitions.dart';
 import '../domain/ability_score_method.dart';
 import '../domain/ability_score_modifier_calculator.dart';
@@ -308,7 +310,7 @@ class _AbilityScoreStepScreenState
     return Scaffold(
       body: catalogAsync.when(
         data: _buildContent,
-        loading: () => Column(
+        loading: () => WoodHeaderColumn(
           children: [
             _MinimalHeader(
               onBack: _goBack,
@@ -330,7 +332,7 @@ class _AbilityScoreStepScreenState
             ),
           ],
         ),
-        error: (error, stackTrace) => Column(
+        error: (error, stackTrace) => WoodHeaderColumn(
           children: [
             _MinimalHeader(
               onBack: _goBack,
@@ -416,7 +418,7 @@ class _AbilityScoreStepScreenState
     final racialChoiceSpec = _racialChoiceSpec(catalog);
     final racialChoicesComplete =
         racialChoiceSpec?.isComplete(_racialChoices) ?? true;
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           onBack: _goBack,
@@ -667,81 +669,71 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                    const CreationModeTitle(),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onHelp,
-                      tooltip: 'Aide',
-                      icon: const Icon(
-                        Icons.help_outline,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                  ],
-                ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // `Wrap` : à grande taille de police, « Étape N / M » passe sous le titre
-                    // au lieu de déborder.
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        Text(
-                          '6. Caractéristiques',
-                          style: AppTypography.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textOnWood,
-                          ),
-                        ),
-                        Text(
-                          'Étape $currentStep / $totalSteps',
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textOnWoodMuted,
-                          ),
-                        ),
-                      ],
+              child: Row(
+                children: [
+                  WoodBackButton(onPressed: onBack),
+                  const CreationModeTitle(),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: onHelp,
+                    tooltip: 'Aide',
+                    icon: const Icon(
+                      Icons.help_outline,
+                      color: AppColors.textOnWood,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    StepProgressBar(
-                      totalSteps: totalSteps,
-                      currentStep: currentStep,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // `Wrap` : à grande taille de police, « Étape N / M » passe sous le titre
+                  // au lieu de déborder.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text(
+                        '6. Caractéristiques',
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textOnWood,
+                        ),
+                      ),
+                      Text(
+                        'Étape $currentStep / $totalSteps',
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textOnWoodMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  StepProgressBar(
+                    totalSteps: totalSteps,
+                    currentStep: currentStep,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -758,36 +750,23 @@ class _MinimalHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: onBack,
-                icon: const Icon(
-                  Icons.arrow_back_ios_new,
-                  color: AppColors.textOnWood,
-                ),
-              ),
-              const CreationModeTitle(),
-              const Spacer(),
-              IconButton(
-                onPressed: onHelp,
-                tooltip: 'Aide',
-                icon: const Icon(
-                  Icons.help_outline,
-                  color: AppColors.textOnWood,
-                ),
-              ),
-            ],
-          ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: [
+            WoodBackButton(onPressed: onBack),
+            const CreationModeTitle(),
+            const Spacer(),
+            IconButton(
+              onPressed: onHelp,
+              tooltip: 'Aide',
+              icon: const Icon(Icons.help_outline, color: AppColors.textOnWood),
+            ),
+          ],
         ),
       ),
     );

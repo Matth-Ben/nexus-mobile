@@ -1,3 +1,4 @@
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 
 import 'dart:async';
@@ -503,7 +504,7 @@ class _GroupJoinScreenState extends ConsumerState<GroupJoinScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          Column(
+          WoodHeaderColumn(
             children: [
               WoodBackHeader(title: l10n.groupJoinTitle, onBack: _goBack),
               Expanded(

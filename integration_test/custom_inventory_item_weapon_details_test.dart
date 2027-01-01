@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
 import 'package:personnages/core/widgets/sheet_round_button.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'support/app_launch.dart';
@@ -243,7 +244,7 @@ void main() {
       // --- Cas 3 : persistance reelle -- ferme la fiche (retour a la
       // liste) puis la rouvre, pour forcer un nouveau fetch reseau (pas
       // juste relire l'etat local deja en memoire).
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await pumpUntilSettled(tester, attempts: 6);
       await openCharacterByName(tester, name);
       await tapText(tester, 'SAC');

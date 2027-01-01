@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/legal_section_block.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// Écran "Politique de confidentialité", route `/profile/privacy/policy` —
@@ -133,7 +134,7 @@ class ProfilePrivacyPolicyScreen extends StatelessWidget {
     final sections = _sections(l10n);
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profilePrivacyPolicyScreenTitle,

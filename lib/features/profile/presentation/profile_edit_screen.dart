@@ -12,6 +12,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/profile_avatar.dart';
 import '../../../core/widgets/sheet_action_divider.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -177,7 +178,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(title: l10n.profileEditScreenTitle, onBack: _goBack),
           Expanded(

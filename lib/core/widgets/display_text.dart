@@ -46,6 +46,7 @@ class DisplayText extends StatelessWidget {
     this.semanticsLabel,
     this.textDirection,
     this.strutStyle,
+    this.textHeightBehavior,
   }) : textSpan = null;
 
   const DisplayText.rich(
@@ -60,6 +61,7 @@ class DisplayText extends StatelessWidget {
     this.semanticsLabel,
     this.textDirection,
     this.strutStyle,
+    this.textHeightBehavior,
   }) : data = null;
 
   final DisplayTier tier;
@@ -73,6 +75,7 @@ class DisplayText extends StatelessWidget {
   final String? semanticsLabel;
   final TextDirection? textDirection;
   final StrutStyle? strutStyle;
+  final TextHeightBehavior? textHeightBehavior;
 
   @override
   Widget build(BuildContext context) {
@@ -89,6 +92,7 @@ class DisplayText extends StatelessWidget {
         semanticsLabel: semanticsLabel,
         textDirection: textDirection,
         strutStyle: strutStyle,
+        textHeightBehavior: textHeightBehavior,
         textScaler: scaler,
       );
     }
@@ -118,6 +122,7 @@ class DisplayText extends StatelessWidget {
     semanticsLabel: semanticsLabel,
     textDirection: textDirection,
     strutStyle: strutStyle,
+    textHeightBehavior: textHeightBehavior,
     textScaler: scaler,
   );
 

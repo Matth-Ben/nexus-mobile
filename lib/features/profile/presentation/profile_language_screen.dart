@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/selectable_option_tile.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 
 /// Sous-écran "Langue", route `/profile/language` — poussé depuis la tuile
@@ -48,7 +49,7 @@ class ProfileLanguageScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profileLanguageScreenTitle,

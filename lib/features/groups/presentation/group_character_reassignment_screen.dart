@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 
 import 'package:flutter/material.dart';
@@ -222,7 +223,7 @@ class _GroupCharacterReassignmentScreenState
       backgroundColor: AppColors.parchmentBg,
       body: Stack(
         children: [
-          Column(
+          WoodHeaderColumn(
             children: [
               WoodBackHeader(
                 title: 'CHOISIR UN NOUVEAU PERSONNAGE',

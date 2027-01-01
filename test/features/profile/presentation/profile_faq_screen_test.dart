@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/settings_list_card.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/profile/presentation/profile_faq_screen.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
@@ -195,7 +196,7 @@ void main() {
   testWidgets('le bandeau bois propose un bouton retour', (tester) async {
     await tester.pumpWidget(_wrap(const ProfileFaqScreen()));
 
-    expect(find.byIcon(Icons.arrow_back_ios_new), findsOneWidget);
+    expect(find.byKey(WoodBackButton.buttonKey), findsOneWidget);
   });
 
   testWidgets("les réponses 1 à 3 corrigées s'affichent en français", (

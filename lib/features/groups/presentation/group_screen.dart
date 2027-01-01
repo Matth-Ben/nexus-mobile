@@ -13,7 +13,10 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/bottom_bar_inset_reporter.dart';
 import '../../../core/widgets/bottom_tab_bar.dart';
 import '../../../core/widgets/secondary_button.dart';
+import '../../../core/widgets/sheet_glyph.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_icon_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../characters/domain/currency_kind.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/domain/custom_item_edit_rules.dart';
@@ -642,27 +645,23 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: detail?.name.toUpperCase() ?? 'GROUPE',
             onBack: _goBack,
             trailing: detail == null
                 ? null
-                : SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: IconButton(
-                      onPressed: detail.isOwner
-                          ? () => context.push(
-                              '/groups/${widget.groupId}/settings',
-                            )
-                          : () => _confirmLeaveGroup(detail),
-                      icon: Icon(
-                        detail.isOwner ? Icons.settings_outlined : Icons.logout,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
+                : detail.isOwner
+                ? WoodHeaderIconButton(
+                    glyph: SheetGlyph.settings,
+                    onPressed: () =>
+                        context.push('/groups/${widget.groupId}/settings'),
+                  )
+                // Aucune planche pour « quitter le groupe » : icône Material.
+                : WoodHeaderIconButton.material(
+                    icon: Icons.logout,
+                    onPressed: () => _confirmLeaveGroup(detail),
                   ),
           ),
           // Bandeau « Combat en cours » : sous le header, hors zone
@@ -724,10 +723,9 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
       ),
       // Bouton dé libre fixe (ticket "Bouton dé libre fixe", 11/12/2026) :
       // même garde que `bottomNavigationBar` ci-dessus (masqué pendant le
-      // chargement/une erreur) — `FloatingActionButtonLocation.endFloat` se
-      // cale automatiquement au-dessus de la `BottomTabBar`.
+      // chargement/une erreur).
       floatingActionButton: detail == null ? null : const FreeDiceRollButton(),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButtonLocation: FreeDiceRollButton.location,
     );
   }
 

@@ -43,8 +43,10 @@ void main() {
       expect(AppSpacing.blockGap, AppSpacing.sm);
       expect(AppSpacing.blockGap, 10);
       expect(AppSpacing.pagePadding, const EdgeInsets.fromLTRB(16, 12, 16, 0));
-      // Bouton de dé flottant : 56, à 16 du bas, et 16 au-dessus de lui.
-      expect(AppSpacing.pageBottom, 88);
+      // Bouton de dé flottant : 50 (V3Perso:292), à 16 du bas, et 16 au-dessus
+      // de lui.
+      expect(AppSpacing.diceButton, 50);
+      expect(AppSpacing.pageBottom, 82);
     });
 
     test('écarts entre tuiles de stat et entre puces', () {

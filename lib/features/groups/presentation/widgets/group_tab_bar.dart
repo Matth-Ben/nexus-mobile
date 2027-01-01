@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
 
 /// Les 3 onglets de l'écran "Groupe" — Membres/Butin voir
 /// `docs/cahier-des-charges/12-partage-et-groupes.md` section 2.2 ; Notes
@@ -10,19 +10,18 @@ import 'package:flutter/material.dart';
 /// libellé texte, sans icône, posé juste sous `WoodBackHeader`) à une
 /// `BottomTabBar<GroupTab>` (`core/widgets/bottom_tab_bar.dart`, barre à
 /// icônes en pied d'écran, même composant que la fiche personnage) — voir
-/// `group_screen.dart`. Les icônes reprennent celles déjà utilisées ailleurs
-/// dans l'app pour ces mêmes concepts (`group_list_screen.dart`,
-/// `group_treasure_tab_body.dart`, `group_notes_tab_body.dart`). `headerTitle`
+/// `group_screen.dart`. Aucune planche V3 du groupe : glyphes de la Fiche V3 et
+/// de `Main.dc.html:30` (ticket Project #7 #419). `headerTitle`
 /// ne redevient pas utile pour autant : le header de `group_screen.dart`
 /// affiche toujours le nom du groupe, jamais un titre dépendant de l'onglet
 /// actif (décision confirmée par l'agent direction-artistique).
 enum GroupTab {
-  members(label: 'Membres', icon: Icons.groups_outlined),
-  treasure(label: 'Butin', icon: Icons.inventory_2_outlined),
-  notes(label: 'Notes', icon: Icons.edit_note_outlined);
+  members(label: 'Membres', icon: SheetGlyph.group),
+  treasure(label: 'Butin', icon: SheetGlyph.bag),
+  notes(label: 'Notes', icon: SheetGlyph.scroll);
 
   const GroupTab({required this.label, required this.icon});
 
   final String label;
-  final IconData icon;
+  final SheetGlyph icon;
 }

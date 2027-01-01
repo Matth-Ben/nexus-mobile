@@ -10,6 +10,8 @@ import '../../../core/widgets/checkable_option_tile.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/step_progress_bar.dart';
+import '../../../core/widgets/wood_back_button.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../characters/presentation/widgets/feat_info_panel.dart';
 import '../domain/character_creation_failure.dart';
 import '../domain/class_feature_choice_loop_planner.dart';
@@ -107,7 +109,7 @@ class _ClassFeatureChoiceLoopScreenState
   }
 
   Widget _statusBody({required Widget body}) {
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           title: 'Options de classe',
@@ -161,7 +163,7 @@ class _ClassFeatureChoiceLoopScreenState
           )
         : null;
 
-    return Column(
+    return WoodHeaderColumn(
       children: [
         _Header(
           title: item.definition.title,
@@ -474,83 +476,73 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: AppSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: onBack,
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                    const CreationModeTitle(),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: onHelp,
-                      tooltip: 'Aide',
-                      icon: const Icon(
-                        Icons.help_outline,
-                        color: AppColors.textOnWood,
-                      ),
-                    ),
-                  ],
-                ),
+    return WoodHeaderSurface(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.sm,
-                      children: [
-                        Text(
-                          '$currentStep. $title',
-                          style: AppTypography.body(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textOnWood,
-                          ),
-                        ),
-                        Text(
-                          'Étape $currentStep / $totalSteps',
-                          style: AppTypography.body(
-                            fontSize: 13,
-                            color: AppColors.textOnWoodMuted,
-                          ),
-                        ),
-                      ],
+              child: Row(
+                children: [
+                  WoodBackButton(onPressed: onBack),
+                  const CreationModeTitle(),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: onHelp,
+                    tooltip: 'Aide',
+                    icon: const Icon(
+                      Icons.help_outline,
+                      color: AppColors.textOnWood,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    StepProgressBar(
-                      totalSteps: totalSteps,
-                      currentStep: currentStep,
-                    ),
-                    if (progressBadge != null) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      progressBadge!,
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    children: [
+                      Text(
+                        '$currentStep. $title',
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textOnWood,
+                        ),
+                      ),
+                      Text(
+                        'Étape $currentStep / $totalSteps',
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textOnWoodMuted,
+                        ),
+                      ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  StepProgressBar(
+                    totalSteps: totalSteps,
+                    currentStep: currentStep,
+                  ),
+                  if (progressBadge != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    progressBadge!,
                   ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

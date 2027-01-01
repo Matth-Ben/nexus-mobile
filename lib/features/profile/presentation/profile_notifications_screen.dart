@@ -14,6 +14,7 @@ import '../../../core/widgets/alert_banner.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/settings_list_card.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/notification_preferences.dart';
 import 'providers/notification_preferences_providers.dart';
@@ -183,7 +184,7 @@ class _ProfileNotificationsScreenState
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profileNotificationsScreenTitle,

@@ -60,6 +60,24 @@ enum SheetGlyph {
   archive,
   skull,
   trash,
+
+  /// Barre d'onglets, avec [shield], [bag] et [scroll] (`V3Perso.dc.html:
+  /// 270-287`, ticket Project #7 #419).
+  person,
+  star,
+  wand,
+
+  /// Membres d'un groupe (`Main.dc.html:30`).
+  group,
+
+  /// En-tête bois (`V3Perso.dc.html:22-28`, ticket Project #7 #419), avec
+  /// [link], [search], [plus] et [check].
+  back,
+  info,
+  more,
+
+  /// Réglages du groupe (`GroupeTableauDeBord.dc.html:26`).
+  settings,
 }
 
 /// [SheetGlyph] dessiné dans un carré de [size] (17 dans une tuile de ligne,
@@ -102,13 +120,13 @@ class SheetGlyphPainter extends CustomPainter {
     canvas
       ..save()
       ..scale(size.width / _viewBox, size.height / _viewBox);
-    for (final (:path, :stroke, :roundCap, :roundJoin) in _shapesOf(glyph)) {
+    for (final (:path, :stroke, :cap, :roundJoin) in _shapesOf(glyph)) {
       final paint = Paint()..color = color;
       if (stroke != null) {
         paint
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
-          ..strokeCap = roundCap ? StrokeCap.round : StrokeCap.butt
+          ..strokeCap = cap
           ..strokeJoin = roundJoin ? StrokeJoin.round : StrokeJoin.miter;
       }
       canvas.drawPath(path, paint);
@@ -122,17 +140,20 @@ class SheetGlyphPainter extends CustomPainter {
 }
 
 /// Un tracé : plein si `stroke` est `null`, sinon l'épaisseur du trait.
-typedef _Shape = ({Path path, double? stroke, bool roundCap, bool roundJoin});
+typedef _Shape = ({Path path, double? stroke, StrokeCap cap, bool roundJoin});
 
 _Shape _fill(Path path) =>
-    (path: path, stroke: null, roundCap: false, roundJoin: false);
+    (path: path, stroke: null, cap: StrokeCap.butt, roundJoin: false);
 
 _Shape _line(
   Path path,
   double stroke, {
-  bool roundCap = true,
+  StrokeCap cap = StrokeCap.round,
   bool roundJoin = false,
-}) => (path: path, stroke: stroke, roundCap: roundCap, roundJoin: roundJoin);
+}) => (path: path, stroke: stroke, cap: cap, roundJoin: roundJoin);
+
+Path _circle(double x, double y, double radius) =>
+    Path()..addOval(Rect.fromCircle(center: Offset(x, y), radius: radius));
 
 RRect _roundRect(double x, double y, double w, double h, double r) =>
     RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r));
@@ -162,7 +183,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..moveTo(5, 4)
         ..lineTo(19, 20),
       1.5,
-      roundCap: false,
+      cap: StrokeCap.butt,
     ),
     _line(
       Path()
@@ -223,7 +244,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(14, 8)
         ..lineTo(14, 3),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
   ],
@@ -242,7 +263,11 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
   ],
   // rect 5,8 14×12 r2 ; M9 8V6a3 3 0 016 0v2M9 13h6
   SheetGlyph.bag => [
-    _line(Path()..addRRect(_roundRect(5, 8, 14, 12, 2)), 1.9, roundCap: false),
+    _line(
+      Path()..addRRect(_roundRect(5, 8, 14, 12, 2)),
+      1.9,
+      cap: StrokeCap.butt,
+    ),
     _line(
       Path()
         ..moveTo(9, 8)
@@ -274,7 +299,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
       Path()
         ..addOval(Rect.fromCircle(center: const Offset(11, 11), radius: 6.5)),
       2,
-      roundCap: false,
+      cap: StrokeCap.butt,
     ),
     _line(
       Path()
@@ -417,7 +442,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(4, 17)
         ..lineTo(14, 17),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
     _line(
@@ -439,7 +464,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..arcToPoint(const Offset(15.5, 8), radius: const Radius.circular(3.5))
         ..lineTo(15.5, 11),
       2,
-      roundCap: false,
+      cap: StrokeCap.butt,
     ),
   ],
   // M7 4h10v16l-5-4-5 4z (V3Sorts.dc.html:128)
@@ -453,7 +478,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(7, 20)
         ..close(),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
   ],
@@ -468,7 +493,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(8, 19)
         ..close(),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
   ],
@@ -498,20 +523,24 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(4, 19)
         ..close(),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
     _line(
       Path()
         ..addOval(Rect.fromCircle(center: const Offset(12, 13), radius: 3.2)),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
     ),
   ],
   // rect 4,5 16×14 r2 ; M7 16l3.5-4 2.5 3 2-2 2 3z
   // (V3SheetPortrait.dc.html:309)
   SheetGlyph.picture => [
-    _line(Path()..addRRect(_roundRect(4, 5, 16, 14, 2)), 1.9, roundCap: false),
+    _line(
+      Path()..addRRect(_roundRect(4, 5, 16, 14, 2)),
+      1.9,
+      cap: StrokeCap.butt,
+    ),
     _fill(
       Path()
         ..moveTo(7, 16)
@@ -524,7 +553,11 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
   ],
   // rect 4,5 16×4 r1 ; M6 9v10h12V9M10 13h4 (V3Menu.dc.html:298)
   SheetGlyph.archive => [
-    _line(Path()..addRRect(_roundRect(4, 5, 16, 4, 1)), 1.9, roundCap: false),
+    _line(
+      Path()..addRRect(_roundRect(4, 5, 16, 4, 1)),
+      1.9,
+      cap: StrokeCap.butt,
+    ),
     _line(
       Path()
         ..moveTo(6, 9)
@@ -550,7 +583,7 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..cubicTo(6, 15, 5, 13.5, 5, 11)
         ..close(),
       1.9,
-      roundCap: false,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
     _fill(
@@ -576,6 +609,154 @@ List<_Shape> _shapesOf(SheetGlyph glyph) => switch (glyph) {
         ..lineTo(16, 20)
         ..lineTo(17, 7),
       1.9,
+      roundJoin: true,
+    ),
+  ],
+  // cercle 12,8 r4 ; M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7 (V3Perso.dc.html:271)
+  SheetGlyph.person => [
+    _fill(_circle(12, 8, 4)),
+    _fill(
+      Path()
+        ..moveTo(4, 20)
+        ..cubicTo(4, 15.6, 7.6, 13, 12, 13)
+        ..cubicTo(16.4, 13, 20, 15.6, 20, 20)
+        ..close(),
+    ),
+  ],
+  // M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17.2 6.4 20.2l1.2-6.3L3 9.6l6.3-.8z
+  // (V3Perso.dc.html:275)
+  SheetGlyph.star => [
+    _line(
+      Path()
+        ..moveTo(12, 3)
+        ..lineTo(14.7, 8.8)
+        ..lineTo(21, 9.6)
+        ..lineTo(16.4, 13.9)
+        ..lineTo(17.6, 20.2)
+        ..lineTo(12, 17.2)
+        ..lineTo(6.4, 20.2)
+        ..lineTo(7.6, 13.9)
+        ..lineTo(3, 9.6)
+        ..lineTo(9.3, 8.8)
+        ..close(),
+      1.8,
+      cap: StrokeCap.butt,
+      roundJoin: true,
+    ),
+  ],
+  // M5 19L15 9 ; M17 3l1 2.4L20.4 6 18 7l-1 2.4L16 7l-2.4-1L16 5.4z
+  // (V3Perso.dc.html:279)
+  SheetGlyph.wand => [
+    _line(
+      Path()
+        ..moveTo(5, 19)
+        ..lineTo(15, 9),
+      2.4,
+    ),
+    _fill(
+      Path()
+        ..moveTo(17, 3)
+        ..lineTo(18, 5.4)
+        ..lineTo(20.4, 6)
+        ..lineTo(18, 7)
+        ..lineTo(17, 9.4)
+        ..lineTo(16, 7)
+        ..lineTo(13.6, 6)
+        ..lineTo(16, 5.4)
+        ..close(),
+    ),
+  ],
+  // cercles 8,8 r3 et 17,9 r2,4 ; M2.5 20c0-3.6 2.6-6 5.5-6s5.5 2.4 5.5 6 ;
+  // M14.5 14.3c2.6.3 4.5 2.4 4.5 5.2 (Main.dc.html:30)
+  SheetGlyph.group => [
+    _line(
+      _circle(8, 8, 3)
+        ..addPath(_circle(17, 9, 2.4), Offset.zero)
+        ..moveTo(2.5, 20)
+        ..cubicTo(2.5, 16.4, 5.1, 14, 8, 14)
+        ..cubicTo(10.9, 14, 13.5, 16.4, 13.5, 20),
+      1.6,
+      cap: StrokeCap.butt,
+    ),
+    _line(
+      Path()
+        ..moveTo(14.5, 14.3)
+        ..cubicTo(17.1, 14.6, 19, 16.7, 19, 19.5),
+      1.6,
+    ),
+  ],
+  // M15 5l-7 7 7 7, bouts carrés (V3Perso.dc.html:22)
+  SheetGlyph.back => [
+    _line(
+      Path()
+        ..moveTo(15, 5)
+        ..lineTo(8, 12)
+        ..lineTo(15, 19),
+      2.4,
+      cap: StrokeCap.square,
+    ),
+  ],
+  // cercle 12,12 r9 ; M12 11v6 ; cercle 12,7.6 r1,2 (V3Perso.dc.html:28)
+  SheetGlyph.info => [
+    _line(_circle(12, 12, 9), 1.8, cap: StrokeCap.butt),
+    _line(
+      Path()
+        ..moveTo(12, 11)
+        ..lineTo(12, 17),
+      2,
+    ),
+    _fill(_circle(12, 7.6, 1.2)),
+  ],
+  // cercles 12,5, 12,12 et 12,19 r1,7 (V3Perso.dc.html:28)
+  SheetGlyph.more => [
+    _fill(
+      _circle(12, 5, 1.7)
+        ..addPath(_circle(12, 12, 1.7), Offset.zero)
+        ..addPath(_circle(12, 19, 1.7), Offset.zero),
+    ),
+  ],
+  // cercle 12,12 r3 ; M19.4 13.5a1.7 1.7 0 000-3l1-1.7-1.7-1.7-1.7 1a1.7 1.7 0
+  // 00-3 0l-1-1.7-1.7 1.7 1 1.7a1.7 1.7 0 000 3l-1 1.7 1.7 1.7 1.7-1a1.7 1.7 0
+  // 003 0l1.7 1 1.7-1.7z (GroupeTableauDeBord.dc.html:26)
+  SheetGlyph.settings => [
+    _line(_circle(12, 12, 3), 1.6, cap: StrokeCap.butt),
+    _line(
+      Path()
+        ..moveTo(19.4, 13.5)
+        ..arcToPoint(
+          const Offset(19.4, 10.5),
+          radius: const Radius.circular(1.7),
+          clockwise: false,
+        )
+        ..lineTo(20.4, 8.8)
+        ..lineTo(18.7, 7.1)
+        ..lineTo(17, 8.1)
+        ..arcToPoint(
+          const Offset(14, 8.1),
+          radius: const Radius.circular(1.7),
+          clockwise: false,
+        )
+        ..lineTo(13, 6.4)
+        ..lineTo(11.3, 8.1)
+        ..lineTo(12.3, 9.8)
+        ..arcToPoint(
+          const Offset(12.3, 12.8),
+          radius: const Radius.circular(1.7),
+          clockwise: false,
+        )
+        ..lineTo(11.3, 14.5)
+        ..lineTo(13, 16.2)
+        ..lineTo(14.7, 15.2)
+        ..arcToPoint(
+          const Offset(17.7, 15.2),
+          radius: const Radius.circular(1.7),
+          clockwise: false,
+        )
+        ..lineTo(19.4, 16.2)
+        ..lineTo(21.1, 14.5)
+        ..close(),
+      1.3,
+      cap: StrokeCap.butt,
       roundJoin: true,
     ),
   ],

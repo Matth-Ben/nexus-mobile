@@ -11,6 +11,7 @@ import '../../../core/widgets/destructive_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/settings_list_card.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/data/auth_repository.dart'
     show pendingHpXpWritesBlockedMessage;
@@ -242,7 +243,7 @@ class _ProfileDeleteAccountScreenState
       canPop: !_isDeleting,
       child: Scaffold(
         backgroundColor: AppColors.parchmentBg,
-        body: Column(
+        body: WoodHeaderColumn(
           children: [
             WoodBackHeader(
               title: l10n.profileDeleteAccountScreenTitle,

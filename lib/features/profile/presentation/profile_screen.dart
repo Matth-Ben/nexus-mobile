@@ -16,6 +16,7 @@ import '../../../core/widgets/profile_avatar.dart';
 import '../../../core/widgets/settings_list_card.dart';
 import '../../../core/widgets/sync_alerts_sheet.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_failure.dart';
 import '../../auth/presentation/providers/auth_providers.dart';
@@ -37,11 +38,10 @@ import 'widgets/last_sync_label.dart';
 /// responsable de toute écriture sur le compte.
 ///
 /// Niveau "Parchemin" (`docs/cahier-des-charges/10-design-system.md` section
-/// 6) : un bandeau bois d'ambiance (`WoodBackHeader` + un second bloc bois
-/// dédié à l'identité) au-dessus d'un corps parchemin scrollable — même
-/// niveau que la fiche personnage. `WoodBackHeader` n'est volontairement pas
-/// étendu d'un slot dédié à ce second bloc (spec direction-artistique de la
-/// tâche) : il garde son contrat étroit, réutilisé tel quel sur 3+ écrans.
+/// 6) : un bandeau bois d'ambiance (`WoodBackHeader`, identité comprise)
+/// au-dessus d'un corps parchemin scrollable — même niveau que la fiche
+/// personnage. L'identité est dans `WoodBackHeader.bottom` : un seul trait, sous
+/// elle (`Profil.dc.html:20-30`, ticket Project #7 #419).
 ///
 /// Lecture nom/e-mail synchrone (`currentUserProvider`, déjà en mémoire) : ni
 /// état de chargement ni appel réseau à l'ouverture de cet écran.
@@ -62,40 +62,35 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.profileMenuTitle,
             onBack: () => _goBack(context),
-          ),
-          SizedBox(
-            width: double.infinity,
-            child: ColoredBox(
-              color: AppColors.woodMedium,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: Column(
-                  children: [
-                    ProfileAvatar(avatarUrl: avatarUrl),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      displayName,
-                      style: AppTypography.body(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17,
-                        color: AppColors.textOnWood,
-                      ),
+            bottom: Padding(
+              // Le bas de l'en-tête suffit à écarter l'avatar du titre.
+              padding: const EdgeInsets.only(bottom: 30),
+              child: Column(
+                children: [
+                  ProfileAvatar(avatarUrl: avatarUrl),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    displayName,
+                    style: AppTypography.body(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                      color: AppColors.textOnWood,
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      email,
-                      style: AppTypography.body(
-                        fontSize: 13,
-                        color: AppColors.textOnWoodMuted,
-                      ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    email,
+                    style: AppTypography.body(
+                      fontSize: 13,
+                      color: AppColors.textOnWoodMuted,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

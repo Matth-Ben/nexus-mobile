@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:personnages/core/widgets/currency_picker_chips.dart';
 import 'package:personnages/core/widgets/sheet_button.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/combat/presentation/providers/character_combat_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,6 +53,7 @@ import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_current_user.dart';
 import '../../../support/fake_grimoire_combat_gateway.dart';
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 class _NoopSubscription implements GroupRealtimeSubscription {
   @override
@@ -585,7 +587,7 @@ void main() {
       expect(
         find.descendant(
           of: header,
-          matching: find.byIcon(Icons.settings_outlined),
+          matching: findSheetGlyph(SheetGlyph.settings),
         ),
         findsOneWidget,
       );
@@ -611,7 +613,7 @@ void main() {
         expect(
           find.descendant(
             of: header,
-            matching: find.byIcon(Icons.settings_outlined),
+            matching: findSheetGlyph(SheetGlyph.settings),
           ),
           findsNothing,
         );
@@ -634,9 +636,9 @@ void main() {
 
       final tabBarFinder = find.byType(BottomTabBar<GroupTab>);
       expect(tabBarFinder, findsOneWidget);
-      expect(find.byIcon(Icons.groups_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.edit_note_outlined), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.group), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.bag), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.scroll), findsOneWidget);
 
       // Posée via `BottomBarInsetReporter`, même patron que la fiche
       // personnage (`CharacterDetailScreen`) : hauteur signalée au signal
@@ -653,11 +655,10 @@ void main() {
 
     // Ticket "Bouton dé libre fixe (lancer un dé hors sort/arme)" (feu vert
     // de Matthias, 11/12/2026) : bouton rond flottant, visible dès qu'un
-    // groupe est chargé, posé au-dessus de la `BottomTabBar` via
-    // `FloatingActionButtonLocation.endFloat`.
+    // groupe est chargé, posé au-dessus de la `BottomTabBar`.
     testWidgets(
       'bouton dé libre fixe : visible une fois le groupe chargé, posé '
-      'au-dessus de la BottomTabBar (FloatingActionButtonLocation.endFloat)',
+      'au-dessus de la BottomTabBar (FreeDiceRollButton.location)',
       (tester) async {
         fakeRepository.detailToReturn = ownerViewDetail();
 
@@ -675,7 +676,7 @@ void main() {
         );
         expect(
           scaffold.floatingActionButtonLocation,
-          FloatingActionButtonLocation.endFloat,
+          FreeDiceRollButton.location,
         );
       },
     );
@@ -692,16 +693,16 @@ void main() {
       // Onglet "Membres" actif par défaut.
       expect(find.textContaining('Sylvi'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+      await tester.tap(findSheetGlyph(SheetGlyph.bag));
       await tester.pumpAndSettle();
       expect(find.text('Objet'), findsOneWidget);
       expect(find.textContaining('Sylvi'), findsNothing);
 
-      await tester.tap(find.byIcon(Icons.edit_note_outlined));
+      await tester.tap(findSheetGlyph(SheetGlyph.scroll));
       await tester.pumpAndSettle();
       expect(find.text('Objet'), findsNothing);
 
-      await tester.tap(find.byIcon(Icons.groups_outlined));
+      await tester.tap(findSheetGlyph(SheetGlyph.group));
       await tester.pumpAndSettle();
       expect(find.textContaining('Sylvi'), findsOneWidget);
     });
@@ -716,11 +717,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
 
-        await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+        await tester.tap(findSheetGlyph(SheetGlyph.bag));
         await tester.pumpAndSettle();
         expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
 
-        await tester.tap(find.byIcon(Icons.edit_note_outlined));
+        await tester.tap(findSheetGlyph(SheetGlyph.scroll));
         await tester.pumpAndSettle();
         expect(find.text('LES LAMES DE L\'AUBE'), findsOneWidget);
       },
@@ -744,11 +745,11 @@ void main() {
       );
 
       for (final icon in [
-        Icons.inventory_2_outlined,
-        Icons.edit_note_outlined,
-        Icons.groups_outlined,
+        SheetGlyph.bag,
+        SheetGlyph.scroll,
+        SheetGlyph.group,
       ]) {
-        await tester.tap(find.byIcon(icon));
+        await tester.tap(findSheetGlyph(icon));
         await tester.pumpAndSettle();
         expect(find.byType(CombatGroupBanner), findsOneWidget, reason: '$icon');
       }
@@ -2488,7 +2489,7 @@ void main() {
           find.byType(TextField).last,
           'Piège découvert dans la crypte.',
         );
-        await tester.tap(find.byIcon(Icons.check));
+        await tester.tap(findSheetGlyph(SheetGlyph.check));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.addNoteCallCount, 1);
@@ -2516,7 +2517,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).last, 'Un indice.');
-      await tester.tap(find.byIcon(Icons.check));
+      await tester.tap(findSheetGlyph(SheetGlyph.check));
       await tester.pumpAndSettle();
 
       expect(
@@ -2740,7 +2741,7 @@ void main() {
           find.byType(TextField).last,
           'Le MJ note une embuscade au pont.',
         );
-        await tester.tap(find.byIcon(Icons.check));
+        await tester.tap(findSheetGlyph(SheetGlyph.check));
         await tester.pumpAndSettle();
 
         expect(fakeRepository.addNoteCallCount, 1);
@@ -2765,7 +2766,7 @@ void main() {
         await tester.pumpWidget(_buildTestWidget(fakeRepository));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(Icons.settings_outlined));
+        await tester.tap(findSheetGlyph(SheetGlyph.settings));
         await tester.pumpAndSettle();
 
         expect(find.text('Paramètres du groupe group-1'), findsOneWidget);

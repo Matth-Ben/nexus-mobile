@@ -33,6 +33,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
@@ -704,7 +705,7 @@ void main() {
 
     expect(repository.uploadPortraitCallCount, 1);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await tester.tap(find.byKey(WoodBackButton.buttonKey));
     await tester.pump();
     // Horloge simulee : laisse a une eventuelle transition de fermeture le
     // temps de se terminer. Sans cette avance, l'ecran reste trouve pendant
@@ -814,7 +815,7 @@ void _localModeTests() {
       if (trigger == 'ANNULER') {
         await tester.tap(find.widgetWithText(SecondaryButton, 'ANNULER'));
       } else {
-        await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+        await tester.tap(find.byKey(WoodBackButton.buttonKey));
       }
       await tester.pumpAndSettle();
 

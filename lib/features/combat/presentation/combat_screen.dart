@@ -17,6 +17,7 @@ import '../../../core/widgets/pixel_icons/combat_pixel_icons.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../characters/presentation/providers/character_detail_provider.dart';
 import '../../groups/domain/group_detail.dart';
@@ -543,7 +544,7 @@ class _CombatScreenState extends ConsumerState<CombatScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(
             title: l10n.combatScreenTitle.toUpperCase(),

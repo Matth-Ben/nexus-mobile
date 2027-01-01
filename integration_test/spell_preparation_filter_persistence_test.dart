@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/widgets/pill_filter_chips.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 import 'package:personnages/features/characters/domain/spell_preparation_filter.dart';
 import 'package:personnages/features/characters/presentation/widgets/spell_preparation_card.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -115,7 +116,7 @@ void main() {
       // Ferme la fiche (retour a la liste) puis la rouvre : nouvelle
       // instance de `CharacterSpellsTabBody`, pas juste une navigation
       // d'onglet au sein du meme widget.
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await pumpUntilSettled(tester, attempts: 6);
       await openCharacterByName(tester, clercName);
       await tapText(tester, 'SORTS');
@@ -134,7 +135,7 @@ void main() {
       // l'ouverture, sans aucun tap sur les pastilles.
       final magicienName = qaUniqueCharacterName('QA-Test-FiltrePrep-Magicien');
       createdCharacterNames.add(magicienName);
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await pumpUntilSettled(tester, attempts: 6);
       await createCharacter(
         tester,
@@ -164,7 +165,7 @@ void main() {
         'QA-Test-FiltrePrep-Ensorceleur',
       );
       createdCharacterNames.add(ensorceleurName);
-      await tester.tap(find.byIcon(Icons.arrow_back_ios_new));
+      await tester.tap(find.byKey(WoodBackButton.buttonKey));
       await pumpUntilSettled(tester, attempts: 6);
       await createCharacter(
         tester,

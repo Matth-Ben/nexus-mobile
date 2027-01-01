@@ -18,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/selectable_option_tile.dart';
+import 'package:personnages/core/widgets/wood_back_button.dart';
 
 import 'support/app_launch.dart';
 import 'support/character_creation_flow.dart'
@@ -380,7 +381,7 @@ void main() {
       // Nettoyage (meme regle que integration_test/README.md "Donnees de
       // test laissees en base") : revient a la liste puis supprime le
       // personnage de test cree par ce scenario.
-      final backFinder = find.byIcon(Icons.arrow_back_ios_new);
+      final backFinder = find.byKey(WoodBackButton.buttonKey);
       if (backFinder.evaluate().isNotEmpty) {
         await tester.tap(backFinder.first);
         await pumpUntilSettled(tester, attempts: 6);

@@ -25,7 +25,6 @@ import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
-import 'package:personnages/core/widgets/wood_header_icon_button.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
 import 'package:personnages/features/character_sharing/presentation/shared_character_view_screen.dart';
@@ -261,8 +260,7 @@ void main() {
   // flottant posé au-dessus de la `BottomTabBar`.
   testWidgets(
     'bouton dé libre fixe : visible sur la vue partagée en lecture seule, '
-    'posé au-dessus de la BottomTabBar (FloatingActionButtonLocation'
-    '.endFloat)',
+    'posé au-dessus de la BottomTabBar (FreeDiceRollButton.location)',
     (tester) async {
       fakeRepository.detailToReturn = _baseDetail;
 
@@ -280,7 +278,7 @@ void main() {
       );
       expect(
         scaffold.floatingActionButtonLocation,
-        FloatingActionButtonLocation.endFloat,
+        FreeDiceRollButton.location,
       );
     },
   );
@@ -613,7 +611,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Rechercher'), findsNothing);
-    expect(find.byType(WoodHeaderIconButton), findsNothing);
+    expect(findWoodHeaderButton(SheetGlyph.search), findsNothing);
     expect(find.byType(SheetSearchField), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'arc');
     await tester.pumpAndSettle();
@@ -1504,7 +1502,7 @@ void main() {
           await tester.pumpAndSettle();
           // Débordements du haut de la page (jets de sauvegarde…), avant que
           // le défilement ne démonte ces cartes.
-          expectDisplayTextSane(tester);
+          expectDisplayTextSane(tester, minSize: 6.5);
           // Dernière carte de la page : aux échelles extrêmes elle est
           // au-delà du `cacheExtent` du `ListView`, donc pas construite tant
           // qu'on n'a pas défilé jusqu'à elle.
@@ -1514,7 +1512,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('ARME DE PACTE'), findsOneWidget);
-          expectDisplayTextSane(tester);
+          expectDisplayTextSane(tester, minSize: 6.5);
         });
       }
     }

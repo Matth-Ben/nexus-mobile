@@ -13,6 +13,7 @@ import '../../../core/widgets/destructive_button.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/secondary_button.dart';
 import '../../../core/widgets/wood_back_header.dart';
+import '../../../core/widgets/wood_header_surface.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../combat/presentation/providers/character_combat_provider.dart';
 import '../../combat/presentation/providers/combat_providers.dart';
@@ -350,7 +351,7 @@ class _GroupSettingsScreenState extends ConsumerState<GroupSettingsScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.parchmentBg,
-      body: Column(
+      body: WoodHeaderColumn(
         children: [
           WoodBackHeader(title: 'PARAMÈTRES DU GROUPE', onBack: _goBack),
           Expanded(

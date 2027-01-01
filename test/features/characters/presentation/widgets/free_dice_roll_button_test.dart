@@ -9,7 +9,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:personnages/core/widgets/dice_type_badge.dart';
+import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
+import 'package:personnages/core/widgets/d20_glyph.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/free_dice_roll_button.dart';
 import 'package:personnages/l10n/app_localizations.dart';
@@ -22,7 +25,7 @@ Future<void> _pump(WidgetTester tester, {Locale locale = const Locale('fr')}) {
       locale: locale,
       home: const Scaffold(
         floatingActionButton: FreeDiceRollButton(),
-        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButtonLocation: FreeDiceRollButton.location,
       ),
     ),
   );
@@ -30,52 +33,107 @@ Future<void> _pump(WidgetTester tester, {Locale locale = const Locale('fr')}) {
 
 void main() {
   group('rendu', () {
-    testWidgets('icône de dé (d20) à 56×56', (tester) async {
+    testWidgets('disque doré de 50, bord de 2,5, d20 brun de 26 '
+        '(V3Perso:292)', (tester) async {
       await _pump(tester);
 
-      expect(find.byType(FreeDiceRollButton), findsOneWidget);
-      final painterFinder = find.descendant(
-        of: find.byType(FreeDiceRollButton),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is CustomPaint && widget.painter is DiceShapePainter,
-        ),
-      );
-      expect(painterFinder, findsOneWidget);
-      final painter =
-          tester.widget<CustomPaint>(painterFinder).painter!
-              as DiceShapePainter;
-      expect(painter.sides, 20);
+      final button = find.byType(FreeDiceRollButton);
+      expect(button, findsOneWidget);
+      expect(tester.getSize(button), const Size.square(50));
 
-      final size = tester.getSize(find.byType(FreeDiceRollButton));
-      expect(size.width, 56);
-      expect(size.height, 56);
+      final d20 = find.descendant(of: button, matching: find.byType(D20Glyph));
+      expect(tester.getSize(d20), const Size.square(26));
+      expect(tester.getCenter(d20), tester.getCenter(button));
+      expect(tester.widget<D20Glyph>(d20).body, AppColors.woodLight);
+
+      final decoration =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .descendant(
+                          of: button,
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(decoration.shape, BoxShape.circle);
+      expect(decoration.gradient, AppColors.primaryButtonGradient);
+      expect(
+        decoration.border,
+        Border.all(color: AppColors.woodLight, width: 2.5),
+      );
+      expect(decoration.boxShadow, const [
+        BoxShadow(color: AppColors.primaryButtonShadow, offset: Offset(0, 3)),
+      ]);
     });
 
-    testWidgets('posé au-dessus d\'un bottomNavigationBar via '
-        'FloatingActionButtonLocation.endFloat', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            bottomNavigationBar: const SizedBox(
-              height: 62,
-              child: ColoredBox(key: Key('bottomBar'), color: Colors.brown),
-            ),
-            floatingActionButton: const FreeDiceRollButton(),
-            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    testWidgets('l\'encre de l\'appui est peinte par-dessus le décor', (
+      tester,
+    ) async {
+      await _pump(tester);
+
+      // Le `Material` qui peint l'encre est dans le décor, pas autour.
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: find.byType(FreeDiceRollButton),
+            matching: find.byType(DecoratedBox),
           ),
+          matching: find.byType(InkWell),
         ),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-
-      final buttonBottom = tester
-          .getBottomLeft(find.byType(FreeDiceRollButton))
-          .dy;
-      final barTop = tester.getTopLeft(find.byKey(const Key('bottomBar'))).dy;
-      expect(buttonBottom, lessThanOrEqualTo(barTop));
     });
+
+    for (final inset in [0.0, 34.0]) {
+      testWidgets('à 14 du bord droit et 16 au-dessus du trait de la barre '
+          'd\'onglets, inset bas de ${inset.toInt()}', (tester) async {
+        tester.view
+          ..physicalSize = const Size(390, 844)
+          ..devicePixelRatio = 1
+          ..viewPadding = FakeViewPadding(bottom: inset)
+          ..padding = FakeViewPadding(bottom: inset);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              bottomNavigationBar: BottomTabBar<int>(
+                options: const [
+                  BottomTabBarOption(
+                    value: 0,
+                    icon: SheetGlyph.person,
+                    label: 'PERSO',
+                  ),
+                  BottomTabBarOption(
+                    value: 1,
+                    icon: SheetGlyph.bag,
+                    label: 'SAC',
+                  ),
+                ],
+                value: 0,
+                onChanged: (_) {},
+              ),
+              floatingActionButton: const FreeDiceRollButton(),
+              floatingActionButtonLocation: FreeDiceRollButton.location,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final button = tester.getRect(find.byType(FreeDiceRollButton));
+        expect(390 - button.right, 14);
+        expect(
+          tester.getTopLeft(find.byType(BottomTabBar<int>)).dy - button.bottom,
+          16,
+        );
+        // `bottom:70px` de la planche, sans inset.
+        expect(844 - button.bottom, 70 + inset);
+      });
+    }
   });
 
   group('sémantique', () {

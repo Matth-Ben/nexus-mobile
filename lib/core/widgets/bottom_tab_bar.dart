@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'display_text.dart';
+import 'sheet_glyph.dart';
 
 /// Une option de [BottomTabBar].
 class BottomTabBarOption<T> {
@@ -16,36 +18,23 @@ class BottomTabBarOption<T> {
   /// lorsqu'il est sélectionné.
   final T value;
 
-  /// Icône de l'onglet (20px, voir [BottomTabBar]).
-  final IconData icon;
+  /// Glyphe de l'onglet (16 dp, voir [BottomTabBar]).
+  final SheetGlyph icon;
 
   /// Libellé affiché sous l'icône, déjà résolu (ex. déjà traduit via
-  /// `AppLocalizations`) — ce composant générique n'a aucune dépendance de
-  /// localisation.
+  /// `AppLocalizations`) et en majuscules — ce composant générique n'a aucune
+  /// dépendance de localisation.
   final String label;
 }
 
-/// Barre de navigation à icônes en pied d'écran — composant partagé
-/// généricisé (décision du 11/12/2026) à partir de l'ancienne
-/// `CharacterDetailTabBar` (`features/characters/presentation/widgets/
-/// character_detail_tab_bar.dart`, spec visuelle validée par l'agent
-/// direction-artistique), lors de sa réutilisation par l'écran "Groupe".
-/// Même esprit générique que [SegmentedTabBar] (`segmented_tab_bar.dart`),
-/// qui factorise déjà la variante "soulignement" sans icône pour un usage
-/// différent (choix ponctuel plutôt que navigation en pied d'écran).
+/// Barre d'onglets en pied d'écran de la fiche, de la vue partagée et du groupe
+/// (`V3Perso.dc.html:268-289`, ticket Project #7 #419).
 ///
-/// Toutes les valeurs visuelles de l'ancienne `CharacterDetailTabBar` sont
-/// reprises à l'identique, aucune n'est spécifique à la fiche personnage :
-/// fond [AppColors.woodMedium], hauteur minimale [height] (62 dp, la barre
-/// grandit si besoin — chaque onglet porte cette hauteur, donc zone de tap
-/// complète), pastille dorée 34×22 [AppColors.goldEnd] (rayon 11) derrière
-/// l'icône sélectionnée, icône 20px ([AppColors.woodDark] sélectionné /
-/// [AppColors.textOnWoodMuted] sinon), libellé en police pixel
-/// (`font.display`, 11 px) au-dessus de [compactWidth] (348 dp) avec repli en
-/// police de corps (`font.body`, 12 px) sous ce seuil dans un [FittedBox]
-/// (voir le rationale détaillé de ce seuil dans l'historique de
-/// `character_detail_tab_bar.dart`), [SafeArea] (`top: false`), chaque
-/// onglet occupant une largeur égale ([Expanded]).
+/// Trait de [traitHeight] au-dessus, compris dans la boîte : le bouton de dé et
+/// le signal de combat se calent sur lui. Dessous, 51 dp : marges 8/4/10,
+/// pastille 36×22 derrière l'icône active, libellé pixel de 6,5
+/// ([AppTypography.pixelTab]) à toutes les largeurs. Chaque onglet se touche
+/// sur toute sa colonne.
 class BottomTabBar<T> extends StatelessWidget {
   const BottomTabBar({
     required this.options,
@@ -64,36 +53,33 @@ class BottomTabBar<T> extends StatelessWidget {
   /// Appelé avec la valeur de l'onglet tapé.
   final ValueChanged<T> onChanged;
 
-  static const double height = 62;
-
-  /// Largeur d'écran (dp) sous laquelle les libellés passent en police de
-  /// corps (décision du 10/11/2026, reprise à l'identique de l'ancienne
-  /// `CharacterDetailTabBar`) : la police pixel (1 em par glyphe) ne tient
-  /// plus dans une colonne de moins de 69,6 dp (348 / 5) sans descendre sous
-  /// 11 px (règle DA R1 prioritaire sur le 340 dp indicatif de la décision) :
-  /// un libellé de 6 lettres mesure 6 x 11 + 6 x 0,5 = 69 dp.
-  @visibleForTesting
-  static const double compactWidth = 348;
+  static const double traitHeight = AppBorders.cardEmphasis;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.woodMedium,
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.woodMedium,
+        border: Border(
+          top: BorderSide(color: AppColors.woodDark, width: traitHeight),
+        ),
+      ),
       child: SafeArea(
         top: false,
-        // Hauteur élastique : `height` est un minimum (porté par chaque
-        // onglet, donc zone de tap complète), la barre grandit si besoin.
-        child: Row(
-          children: [
-            for (final option in options)
-              Expanded(
-                child: _TabButton<T>(
-                  option: option,
-                  selected: option.value == value,
-                  onTap: () => onChanged(option.value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, traitHeight, 4, 0),
+          child: Row(
+            children: [
+              for (final option in options)
+                Expanded(
+                  child: _TabButton<T>(
+                    option: option,
+                    selected: option.value == value,
+                    onTap: () => onChanged(option.value),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -113,74 +99,56 @@ class _TabButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = selected ? AppColors.woodDark : AppColors.textOnWoodMuted;
-    final compact =
-        MediaQuery.sizeOf(context).width < BottomTabBar.compactWidth;
-    final labelColor = selected
-        ? AppColors.textOnWood
-        : AppColors.textOnWoodMuted;
+    final ink = AppColors.textOnWood.withValues(alpha: 0.12);
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: BottomTabBar.height),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  if (selected)
-                    Container(
-                      width: 34,
-                      height: 22,
-                      decoration: const BoxDecoration(
-                        color: AppColors.goldEnd,
-                        borderRadius: BorderRadius.all(Radius.circular(11)),
-                      ),
-                    ),
-                  Icon(option.icon, size: 20, color: iconColor),
-                ],
-              ),
-              const SizedBox(height: 2),
-              // Largeur >= 348 dp : police pixel, palier title (x1,3) et non
-              // control (1/5 de la largeur : un libellé à x1,5 ne peut pas
-              // passer à la ligne sans couper un mot). `FittedBox` : à
-              // 360 dp "PERSO" à x1,3 (74 dp) dépasse la colonne de 72 dp ;
-              // le libellé rétrécit sans passer sous 11 dp jusqu'à 6
-              // lettres, dès 348 dp (colonne de 69,6 dp pour un libellé de
-              // 69 dp).
-              // Largeur < 348 dp : police de corps compacte (jamais de
-              // display sous 11 px, règle DA R1), mêmes mots.
-              if (compact)
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    option.label,
-                    maxLines: 1,
-                    style: AppTypography.body(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: labelColor,
-                    ),
-                  ),
-                )
-              else
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: DisplayText(
-                    option.label,
-                    maxLines: 1,
-                    style: AppTypography.display(
-                      fontSize: 11,
-                      color: labelColor,
-                    ),
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          splashColor: ink,
+          highlightColor: ink,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: selected
+                      ? const BoxDecoration(
+                          color: AppColors.goldEnd,
+                          borderRadius: BorderRadius.all(Radius.circular(11)),
+                        )
+                      : null,
+                  child: SheetGlyphIcon(
+                    option.icon,
+                    size: 16,
+                    color: selected
+                        ? AppColors.woodDark
+                        : AppColors.textOnWoodMuted,
                   ),
                 ),
-            ],
+                const SizedBox(height: 4),
+                // À x1,5, six lettres (58,5 dp) tiennent encore dans la colonne
+                // d'un écran de 320 (62,4 dp).
+                DisplayText(
+                  option.label,
+                  tier: DisplayTier.control,
+                  maxLines: 1,
+                  style: AppTypography.pixelTab.copyWith(
+                    color: selected
+                        ? AppColors.textOnWood
+                        : AppColors.textOnWoodMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
