@@ -3968,6 +3968,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible de lancer ce sort. Réessayez.';
 
   @override
+  String characterDetailNoSlotLeftMessage(int level) {
+    return 'Plus d\'emplacement de niveau $level disponible.';
+  }
+
+  @override
+  String get characterDetailNoPactSlotLeftMessage =>
+      'Plus d\'emplacement de pacte disponible.';
+
+  @override
   String characterDetailCastInnateSpellSuccessMessage(String spellName) {
     return '$spellName lancé (sort inné).';
   }

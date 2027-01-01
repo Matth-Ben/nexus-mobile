@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/portrait_frame.dart';
 
@@ -21,6 +22,18 @@ Widget _wrap(Widget child) {
 }
 
 void main() {
+  testWidgets('cadre rectangulaire, coins radius.md', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_wrap(const PortraitFrame(portraitUrl: null)));
+
+    final decoration =
+        tester.widget<Container>(find.byType(Container).first).decoration!
+            as BoxDecoration;
+    expect(decoration.shape, BoxShape.rectangle);
+    expect(decoration.borderRadius, BorderRadius.circular(AppRadius.md));
+  });
+
   testWidgets('sans portraitUrl, affiche une icône de substitution neutre', (
     WidgetTester tester,
   ) async {

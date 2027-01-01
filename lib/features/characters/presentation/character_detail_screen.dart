@@ -35,6 +35,7 @@ import '../domain/character_racial_trait.dart';
 import '../domain/character_spell_entry.dart';
 import '../domain/character_spell_slot.dart';
 import '../domain/condition_type.dart';
+import '../domain/spell_cast_block_reason.dart';
 import '../domain/spell_status_formatter.dart';
 import '../domain/currency_kind.dart';
 import '../domain/custom_item_edit_rules.dart';
@@ -931,11 +932,13 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// niveau concerné, appel repository, `ref.invalidate` au succès), voir la
   /// spec de la tâche qui l'a introduit.
   ///
-  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
-  /// pas la dernière donnée serveur brute — même règle que
-  /// [_hpStateOf]/[_applyHpState] : un second lancer rapide sur le même
-  /// niveau doit repartir de la valeur déjà décrémentée par le premier, pas
-  /// d'une valeur serveur obsolète.
+  /// La fiche est relue ici, au moment du lancer, et jamais transmise par
+  /// l'appelant (ticket #420) : la fenêtre qui lance a pu rester ouverte
+  /// pendant qu'une relecture confirmait un lancer précédent. Partir de la
+  /// fiche de son ouverture réécrirait la même valeur absolue, et ce lancer ne
+  /// coûterait rien. C'est la valeur *effective* ([_effectiveDetail]) : un
+  /// second lancer rapide repart de la valeur déjà décrémentée par le premier,
+  /// pas d'une valeur serveur obsolète.
   ///
   /// Branche sur [CharacterSpellSlot.isPact] : un emplacement de pacte
   /// (`character_pact_slots`) suit un chemin parallèle dédié
@@ -953,10 +956,13 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// [_reassertSpellSlotState] réécrit l'état actuellement affiché (déjà à
   /// jour côté repos) par-dessus l'écriture obsolète.
   Future<void> _castSpell(
-    CharacterDetail detail,
     CharacterSpellEntry spell,
     CharacterSpellSlot? slot,
   ) async {
+    if (!mounted) return;
+    final latest = ref.read(characterDetailProvider(widget.characterId)).value;
+    if (latest == null) return;
+    final detail = _effectiveDetail(latest);
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
@@ -994,10 +1000,13 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         break;
       }
     }
-    // Ne devrait pas arriver : "Lancer" est désactivé en amont si aucun
-    // niveau éligible n'a d'emplacement disponible (voir
-    // `SpellCastEligibility`).
-    if (current == null) return;
+    // "Lancer" est désactivé en amont sans emplacement disponible (voir
+    // `SpellCastEligibility`), mais le dernier a pu être dépensé ailleurs
+    // depuis l'ouverture de la fenêtre.
+    if (current == null || current.remaining == 0) {
+      _showSnackBar(l10n.characterDetailNoSlotLeftMessage(slotLevel));
+      return;
+    }
 
     final newUsed = current.used + 1;
     final previousOverride = _localSpellSlotsUsed[slotLevel];
@@ -1090,10 +1099,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
     final pact = detail.pactSpellSlot;
-    // Ne devrait pas arriver : `slot.isPact` implique que `detail` porte un
-    // `pactSpellSlot` non nul (c'est de là que cet emplacement a été
-    // construit, voir `castSpellFlow`).
-    if (pact == null) return;
+    // Même cas que pour un emplacement classique, voir [_castSpell].
+    if (pact == null || pact.remaining == 0) {
+      _showSnackBar(l10n.characterDetailNoPactSlotLeftMessage);
+      return;
+    }
 
     final newUsed = pact.used + 1;
     final previousOverride = _localPactSlotUsed;
@@ -1182,9 +1192,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         break;
       }
     }
-    // Ne devrait pas arriver : "Lancer" est désactivé en amont une fois
-    // l'usage dépensé (voir `SpellCastBlockReason.innateUseSpent`).
-    if (!InnateSpellUsage.hasUseAvailable(current)) return;
+    // "Lancer" est désactivé en amont une fois l'usage dépensé, mais il a pu
+    // l'être ailleurs depuis l'ouverture de la fenêtre.
+    if (!InnateSpellUsage.hasUseAvailable(current)) {
+      _showSnackBar(SpellCastBlockReason.innateUseSpent.message);
+      return;
+    }
 
     final newSpent = current.innateUsesSpent + 1;
     final previousOverride = _localInnateUsesSpent[spell.id];
@@ -3295,8 +3308,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       classLimits: effective.preparedSpellsByClass,
       spellcastingStatsByClass: effective.spellcastingStatsByClass,
       onTogglePrepared: _toggleSpellPrepared,
-      onCastSpell: (spell, slot) =>
-          _castSpell(_effectiveDetail(fresh), spell, slot),
+      onCastSpell: _castSpell,
     );
   }
 
@@ -3750,8 +3762,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       ),
       CharacterDetailTab.spells => CharacterSpellsTabBody(
         detail: _effectiveDetail(detail),
-        onCastSpell: (spell, slot) =>
-            _castSpell(_effectiveDetail(detail), spell, slot),
+        onCastSpell: _castSpell,
         onTogglePrepared: _toggleSpellPrepared,
         onCorrectSlots: _openSlotCorrection,
         onChooseRacialSpellcastingAbility: () =>
@@ -3856,8 +3867,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         ),
         onTapManageSpells: () =>
             setState(() => _tab = CharacterDetailTab.spells),
-        onCastSpell: (spell, slot) =>
-            _castSpell(_effectiveDetail(detail), spell, slot),
+        onCastSpell: _castSpell,
         onTogglePrepared: _toggleSpellPrepared,
         spellActionsDisabled: _spellActionsDisabled,
       ),

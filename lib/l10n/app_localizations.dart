@@ -5808,13 +5808,13 @@ abstract class AppLocalizations {
   /// **'Inné'**
   String get characterSpellsSectionInnateBadgeLabel;
 
-  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`).
+  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`InnateSpellUsageMark`).
   ///
   /// In fr, this message translates to:
   /// **'Épuisé'**
   String get characterSpellsSectionInnateExhaustedLabel;
 
-  /// `Semantics.label` de `_InnateUsage` quand il reste au moins un usage.
+  /// `Semantics.label` de `InnateSpellUsageMark` quand il reste au moins un usage.
   ///
   /// In fr, this message translates to:
   /// **'Sort inné, sans emplacement, {remaining, plural, =1{1 utilisation restante} other{{remaining} utilisations restantes}} sur {max}, repos long'**
@@ -5823,7 +5823,7 @@ abstract class AppLocalizations {
     int max,
   );
 
-  /// `Semantics.label` de `_InnateUsage` une fois l'usage épuisé.
+  /// `Semantics.label` de `InnateSpellUsageMark` une fois l'usage épuisé.
   ///
   /// In fr, this message translates to:
   /// **'Sort inné, épuisé, disponible après un repos long'**
@@ -6364,6 +6364,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de lancer ce sort. Réessayez.'**
   String get characterDetailCastSpellErrorMessage;
+
+  /// SnackBar de `_castSpell` quand le dernier emplacement de ce niveau a été dépensé depuis l'ouverture de la fenêtre : rien n'est écrit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'emplacement de niveau {level} disponible.'**
+  String characterDetailNoSlotLeftMessage(int level);
+
+  /// Même cas que `characterDetailNoSlotLeftMessage`, pour la magie de pacte (`_castPactSpell`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'emplacement de pacte disponible.'**
+  String get characterDetailNoPactSlotLeftMessage;
 
   /// SnackBar de succès de `_castInnateSpell`.
   ///

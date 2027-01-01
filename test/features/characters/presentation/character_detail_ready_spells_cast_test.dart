@@ -289,6 +289,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(repository.writes, isEmpty);
 
+      await tester.pump(_afterPause);
       await tester.tap(
         find.descendant(of: _window, matching: find.textContaining('Niveau 2')),
       );
@@ -328,6 +329,7 @@ void main() {
 
       await tester.tap(_button('Flou'));
       await tester.pumpAndSettle();
+      await tester.pump(_afterPause);
       await tester.tap(
         find.descendant(of: _window, matching: find.text(choice)),
       );
@@ -657,6 +659,7 @@ void main() {
       );
       await tester.tap(_button(_ray.name));
       await tester.pumpAndSettle();
+      await tester.pump(_afterPause);
       await tester.tap(secondarySheetButton());
       await tester.pumpAndSettle();
       expect(repository.innateWrites, isEmpty);
@@ -664,6 +667,7 @@ void main() {
       await tester.pump(_afterPause);
       await tester.tap(_button(_ray.name));
       await tester.pumpAndSettle();
+      await tester.pump(_afterPause);
       await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
       expect(repository.innateWrites, [(spellId: 90, spent: 1)]);
@@ -684,6 +688,7 @@ void main() {
       await _pump(tester, repository);
       await tester.tap(_button(_ray.name));
       await tester.pumpAndSettle();
+      await tester.pump(_afterPause);
       await tester.tap(primarySheetButton());
       await tester.pumpAndSettle();
       expect(find.text('Refusé.'), findsOneWidget);
@@ -718,6 +723,7 @@ void main() {
     await tester.tap(find.text('Boule de feu'));
     await tester.pumpAndSettle();
     expect(repository.writes, isEmpty);
+    await tester.pump(_afterPause);
     await tester.tap(primarySheetButton('LANCER'));
     await tester.pumpAndSettle();
     expect(repository.writes, [(level: 3, used: 1, isPact: false)]);

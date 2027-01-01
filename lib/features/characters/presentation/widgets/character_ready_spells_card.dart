@@ -110,8 +110,10 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
 
   /// Voile invisible au-dessus d'une fenêtre ouverte par la carte, le temps de
   /// la pause : le second appui d'un double appui toucherait l'un de ses
-  /// boutons (« Lancer », « Ne plus préparer »), ou la refermerait. Il part avec
-  /// la fenêtre si le retour système la ferme avant.
+  /// boutons (« Lancer », « Ne plus préparer »), ou la refermerait. Un toucher
+  /// simple relance la pause, pas un glissement : sinon un joueur qui défile
+  /// aussitôt la fenêtre la verrait figée. Il part avec la fenêtre si le retour
+  /// système la ferme avant.
   OverlayEntry? _shield;
 
   /// Une fenêtre est ouverte par-dessus la page.
@@ -177,9 +179,10 @@ class _CharacterReadySpellsCardState extends State<CharacterReadySpellsCard> {
     if (ModalRoute.of(context)?.isCurrent != false) return;
     _removeShield();
     final shield = _shield = OverlayEntry(
-      builder: (_) => Listener(
+      builder: (_) => GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (_) => _startPause(),
+        excludeFromSemantics: true,
+        onTap: _startPause,
       ),
     );
     Overlay.of(context).insert(shield);

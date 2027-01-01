@@ -116,6 +116,16 @@ const _dual = CharacterSpellEntry(
   racialInnate: RacialInnateSpellTraits(),
 );
 
+/// Sort dont la description ne tient pas dans « Infos ».
+final _long = CharacterSpellEntry(
+  id: 92,
+  name: 'Nuage de brouillard',
+  level: 1,
+  school: '',
+  status: SpellStatus.prepared,
+  description: 'Une brume épaisse se répand autour du point choisi. ' * 80,
+);
+
 CharacterDetail _tiefling(
   CharacterSpellEntry spell,
   List<CharacterSpellSlot> slots,
@@ -638,6 +648,38 @@ void main() {
         await tester.tap(unprepare);
         await tester.pumpAndSettle();
         expect(toggled, ['Soins']);
+      });
+
+      testWidgets('glissements rapprochés dès l’ouverture : « Infos » finit '
+          'par défiler, sans rien lancer', (tester) async {
+        final casts = await _pump(
+          tester,
+          detail: _tiefling(_long, _level1Only),
+        );
+        await tester.tap(find.text(_long.name));
+        await tester.pump();
+        final position = tester
+            .stateList<ScrollableState>(
+              find.descendant(of: _window, matching: find.byType(Scrollable)),
+            )
+            .map((state) => state.position)
+            .singleWhere((position) => position.maxScrollExtent > 0);
+
+        // Un geste toutes les 400 ms, dont 100 de glissement.
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+          // Pendant la pause, le voile retient encore le geste.
+          expect(position.pixels, i < 2 ? 0 : greaterThan(0), reason: '$i');
+          final gesture = await tester.startGesture(const Offset(195, 500));
+          for (var step = 0; step < 5; step++) {
+            await tester.pump(const Duration(milliseconds: 20));
+            await gesture.moveBy(const Offset(0, -30));
+          }
+          await gesture.up();
+        }
+        await tester.pumpAndSettle();
+        expect(casts, isEmpty);
+        expect(_window, findsOneWidget);
       });
 
       testWidgets('retour système sous le voile : « Infos » se ferme et la '

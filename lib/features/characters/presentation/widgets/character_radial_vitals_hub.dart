@@ -616,7 +616,8 @@ class _TemporaryHpBadge extends StatelessWidget {
 
 /// Cercle d'une caractéristique (`V3Perso.dc.html:74-80`) : pictogramme et
 /// abréviation, valeur, puis le modificateur dans une pastille à cheval sur le
-/// bord. Le toucher lance un jet de caractéristique brut, même en vue partagée.
+/// bord. Le toucher, sur l'un ou l'autre, lance un jet de caractéristique brut,
+/// même en vue partagée ; un lecteur d'écran n'a que le bouton du cercle.
 class _AbilityCircle extends StatelessWidget {
   const _AbilityCircle({required this.definition, required this.score});
 
@@ -632,6 +633,8 @@ class _AbilityCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final modifier = AbilityScoreRules.abilityModifier(score);
+    void roll() =>
+        showDiceRollSheet(context, label: definition.label, modifier: modifier);
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: _kAbilityMaxTextScale,
@@ -643,11 +646,7 @@ class _AbilityCircle extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: () => showDiceRollSheet(
-                context,
-                label: definition.label,
-                modifier: modifier,
-              ),
+              onTap: roll,
               child: Container(
                 width: _kAbilityCircleSize,
                 height: _kAbilityCircleSize,
@@ -688,19 +687,32 @@ class _AbilityCircle extends StatelessWidget {
             right: 0,
             height: _pillMaxHeight,
             child: Center(
-              child: Container(
-                key: const Key('characterAbilityModifierPill'),
-                constraints: const BoxConstraints(minHeight: _pillMinHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.parchmentCardAlt,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(color: AppColors.woodLight, width: 1.5),
-                ),
-                child: Text(
-                  SignedModifierFormatter.format(modifier),
-                  style: AppTypography.modifierPill.copyWith(
-                    color: modifier < 0 ? AppColors.accentBrick : null,
+              // Zone à sa taille : elle sert à la part qui dépasse du cercle.
+              child: TapTargetExtender(
+                minSize: Size.zero,
+                child: GestureDetector(
+                  excludeFromSemantics: true,
+                  onTap: roll,
+                  child: Container(
+                    key: const Key('characterAbilityModifierPill'),
+                    constraints: const BoxConstraints(
+                      minHeight: _pillMinHeight,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.parchmentCardAlt,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                      border: Border.all(
+                        color: AppColors.woodLight,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      SignedModifierFormatter.format(modifier),
+                      style: AppTypography.modifierPill.copyWith(
+                        color: modifier < 0 ? AppColors.accentBrick : null,
+                      ),
+                    ),
                   ),
                 ),
               ),

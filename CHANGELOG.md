@@ -34,7 +34,7 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 ### Ajouté
 
 - Onglet "Personnage" : nouvelle carte "SORTS PRÊTS" pour les personnages lanceurs de
-  sorts, listant les sorts actuellement prêts à être lancés groupés par niveau, avec le
+  sorts, listant les sorts actuellement prêts à être lancés triés par niveau, avec le
   DD de sauvegarde et le bonus d'attaque de sorts de chaque classe qui lance (un lanceur
   multiclassé, ex. Magicien/Occultiste, voit ses 2 DD/bonus d'attaque distincts, jamais un
   total fusionné) et un lien "Gérer ›" vers l'onglet "Sorts" — carte masquée pour un
@@ -175,6 +175,10 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   bouclier harmonisé) sont désormais comptées, sur la fiche, la liste des personnages,
   l'onglet Membres du groupe et côté MJ (Grimoire) ; la CA affichée était trop basse de 1
   à 3 (ticket #400, D371). Nécessite la migration DeepCore PR #97.
+- Sorts : sur réseau lent, un second sort lancé depuis une fenêtre déjà ouverte pouvait ne pas dépenser
+  d'emplacement. Même chose pour deux lancers de suite depuis "Préparer mes sorts" (ticket #420).
+- Onglet "Perso" : toucher le modificateur sous une caractéristique (ex. "+3") lance le jet, comme le
+  cercle (ticket #420).
 
 ### Modifié
 

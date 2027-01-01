@@ -1085,6 +1085,8 @@
   "castInnateSpellConfirmationDialogCastButton": "Cast",
   "characterDetailCastSpellSuccessMessage": "{spellName} cast.",
   "characterDetailCastSpellErrorMessage": "Couldn't cast this spell. Try again.",
+  "characterDetailNoSlotLeftMessage": "No level {level} slot left.",
+  "characterDetailNoPactSlotLeftMessage": "No pact slot left.",
   "characterDetailCastInnateSpellSuccessMessage": "{spellName} cast (innate spell).",
   "characterDetailInnateSpellSyncErrorMessage": "Couldn't sync innate spells. Try again.",
   "characterStoryTabBodyEmptyStateTitle": "NO STORY YET",

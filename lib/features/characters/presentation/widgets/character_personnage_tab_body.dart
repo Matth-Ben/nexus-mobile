@@ -30,7 +30,8 @@ import 'spell_action_sheet.dart';
 /// ([CharacterRestAndConditionsRow]), jets de sauvegarde
 /// ([CharacterSavingThrowsCard]), armes équipées
 /// ([CharacterEquippedWeaponsCard]), arme de pacte ([CharacterPactWeaponCard],
-/// si Pacte de la lame) et aventures ([CharacterAdventuresCard], si contenu).
+/// si Pacte de la lame), sorts prêts ([CharacterReadySpellsCard], si contenu) et
+/// aventures ([CharacterAdventuresCard], si contenu).
 ///
 /// Extrait en composant public (ticket Project #7 #361) : seul point de
 /// vérité désormais pour cet onglet, réutilisé À L'IDENTIQUE (hors
@@ -41,7 +42,8 @@ import 'spell_action_sheet.dart';
 ///
 /// Callbacks d'ÉCRITURE rendus nullables ([onTapLevelUp],
 /// [onTapToggleInspiration], [onTapAdjustArmorClass], [onChangePactWeapon],
-/// et via [CharacterRestAndConditionsRow] [onTapRest]/[onTapConditions]) :
+/// [onCastSpell]/[onTogglePrepared] pour les sorts prêts, et via
+/// [CharacterRestAndConditionsRow] [onTapRest]/[onTapConditions]) :
 /// `null` en vue partagée/MJ, où aucune de ces actions ne doit être
 /// accessible (décision de Matthias du 17/12/2026). Callbacks de LECTURE/
 /// CONSULTATION toujours câblés dans les deux contextes : le jet de dé des

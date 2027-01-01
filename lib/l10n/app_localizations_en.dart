@@ -3926,6 +3926,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t cast this spell. Try again.';
 
   @override
+  String characterDetailNoSlotLeftMessage(int level) {
+    return 'No level $level slot left.';
+  }
+
+  @override
+  String get characterDetailNoPactSlotLeftMessage => 'No pact slot left.';
+
+  @override
   String characterDetailCastInnateSpellSuccessMessage(String spellName) {
     return '$spellName cast (innate spell).';
   }

@@ -210,6 +210,64 @@ void main() {
       expect(find.textContaining('+4 ='), findsOneWidget);
     });
 
+    for (final width in [390.0, 320.0]) {
+      testWidgets('à ${width.toInt()}, toute la pastille de modificateur ouvre '
+          'le jet de son cercle, une seule fois', (tester) async {
+        for (final (index, title) in [
+          'FORCE',
+          'DEXTÉRITÉ',
+          'CONSTITUTION',
+          'INTELLIGENCE',
+          'SAGESSE',
+          'CHARISME',
+        ].indexed) {
+          for (final part in ['haut', 'milieu', 'bas']) {
+            await _pump(tester, width: width);
+            final pill = tester.getRect(_modifierPillAt(index));
+            await tester.tapAt(switch (part) {
+              'haut' => pill.topCenter + const Offset(0, 1),
+              'milieu' => pill.center,
+              // Sous le cercle.
+              _ => pill.bottomCenter - const Offset(0, 1),
+            });
+            await tester.pumpAndSettle();
+            expect(find.text(title), findsOneWidget, reason: '$title, $part');
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+      });
+    }
+
+    testWidgets('lecteur d’écran : un seul bouton par caractéristique, le '
+        'modificateur est lu sans en être un', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pump(tester);
+      for (final (index, ability) in _abilities.indexed) {
+        expect(
+          find.semantics.byPredicate(
+            (node) =>
+                node.label.startsWith(ability) &&
+                node.getSemanticsData().hasAction(SemanticsAction.tap),
+          ),
+          findsOne,
+          reason: ability,
+        );
+        final pill = tester.getSemantics(
+          find.descendant(
+            of: _modifierPillAt(index),
+            matching: find.byType(Text),
+          ),
+        );
+        expect(pill.label, isNotEmpty, reason: ability);
+        expect(
+          pill.getSemanticsData().hasAction(SemanticsAction.tap),
+          isFalse,
+          reason: ability,
+        );
+      }
+      semantics.dispose();
+    });
+
     testWidgets('pastille de PV, médaillon et portrait appellent leur action', (
       tester,
     ) async {
