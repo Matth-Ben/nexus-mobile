@@ -410,6 +410,7 @@ class _CharacterListScreenState extends ConsumerState<CharacterListScreen>
     if (charactersAsync.hasError) {
       return ConnectionErrorState(
         onRetry: () => ref.invalidate(charactersProvider),
+        onBack: _goBack,
       );
     }
 

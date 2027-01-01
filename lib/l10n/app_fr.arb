@@ -2114,7 +2114,7 @@
 
   "connectionErrorStateBannerTitle": "CONNEXION",
   "@connectionErrorStateBannerTitle": {
-    "description": "Titre du bandeau bois de `ConnectionErrorState._Banner`, déjà en majuscules."
+    "description": "Titre de l'en-tête bois de `ConnectionErrorState`, déjà en majuscules."
   },
   "connectionErrorStateTitle": "Connexion impossible",
   "@connectionErrorStateTitle": {

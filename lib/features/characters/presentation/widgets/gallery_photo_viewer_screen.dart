@@ -7,6 +7,7 @@ import '../../../../core/widgets/destructive_button.dart';
 import '../../../../core/widgets/sheet_button.dart';
 import '../../../../core/widgets/sheet_dialog.dart';
 import '../../../../core/widgets/sheet_footer.dart';
+import '../../../../core/widgets/snack_bar_footer.dart';
 import '../../../../core/widgets/system_bars.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_gallery_photo.dart';
@@ -101,43 +102,55 @@ class _GalleryPhotoViewerScreenState extends State<_GalleryPhotoViewerScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SystemBars.onDark(
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Center(
-                child: InteractiveViewer(
-                  child: Image.network(
-                    widget.photo.url,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.white54,
-                      size: 64,
+      child: SnackBarFooterScope(
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Stack(
+              children: [
+                Center(
+                  child: InteractiveViewer(
+                    child: Image.network(
+                      widget.photo.url,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white54,
+                        size: 64,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: AppSpacing.sm,
-                left: AppSpacing.sm,
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, color: Colors.white),
-                ),
-              ),
-              if (!widget.actionsDisabled)
                 Positioned(
-                  left: AppSpacing.lg,
-                  right: AppSpacing.lg,
-                  bottom: AppSpacing.lg,
-                  child: DestructiveButton(
-                    label: l10n.galleryPhotoViewerScreenRemoveButtonLabel,
-                    onPressed: _isRemoving ? null : _confirmAndRemove,
+                  top: AppSpacing.sm,
+                  left: AppSpacing.sm,
+                  child: IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, color: Colors.white),
                   ),
                 ),
-            ],
+                if (!widget.actionsDisabled)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: SnackBarFooter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg,
+                          0,
+                          AppSpacing.lg,
+                          AppSpacing.lg,
+                        ),
+                        child: DestructiveButton(
+                          label: l10n.galleryPhotoViewerScreenRemoveButtonLabel,
+                          onPressed: _isRemoving ? null : _confirmAndRemove,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

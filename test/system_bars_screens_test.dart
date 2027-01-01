@@ -16,6 +16,7 @@ import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_theme.dart';
+import 'package:personnages/core/widgets/destructive_button.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
 import 'package:personnages/core/widgets/snack_bar_footer.dart';
@@ -51,6 +52,8 @@ import 'package:personnages/features/groups/domain/group_member.dart';
 import 'package:personnages/features/groups/domain/group_preview.dart';
 import 'package:personnages/features/groups/domain/group_role.dart';
 import 'package:personnages/features/groups/domain/group_summary.dart';
+import 'package:personnages/features/groups/domain/group_treasure.dart';
+import 'package:personnages/features/groups/domain/group_treasure_item.dart';
 import 'package:personnages/features/groups/presentation/group_character_reassignment_screen.dart';
 import 'package:personnages/features/groups/presentation/group_create_screen.dart';
 import 'package:personnages/features/groups/presentation/group_join_screen.dart';
@@ -59,6 +62,7 @@ import 'package:personnages/features/groups/presentation/group_screen.dart';
 import 'package:personnages/features/groups/presentation/group_settings_screen.dart';
 import 'package:personnages/features/groups/presentation/providers/group_providers.dart';
 import 'package:personnages/features/groups/presentation/widgets/group_note_entry_edit_screen.dart';
+import 'package:personnages/features/groups/presentation/widgets/group_tab_bar.dart';
 import 'package:personnages/features/join_story/domain/story_preview.dart';
 import 'package:personnages/features/join_story/presentation/join_character_step_screen.dart';
 import 'package:personnages/features/join_story/presentation/join_code_step_screen.dart';
@@ -197,6 +201,20 @@ List<Override> _overrides() => [
     ],
   ),
   groupDetailProvider('g').overrideWith((ref) async => _group),
+  groupTreasureProvider('g').overrideWith(
+    (ref) async => GroupTreasure(
+      groupId: 'g',
+      currencyGp: 120,
+      items: [
+        for (var i = 1; i <= 7; i++)
+          GroupTreasureItem.custom(
+            entryId: '$i',
+            name: 'Objet $i',
+            quantity: i,
+          ),
+      ],
+    ),
+  ),
   groupInvitePreviewProvider(code: 'ABC123').overrideWith(
     (ref) async => const GroupPreview(name: 'Les Braves', memberCount: 4),
   ),
@@ -272,7 +290,7 @@ void main() {
     // Bandeau de bois, puis parchemin jusqu'en bas.
     'partage': (const CharacterShareScreen(characterId: '1'), woodHeaderIcons),
     'erreur de connexion': (
-      ConnectionErrorState(onRetry: () {}),
+      ConnectionErrorState(onRetry: () {}, onBack: () {}),
       woodHeaderIcons,
     ),
     'création de groupe': (const GroupCreateScreen(), woodHeaderIcons),
@@ -452,6 +470,45 @@ void main() {
     expect(tester.getRect(button).bottom, _phone.height - 270 - AppSpacing.lg);
   });
 
+  // Membres et Butin ; les notes ont une tuile fixe sous leur liste.
+  for (final tab in [GroupTab.members, GroupTab.treasure]) {
+    testWidgets('groupe, ${tab.label} : la fin de la liste défile hors du '
+        'bouton du dé', (tester) async {
+      await _open(tester, const GroupScreen(groupId: 'g'));
+      await tester.tap(find.text(tab.label.toUpperCase()));
+      await settle(tester);
+      for (final bar in navigationBarHeights) {
+        useSystemBars(tester, bottom: bar, size: _phone);
+        await settle(tester);
+        final list = find.byType(ListView);
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(of: list, matching: find.byType(Scrollable)),
+            )
+            .position;
+        // Deux passes : la liste paresseuse s'allonge en défilant.
+        for (var pass = 0; pass < 2; pass++) {
+          position.jumpTo(position.maxScrollExtent);
+          await settle(tester);
+        }
+        expect(position.maxScrollExtent, greaterThan(0));
+
+        final dice = tester.getRect(find.byType(FreeDiceRollButton));
+        final elements = find.descendant(
+          of: list,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is RichText || widget is InkResponse,
+          ),
+        );
+        final lowest = elements
+            .evaluate()
+            .map((e) => tester.getRect(find.byElementPredicate((o) => o == e)))
+            .reduce((a, b) => a.bottom > b.bottom ? a : b);
+        expect(lowest.bottom, lessThanOrEqualTo(dice.top));
+      }
+    });
+  }
+
   group('message', () {
     var undone = 0;
     setUp(() => undone = 0);
@@ -507,6 +564,40 @@ void main() {
       ),
       'profil : aide': (const ProfileHelpScreen(), woodHeaderIcons, null),
     };
+
+    testWidgets('photo de la galerie : retrait refusé, au-dessus de « Retirer '
+        'cette photo »', (tester) async {
+      await _open(tester, _launcher(pushed['photo de la galerie']!.$1));
+      await tester.tap(find.text('ouvrir'));
+      await settle(tester);
+      for (final bar in navigationBarHeights) {
+        useSystemBars(tester, bottom: bar, size: _phone);
+        await settle(tester);
+        final remove = find.byType(DestructiveButton);
+        expect(
+          tester.getRect(remove),
+          Rect.fromLTRB(
+            22,
+            tester.getRect(remove).top,
+            _phone.width - 22,
+            _phone.height - bar - 22,
+          ),
+        );
+
+        await tester.tap(remove);
+        await settle(tester);
+        await tester.tap(find.text('RETIRER'));
+        await settle(tester);
+        expect(
+          find.text('Impossible de retirer cette photo. Réessayez.'),
+          findsOneWidget,
+        );
+        expect(box(tester).bottom, tester.getRect(remove).top - 10);
+
+        ScaffoldMessenger.of(tester.element(remove)).removeCurrentSnackBar();
+        await settle(tester);
+      }
+    });
 
     for (final MapEntry(key: name, value: (home, icons, fixed))
         in pages.entries) {

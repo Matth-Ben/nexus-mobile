@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/widgets/display_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/wood_back_header.dart';
 import '../../../../core/widgets/wood_header_surface.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -30,22 +30,20 @@ import '../../../../l10n/app_localizations.dart';
 /// barre de recherche habituels de `character_list_screen.dart`, qui n'ont
 /// aucun sens tant qu'aucune donnée n'a pu être chargée.
 ///
-/// **Écart assumé vis-à-vis de la maquette — pas de flèche retour** : la
-/// maquette montre un bandeau "‹ CONNEXION" avec une flèche retour
-/// (`WoodBackHeader`, motif déjà utilisé par `group_join_screen.dart`/
-/// `character_detail_screen.dart`). Mais `CharacterListScreen` est l'écran
-/// d'accueil (route `/`, jamais empilé par-dessus un autre écran — voir
-/// `core/router/app_router.dart`) : il n'y a donc rien de cohérent vers quoi
-/// revenir (`context.pop()` échouerait, `context.go('/')` ne ferait que
-/// recharger le même écran). Ce widget reprend donc le même habillage visuel
-/// que `WoodBackHeader` (bandeau `wood.medium`, titre `font.display`) mais
-/// sans bouton retour, plutôt que de réutiliser `WoodBackHeader` avec un
-/// `onBack` trompeur.
+/// En-tête `ErreurReseau.dc.html:20-22` (ticket Project #7 #419). La liste est
+/// sur `/characters`, poussée par-dessus Groupes (`/`) : [onBack] y ramène.
 class ConnectionErrorState extends StatelessWidget {
-  const ConnectionErrorState({required this.onRetry, super.key});
+  const ConnectionErrorState({
+    required this.onRetry,
+    required this.onBack,
+    super.key,
+  });
 
   /// Relance `charactersProvider` (voir `character_list_screen.dart::build`).
   final VoidCallback onRetry;
+
+  /// Retour de la liste (`character_list_screen.dart::_goBack`).
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +51,10 @@ class ConnectionErrorState extends StatelessWidget {
     return Scaffold(
       body: WoodHeaderColumn(
         children: [
-          const _Banner(),
+          WoodBackHeader(
+            title: l10n.connectionErrorStateBannerTitle,
+            onBack: onBack,
+          ),
           Expanded(
             child: SafeArea(
               top: false,
@@ -117,34 +118,6 @@ class ConnectionErrorState extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Bandeau bois "CONNEXION" — même habillage visuel que `WoodBackHeader`
-/// (`core/widgets/wood_back_header.dart`), sans bouton retour. Voir la
-/// documentation de classe de [ConnectionErrorState] pour le rationale de
-/// cet écart.
-class _Banner extends StatelessWidget {
-  const _Banner();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return WoodHeaderSurface(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm + AppSpacing.xs,
-        ),
-        child: DisplayText(
-          l10n.connectionErrorStateBannerTitle,
-          style: AppTypography.display(
-            fontSize: 11,
-            color: AppColors.textOnWood,
-          ),
-        ),
       ),
     );
   }

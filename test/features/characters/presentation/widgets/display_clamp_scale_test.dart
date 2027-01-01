@@ -241,7 +241,7 @@ void main() {
   );
   displayScaleMatrix(
     'état d’erreur de connexion',
-    () => ConnectionErrorState(onRetry: () {}),
+    () => ConnectionErrorState(onRetry: () {}, onBack: () {}),
     scroll: false,
   );
 

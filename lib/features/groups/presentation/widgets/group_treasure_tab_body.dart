@@ -99,7 +99,13 @@ class GroupTreasureTabBody extends StatelessWidget {
     final boxes = GroupTreasureStatBoxesResolver.resolve(treasure);
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      // Le bouton de dé flottant ne couvre jamais la fin de la liste.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.pageBottom,
+      ),
       children: [
         if (isOffline) ...[
           InfoBanner(

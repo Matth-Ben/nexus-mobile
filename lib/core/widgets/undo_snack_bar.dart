@@ -25,7 +25,7 @@ const Duration undoSnackBarAccessibleDuration = Duration(seconds: 10);
 /// Le bouton « Annuler » est un contrôle maison (`DisplayText` palier
 /// control, 44 px de haut minimum) plutôt qu'un `SnackBarAction`, dont le
 /// libellé ne peut pas porter ce palier typographique : pixel 8 en or
-/// (`MainActionsRapides.dc.html:106`, ticket Project #7 #419). Garde « déjà
+/// (`MainActionsRapides.dc.html:107`, ticket Project #7 #419). Garde « déjà
 /// déclenché » : pendant l'animation de fermeture le bouton reste dans
 /// l'arbre et cliquable, un second appui ne doit pas rappeler [onUndo].
 ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(
@@ -75,6 +75,8 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showUndoSnackBar(
                     textAlign: TextAlign.center,
                     style: AppTypography.display(
                       fontSize: 8,
+                      letterSpacing: 0,
+                      height: AppTypography.pixelNormalLineHeight,
                       color: AppColors.goldStart,
                     ),
                   ),

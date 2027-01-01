@@ -111,6 +111,8 @@ void main() {
     );
     expect(label.style!.fontSize, 8);
     expect(label.style!.fontFamily, 'PressStart2P');
+    expect(label.style!.letterSpacing, 0);
+    expect(label.style!.height, 1);
     expect(label.style!.color, const Color(0xFFE6B73A));
     expect(tester.getRect(find.text('ANNULER')).right, box.right - 14);
     expect(

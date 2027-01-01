@@ -105,7 +105,13 @@ class GroupMembersTabBody extends StatelessWidget {
     final showBanner = detail.members.length == 1;
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      // Le bouton de dé flottant ne couvre jamais la fin de la liste.
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.pageBottom,
+      ),
       children: [
         // Campagne associée (étape 4) : défile avec la liste, jamais de
         // bandeau fixe. Ni carte ni espace sans campagne à montrer.
