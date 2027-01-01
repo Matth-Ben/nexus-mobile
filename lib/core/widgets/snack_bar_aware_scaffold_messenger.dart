@@ -116,8 +116,7 @@ class _PlacedSnackBarState extends State<_PlacedSnackBar> {
   @override
   Widget build(BuildContext context) {
     final page = Scaffold.of(context);
-    final theme = SnackBarTheme.of(context);
-    final margin = theme.insetPadding ?? EdgeInsets.zero;
+    final margin = SnackBarTheme.of(context).insetPadding ?? EdgeInsets.zero;
 
     // Ce que le message ne couvre jamais : barre d'état, puis clavier ou barres
     // du bas, bouton du dé. Lu sur la page : le `Scaffold` retire ces barres des
@@ -135,14 +134,13 @@ class _PlacedSnackBarState extends State<_PlacedSnackBar> {
 
     return ValueListenableBuilder(
       valueListenable: SnackBarFooter.heightIn(page),
-      builder: (context, footer, _) => SnackBarTheme(
-        data: theme.copyWith(
-          insetPadding: margin.copyWith(bottom: margin.bottom + footer),
-        ),
+      // Autour du message, pas dans sa marge : ni le glissement qui le ferme, ni
+      // son nœud d'accessibilité ne s'étendent au pied.
+      builder: (context, footer, _) => Padding(
+        padding: EdgeInsets.only(bottom: footer),
         child: LayoutBuilder(
-          builder: (context, constraints) => _snackBar(
-            math.max(constraints.maxHeight - taken - footer, _minHeight),
-          ),
+          builder: (context, constraints) =>
+              _snackBar(math.max(constraints.maxHeight - taken, _minHeight)),
         ),
       ),
     );
@@ -153,12 +151,11 @@ class _PlacedSnackBarState extends State<_PlacedSnackBar> {
   SnackBar _snackBar(double maxHeight) {
     final request = widget.request;
     final content = request.content;
-    final body = content is SnackBarBody ? content : null;
     return SnackBar(
       content: SnackBarBody(
-        action: body?.action,
+        action: content is SnackBarBody ? content.action : null,
         maxHeight: maxHeight,
-        child: body?.child ?? content,
+        child: _messageOf(request),
       ),
       backgroundColor: request.backgroundColor,
       elevation: request.elevation,
@@ -182,13 +179,19 @@ class _PlacedSnackBarState extends State<_PlacedSnackBar> {
   }
 }
 
+/// Message de [snackBar], sans le [SnackBarBody] qui l'entoure.
+Widget _messageOf(SnackBar snackBar) => switch (snackBar.content) {
+  SnackBarBody(:final child) => child,
+  final content => content,
+};
+
 /// Haut (coordonnée globale) de l'emprise **finale** de [snackBar] dans la
 /// page [scope] (`ModalRoute.subtreeContext` de la page affichée), `null` si
 /// elle n'y est pas (encore) disposée.
 ///
 /// Le `Scaffold` affiche une copie de la `SnackBar` demandée
-/// (`SnackBar.withAnimation`) : elle est reconnue à son contenu, transmis
-/// tel quel.
+/// (`SnackBar.withAnimation`), au-dessus du pied de la page : elle est reconnue
+/// à son message, transmis tel quel.
 ///
 /// L'entrée d'une `SnackBar` anime une hauteur partielle ancrée en bas
 /// (`Align(heightFactor)`) : la hauteur pleine est lue sur l'enfant de cet
@@ -198,7 +201,9 @@ double? snackBarTopIn(BuildContext scope, SnackBar snackBar) {
   void visit(Element element) {
     if (found != null) return;
     final widget = element.widget;
-    if (widget is SnackBar && identical(widget.content, snackBar.content)) {
+    if (widget is SnackBar &&
+        widget is! _PlacedSnackBar &&
+        identical(_messageOf(widget), _messageOf(snackBar))) {
       found = element;
       return;
     }

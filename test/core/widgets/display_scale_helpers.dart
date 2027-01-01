@@ -62,7 +62,8 @@ List<RenderParagraph> displayParagraphs(WidgetTester tester) {
 
 /// Vérifie, pour chaque texte en police pixel affiché :
 /// - aucune exception de rendu (débordement) levée jusque-là ;
-/// - taille effective >= [minSize] (jamais de display sous 11 px) ;
+/// - taille effective >= [minSize] (jamais de display sous 11 px), ou >=
+///   [smallSize] dans [small], le composant dont la planche impose moins ;
 /// - agrandissement effectif <= [maxFactor] (x1,5 = plafond du palier le plus
 ///   haut : un `Text` brut à x2,0 ou x3,0 échoue ici) ;
 /// - aucun mot coupé en plein mot : le mot le plus long tient sur une ligne.
@@ -73,6 +74,8 @@ int expectDisplayTextSane(
   WidgetTester tester, {
   double minSize = 11,
   double maxFactor = 1.5,
+  Finder? small,
+  double smallSize = 6.5,
 }) {
   final exception = tester.takeException();
   expect(
@@ -81,15 +84,23 @@ int expectDisplayTextSane(
     reason: exception is FlutterError ? exception.toStringDeep() : null,
   );
   final paragraphs = displayParagraphs(tester);
+  final smallOnes = small == null
+      ? const <RenderObject>{}
+      : tester
+            .renderObjectList(
+              find.descendant(of: small, matching: find.byType(RichText)),
+            )
+            .toSet();
   for (final paragraph in paragraphs) {
+    final min = smallOnes.contains(paragraph) ? smallSize : minSize;
     final span = paragraph.text;
     final base = span.style!.fontSize!;
     final effective = paragraph.textScaler.scale(base);
     final text = span.toPlainText();
     expect(
       effective,
-      greaterThanOrEqualTo(minSize),
-      reason: '« $text » : $effective px < $minSize px',
+      greaterThanOrEqualTo(min),
+      reason: '« $text » : $effective px < $min px',
     );
     expect(
       effective / base,

@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
@@ -44,6 +45,7 @@ import 'package:personnages/features/characters/domain/character_skill_row.dart'
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
 import 'package:personnages/features/characters/domain/proficiency_catalog.dart';
 import 'package:personnages/features/characters/presentation/providers/proficiency_catalog_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
@@ -1493,6 +1495,8 @@ void main() {
         properties: ['finesse'],
       ),
     );
+    // Libellés à 6,5 sur la planche ; 11 au moins partout ailleurs.
+    final tabBar = find.byType(BottomTabBar<CharacterDetailTab>);
     for (final scale in displayScaleFactors) {
       for (final width in displayScaleWidths) {
         testWidgets('x$scale sur ${width.toInt()} dp', (tester) async {
@@ -1502,7 +1506,7 @@ void main() {
           await tester.pumpAndSettle();
           // Débordements du haut de la page (jets de sauvegarde…), avant que
           // le défilement ne démonte ces cartes.
-          expectDisplayTextSane(tester, minSize: 6.5);
+          expectDisplayTextSane(tester, small: tabBar);
           // Dernière carte de la page : aux échelles extrêmes elle est
           // au-delà du `cacheExtent` du `ListView`, donc pas construite tant
           // qu'on n'a pas défilé jusqu'à elle.
@@ -1512,7 +1516,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text('ARME DE PACTE'), findsOneWidget);
-          expectDisplayTextSane(tester, minSize: 6.5);
+          expectDisplayTextSane(tester, small: tabBar);
         });
       }
     }

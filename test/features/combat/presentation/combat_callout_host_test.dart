@@ -20,6 +20,7 @@ import 'package:personnages/core/theme/app_theme.dart';
 import 'package:personnages/core/widgets/bottom_bar_inset_reporter.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/snack_bar_aware_scaffold_messenger.dart';
+import 'package:personnages/core/widgets/snack_bar_footer.dart';
 import 'package:personnages/core/widgets/undo_snack_bar.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
 import 'package:personnages/features/character_sharing/presentation/providers/character_sharing_providers.dart';
@@ -163,6 +164,20 @@ class _Host {
           path: '/p/:token',
           builder: (context, state) =>
               SharedCharacterViewScreen(token: state.pathParameters['token']!),
+        ),
+        GoRoute(
+          // Pied fixe dans le corps, comme « Groupes ».
+          path: '/footer',
+          builder: (context, state) => const Scaffold(
+            body: Column(
+              children: [
+                Spacer(),
+                SnackBarFooter(
+                  child: SizedBox(height: 90, child: Text('PIED')),
+                ),
+              ],
+            ),
+          ),
         ),
         GoRoute(
           path: '/sheet',
@@ -646,6 +661,44 @@ void main() {
         await tester.tap(find.byKey(const Key('combatCalloutClose')));
         await h.settle(tester);
         expect(_callout(), findsNothing);
+        await h.dispose(tester);
+      });
+    }
+
+    // Navigation accessible : le message apparaît sans animation.
+    for (final accessible in [false, true]) {
+      testWidgets('message au-dessus du pied fixe de la page : le signal est '
+          'juste au-dessus, navigation accessible : $accessible', (
+        tester,
+      ) async {
+        final h = _Host()..accessibleNavigation = accessible;
+        await h.pump(tester);
+        unawaited(h.router.push('/footer'));
+        await h.settle(tester);
+        h.controller.showFromPush(_turn);
+        await h.settle(tester);
+        showUndoSnackBar(
+          tester.element(find.text('PIED')),
+          message: 'Fait',
+          undoLabel: 'Annuler',
+          announcement: 'Fait',
+          onUndo: () => h.undone++,
+        );
+        await h.settle(tester);
+
+        final message = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(SnackBar),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(message.bottom, 700 - 90 - 10);
+        expect(tester.getRect(_callout()).bottom, closeTo(message.top - 10, 1));
+        await tester.tap(find.text('ANNULER'));
+        await h.settle(tester);
+        expect(h.undone, 1);
         await h.dispose(tester);
       });
     }

@@ -275,6 +275,66 @@ void main() {
       expect(tester.getRect(_box).bottom, 844 - 10);
     });
 
+    testWidgets(
+      'fondu entre deux pieds : l\'ancien ne retire pas la hauteur du '
+      'nouveau',
+      (tester) async {
+        Widget fading(double height) => Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: SnackBarFooter(
+                key: ValueKey(height),
+                child: SizedBox(width: 390, height: height),
+              ),
+            ),
+          ),
+        );
+        await pump(tester, home: fading(60));
+        await show(tester, 'Fait');
+        expect(tester.getRect(_box).bottom, 844 - 60 - 10);
+
+        await pump(tester, home: fading(90));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(SnackBarFooter), findsNWidgets(2));
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBarFooter), findsOneWidget);
+        expect(tester.getRect(_box).bottom, 844 - 90 - 10);
+      },
+    );
+
+    testWidgets('le pied n\'agrandit ni le glissement qui ferme le message, ni '
+        'son nœud d\'accessibilité', (tester) async {
+      final handle = tester.ensureSemantics();
+
+      /// Plus petit glissement qui ferme le message, à 2 près.
+      Future<double> dismissDistance() async {
+        for (var distance = 2.0; distance < 200; distance += 2) {
+          await show(tester, 'Fait');
+          await tester.drag(find.text('Fait'), Offset(0, distance));
+          await tester.pumpAndSettle();
+          if (find.text('Fait').evaluate().isEmpty) return distance;
+          ScaffoldMessenger.of(page).removeCurrentSnackBar();
+          await tester.pumpAndSettle();
+        }
+        fail('jamais fermé');
+      }
+
+      await pump(tester, home: footerPage(null));
+      final alone = await dismissDistance();
+
+      await pump(tester, home: footerPage(const SizedBox(height: 100)));
+      await tester.pumpAndSettle();
+      expect(await dismissDistance(), alone);
+
+      await show(tester, 'Fait');
+      final message = _globalRect(tester.getSemantics(find.text('Fait')));
+      expect(message.bottom, 844 - 100);
+      expect(message.top, tester.getRect(_box).top);
+      handle.dispose();
+    });
+
     testWidgets('message montré avant de changer de page : au-dessus du pied '
         'de la nouvelle', (tester) async {
       await pump(tester);
@@ -289,6 +349,16 @@ void main() {
       expect(tester.getRect(_box).bottom, 844 - 60 - 10);
     });
   });
+}
+
+/// Rectangle de [node] à l'écran (densité 1).
+Rect _globalRect(SemanticsNode node) {
+  var rect = node.rect;
+  for (SemanticsNode? n = node; n != null; n = n.parent) {
+    final transform = n.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+  }
+  return rect;
 }
 
 /// Boîte visible du message, hors marges extérieures.

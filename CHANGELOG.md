@@ -216,6 +216,9 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   d'Android 10. L'heure et les boutons du système restent lisibles (ticket #419).
 - Messages en bas d'écran ("Objet ajouté", "Annuler"...) : petit cadre brun détaché du bord, comme sur la
   maquette, au lieu d'une bande grise (ticket #419).
+- "Connexion impossible" a maintenant une flèche de retour (ticket #419).
+- Import depuis aidedd.org : "Valider le personnage" reste accessible sur un petit téléphone avec la police
+  au maximum (ticket #419).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
   tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
   par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,

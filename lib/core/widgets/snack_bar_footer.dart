@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'size_reporter.dart';
@@ -22,31 +23,42 @@ class SnackBarFooter extends StatefulWidget {
   /// Plus haut, il défile avec la page (`FooterScrollView`) : rien à réserver.
   final double maxHeight;
 
-  static final _heights = Expando<ValueNotifier<double>>();
+  static final _heights = Expando<_FooterHeight>();
+
+  static _FooterHeight _heightIn(ScaffoldState page) =>
+      _heights[page] ??= _FooterHeight();
 
   /// Hauteur à laisser sous les messages de [page], hors barre de navigation.
-  static ValueNotifier<double> heightIn(ScaffoldState page) =>
-      _heights[page] ??= ValueNotifier(0);
+  static ValueListenable<double> heightIn(ScaffoldState page) =>
+      _heightIn(page);
 
   @override
   State<SnackBarFooter> createState() => _SnackBarFooterState();
 }
 
+class _FooterHeight extends ValueNotifier<double> {
+  _FooterHeight() : super(0);
+
+  /// Dernier pied à avoir donné sa hauteur : pendant un fondu, l'ancien part
+  /// après que le nouveau a donné la sienne.
+  State<SnackBarFooter>? footer;
+}
+
 class _SnackBarFooterState extends State<SnackBarFooter> {
-  late final ValueNotifier<double> _height;
+  late final _FooterHeight _height;
 
   @override
   void initState() {
     super.initState();
-    _height = SnackBarFooter.heightIn(Scaffold.of(context));
+    _height = SnackBarFooter._heightIn(Scaffold.of(context));
   }
 
-  /// Avant la mise en page, donc avant que le pied qui le remplace (étape
-  /// suivante) ne donne sa hauteur.
   @override
-  void deactivate() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _height.value = 0);
-    super.deactivate();
+  void dispose() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (identical(_height.footer, this)) _height.value = 0;
+    });
+    super.dispose();
   }
 
   @override
@@ -57,9 +69,9 @@ class _SnackBarFooterState extends State<SnackBarFooter> {
     return SizeReporter(
       onSize: (size) {
         if (!mounted) return;
-        _height.value = size.height > maxHeight
-            ? 0
-            : size.height - navigationBar;
+        _height
+          ..footer = this
+          ..value = size.height > maxHeight ? 0 : size.height - navigationBar;
       },
       child: widget.child,
     );

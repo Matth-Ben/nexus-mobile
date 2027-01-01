@@ -1131,7 +1131,7 @@ void main() {
       (Size(320, 568), 2.0),
     ]) {
       testWidgets('étape "Points de vie" : message au-dessus du bouton et du '
-          'lien, puis en bas de l\'étape suivante, sans pied, '
+          'lien, puis en bas de l\'étape suivante (pied non déclaré, D466), '
           '${size.width} x$scale', (tester) async {
         await loadAppFonts();
         useSystemBars(tester, bottom: 48, size: size);
