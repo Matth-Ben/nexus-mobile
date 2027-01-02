@@ -4472,6 +4472,12 @@ abstract class AppLocalizations {
   /// **'Passive'**
   String get classFeatureInfoPanelPassiveLabel;
 
+  /// Aptitude de classe utilisable sans limite (Rage, Forme sauvage au niveau 20) : badge de la carte "APTITUDES DE CLASSE" à la place des pastilles, et valeur de la ligne "Utilisations" du panneau "Infos".
+  ///
+  /// In fr, this message translates to:
+  /// **'Illimité'**
+  String get classFeatureUnlimitedLabel;
+
   /// Titre de section "DESCRIPTION" du panneau "Infos" d'une aptitude de classe, `showClassFeatureInfoPanel`.
   ///
   /// In fr, this message translates to:
@@ -6370,6 +6376,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Plus d\'emplacement de niveau {level} disponible.'**
   String characterDetailNoSlotLeftMessage(int level);
+
+  /// SnackBar de "Utiliser" (aptitude de classe, don, trait racial) quand la dernière utilisation a été dépensée, ou l'aptitude perdue, depuis l'ouverture de la fenêtre : rien n'est écrit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'utilisation disponible : {name}.'**
+  String characterDetailNoUsesLeftMessage(String name);
 
   /// Même cas que `characterDetailNoSlotLeftMessage`, pour la magie de pacte (`_castPactSpell`).
   ///

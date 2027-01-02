@@ -29,7 +29,7 @@
 /// `character_feature_uses.uses_remaining`), la valeur statique de
 /// `uses_per_rest->>'amount'` pour la seule aptitude dont
 /// `class_features.choice_type == 'manoeuvre'` — voir
-/// `data/class_feature_row_mapper.dart::ClassFeatureRowMapper.effectiveUsesMax`
+/// `data/class_feature_row_mapper.dart::ClassFeatureRowMapper.effectiveUses`
 /// pour le point d'application unique de cet override, partagé par les deux
 /// chemins de lecture/écriture.
 ///
@@ -42,17 +42,10 @@
 /// progression par niveau côté base (hors périmètre : aucune migration SQL
 /// n'est de ce ressort, voir `CLAUDE.md`), ou un registre Dart `choice_type
 /// -> fonction de niveau` pour toutes les aptitudes futures qui auraient le
-/// même besoin — non justifié pour une seule aptitude à ce jour. **Le
-/// Barbare a une mécanique de rage structurellement similaire** (nombre de
-/// rages RAW : 2 aux niveaux 1-2, 3 aux niveaux 3-5, 4 aux niveaux 6-11, 5
-/// aux niveaux 12-16, 6 aux niveaux 17-19, illimité au niveau 20) qui
-/// pourrait souffrir du même défaut si `class_features` ne porte qu'une
-/// seule ligne "Rage" avec un `uses_per_rest->>'amount'` statique — **non
-/// vérifié dans cette tâche** (lecture directe de la base hors périmètre de
-/// cet agent, voir `docs/dette-technique.md`) : à confirmer par
-/// `dev-backend-supabase`/le chef de projet et à consigner comme nouvelle
-/// entrée de dette si le même défaut est présent, plutôt que généralisé ici
-/// sans confirmation.
+/// même besoin — non justifié pour une seule aptitude à ce jour. Les autres
+/// totaux qui suivent le niveau (Rage, Source de magie, Présage), sans
+/// `choice_type`, sont repérés par classe et nom dans
+/// `domain/class_feature_use_rules.dart` (ticket Nexus #444).
 abstract final class SuperiorityDiceProgression {
   /// Seule sous-classe de Guerrier concernée — voir
   /// `domain/maneuvers_known_progression.dart::ManeuversKnownProgression

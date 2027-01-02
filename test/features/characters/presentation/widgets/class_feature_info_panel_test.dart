@@ -286,4 +286,24 @@ void main() {
       expect(find.text('Description unavailable.'), findsOneWidget);
     });
   });
+
+  for (final (locale, label) in [('fr', 'Illimité'), ('en', 'Unlimited')]) {
+    testWidgets('aptitude illimitée ($locale) : « $label », sans bouton '
+        '"Utiliser"', (tester) async {
+      await pumpPanel(
+        tester,
+        feature: const CharacterClassFeature(
+          id: 3,
+          name: 'Rage',
+          level: 1,
+          activation: 'action_bonus',
+          isUnlimited: true,
+        ),
+        locale: Locale(locale),
+      );
+      expect(find.text(label), findsOneWidget);
+      expect(find.text('Passive'), findsNothing);
+      expect(find.byType(SheetButton), findsNothing);
+    });
+  }
 }

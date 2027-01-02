@@ -20,7 +20,6 @@ import '../../character_creation/domain/spellcasting_rules.dart';
 import '../domain/armor_slot_rules.dart';
 import '../domain/attunement_prerequisites.dart';
 import '../domain/attunement_rules.dart';
-import '../domain/character_class_feature.dart';
 import '../domain/character_detail.dart';
 import '../domain/character_failure.dart';
 import '../domain/character_inventory_item.dart';
@@ -30,6 +29,7 @@ import '../domain/character_spell_entry.dart';
 import '../domain/character_spell_slot.dart';
 import '../domain/condition_type.dart';
 import '../domain/character_summary.dart';
+import '../domain/class_feature_use_rules.dart';
 import '../domain/hit_point_bonus_rules.dart';
 import '../domain/currency_kind.dart';
 import '../domain/custom_item_edit_rules.dart';
@@ -2350,27 +2350,18 @@ class SupabaseCharacterRepository implements CharacterRepository {
             result = result.copyWith(
               classFeatures: [
                 for (final feature in result.classFeatures)
-                  if (feature.id == classFeatureId.toInt())
-                    CharacterClassFeature(
-                      id: feature.id,
-                      name: feature.name,
-                      level: feature.level,
-                      usesMax: feature.usesMax,
-                      usesRemaining: usesRemaining.toInt(),
-                      restType: feature.restType,
-                      description: feature.description,
-                    )
-                  else
-                    feature,
+                  // Un palier masqué compte aussi : il a pu être dépensé
+                  // hors ligne avant le passage de niveau (ticket #444).
+                  feature.copyWithTierUses(
+                    classFeatureId.toInt(),
+                    usesRemaining.toInt(),
+                  ),
               ],
             );
           case PendingCharacterWriteKind.feat:
-            // Ticket Project #7 #372 : `feature.copyWithUsesRemaining` (et
-            // non une reconstruction manuelle de [CharacterFeatSummary]) —
-            // voir le cas [PendingCharacterWriteKind.classFeature]
-            // ci-dessus pour la régression silencieuse que cette méthode
-            // évite (dette technique signalée au chef de projet plutôt que
-            // corrigée ici, hors périmètre de ce ticket).
+            // Ticket Project #7 #372 : `copyWithUsesRemaining`, et non une
+            // reconstruction manuelle de [CharacterFeatSummary] qui perdrait
+            // tout champ ajouté après coup.
             final featId = write.payload['featId'];
             final featUsesRemaining = write.payload['usesRemaining'];
             if (featId is! num || featUsesRemaining is! num) break;
@@ -8308,6 +8299,12 @@ class SupabaseCharacterRepository implements CharacterRepository {
         for (final row in classRows) (row['class_id'] as Object).toString(),
       },
     );
+    // Pour [_resetFeatureUses], mais lus avant toute écriture : un repos coupé
+    // après la récupération des dés de vie est rejoué en entier, et les rend
+    // une seconde fois. Chaque lecture placée après elle augmente ce risque.
+    final levelScaledFeatureNames = await _fetchLevelScaledFeatureNames(
+      restClassNames.values,
+    );
 
     if (type == RestType.long) {
       if (classRows.isNotEmpty) {
@@ -8518,6 +8515,12 @@ class SupabaseCharacterRepository implements CharacterRepository {
         classLevels: classLevels,
         subclassIds: subclassIds,
         subclassLevels: subclassLevels,
+        classNames: restClassNames,
+        subclassClassNames: CharacterDetailRowMapper.subclassClassNamesOf(
+          classRows,
+          classNames: restClassNames,
+        ),
+        levelScaledFeatureNames: levelScaledFeatureNames,
         onlyShortRest: type == RestType.short,
       );
     }
@@ -8763,12 +8766,24 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// explicite sur la clé primaire composite réelle de la table
   /// (`character_id, class_feature_id` — voir `02-modele-donnees.md`),
   /// même principe que [_upsertSpellSlots].
+  ///
+  /// Tous les paliers d'un même pouvoir sont remplis, y compris ceux que la
+  /// fiche masque (`ClassFeatureUseRules.collapseTiers`, ticket Nexus #444) :
+  /// une dépense restée sur un palier inférieur serait sinon déduite du total
+  /// pour toujours.
+  ///
+  /// [classNames]/[subclassClassNames] : voir
+  /// [ClassFeatureRowMapper.ownerClassNameOf]. [levelScaledFeatureNames] : voir
+  /// [_fetchLevelScaledFeatureNames].
   Future<void> _resetFeatureUses({
     required String characterId,
     required Set<Object> classIds,
     required Map<String, int> classLevels,
     Set<Object> subclassIds = const {},
     Map<String, int> subclassLevels = const {},
+    required Map<String, String> classNames,
+    required Map<String, String> subclassClassNames,
+    required Map<String, String> levelScaledFeatureNames,
     required bool onlyShortRest,
   }) async {
     if (classIds.isEmpty) return;
@@ -8823,6 +8838,12 @@ class SupabaseCharacterRepository implements CharacterRepository {
                 classLevels: classLevels,
                 subclassLevels: subclassLevels,
               ),
+              ownerClassName: ClassFeatureRowMapper.ownerClassNameOf(
+                row,
+                classNames: classNames,
+                subclassClassNames: subclassClassNames,
+              ),
+              name: levelScaledFeatureNames[row['id'].toString()],
               onlyShortRest: onlyShortRest,
             )
             case final amount?)
@@ -8844,8 +8865,8 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// `character_feature_uses` dans ce cas (aptitude non rechargée par ce
   /// type de repos, ou pas d'usage limité du tout).
   ///
-  /// `null` dans 2 cas distincts, tous deux traités identiquement (aucune
-  /// ligne écrite) :
+  /// `null` dans 3 cas distincts, tous traités identiquement (aucune ligne
+  /// écrite) :
   /// - `row['uses_per_rest']` nul — aptitude passive, voir
   ///   `CharacterClassFeature.isPassive`.
   /// - `uses_per_rest->>'amount'` absent alors que `rest_type` est renseigné
@@ -8854,17 +8875,18 @@ class SupabaseCharacterRepository implements CharacterRepository {
   ///   local) : même convention que
   ///   `ClassFeatureRowMapper.toCharacterClassFeature` (`usesMax` nul ⇒
   ///   `isPassive`), pour ne jamais écrire un total inconnu.
+  /// - aptitude illimitée au niveau courant (Rage, Forme sauvage au niveau 20).
   ///
   /// Le total réellement écrit passe par
-  /// `ClassFeatureRowMapper.effectiveUsesMax` ([ownerLevel]) — jamais
-  /// directement `uses_per_rest->>'amount'` — pour que la réserve de dés de
-  /// supériorité du Guerrier Maître de guerre (`choice_type == 'manoeuvre'`)
-  /// soit rechargée au total RAW du niveau courant, pas à la valeur statique
-  /// de la base (voir `domain/superiority_dice_progression.dart`). Sans
-  /// effet sur toute autre aptitude.
+  /// `ClassFeatureRowMapper.effectiveUsesMax` — jamais directement
+  /// `uses_per_rest->>'amount'` — pour recharger au total RAW du niveau
+  /// courant, le même que celui affiché, et pas à la valeur statique de la
+  /// base.
   int? _rechargedAmount(
     Map<String, dynamic> row, {
     required int? ownerLevel,
+    required String? ownerClassName,
+    required String? name,
     required bool onlyShortRest,
   }) {
     final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
@@ -8872,7 +8894,12 @@ class SupabaseCharacterRepository implements CharacterRepository {
     if (onlyShortRest && usesPerRest['rest_type'] != 'repos_court') {
       return null;
     }
-    return ClassFeatureRowMapper.effectiveUsesMax(row, ownerLevel: ownerLevel);
+    return ClassFeatureRowMapper.effectiveUsesMax(
+      row,
+      ownerLevel: ownerLevel,
+      ownerClassName: ownerClassName,
+      name: name,
+    );
   }
 
   /// Réinitialise (upsert) `character_feat_uses.uses_remaining` pour les
@@ -8972,6 +8999,9 @@ class SupabaseCharacterRepository implements CharacterRepository {
   /// ne devrait pas arriver pour un personnage créé via l'assistant) ne
   /// déclenche aucune requête supplémentaire.
   ///
+  /// Édition : mêmes lignes que la fiche affichée, voir
+  /// [CharacterDetailRowMapper.limitedUseRowsFor].
+  ///
   /// [onlyShortRest] : même convention EXACTE que [_resetFeatUses] — `false`
   /// pour un repos long (tous, quel que soit leur `rest_type`), `true` pour
   /// un repos court (seulement `rest_type == 'repos_court'`).
@@ -8990,19 +9020,36 @@ class SupabaseCharacterRepository implements CharacterRepository {
     if (raceId == null && subraceId == null) return;
     final edition = CharacterDetailRowMapper.editionOf(characterRow);
 
-    final limitedUseRows = <Map<String, dynamic>>[
-      if (raceId != null)
-        ...await _client
-            .from('race_trait_limited_uses')
-            .select('id, uses_per_rest')
-            .eq('race_id', raceId)
-            .eq('edition', edition),
-      if (subraceId != null)
-        ...await _client
-            .from('race_trait_limited_uses')
-            .select('id, uses_per_rest')
-            .eq('subrace_id', subraceId)
-            .eq('edition', edition),
+    // [entityTable] : `races` ou `subraces`, [column] : sa clé dans
+    // `race_trait_limited_uses`. Le texte 2024 est joint à la lecture (FK
+    // nommée, #411), jamais demandé à part : un repos coupé ici est rejoué en
+    // entier et rend les dés de vie une seconde fois, et chaque requête de plus
+    // augmente ce risque.
+    Future<List<Map<String, dynamic>>> rowsFor(
+      String entityTable,
+      String column,
+      Object? entityId,
+    ) async {
+      if (entityId == null) return const [];
+      final rows = await _client
+          .from('race_trait_limited_uses')
+          .select(
+            'id, trait_name, uses_per_rest, edition, '
+            '$entityTable!race_trait_limited_uses_${column}_fkey(traits_2024)',
+          )
+          .eq(column, entityId);
+      return CharacterDetailRowMapper.limitedUseRowsFor(
+        rows,
+        edition: edition,
+        has2024Traits: rows.any(
+          (row) => (row[entityTable] as Map?)?['traits_2024'] != null,
+        ),
+      );
+    }
+
+    final limitedUseRows = [
+      ...await rowsFor('races', 'race_id', raceId),
+      ...await rowsFor('subraces', 'subrace_id', subraceId),
     ];
     if (limitedUseRows.isEmpty) return;
 
@@ -9586,6 +9633,29 @@ class SupabaseCharacterRepository implements CharacterRepository {
     );
   }
 
+  /// `{class_feature_id: nom}` des aptitudes dont le total suit le niveau
+  /// (`ClassFeatureUseRules`) parmi les classes [classNames]. Cherchées par nom,
+  /// donc sans attendre la lecture de `class_features` ; aucune requête pour les
+  /// autres classes.
+  Future<Map<String, String>> _fetchLevelScaledFeatureNames(
+    Iterable<String> classNames,
+  ) async {
+    final names = {
+      for (final className in classNames)
+        ...ClassFeatureUseRules.levelScaledNamesOf(className),
+    };
+    if (names.isEmpty) return const {};
+    return CharacterRowMapper.parseTranslatedNames(
+      await _client
+          .from('translations')
+          .select('entity_id, value')
+          .eq('entity_type', 'class_feature')
+          .eq('field_name', 'name')
+          .eq('locale', _locale)
+          .inFilter('value', names.toList()),
+    );
+  }
+
   /// Généralisation de [_fetchTranslatedNames] à un [fieldName] arbitraire
   /// (ex. `'description'` pour les sous-classes de l'étape "Choix à faire",
   /// increment 2) — même règles (map vide sans requête si [entityIds] est
@@ -9681,9 +9751,10 @@ class SupabaseCharacterRepository implements CharacterRepository {
               .eq('id', subraceId)
               .maybeSingle();
     // Catalogue des traits raciaux à usage limité (ticket Project #7 #373) —
-    // table de « promotion » minimale `race_trait_limited_uses`, filtrée à
-    // l'édition ET à la race/sous-race de CE personnage (jamais toute la
-    // table : même discipline que [raceRow]/[subraceRow] ci-dessus).
+    // table de « promotion » minimale `race_trait_limited_uses`, filtrée à la
+    // race/sous-race de CE personnage par la requête (jamais toute la table :
+    // même discipline que [raceRow]/[subraceRow] ci-dessus), puis à l'édition
+    // par [CharacterDetailRowMapper.limitedUseRowsFor].
     // `character_race_trait_uses.uses_remaining` est directement embarquée
     // dans [row] (voir le `select` principal) : ce catalogue ne porte que les
     // colonnes qui ne varient jamais par personnage. Deux requêtes distinctes
@@ -9700,25 +9771,29 @@ class SupabaseCharacterRepository implements CharacterRepository {
     final raceTraitEdition = CharacterDetailRowMapper.editionOf(row);
     final raceTraitLimitedUseRows = raceId == null
         ? const <Map<String, dynamic>>[]
-        : List<Map<String, dynamic>>.from(
+        : CharacterDetailRowMapper.limitedUseRowsFor(
             await _client
                 .from('race_trait_limited_uses')
                 .select(
-                  'id, trait_name, uses_per_rest, counter_kind, min_level',
+                  'id, trait_name, uses_per_rest, counter_kind, min_level, '
+                  'edition',
                 )
-                .eq('race_id', raceId)
-                .eq('edition', raceTraitEdition),
+                .eq('race_id', raceId),
+            edition: raceTraitEdition,
+            has2024Traits: raceRow?['traits_2024'] != null,
           );
     final subraceTraitLimitedUseRows = subraceId == null
         ? const <Map<String, dynamic>>[]
-        : List<Map<String, dynamic>>.from(
+        : CharacterDetailRowMapper.limitedUseRowsFor(
             await _client
                 .from('race_trait_limited_uses')
                 .select(
-                  'id, trait_name, uses_per_rest, counter_kind, min_level',
+                  'id, trait_name, uses_per_rest, counter_kind, min_level, '
+                  'edition',
                 )
-                .eq('subrace_id', subraceId)
-                .eq('edition', raceTraitEdition),
+                .eq('subrace_id', subraceId),
+            edition: raceTraitEdition,
+            has2024Traits: subraceRow?['traits_2024'] != null,
           );
     final classNameRows = await _fetchTranslationRows(
       entityType: 'class',
@@ -10480,24 +10555,20 @@ class SupabaseCharacterRepository implements CharacterRepository {
     // alphabétique (ordre de niveau jugé a priori plus parlant) : le chef
     // de projet a confirmé vouloir l'alphabétique ici aussi malgré la
     // perte du regroupement chronologique.
-    final classFeatures = [
-      for (final featureRow in attainedFeatureRows)
-        ClassFeatureRowMapper.toCharacterClassFeature(
-          featureRow,
-          names: classFeatureNames,
-          descriptions: classFeatureDescriptions,
-          usesRemaining: usesRemaining,
-          // Override du dé de supériorité (Guerrier Maître de guerre), voir
-          // `ClassFeatureRowMapper.effectiveUsesMax` — sans effet pour
-          // toute autre aptitude (`choice_type != 'manoeuvre'`).
-          ownerLevel: ClassFeatureRowMapper.ownerLevelOf(
-            featureRow,
-            classLevels: classLevelsForFeatures,
-            subclassLevels: subclassLevelsForFeatures,
-          ),
-          innateSpellNames: classFeatureInnateSpellNames,
-        ),
-    ]..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name));
+    final classFeatures = ClassFeatureRowMapper.toCharacterClassFeatures(
+      attainedFeatureRows,
+      names: classFeatureNames,
+      descriptions: classFeatureDescriptions,
+      usesRemaining: usesRemaining,
+      classLevels: classLevelsForFeatures,
+      subclassLevels: subclassLevelsForFeatures,
+      classNames: classNames,
+      subclassClassNames: CharacterDetailRowMapper.subclassClassNamesOf(
+        CharacterDetailRowMapper.classRowsOf(row),
+        classNames: classNames,
+      ),
+      innateSpellNames: classFeatureInnateSpellNames,
+    )..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name));
     final classChoices = CharacterDetailRowMapper.parseClassChoices(
       CharacterDetailRowMapper.classOptionRowsOf(row),
       featureNames: classFeatureNames,

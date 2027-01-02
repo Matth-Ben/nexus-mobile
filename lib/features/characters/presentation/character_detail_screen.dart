@@ -668,6 +668,14 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     }
   }
 
+  /// Fiche au moment d'une action, état local compris — jamais celle de
+  /// l'ouverture d'une fenêtre, relue depuis (D476).
+  CharacterDetail? _latestDetail() {
+    if (!mounted) return null;
+    final latest = ref.read(characterDetailProvider(widget.characterId)).value;
+    return latest == null ? null : _effectiveDetail(latest);
+  }
+
   /// Fusionne [_localHpState]/[_localSpellSlotsUsed]/
   /// [_localInnateUsesSpent]/[_localFeatureUsesRemaining] (s'ils existent)
   /// par-dessus [detail] :
@@ -735,10 +743,12 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
       result = result.copyWith(
         classFeatures: [
           for (final feature in result.classFeatures)
-            if (_localFeatureUsesRemaining[feature.id] case final remaining?)
-              feature.copyWithUsesRemaining(remaining)
-            else
+            // Un palier masqué par un passage de niveau compte aussi.
+            _localFeatureUsesRemaining.entries.fold(
               feature,
+              (current, entry) =>
+                  current.copyWithTierUses(entry.key, entry.value),
+            ),
         ],
       );
     }
@@ -959,10 +969,8 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     CharacterSpellEntry spell,
     CharacterSpellSlot? slot,
   ) async {
-    if (!mounted) return;
-    final latest = ref.read(characterDetailProvider(widget.characterId)).value;
-    if (latest == null) return;
-    final detail = _effectiveDetail(latest);
+    final detail = _latestDetail();
+    if (detail == null) return;
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
@@ -1436,8 +1444,9 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// intermédiaire (un seul coût possible, contrairement au lancer de sort) :
   /// [feature] est déjà le choix retenu.
   ///
-  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
-  /// même règle que [_castSpell].
+  /// Le restant est relu au moment de l'utilisation ([_latestDetail], D476) :
+  /// [feature] peut dater de l'ouverture de la fenêtre. Plus rien à dépenser :
+  /// aucune écriture, et le joueur est prévenu.
   ///
   /// Course concurrente avec un repos (voir [_restGeneration]) : un repos
   /// (court ou long) réinitialise `character_feature_uses.uses_remaining`
@@ -1447,34 +1456,35 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// une fois celui-ci déjà appliqué en base — même bug de fond que
   /// [_castSpell], fermé ici avec le même jeton plutôt qu'une nouvelle
   /// mécanique (trouvé par un test de mutation en revue QA).
-  Future<void> _useClassFeature(
-    CharacterDetail detail,
-    CharacterClassFeature feature,
-  ) async {
+  Future<void> _useClassFeature(CharacterClassFeature feature) async {
+    final detail = _latestDetail();
+    if (detail == null) return;
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
-    CharacterClassFeature? current;
-    for (final candidate in detail.classFeatures) {
-      if (candidate.id == feature.id) {
-        current = candidate;
-        break;
-      }
+    // Le palier affiché a pu changer depuis (passage de niveau).
+    final current = detail.classFeatures
+        .where((candidate) => candidate.covers(feature.id))
+        .firstOrNull;
+    if (current != null && current.isUnlimited) {
+      _showSnackBar(l10n.characterDetailFeatureUseSuccessMessage(current.name));
+      return;
     }
-    current ??= feature;
-    final remaining = current.usesRemaining ?? current.usesMax;
-    // Ne devrait pas arriver : "Utiliser" est désactivé en amont si
-    // `remaining <= 0` (voir la sheet d'actions d'aptitude).
-    if (remaining == null || remaining <= 0) return;
+    final remaining = current?.usesRemaining ?? current?.usesMax;
+    if (current == null || remaining == null || remaining <= 0) {
+      _showSnackBar(l10n.characterDetailNoUsesLeftMessage(feature.name));
+      return;
+    }
 
+    final featureId = current.id;
     final newRemaining = remaining - 1;
-    final previousOverride = _localFeatureUsesRemaining[feature.id];
+    final previousOverride = _localFeatureUsesRemaining[featureId];
     final myRestGeneration = _restGeneration;
-    _queuedFeatureIds.remove(feature.id);
+    _queuedFeatureIds.remove(featureId);
     setState(() {
       _localFeatureUsesRemaining = {
         ..._localFeatureUsesRemaining,
-        feature.id: newRemaining,
+        featureId: newRemaining,
       };
       _isUsingFeature = true;
     });
@@ -1484,17 +1494,17 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
           .read(characterRepositoryProvider)
           .useClassFeature(
             characterId: widget.characterId,
-            classFeatureId: feature.id,
+            classFeatureId: featureId,
             usesRemaining: newRemaining,
           );
       if (_restGeneration != myRestGeneration) {
-        await _reassertFeatureUsesState(feature.id);
+        await _reassertFeatureUsesState(featureId);
         return;
       }
       if (outcome == WriteOutcome.queued) {
         // D11 : voir le commentaire équivalent de [_castSpell] — mise en
         // file réelle désormais, état optimiste conservé tel quel.
-        _queuedFeatureIds.add(feature.id);
+        _queuedFeatureIds.add(featureId);
         _showSnackBar(_offlineQueuedMessage(l10n));
         return;
       }
@@ -1505,7 +1515,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         setState(
           () => _localFeatureUsesRemaining = _withRevertedOverride(
             _localFeatureUsesRemaining,
-            feature.id,
+            featureId,
             previousOverride,
           ),
         );
@@ -1516,7 +1526,7 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
         setState(
           () => _localFeatureUsesRemaining = _withRevertedOverride(
             _localFeatureUsesRemaining,
-            feature.id,
+            featureId,
             previousOverride,
           ),
         );
@@ -1579,27 +1589,21 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// don plutôt qu'une aptitude de classe (même garde-fou [_restGeneration],
   /// voir sa documentation).
   ///
-  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
-  /// même règle que [_useClassFeature].
-  Future<void> _useFeat(
-    CharacterDetail detail,
-    CharacterFeatSummary feat,
-  ) async {
+  /// Restant relu au moment de l'utilisation, comme [_useClassFeature] (D476).
+  Future<void> _useFeat(CharacterFeatSummary feat) async {
+    final detail = _latestDetail();
+    if (detail == null) return;
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
-    CharacterFeatSummary? current;
-    for (final candidate in detail.feats) {
-      if (candidate.id == feat.id) {
-        current = candidate;
-        break;
-      }
+    final current = detail.feats
+        .where((candidate) => candidate.id == feat.id)
+        .firstOrNull;
+    final remaining = current?.usesRemaining ?? current?.usesMax;
+    if (remaining == null || remaining <= 0) {
+      _showSnackBar(l10n.characterDetailNoUsesLeftMessage(feat.name));
+      return;
     }
-    current ??= feat;
-    final remaining = current.usesRemaining ?? current.usesMax;
-    // Ne devrait pas arriver : "Utiliser" est désactivé en amont si
-    // `remaining <= 0` (voir le panneau "Infos" du don).
-    if (remaining == null || remaining <= 0) return;
 
     final newRemaining = remaining - 1;
     final previousOverride = _localFeatUsesRemaining[feat.id];
@@ -1710,27 +1714,21 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
   /// [_useFeat] pour un trait racial plutôt qu'un don (même garde-fou
   /// [_restGeneration], voir sa documentation).
   ///
-  /// [detail] doit déjà être la valeur *effective* (voir [_effectiveDetail]),
-  /// même règle que [_useFeat].
-  Future<void> _useRacialTrait(
-    CharacterDetail detail,
-    CharacterRacialTrait trait,
-  ) async {
+  /// Restant relu au moment de l'utilisation, comme [_useClassFeature] (D476).
+  Future<void> _useRacialTrait(CharacterRacialTrait trait) async {
+    final detail = _latestDetail();
+    if (detail == null) return;
     // Capturé avant le premier `await` — voir la doc de
     // [_offlineQueuedMessage].
     final l10n = AppLocalizations.of(context)!;
-    CharacterRacialTrait? current;
-    for (final candidate in detail.racialTraits) {
-      if (candidate.id == trait.id) {
-        current = candidate;
-        break;
-      }
+    final current = detail.racialTraits
+        .where((candidate) => candidate.id == trait.id)
+        .firstOrNull;
+    final remaining = current?.usesRemaining ?? current?.usesMax;
+    if (remaining == null || remaining <= 0) {
+      _showSnackBar(l10n.characterDetailNoUsesLeftMessage(trait.name));
+      return;
     }
-    current ??= trait;
-    final remaining = current.usesRemaining ?? current.usesMax;
-    // Ne devrait pas arriver : "Utiliser" est désactivé en amont si
-    // `remaining <= 0` (voir le panneau "Infos" du trait).
-    if (remaining == null || remaining <= 0) return;
 
     final newRemaining = remaining - 1;
     final previousOverride = _localRaceTraitUsesRemaining[trait.id];
@@ -3449,9 +3447,11 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
             (featureId, usesRemaining) =>
                 _queuedFeatureIds.remove(featureId) ||
                 detail.classFeatures.any(
-                  (feature) =>
-                      feature.id == featureId &&
-                      feature.usesRemaining == usesRemaining,
+                  (feature) => feature.id == featureId
+                      ? feature.usesRemaining == usesRemaining
+                      // Palier masqué depuis : sa dépense vient du serveur
+                      // ou de la file, mais pas avant la fin de l'écriture.
+                      : !_isUsingFeature && feature.covers(featureId),
                 ),
           );
           if (remaining.length != _localFeatureUsesRemaining.length) {
@@ -3741,10 +3741,9 @@ class _CharacterDetailScreenState extends ConsumerState<CharacterDetailScreen> {
     return switch (_tab) {
       CharacterDetailTab.skills => CharacterSkillsTabBody(
         detail: _effectiveDetail(detail),
-        onUseFeature: (feature) =>
-            _useClassFeature(_effectiveDetail(detail), feature),
-        onUseFeat: (feat) => _useFeat(_effectiveDetail(detail), feat),
-        onUseTrait: (trait) => _useRacialTrait(_effectiveDetail(detail), trait),
+        onUseFeature: _useClassFeature,
+        onUseFeat: _useFeat,
+        onUseTrait: _useRacialTrait,
         onOpenMagicalTinkering: (feature) =>
             _openMagicalTinkeringPicker(_effectiveDetail(detail), feature),
         onOpenInfusionManagement: (feature) => showInfusionManagementSheet(

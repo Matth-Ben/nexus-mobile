@@ -23,6 +23,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
+import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
 import 'package:personnages/features/characters/domain/character_detail_class_row.dart';
 import 'package:personnages/features/characters/domain/character_failure.dart';
@@ -359,6 +360,54 @@ void main() {
       final spells = character['spells'] as List<dynamic>;
       expect(spells, hasLength(1));
       expect((spells.single as Map<String, dynamic>)['status'], 'connu');
+    });
+
+    test('aptitudes de classe : compteurs de la fiche, et « illimité » '
+        'distinct d\'une aptitude sans compteur (ticket Nexus #444)', () async {
+      final characterRepository = _FakeCharacterRepository()
+        ..summaries = [
+          const CharacterSummary(id: 'char-1', name: 'Aranea', level: 20),
+        ]
+        ..detailsById['char-1'] = buildDetail(id: 'char-1', name: 'Aranea')
+            .copyWith(
+              classFeatures: const [
+                CharacterClassFeature(
+                  id: 1,
+                  name: 'Rage',
+                  level: 1,
+                  isUnlimited: true,
+                ),
+                CharacterClassFeature(
+                  id: 2,
+                  name: 'Inflexible',
+                  level: 9,
+                  usesMax: 3,
+                  usesRemaining: 2,
+                ),
+              ],
+            );
+      final repository = await buildRepository(
+        characterRepository: characterRepository,
+      );
+
+      final payload = jsonDecode(
+        File(await repository.exportMyData()).readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final features =
+          ((payload['characters'] as List).single as Map)['classFeatures']
+              as List;
+      expect(
+        [
+          for (final feature in features.cast<Map<String, dynamic>>())
+            (
+              feature['name'],
+              feature['usesMax'],
+              feature['usesRemaining'],
+              feature['isUnlimited'],
+            ),
+        ],
+        [('Rage', null, null, true), ('Inflexible', 3, 2, false)],
+      );
     });
 
     test('conditions (P6) : exportées sous `conditions` en clés serveur, '

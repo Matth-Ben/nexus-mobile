@@ -247,6 +247,7 @@ Map<String, dynamic> _characterDetailToJson(CharacterDetail detail) {
           'level': feature.level,
           'usesMax': feature.usesMax,
           'usesRemaining': feature.usesRemaining,
+          'isUnlimited': feature.isUnlimited,
           'restType': feature.restType,
           'description': feature.description,
         },
