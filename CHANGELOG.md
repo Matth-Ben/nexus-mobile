@@ -179,6 +179,18 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   d'emplacement. Même chose pour deux lancers de suite depuis "Préparer mes sorts" (ticket #420).
 - Onglet "Perso" : toucher le modificateur sous une caractéristique (ex. "+3") lance le jet, comme le
   cercle (ticket #420).
+- Nombre d'utilisations des aptitudes de classe, juste à chaque niveau (ticket #444) :
+  - Forme sauvage, Conduit divin, Fougue guerrière et Inflexible n'ont plus qu'un compteur. Un
+    Druide de niveau 4 à 7 avait 4 Formes sauvages au lieu de 2, un Clerc 6 avait 3 Conduits
+    divins au lieu de 2. Une utilisation dépensée le reste après un passage de niveau.
+  - Rage et points de sorcellerie augmentent avec le niveau ; ils restaient à 2. Après la mise à
+    jour, le nouveau total se remplit au prochain repos long (ex. 2/5 jusque-là).
+  - Rage et Forme sauvage sont "Illimité" au niveau 20.
+  - Valeurs des règles 2014, aussi pour un personnage 2024 tant que les textes affichés sont
+    ceux de 2014.
+- Aasimar : Mains guérisseuses et Révélation céleste ont enfin leur compteur (ticket #444).
+- Utiliser deux fois de suite une aptitude, un don ou un trait de race coûte toujours deux
+  utilisations, même si la fiche est relue pendant que la fenêtre est ouverte (ticket #444).
 
 ### Modifié
 

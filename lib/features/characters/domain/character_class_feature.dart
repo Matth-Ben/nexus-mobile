@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Une aptitude de classe atteinte par le niveau actuel du personnage
 /// (onglet "Compétences", carte "APTITUDES DE CLASSE" —
 /// `presentation/widgets/character_class_features_card.dart`) — voir
@@ -42,6 +44,8 @@ class CharacterClassFeature {
     this.range,
     this.counterKind,
     this.choiceType,
+    this.isUnlimited = false,
+    this.lowerTiers = const [],
   });
 
   final int id;
@@ -50,9 +54,10 @@ class CharacterClassFeature {
   /// Niveau de classe auquel l'aptitude est obtenue.
   final int level;
 
-  /// `class_features.uses_per_rest->>'amount'`, `null` pour une aptitude
+  /// `class_features.uses_per_rest->>'amount'`, corrigé selon le niveau de
+  /// classe (`domain/class_feature_use_rules.dart`), `null` pour une aptitude
   /// passive (sans usage limité) — affichée "Passive" plutôt qu'un compteur,
-  /// voir [isPassive].
+  /// voir [isPassive] — ou illimitée ([isUnlimited]).
   final int? usesMax;
 
   /// `character_feature_uses.uses_remaining` pour ce personnage/cette
@@ -75,8 +80,22 @@ class CharacterClassFeature {
   final String description;
 
   /// Vrai si l'aptitude n'a pas d'usage limité (`uses_per_rest` nul côté
-  /// base) — affichée "Passive" plutôt qu'un compteur.
+  /// base) — affichée "Passive" plutôt qu'un compteur. Vrai aussi pour une
+  /// aptitude illimitée : tester [isUnlimited] avant.
   bool get isPassive => usesMax == null;
+
+  /// Utilisable sans limite : Rage et Forme sauvage au niveau 20 (2014). Ni
+  /// compteur ni bouton "Utiliser", mention « Illimité » à la place.
+  final bool isUnlimited;
+
+  /// Paliers inférieurs du même pouvoir, masqués par celui-ci (ex. « Conduit
+  /// divin » du niveau 2 une fois le niveau 6 atteint) — voir
+  /// `ClassFeatureUseRules.collapseTiers`.
+  final List<({int id, int? usesMax})> lowerTiers;
+
+  /// Vrai si [featureId] est cette aptitude ou l'un de ses paliers masqués.
+  bool covers(int featureId) =>
+      id == featureId || lowerTiers.any((tier) => tier.id == featureId);
 
   /// Nom traduit du sort inné lié à cette aptitude
   /// (`class_features.innate_spell_id` -> `spells.name`, résolu via
@@ -169,5 +188,61 @@ class CharacterClassFeature {
         range: range,
         counterKind: counterKind,
         choiceType: choiceType,
+        isUnlimited: isUnlimited,
+        lowerTiers: lowerTiers,
       );
+
+  /// Copie après une écriture de [remaining] utilisations restantes sur la
+  /// ligne [featureId] : celle-ci ([copyWithUsesRemaining]), ou un palier
+  /// masqué. Ce que le joueur a dépensé sur un palier masqué reste dépensé :
+  /// `restant = min(restant, maximum − dépense du palier)`.
+  ///
+  /// Un minimum et non une soustraction : une utilisation écrit sur cette ligne
+  /// un restant où la dépense du palier est déjà comptée.
+  CharacterClassFeature copyWithTierUses(int featureId, int remaining) {
+    if (featureId == id) return copyWithUsesRemaining(remaining);
+    final max = usesMax;
+    if (max == null) return this;
+    for (final tier in lowerTiers) {
+      if (tier.id != featureId) continue;
+      final tierMax = tier.usesMax;
+      if (tierMax == null) return this;
+      final spent = tierMax - clampRemaining(remaining, tierMax);
+      if (spent == 0) return this;
+      return copyWithUsesRemaining(
+        clampRemaining(math.min(usesRemaining ?? max, max - spent), max),
+      );
+    }
+    return this;
+  }
+
+  /// Restant affiché : jamais plus que [usesMax] (le nombre stocké peut dater
+  /// d'un autre total), jamais négatif.
+  static int clampRemaining(int remaining, int usesMax) =>
+      remaining.clamp(0, math.max(0, usesMax));
+
+  /// Copie affichée à la place de tous les paliers d'un pouvoir.
+  /// [activatedAs] : palier dont viennent activation, déclencheur et portée.
+  CharacterClassFeature copyAsPower({
+    required String name,
+    required int level,
+    required CharacterClassFeature activatedAs,
+    required List<({int id, int? usesMax})> lowerTiers,
+  }) => CharacterClassFeature(
+    id: id,
+    name: name,
+    level: level,
+    usesMax: usesMax,
+    usesRemaining: usesRemaining,
+    restType: restType,
+    description: description,
+    innateSpellName: innateSpellName,
+    activation: activatedAs.activation,
+    reactionTrigger: activatedAs.reactionTrigger,
+    range: activatedAs.range,
+    counterKind: counterKind,
+    choiceType: choiceType,
+    isUnlimited: isUnlimited,
+    lowerTiers: lowerTiers,
+  );
 }

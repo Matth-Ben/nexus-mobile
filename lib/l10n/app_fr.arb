@@ -3618,6 +3618,10 @@
   "@classFeatureInfoPanelPassiveLabel": {
     "description": "Valeur de la ligne \"Utilisations\" quand l'aptitude est passive, `showClassFeatureInfoPanel`."
   },
+  "classFeatureUnlimitedLabel": "Illimité",
+  "@classFeatureUnlimitedLabel": {
+    "description": "Aptitude de classe utilisable sans limite (Rage, Forme sauvage au niveau 20) : badge de la carte \"APTITUDES DE CLASSE\" à la place des pastilles, et valeur de la ligne \"Utilisations\" du panneau \"Infos\"."
+  },
   "classFeatureInfoPanelDescriptionLabel": "DESCRIPTION",
   "@classFeatureInfoPanelDescriptionLabel": {
     "description": "Titre de section \"DESCRIPTION\" du panneau \"Infos\" d'une aptitude de classe, `showClassFeatureInfoPanel`."
@@ -5335,6 +5339,15 @@
     "placeholders": {
       "level": {
         "type": "int"
+      }
+    }
+  },
+  "characterDetailNoUsesLeftMessage": "Plus d'utilisation disponible : {name}.",
+  "@characterDetailNoUsesLeftMessage": {
+    "description": "SnackBar de \"Utiliser\" (aptitude de classe, don, trait racial) quand la dernière utilisation a été dépensée, ou l'aptitude perdue, depuis l'ouverture de la fenêtre : rien n'est écrit.",
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   },

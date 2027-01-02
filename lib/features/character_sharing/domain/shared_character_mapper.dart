@@ -10,6 +10,7 @@ import '../../characters/domain/character_skill_row.dart';
 import '../../characters/domain/currency_kind.dart';
 import '../../characters/domain/character_spell_entry.dart';
 import '../../characters/domain/character_spell_slot.dart';
+import '../../characters/domain/class_feature_use_rules.dart';
 import '../../characters/domain/condition_type.dart';
 import '../../characters/domain/custom_armor_properties.dart';
 import '../../characters/domain/prepared_spells_limit.dart';
@@ -111,10 +112,8 @@ CharacterDetail mapSharedCharacterJson(Map<String, dynamic> json) {
     // Tri alphabétique (demande utilisateur, 2026-10-03), même règle que
     // `character_repository.dart::_mapCharacterDetailPayload` côté fiche du
     // propriétaire — cohérence entre les deux vues de la même donnée.
-    classFeatures: [
-      for (final row in _listOfMaps(json['class_features']))
-        _mapClassFeature(row, json['feature_uses']),
-    ]..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name)),
+    classFeatures: _mapClassFeatures(json)
+      ..sort((a, b) => FrenchTextNormalizer.compare(a.name, b.name)),
     armorProficiencyNames: _mergedProficiencyNames(
       classes,
       'armor_proficiencies',
@@ -299,13 +298,47 @@ List<CharacterSkillRow> _mapSkills(dynamic value) {
   return result;
 }
 
+/// Mêmes totaux et même regroupement que la fiche du propriétaire
+/// (`ClassFeatureUseRules`, ticket Nexus #444). Le serveur n'indique pas la
+/// classe de chaque aptitude : elle est retrouvée par son nom parmi les classes
+/// du personnage, sans ambiguïté puisqu'il n'envoie aucune aptitude de
+/// sous-classe (le « Conduit divin » du Paladin en est une).
+List<CharacterClassFeature> _mapClassFeatures(Map<String, dynamic> json) {
+  final levelByClassName = <String, int>{
+    for (final row in _listOfMaps(json['classes']))
+      if (row['class_name'] case final String name) name: _asInt(row['level']),
+  };
+  return ClassFeatureUseRules.collapseTiers([
+    for (final row in _listOfMaps(json['class_features']))
+      () {
+        final className = ClassFeatureUseRules.classNameFor(
+          row['name'] as String? ?? '',
+          levelByClassName.keys,
+        );
+        return (
+          className: className,
+          feature: _mapClassFeature(
+            row,
+            className: className,
+            classLevel: levelByClassName[className] ?? 0,
+          ),
+        );
+      }(),
+  ]);
+}
+
 CharacterClassFeature _mapClassFeature(
-  Map<String, dynamic> row,
-  dynamic featureUsesValue,
-) {
-  final usesMax = row['uses_max'] is num
-      ? (row['uses_max'] as num).toInt()
-      : null;
+  Map<String, dynamic> row, {
+  required String? className,
+  required int classLevel,
+}) {
+  final uses = ClassFeatureUseRules.usesAt(
+    className: className,
+    name: row['name'] as String?,
+    level: classLevel,
+    staticMax: row['uses_max'] is num ? (row['uses_max'] as num).toInt() : null,
+  );
+  final usesMax = uses.max;
   final usesRemaining = row['uses_remaining'] is num
       ? (row['uses_remaining'] as num).toInt()
       : null;
@@ -315,7 +348,10 @@ CharacterClassFeature _mapClassFeature(
     name: row['name'] as String? ?? 'Aptitude',
     level: _asInt(row['level']),
     usesMax: usesMax,
-    usesRemaining: usesMax != null ? usesRemaining : null,
+    usesRemaining: usesMax == null || usesRemaining == null
+        ? null
+        : CharacterClassFeature.clampRemaining(usesRemaining, usesMax),
+    isUnlimited: uses.unlimited,
     restType: row['rest_type'] as String?,
     description: row['description'] as String? ?? '',
   );

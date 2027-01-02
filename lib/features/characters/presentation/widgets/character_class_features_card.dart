@@ -15,8 +15,8 @@ import 'limited_use_pips_row.dart';
 
 /// Carte "APTITUDES DE CLASSE" de l'onglet "Compétences" : une ligne par
 /// aptitude de classe déjà atteinte par le niveau actuel du personnage, avec
-/// à droite soit un compteur d'usage ("X / Y · repos long"/"repos court")
-/// pour une aptitude à usage limité, soit "Passive" sinon.
+/// à droite ses charges, ou un badge si elle n'en a pas (voir
+/// [_FeatureTrailing]).
 ///
 /// Chaque aptitude (passive comprise) est cliquable et ouvre directement son
 /// panneau de description ([showClassFeatureInfoPanel]), qui porte aussi le
@@ -256,6 +256,9 @@ class _FeatureRow extends StatelessWidget {
 ///    "Utiliser" reste exclusivement dans le panneau "Infos"
 ///    (`class_feature_info_panel.dart`), jamais dupliqué sur la carte.
 ///
+/// Hors matrice (ticket Nexus #444) : [feature.isUnlimited], badge
+/// « Illimité » à la place du niveau.
+///
 /// Cas additionnel, hors matrice #371 (ticket Project #7 #374) : plafond de
 /// concurrence ([feature.isConcurrencyCap]), **jamais construit par ce
 /// widget** — `_FeatureRow.build` le court-circuite entièrement pour cette
@@ -280,7 +283,11 @@ class _FeatureTrailing extends StatelessWidget {
         variant: SheetBadgeVariant.violet,
       );
     }
-    return SheetBadge(l10n.characterClassFeaturesCardLevelBadge(feature.level));
+    return SheetBadge(
+      feature.isUnlimited
+          ? l10n.classFeatureUnlimitedLabel
+          : l10n.characterClassFeaturesCardLevelBadge(feature.level),
+    );
   }
 }
 

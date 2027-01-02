@@ -87,9 +87,41 @@ abstract final class CharacterDetailRowMapper {
     return entityRow['traits'];
   }
 
+  /// Lignes `race_trait_limited_uses` d'une race (ou d'une sous-race) qui
+  /// valent pour un personnage d'édition [edition] — seul point de filtrage par
+  /// édition, commun à la lecture de la fiche et au repos.
+  ///
+  /// Suit le texte réellement affiché ([preferredTraitsRaw]) :
+  /// - [has2024Traits] (la race a un texte 2024) : seulement les lignes de
+  ///   [edition] ;
+  /// - sinon le même texte sert aux deux éditions, donc son compteur aussi,
+  ///   quelle que soit l'édition où il est enregistré. L'Aasimar, créé en 2014
+  ///   faute de texte 2024, n'avait sinon jamais ses compteurs, enregistrés en
+  ///   2024 (ticket Nexus #444). Un trait présent dans les deux éditions ne
+  ///   garde que la ligne de [edition].
+  static List<Map<String, dynamic>> limitedUseRowsFor(
+    List<Map<String, dynamic>> rows, {
+    required String edition,
+    required bool has2024Traits,
+  }) {
+    final own = [
+      for (final row in rows)
+        if (row['edition'] == edition) row,
+    ];
+    if (has2024Traits) return own;
+    final ownNames = {for (final row in own) row['trait_name']};
+    return [
+      ...own,
+      for (final row in rows)
+        if (row['edition'] != edition && !ownNames.contains(row['trait_name']))
+          row,
+    ];
+  }
+
   /// [limitedUseCatalog] : lignes brutes `race_trait_limited_uses` (`id,
   /// trait_name, uses_per_rest, counter_kind, min_level`) déjà filtrées par
   /// l'appelant à la race/sous-race/édition de CE personnage (voir
+  /// [limitedUseRowsFor] et
   /// `SupabaseCharacterRepository._buildCharacterDetailPayload`) — jamais la
   /// table entière. [usesRemaining] : `{race_trait_limited_use_id:
   /// uses_remaining}` déjà résolue depuis les lignes brutes
@@ -362,6 +394,24 @@ abstract final class CharacterDetailRowMapper {
       levels[subclassId.toString()] = (classRow['level'] as num?)?.toInt() ?? 0;
     }
     return levels;
+  }
+
+  /// `{subclass_id (stringifié): nom de LA CLASSE qui la porte}` — même
+  /// principe que [collectSubclassLevels], pour
+  /// `ClassFeatureRowMapper.ownerClassNameOf`. [classRows] : lignes
+  /// `character_classes`. Une classe sans nom résolu n'y contribue pas.
+  static Map<String, String> subclassClassNamesOf(
+    List<Map<String, dynamic>> classRows, {
+    required Map<String, String> classNames,
+  }) {
+    final names = <String, String>{};
+    for (final classRow in classRows) {
+      final subclassId = classRow['subclass_id'];
+      final className = classNames[classRow['class_id']?.toString()];
+      if (subclassId == null || className == null) continue;
+      names[subclassId.toString()] = className;
+    }
+    return names;
   }
 
   /// Édition de règles du personnage (`characters.edition`), `'2014'` par

@@ -2754,6 +2754,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get classFeatureInfoPanelPassiveLabel => 'Passive';
 
   @override
+  String get classFeatureUnlimitedLabel => 'Illimité';
+
+  @override
   String get classFeatureInfoPanelDescriptionLabel => 'DESCRIPTION';
 
   @override
@@ -3970,6 +3973,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String characterDetailNoSlotLeftMessage(int level) {
     return 'Plus d\'emplacement de niveau $level disponible.';
+  }
+
+  @override
+  String characterDetailNoUsesLeftMessage(String name) {
+    return 'Plus d\'utilisation disponible : $name.';
   }
 
   @override

@@ -30,7 +30,7 @@ Future<void> showClassFeatureInfoPanel(
     builder: (sheetContext) =>
         _ClassFeatureInfoPanelContent(feature: feature, canUse: canUse),
   );
-  if (shouldUse != true || !context.mounted) return;
+  if (shouldUse != true) return;
 
   onUseFeature(feature);
 }
@@ -49,7 +49,7 @@ class _ClassFeatureInfoPanelContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Aptitude passive : pas de compteur ni de bouton "Utiliser".
+    // Aptitude passive ou illimitée : pas de compteur ni de bouton "Utiliser".
     final isPassive = feature.isPassive;
     final remaining = isPassive ? 0 : feature.usesRemaining ?? feature.usesMax!;
     final exhausted = remaining <= 0;
@@ -73,7 +73,9 @@ class _ClassFeatureInfoPanelContent extends StatelessWidget {
             label: l10n.classFeatureInfoPanelUsesLabel,
             value:
                 ClassFeatureUsageFormatter.format(feature) ??
-                l10n.classFeatureInfoPanelPassiveLabel,
+                (feature.isUnlimited
+                    ? l10n.classFeatureUnlimitedLabel
+                    : l10n.classFeatureInfoPanelPassiveLabel),
           ),
           const SizedBox(height: AppSpacing.xs),
           _FeatureInfoRow(

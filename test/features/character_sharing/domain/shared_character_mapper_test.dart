@@ -132,6 +132,76 @@ void main() {
       ]);
     });
 
+    group('classFeatures : mêmes compteurs que la fiche du propriétaire '
+        '(ticket Nexus #444)', () {
+      Map<String, (int?, int?, bool)> counters(
+        Map<String, int> classes,
+        List<(int, String, int, int?)> features,
+      ) => {
+        for (final feature in mapSharedCharacterJson({
+          'character': {'id': 'char-1', 'name': 'Test'},
+          'classes': [
+            for (final MapEntry(:key, :value) in classes.entries)
+              {'class_id': key, 'class_name': key, 'level': value},
+          ],
+          'class_features': [
+            for (final (id, name, max, remaining) in features)
+              {
+                'id': id,
+                'name': name,
+                'level': id,
+                'uses_max': max,
+                'uses_remaining': remaining,
+                'rest_type': 'repos_court',
+              },
+          ],
+        }).classFeatures)
+          feature.name: (
+            feature.usesRemaining,
+            feature.usesMax,
+            feature.isUnlimited,
+          ),
+      };
+
+      test('un seul compteur par pouvoir, dépense du palier bas comprise', () {
+        expect(
+          counters(
+            {'Clerc': 6, 'Paladin': 4},
+            [
+              (2, 'Conduit divin', 1, 0),
+              (6, 'Conduit divin (2/repos)', 2, null),
+              (1, 'Sens divin', 1, null),
+            ],
+          ),
+          {'Conduit divin': (1, 2, false), 'Sens divin': (null, 1, false)},
+        );
+      });
+
+      test('totaux selon le niveau dans la classe, restant borné', () {
+        expect(
+          counters(
+            {'Barbare': 3, 'Ensorceleur': 9},
+            [(1, 'Rage', 2, 7), (2, 'Source de magie', 2, 4)],
+          ),
+          {'Rage': (3, 3, false), 'Source de magie': (4, 9, false)},
+        );
+      });
+
+      test('illimité au niveau 20', () {
+        expect(
+          counters(
+            {'Druide': 20},
+            [
+              (2, 'Forme sauvage', 2, 0),
+              (4, 'Forme sauvage améliorée', 2, 1),
+              (8, 'Forme sauvage améliorée', 2, 1),
+            ],
+          ),
+          {'Forme sauvage': (null, null, true)},
+        );
+      });
+    });
+
     test('fusionne les tokens de maîtrise d\'armure/armes de toutes les '
         'classes (multiclassage), dédupliqués', () {
       final detail = mapSharedCharacterJson({

@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/features/characters/domain/character_class_feature.dart';
 import 'package:personnages/features/characters/domain/magical_tinkering_property.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_class_features_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/limited_use_pips_row.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 
 Future<void> _pump(
@@ -499,6 +500,34 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  for (final (locale, label, level) in [
+    ('fr', 'Illimité', 'Niv. 1'),
+    ('en', 'Unlimited', 'Lvl. 1'),
+  ]) {
+    testWidgets('aptitude illimitée ($locale) : badge « $label », ni pastilles '
+        'ni niveau', (tester) async {
+      await _pump(
+        tester,
+        CharacterClassFeaturesCard(
+          features: const [
+            CharacterClassFeature(
+              id: 1,
+              name: 'Rage',
+              level: 1,
+              restType: 'repos_long',
+              isUnlimited: true,
+            ),
+          ],
+          onUseFeature: (_) {},
+        ),
+        locale: Locale(locale),
+      );
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(level), findsNothing);
+      expect(find.byType(LimitedUsePipsRow), findsNothing);
+    });
+  }
 }
 
 void _noop(CharacterClassFeature feature) {}

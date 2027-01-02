@@ -621,4 +621,48 @@ void main() {
       expect(ClassFeatureRowMapper.effectiveUsesMax(row, ownerLevel: 18), 6);
     });
   });
+
+  test('données incomplètes (ticket Nexus #444) : classe inconnue, nom ou '
+      'niveau absent, le nombre en base est gardé, sans erreur', () {
+    Map<String, (int?, int?)> counters({
+      String? className = 'Barbare',
+      String? name = 'Rage',
+      int? level = 5,
+      int? stored,
+    }) {
+      final classLevels = {'1': level ?? 0};
+      final rows = ClassFeatureRowMapper.filterAttained(
+        [
+          {
+            'id': 101,
+            'class_id': 1,
+            'level': 1,
+            'uses_per_rest': {'amount': 2, 'rest_type': 'repos_long'},
+          },
+        ],
+        classLevels: classLevels,
+        characterEdition: '2014',
+      );
+      return {
+        for (final feature in ClassFeatureRowMapper.toCharacterClassFeatures(
+          rows,
+          names: {'101': ?name},
+          descriptions: const {},
+          usesRemaining: {'101': ?stored},
+          classLevels: classLevels,
+          subclassLevels: const {},
+          classNames: {'1': ?className},
+          subclassClassNames: const {},
+        ))
+          feature.name: (feature.usesRemaining, feature.usesMax),
+      };
+    }
+
+    expect(counters(), {'Rage': (null, 3)});
+    expect(counters(className: null), {'Rage': (null, 2)});
+    expect(counters(className: 'Inventeur'), {'Rage': (null, 2)});
+    expect(counters(name: null, stored: 7), {'Aptitude #101': (2, 2)});
+    expect(counters(stored: -1), {'Rage': (0, 3)});
+    expect(counters(level: null), isEmpty);
+  });
 }

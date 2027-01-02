@@ -10,6 +10,9 @@
 // d'ambiguïté. Les selects vérifiés ici nomment donc la FK directe
 // (`!<table>_character_id_fkey`).
 //
+// Même précaution pour `races`/`subraces` joints à `race_trait_limited_uses`
+// au repos (#444), FK déclarées en ligne dans 20261222160000.
+//
 // Le faux serveur ignore le paramètre `select` : ces tests vérifient la
 // chaîne envoyée, jamais la résolution par un vrai PostgREST.
 
@@ -19,6 +22,7 @@ import 'package:personnages/core/cache/app_database.dart';
 import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
+import 'package:personnages/features/characters/domain/rest_type.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
@@ -33,6 +37,11 @@ const _inventoryEmbedHint =
     'character_inventory!character_inventory_character_id_fkey(';
 const _classOptionsEmbedHint =
     'character_class_options!character_class_options_character_id_fkey(';
+
+const _raceEmbedHint =
+    'races!race_trait_limited_uses_race_id_fkey(traits_2024)';
+const _subraceEmbedHint =
+    'subraces!race_trait_limited_uses_subrace_id_fkey(traits_2024)';
 
 /// Embed `character_inventory(`/`character_class_options(` SANS indice de FK
 /// (le nom de table directement suivi d'une parenthèse).
@@ -63,6 +72,8 @@ Map<String, dynamic> _characterRow() => {
   'max_hp': 12,
   'temporary_hp': 0,
   'armor_class_bonus': 0,
+  'race_id': 1,
+  'subrace_id': 2,
   'character_classes': <Map<String, dynamic>>[],
   'character_ability_scores': [
     {'ability_id': 'dex', 'score': 14},
@@ -127,5 +138,22 @@ void main() {
       'la FK directe', () async {
     await repository.fetchCharacterDetail(_characterId);
     _expectHintedEmbeds(firstCharactersSelect());
+  });
+
+  test('applyRest : texte 2024 de la race et de la sous-race joint par la FK '
+      'directe', () async {
+    await repository.applyRest(
+      characterId: _characterId,
+      type: RestType.long,
+      className: 'Clerc',
+    );
+    expect(
+      [
+        for (final request in server.requests)
+          if (request.table == 'race_trait_limited_uses')
+            _compact(request.query['select']!).split(',').last,
+      ],
+      [_raceEmbedHint, _subraceEmbedHint],
+    );
   });
 }

@@ -1,4 +1,5 @@
 import '../domain/character_class_feature.dart';
+import '../domain/class_feature_use_rules.dart';
 import '../domain/superiority_dice_progression.dart';
 
 /// Fonctions de mapping pures entre les lignes brutes renvoyées par
@@ -162,29 +163,50 @@ abstract final class ClassFeatureRowMapper {
     return null;
   }
 
-  /// `uses_per_rest->>'amount'` effectif pour [row], `null` pour une
-  /// aptitude passive — **override ciblé** pour "Supériorité martiale"
-  /// (Guerrier Maître de guerre, `class_features.choice_type ==
-  /// 'manoeuvre'`) : remplace la valeur statique de la base (RAW-exacte
-  /// seulement pour les niveaux 3-6) par la vraie table de progression RAW
-  /// (`SuperiorityDiceProgression.diceCountAt`), au niveau EFFECTIF du
-  /// personnage dans la classe/sous-classe porteuse ([ownerLevel], voir
-  /// [ownerLevelOf]) — voir la documentation de classe de
-  /// `domain/superiority_dice_progression.dart` pour le rationale complet de
-  /// cet override (pourquoi il est ciblé sur cette seule aptitude, repérée
-  /// par son `choice_type` globalement unique, plutôt qu'un mécanisme
-  /// générique). Partagé par [toCharacterClassFeature] (affichage de la
-  /// carte "APTITUDES DE CLASSE") et
-  /// `SupabaseCharacterRepository._rechargedAmount` (recharge au repos) —
-  /// les deux chemins doivent impérativement s'accorder, sans quoi un repos
-  /// rechargerait la réserve à un total différent de celui affiché.
+  /// Nom (français) de la classe qui porte [row], sous-classe comprise — même
+  /// résolution que [ownerLevelOf]. [classNames] : `{class_id: nom}` ;
+  /// [subclassClassNames] : `{subclass_id: nom de LA CLASSE qui la porte}`.
+  static String? ownerClassNameOf(
+    Map<String, dynamic> row, {
+    required Map<String, String> classNames,
+    required Map<String, String> subclassClassNames,
+  }) {
+    final classId = row['class_id'];
+    if (classId != null) return classNames[classId.toString()];
+    final subclassId = row['subclass_id'];
+    if (subclassId != null) return subclassClassNames[subclassId.toString()];
+    return null;
+  }
+
+  /// Utilisations de [row] au niveau [ownerLevel], `max` nul pour une
+  /// aptitude passive ou illimitée. Le nombre en base
+  /// (`uses_per_rest->>'amount'`) est fixe : deux corrections le remplacent.
   ///
-  /// Retombe sur la valeur statique de la base dans tous les autres cas :
-  /// [ownerLevel] non résolu (défensif), ou `choice_type` différent de
-  /// [SuperiorityDiceProgression.choiceType].
-  static int? effectiveUsesMax(
+  /// 1. "Supériorité martiale" (Guerrier Maître de guerre,
+  ///    `class_features.choice_type == 'manoeuvre'`, globalement unique) :
+  ///    table `SuperiorityDiceProgression.diceCountAt`, voir la documentation
+  ///    de classe de `domain/superiority_dice_progression.dart`.
+  /// 2. `ClassFeatureUseRules.usesAt` (Rage, Source de magie, Présage, Forme
+  ///    sauvage au niveau 20, ticket Nexus #444), par classe ([ownerClassName])
+  ///    et nom exact ([name]). Présage n'a pas encore de compteur en base : sa
+  ///    règle est sans effet d'ici là (#445).
+  ///
+  /// Le niveau est toujours celui de la classe qui porte l'aptitude
+  /// ([ownerLevel], voir [ownerLevelOf]), jamais le niveau total.
+  ///
+  /// Partagé par [toCharacterClassFeature] (affichage de la carte "APTITUDES DE
+  /// CLASSE") et `SupabaseCharacterRepository._rechargedAmount` (recharge au
+  /// repos) — les deux chemins doivent impérativement s'accorder, sans quoi un
+  /// repos rechargerait la réserve à un total différent de celui affiché.
+  ///
+  /// Retombe sur la valeur statique de la base dans tous les autres cas, et
+  /// quand [ownerLevel], [ownerClassName] ou [name] ne sont pas résolus
+  /// (défensif).
+  static ClassFeatureUses effectiveUses(
     Map<String, dynamic> row, {
     required int? ownerLevel,
+    String? ownerClassName,
+    String? name,
   }) {
     final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
     // Une aptitude sans `uses_per_rest` du tout reste passive quoi qu'il
@@ -192,14 +214,35 @@ abstract final class ClassFeatureRowMapper {
     // ne devrait jamais se produire en pratique, voir id747 en base, mais
     // cet override ne doit jamais, par lui-même, transformer une aptitude
     // passive en aptitude à usage limité).
-    if (usesPerRest == null) return null;
+    if (usesPerRest == null) return (max: null, unlimited: false);
     final staticAmount = (usesPerRest['amount'] as num?)?.toInt();
-    if (ownerLevel == null) return staticAmount;
-    if (row['choice_type'] != SuperiorityDiceProgression.choiceType) {
-      return staticAmount;
+    if (ownerLevel == null) return (max: staticAmount, unlimited: false);
+    if (row['choice_type'] == SuperiorityDiceProgression.choiceType) {
+      return (
+        max: SuperiorityDiceProgression.diceCountAt(ownerLevel),
+        unlimited: false,
+      );
     }
-    return SuperiorityDiceProgression.diceCountAt(ownerLevel);
+    return ClassFeatureUseRules.usesAt(
+      className: ownerClassName,
+      name: name,
+      level: ownerLevel,
+      staticMax: staticAmount,
+    );
   }
+
+  /// Raccourci de [effectiveUses] quand seul le total compte.
+  static int? effectiveUsesMax(
+    Map<String, dynamic> row, {
+    required int? ownerLevel,
+    String? ownerClassName,
+    String? name,
+  }) => effectiveUses(
+    row,
+    ownerLevel: ownerLevel,
+    ownerClassName: ownerClassName,
+    name: name,
+  ).max;
 
   /// Construit un [CharacterClassFeature] à partir d'une ligne brute
   /// `class_features` (déjà filtrée par [filterAttained]), des noms et
@@ -215,14 +258,16 @@ abstract final class ClassFeatureRowMapper {
   /// ex. `fetchLevelUpLevelData` — `'manoeuvre'` n'y apparaît de toute façon
   /// jamais, voir sa documentation) — transmis par
   /// `SupabaseCharacterRepository._mapCharacterDetailPayload` pour que la
-  /// carte "APTITUDES DE CLASSE" affiche le total RAW exact de "Supériorité
-  /// martiale" au niveau courant (voir [effectiveUsesMax]).
+  /// carte "APTITUDES DE CLASSE" affiche le total RAW exact au niveau courant
+  /// (voir [effectiveUses]). [ownerClassName] : voir [ownerClassNameOf], même
+  /// défaut.
   static CharacterClassFeature toCharacterClassFeature(
     Map<String, dynamic> row, {
     required Map<String, String> names,
     required Map<String, String> descriptions,
     required Map<String, int> usesRemaining,
     int? ownerLevel,
+    String? ownerClassName,
     // Résolu via [collectInnateSpellIds] + `translations` (`entity_type =
     // 'spell'`) — vide par défaut, comportement historique inchangé pour
     // tout appelant qui ne le fournit pas encore (badge "Sort : {nom}"
@@ -232,7 +277,14 @@ abstract final class ClassFeatureRowMapper {
   }) {
     final id = (row['id'] as num).toInt();
     final usesPerRest = row['uses_per_rest'] as Map<String, dynamic>?;
-    final usesMax = effectiveUsesMax(row, ownerLevel: ownerLevel);
+    final uses = effectiveUses(
+      row,
+      ownerLevel: ownerLevel,
+      ownerClassName: ownerClassName,
+      name: names[id.toString()],
+    );
+    final usesMax = uses.max;
+    final storedRemaining = usesRemaining[id.toString()];
     final innateSpellId = row['innate_spell_id'];
 
     return CharacterClassFeature(
@@ -240,7 +292,10 @@ abstract final class ClassFeatureRowMapper {
       name: names[id.toString()] ?? 'Aptitude #$id',
       level: (row['level'] as num?)?.toInt() ?? 0,
       usesMax: usesMax,
-      usesRemaining: usesMax != null ? usesRemaining[id.toString()] : null,
+      usesRemaining: usesMax == null || storedRemaining == null
+          ? null
+          : CharacterClassFeature.clampRemaining(storedRemaining, usesMax),
+      isUnlimited: uses.unlimited,
       restType: usesPerRest?['rest_type'] as String?,
       description: descriptions[id.toString()] ?? '',
       innateSpellName: innateSpellId == null
@@ -264,4 +319,43 @@ abstract final class ClassFeatureRowMapper {
       choiceType: row['choice_type'] as String?,
     );
   }
+
+  /// Aptitudes affichées pour les lignes [attainedRows] (sortie de
+  /// [filterAttained]) : [toCharacterClassFeature] sur chacune, puis une seule
+  /// aptitude par pouvoir (`ClassFeatureUseRules.collapseTiers`). Ordre non
+  /// garanti, à trier par l'appelant.
+  static List<CharacterClassFeature> toCharacterClassFeatures(
+    List<Map<String, dynamic>> attainedRows, {
+    required Map<String, String> names,
+    required Map<String, String> descriptions,
+    required Map<String, int> usesRemaining,
+    required Map<String, int> classLevels,
+    required Map<String, int> subclassLevels,
+    required Map<String, String> classNames,
+    required Map<String, String> subclassClassNames,
+    Map<String, String> innateSpellNames = const {},
+  }) => ClassFeatureUseRules.collapseTiers([
+    for (final row in attainedRows)
+      (
+        // Aptitude de sous-classe : jamais un palier d'une autre.
+        className: classNames[row['class_id']?.toString()],
+        feature: toCharacterClassFeature(
+          row,
+          names: names,
+          descriptions: descriptions,
+          usesRemaining: usesRemaining,
+          ownerLevel: ownerLevelOf(
+            row,
+            classLevels: classLevels,
+            subclassLevels: subclassLevels,
+          ),
+          ownerClassName: ownerClassNameOf(
+            row,
+            classNames: classNames,
+            subclassClassNames: subclassClassNames,
+          ),
+          innateSpellNames: innateSpellNames,
+        ),
+      ),
+  ]);
 }
