@@ -67,7 +67,7 @@ void main() {
     });
   });
 
-  testWidgets('caractéristiques : cinq icônes distinctes, à leur couleur', (
+  testWidgets('caractéristiques : six icônes distinctes, à leur couleur', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -76,6 +76,7 @@ void main() {
       for (final (id, color, x, y) in [
         ('str', AppColors.accentBrick, 12.0, 12.0),
         ('dex', AppColors.accentTeal, 9.0, 13.0),
+        ('con', AppColors.goldEnd, 12.0, 15.0),
         ('int', AppColors.accentBlue, 12.0, 12.0),
         ('wis', AppColors.accentViolet, 12.0, 12.0),
         ('cha', AppColors.accentBrick, 12.0, 14.0),
@@ -101,7 +102,7 @@ void main() {
           D20Glyph(),
           D20Glyph(size: 20),
           AbilityGlyph('dex'),
-          AbilityGlyph('con'),
+          AbilityGlyph('con', size: 10),
           AbilityGlyph('inconnue'),
         ],
       ),
@@ -109,12 +110,8 @@ void main() {
     expect(tester.getSize(find.byType(D20Glyph).first), const Size.square(14));
     expect(tester.getSize(find.byType(D20Glyph).last), const Size.square(20));
     expect(tester.getSize(find.byType(AbilityGlyph).first), const Size(9, 9));
-    for (final (index, id) in ['con', 'inconnue'].indexed) {
-      expect(AbilityGlyph.isDrawn(id), isFalse);
-      expect(
-        tester.getSize(find.byType(AbilityGlyph).at(index + 1)),
-        Size.zero,
-      );
-    }
+    expect(tester.getSize(find.byType(AbilityGlyph).at(1)), const Size(10, 10));
+    expect(AbilityGlyph.isDrawn('inconnue'), isFalse);
+    expect(tester.getSize(find.byType(AbilityGlyph).last), Size.zero);
   });
 }

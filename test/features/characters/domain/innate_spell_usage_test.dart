@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/rules/spell_status.dart';
 import 'package:personnages/features/characters/domain/character_spell_entry.dart';
+import 'package:personnages/features/characters/domain/character_spell_slot.dart';
 import 'package:personnages/features/characters/domain/innate_spell_usage.dart';
 import 'package:personnages/features/characters/domain/racial_innate_spell_traits.dart';
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
@@ -238,6 +239,67 @@ void main() {
     expect(copy.hasInnateRoute, isTrue);
     expect(copy.status, SpellStatus.known);
     expect(copy.innateUsesSpent, 1);
+  });
+
+  group('hasDualRoute (panneau « Infos » et carte « Sorts prêts »)', () {
+    const slot = CharacterSpellSlot(level: 1, total: 2, used: 0);
+    const spent = CharacterSpellSlot(level: 1, total: 2, used: 2);
+    const pact = CharacterSpellSlot(level: 1, total: 1, used: 0, isPact: true);
+
+    CharacterSpellEntry spell(
+      SpellStatus status, {
+      int level = 1,
+      bool hasInnateRoute = true,
+      bool legacy = false,
+      SpellGrantSource? grantSource,
+    }) => CharacterSpellEntry(
+      id: 1,
+      name: 'Test',
+      level: level,
+      school: '',
+      status: status,
+      hasInnateRoute: hasInnateRoute,
+      grantSource: grantSource,
+      racialInnate: RacialInnateSpellTraits(castableWithSlot: legacy),
+    );
+
+    test('sort à double route (D43) : oui, avec ou sans emplacement', () {
+      for (final slots in [
+        [slot],
+        [spent],
+        const <CharacterSpellSlot>[],
+      ]) {
+        for (final status in [SpellStatus.known, SpellStatus.prepared]) {
+          expect(InnateSpellUsage.hasDualRoute(spell(status), slots), isTrue);
+        }
+      }
+    });
+
+    test('seulement inné, Legs fiélon 2024 : oui dès qu’il a un emplacement de '
+        'son niveau, épuisé ou non, pacte compris', () {
+      final legacy = spell(SpellStatus.innate, legacy: true);
+      expect(InnateSpellUsage.hasDualRoute(legacy, [slot]), isTrue);
+      expect(InnateSpellUsage.hasDualRoute(legacy, [spent]), isTrue);
+      expect(InnateSpellUsage.hasDualRoute(legacy, [pact]), isTrue);
+      expect(InnateSpellUsage.hasDualRoute(legacy, const []), isFalse);
+    });
+
+    test('seulement inné, sans route « emplacement » : non', () {
+      expect(
+        InnateSpellUsage.hasDualRoute(spell(SpellStatus.innate), [slot]),
+        isFalse,
+      );
+    });
+
+    test('sans route innée, mineur, ou accordé par une sous-classe : non', () {
+      for (final entry in [
+        spell(SpellStatus.prepared, hasInnateRoute: false),
+        spell(SpellStatus.known, level: 0),
+        spell(SpellStatus.prepared, grantSource: SpellGrantSource.domain),
+      ]) {
+        expect(InnateSpellUsage.hasDualRoute(entry, [slot]), isFalse);
+      }
+    });
   });
 
   group(

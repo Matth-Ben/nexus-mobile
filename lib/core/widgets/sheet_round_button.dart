@@ -13,6 +13,11 @@ import 'sheet_glyph.dart';
 /// [glyph] ou, faute de dessin sur les planches, [icon] Material, en [color].
 /// Appuyé : fond [AppColors.parchmentCard], bordure [AppColors.woodMedium].
 ///
+/// [SheetRoundGlyph.gold] : action principale d'une ligne
+/// (`V3Perso.dc.html:230`, lancer un sort, 26, ticket Project #7 #420), fond
+/// [AppColors.primaryButtonGradient], dessin [AppColors.woodDark]. Appuyé : fond
+/// [AppColors.goldEnd] uni.
+///
 /// Dessin seul : le geste et le libellé lu sont à l'appelant, voir
 /// [SheetRoundButton].
 class SheetRoundGlyph extends StatelessWidget {
@@ -27,7 +32,18 @@ class SheetRoundGlyph extends StatelessWidget {
   }) : assert(
          (glyph == null) != (icon == null),
          'glyph ou icon, jamais les deux',
-       );
+       ),
+       isGold = false;
+
+  const SheetRoundGlyph.gold({
+    required SheetGlyph this.glyph,
+    required this.diameter,
+    required this.glyphSize,
+    this.pressed = false,
+    super.key,
+  }) : icon = null,
+       color = AppColors.woodDark,
+       isGold = true;
 
   final SheetGlyph? glyph;
   final IconData? icon;
@@ -35,6 +51,14 @@ class SheetRoundGlyph extends StatelessWidget {
   final double glyphSize;
   final Color color;
   final bool pressed;
+  final bool isGold;
+
+  Color? get _background => switch ((isGold, pressed)) {
+    (true, true) => AppColors.goldEnd,
+    (true, false) => null,
+    (false, true) => AppColors.parchmentCard,
+    (false, false) => AppColors.parchmentCardAlt,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +68,8 @@ class SheetRoundGlyph extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: pressed ? AppColors.parchmentCard : AppColors.parchmentCardAlt,
+          color: _background,
+          gradient: isGold && !pressed ? AppColors.primaryButtonGradient : null,
           border: Border.all(
             color: pressed ? AppColors.woodMedium : AppColors.woodLight,
             width: 1.5,
@@ -74,7 +99,18 @@ class SheetRoundButton extends StatefulWidget {
     required this.onPressed,
     this.boxSize,
     super.key,
-  });
+  }) : isGold = false;
+
+  /// Bouton [SheetRoundGlyph.gold].
+  const SheetRoundButton.gold({
+    required this.glyph,
+    required this.diameter,
+    required this.glyphSize,
+    required this.semanticLabel,
+    required this.onPressed,
+    super.key,
+  }) : boxSize = null,
+       isGold = true;
 
   final SheetGlyph glyph;
   final double diameter;
@@ -88,6 +124,8 @@ class SheetRoundButton extends StatefulWidget {
   /// Côté de la case, [diameter] par défaut.
   final double? boxSize;
 
+  final bool isGold;
+
   @override
   State<SheetRoundButton> createState() => _SheetRoundButtonState();
 }
@@ -99,6 +137,7 @@ class _SheetRoundButtonState extends State<SheetRoundButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
+    final pressed = enabled && (_pressed || _focused);
     return Semantics(
       container: true,
       button: true,
@@ -116,12 +155,19 @@ class _SheetRoundButtonState extends State<SheetRoundButton> {
             child: SizedBox.square(
               dimension: widget.boxSize ?? widget.diameter,
               child: Center(
-                child: SheetRoundGlyph(
-                  glyph: widget.glyph,
-                  diameter: widget.diameter,
-                  glyphSize: widget.glyphSize,
-                  pressed: enabled && (_pressed || _focused),
-                ),
+                child: widget.isGold
+                    ? SheetRoundGlyph.gold(
+                        glyph: widget.glyph,
+                        diameter: widget.diameter,
+                        glyphSize: widget.glyphSize,
+                        pressed: pressed,
+                      )
+                    : SheetRoundGlyph(
+                        glyph: widget.glyph,
+                        diameter: widget.diameter,
+                        glyphSize: widget.glyphSize,
+                        pressed: pressed,
+                      ),
               ),
             ),
           ),

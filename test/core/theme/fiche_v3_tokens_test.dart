@@ -30,7 +30,6 @@ void main() {
     });
 
     test('alias sans doublon de valeur', () {
-      expect(AppRadius.conditionsAddButton, AppRadius.badge);
       expect(AppRadius.segment, AppRadius.md);
     });
   });
@@ -200,6 +199,16 @@ void main() {
       ('skillAbility', AppTypography.skillAbility, 9, w7, 0, 10 / 9, c8a5a34),
       ('skillBonus', AppTypography.skillBonus, 13, w8, 0, normal, c2b1a10),
       ('tagRowLabel', AppTypography.tagRowLabel, 10.5, w7, 0, normal, c6b4226),
+      // V3Perso:197
+      (
+        'spellSlotLevelCompact',
+        AppTypography.spellSlotLevelCompact,
+        9,
+        w8,
+        0,
+        10 / 9,
+        c6b4226,
+      ),
       // V3Apt:36
       (
         'spellSlotLevel',
@@ -289,6 +298,8 @@ void main() {
         normal,
         const Color(0xFFF3E6C8),
       ),
+      // V3Perso:133
+      ('saveLabel', AppTypography.saveLabel, 8, w7, 0, 9 / 8, c6b4226),
       ('saveValue', AppTypography.saveValue, 13, w8, 0, 1.2, c2b1a10),
       ('abilityLabel', AppTypography.abilityLabel, 8.5, w7, 0, normal, c6b4226),
       ('abilityValue', AppTypography.abilityValue, 21, w8, 0, 1, c2b1a10),
@@ -314,6 +325,34 @@ void main() {
       ('hpPill', AppTypography.hpPill, 13.5, w8, 0, normal, c2b1a10),
       ('tempHpBadge', AppTypography.tempHpBadge, 9.5, w7, 0, normal, c2b1a10),
       ('actionChip', AppTypography.actionChip, 11, w7, 0, normal, c6b4226),
+      // FicheV2Multi:41-46
+      (
+        'classPillName',
+        AppTypography.classPillName,
+        11,
+        w7,
+        0,
+        normal,
+        const Color(0xFF3E2415),
+      ),
+      (
+        'classPillNameSecondary',
+        AppTypography.classPillNameSecondary,
+        11,
+        w6,
+        0,
+        normal,
+        c4a3120,
+      ),
+      (
+        'classPillLevel',
+        AppTypography.classPillLevel,
+        9.5,
+        w8,
+        0,
+        normal,
+        c2b1a10,
+      ),
       ('filterChip', AppTypography.filterChip, 10.5, w7, 0, normal, c6b4226),
       (
         'headerName',

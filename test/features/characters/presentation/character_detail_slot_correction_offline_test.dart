@@ -15,6 +15,7 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -31,6 +32,7 @@ import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
 import '../../../support/fake_slot_repository.dart';
 import '../../../support/sheet_button_finders.dart';
+import '../../../support/spell_row_finders.dart';
 
 const _ownerId = 'owner-1';
 
@@ -91,7 +93,7 @@ void main() {
   late FakeCharacterWriteServer server;
   late PendingCharacterWriteSyncer syncer;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {String tab = 'SORTS'}) async {
     SharedPreferences.setMockInitialValues({});
     db = AppDatabase(NativeDatabase.memory());
     connectivity = FakeConnectivityChecker();
@@ -147,7 +149,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SORTS'));
+    await tester.tap(find.text(tab));
     await tester.pumpAndSettle();
   }
 
@@ -240,6 +242,51 @@ void main() {
     expect(server.appliedWrites.single.table, 'character_spell_slots');
     expect(server.appliedWrites.single.body, {'slots_used': 1});
     expect(find.textContaining('modification en attente'), findsNothing);
+    await drain(tester);
+  });
+
+  testWidgets('hors ligne, bouton doré de « Sorts prêts » (ticket #420) : '
+      'lancer, annuler, relancer -> une entrée de file, un seul rejeu', (
+    tester,
+  ) async {
+    await pump(tester, tab: 'PERSO');
+    connectivity.goOffline();
+    await tester.pump();
+
+    final gold = inSpellRow('Boule de feu', find.byType(SheetRoundButton));
+    Future<Object?> queued() async {
+      final entries = await tester.runAsync(() => queue.allForOwner(_ownerId));
+      return entries!.single.payload['slotsUsed'];
+    }
+
+    // used 1 -> 2, double appui compris.
+    await tester.tap(gold);
+    await tester.tap(gold);
+    await settle(tester, done: () => shown('ANNULER'));
+    expect(await queued(), 2);
+
+    await tester.tap(find.text('ANNULER'));
+    await settle(tester);
+    expect(await queued(), 1);
+
+    await tester.tap(gold);
+    await settle(tester, done: () => shown('ANNULER'));
+    expect(await queued(), 2);
+    expect(server.writes, isEmpty);
+
+    connectivity.goOnline();
+    Set<String>? synced;
+    final running = syncer.sync().then((value) => synced = value);
+    for (var i = 0; i < 200 && synced == null; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await running;
+    await settle(tester);
+    expect(server.appliedWrites, hasLength(1));
+    expect(server.appliedWrites.single.body, {'slots_used': 2});
     await drain(tester);
   });
 

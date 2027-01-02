@@ -55,9 +55,6 @@ class CharacterSpellSlotsCard extends StatelessWidget {
   static const double _gap = 14;
   static const double _runGap = 6;
 
-  /// Entre « Niv. 1 » et ses points.
-  static const double _dotsGap = 6;
-
   /// Le contenu de la planche fait 18,5 de haut, ses textes 13.
   static const double _inset = 2.75;
 
@@ -91,7 +88,7 @@ class CharacterSpellSlotsCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  for (final slot in slots) _level(l10n, slot),
+                  for (final slot in slots) SpellSlotLevel(slot),
                 ],
               ),
             ),
@@ -105,40 +102,61 @@ class CharacterSpellSlotsCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _level(AppLocalizations l10n, CharacterSpellSlot slot) => Semantics(
-    container: true,
-    excludeSemantics: true,
-    label: slot.isPact
-        ? l10n.characterSpellsSectionPactSlotsSemanticLabel(
-            slot.remaining,
-            slot.total,
-            slot.level,
-          )
-        : l10n.characterSpellsSectionSlotLevelSemanticLabel(
-            slot.level,
-            slot.remaining,
-            slot.total,
+/// Emplacements d'un niveau, lus d'un bloc (« Niveau 1 : 3 sur 4 emplacements
+/// disponibles ») : « Niv. 1 ●●●○ » dans l'onglet « Sorts »
+/// (`V3Sorts.dc.html:47`), « NIV. 1 ●●●○ » plus petit avec
+/// [SpellSlotLevel.compact] dans la carte « Sorts prêts »
+/// (`V3Perso.dc.html:197`). Magie de pacte : « Pacte niv. 2 », points sarcelle.
+class SpellSlotLevel extends StatelessWidget {
+  const SpellSlotLevel(this.slot, {super.key}) : _compact = false;
+
+  const SpellSlotLevel.compact(this.slot, {super.key}) : _compact = true;
+
+  final CharacterSpellSlot slot;
+  final bool _compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final label = slot.isPact
+        ? l10n.characterSpellsSlotPactShortLabel(slot.level)
+        : l10n.characterSpellsSlotLevelShortLabel(slot.level);
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: slot.isPact
+          ? l10n.characterSpellsSectionPactSlotsSemanticLabel(
+              slot.remaining,
+              slot.total,
+              slot.level,
+            )
+          : l10n.characterSpellsSectionSlotLevelSemanticLabel(
+              slot.level,
+              slot.remaining,
+              slot.total,
+            ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: _compact ? 5 : 6,
+        children: [
+          Flexible(
+            child: Text(
+              _compact ? label.toUpperCase() : label,
+              style: _compact
+                  ? AppTypography.spellSlotLevelCompact
+                  : AppTypography.spellSlotLevel,
+            ),
           ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: _dotsGap,
-      children: [
-        Flexible(
-          child: Text(
-            slot.isPact
-                ? l10n.characterSpellsSlotPactShortLabel(slot.level)
-                : l10n.characterSpellsSlotLevelShortLabel(slot.level),
-            style: AppTypography.spellSlotLevel,
+          SpellSlotDots(
+            slot: slot,
+            filledColor: slot.isPact ? AppColors.accentTeal : AppColors.goldEnd,
           ),
-        ),
-        SpellSlotDots(
-          slot: slot,
-          filledColor: slot.isPact ? AppColors.accentTeal : AppColors.goldEnd,
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// Crayon de 13 à la hauteur d'une ligne de texte, zone de tap de 44×44.

@@ -33,6 +33,19 @@ abstract final class SpellRowSubtitleFormatter {
     ].where((part) => part.isNotEmpty).join(' · ');
   }
 
+  /// Carte « Sorts prêts » (`V3Perso.dc.html:204`, ticket Project #7 #420) :
+  /// « Action · 18 m », « Réaction », sans école ni origine.
+  static String formatReady(
+    CharacterSpellEntry spell, {
+    String separator = ' · ',
+  }) {
+    final text = [
+      castingTime(spell.castingTime),
+      range(spell.range),
+    ].where((part) => part.isNotEmpty).join(separator);
+    return text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+  }
+
   /// « 1 action » donne « action » ; de même pour « 1 action bonus » et
   /// « 1 réaction ». « 1 minute » reste entier.
   static String castingTime(String value) {

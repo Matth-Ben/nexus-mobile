@@ -34,7 +34,7 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 ### Ajouté
 
 - Onglet "Personnage" : nouvelle carte "SORTS PRÊTS" pour les personnages lanceurs de
-  sorts, listant les sorts actuellement prêts à être lancés groupés par niveau, avec le
+  sorts, listant les sorts actuellement prêts à être lancés triés par niveau, avec le
   DD de sauvegarde et le bonus d'attaque de sorts de chaque classe qui lance (un lanceur
   multiclassé, ex. Magicien/Occultiste, voit ses 2 DD/bonus d'attaque distincts, jamais un
   total fusionné) et un lien "Gérer ›" vers l'onglet "Sorts" — carte masquée pour un
@@ -175,6 +175,10 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
   bouclier harmonisé) sont désormais comptées, sur la fiche, la liste des personnages,
   l'onglet Membres du groupe et côté MJ (Grimoire) ; la CA affichée était trop basse de 1
   à 3 (ticket #400, D371). Nécessite la migration DeepCore PR #97.
+- Sorts : sur réseau lent, un second sort lancé depuis une fenêtre déjà ouverte pouvait ne pas dépenser
+  d'emplacement. Même chose pour deux lancers de suite depuis "Préparer mes sorts" (ticket #420).
+- Onglet "Perso" : toucher le modificateur sous une caractéristique (ex. "+3") lance le jet, comme le
+  cercle (ticket #420).
 
 ### Modifié
 
@@ -219,6 +223,13 @@ dans la Play Console (« Notes de version », 500 caractères max, balise
 - "Connexion impossible" a maintenant une flèche de retour (ticket #419).
 - Import depuis aidedd.org : "Valider le personnage" reste accessible sur un petit téléphone avec la police
   au maximum (ticket #419).
+- Onglet "Perso" refait d'après la maquette : portrait et points de vie, icônes des six caractéristiques,
+  Repos, Histoire et états sur une ligne, jets de sauvegarde, pastilles de classes. Avec une grande police,
+  plus aucune valeur n'est coupée ni recouverte (ticket #420).
+- "Sorts prêts" montre les emplacements restants, le niveau et les dés de chaque sort. Le bouton doré lance
+  un sort sans passer par l'onglet "Sorts", avec le même message pour annuler. Si un lancer gratuit est
+  encore disponible (Legs fiélon), il laisse choisir entre le gratuit et l'emplacement (ticket #420).
+- Arme de pacte : toucher l'arme lance ses dégâts (ticket #420).
 - Onglet "Sorts" refait d'après la maquette : bonus d'attaque, DD et caractéristique en trois
   tuiles, emplacements sur une ligne, décompte des sorts préparés avec sa jauge, puis une carte
   par niveau. Le rond à gauche d'un sort montre s'il est préparé, à préparer ou toujours prêt,

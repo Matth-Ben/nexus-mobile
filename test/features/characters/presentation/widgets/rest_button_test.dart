@@ -1,90 +1,120 @@
-// Tests de widget de `RestButton` (ticket Project #7 #348, point 4, qui
-// remplace `RestPillButton` du ticket #346 point 7) : rectangle à coins
-// arrondis, bordure PLEINE, icône lune, texte non majuscule.
+// `RestButton` et `HistoryButton` (`V3Perso.dc.html:120-121`, tickets Project #7
+// #348, #368 et #420) : même dessin, à l'icône et au libellé près.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
+import 'package:personnages/core/theme/app_typography.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
+import 'package:personnages/features/characters/presentation/widgets/history_button.dart';
 import 'package:personnages/features/characters/presentation/widgets/rest_button.dart';
 
-Future<void> _pump(
-  WidgetTester tester, {
-  String label = 'Repos',
-  VoidCallback? onPressed,
-}) {
-  return tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: RestButton(label: label, onPressed: onPressed),
+import '../../../../core/widgets/display_scale_helpers.dart';
+import '../../../../support/sheet_glyph_finders.dart';
+import '../../../../support/tap_zone.dart';
+
+Future<void> _pump(WidgetTester tester, Widget button) => tester.pumpWidget(
+  MaterialApp(
+    home: Scaffold(
+      body: TapTargetHost(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Align(alignment: Alignment.topLeft, child: button),
+        ),
       ),
     ),
-  );
-}
+  ),
+);
 
 void main() {
-  testWidgets('affiche le libellé tel quel (PAS en majuscules, contrairement '
-      'à SecondaryButton)', (tester) async {
-    await _pump(tester);
+  setUpAll(loadAppFonts);
 
-    expect(find.text('Repos'), findsOneWidget);
-    expect(find.text('REPOS'), findsNothing);
+  for (final (label, glyph, width, build) in [
+    (
+      'Repos',
+      SheetGlyph.moon,
+      74.0,
+      (VoidCallback onPressed) =>
+          RestButton(label: 'Repos', onPressed: onPressed),
+    ),
+    (
+      'Histoire',
+      SheetGlyph.story,
+      83.7,
+      (VoidCallback onPressed) =>
+          HistoryButton(label: 'Histoire', onPressed: onPressed),
+    ),
+  ]) {
+    group(label, () {
+      testWidgets('dessin de la planche', (tester) async {
+        await _pump(tester, build(() {}));
+
+        final button = find.byWidgetPredicate(
+          (w) => w is RestButton || w is HistoryButton,
+        );
+        final size = tester.getSize(button);
+        expect(size.height, 30);
+        expect(size.width, closeTo(width, 0.5));
+
+        final box = tester.widget<Container>(
+          find.descendant(of: button, matching: find.byType(Container)),
+        );
+        final decoration = box.decoration! as BoxDecoration;
+        expect(decoration.color, AppColors.parchmentCardAlt);
+        expect(decoration.borderRadius, BorderRadius.circular(6));
+        expect(
+          decoration.border,
+          Border.all(color: AppColors.woodLight, width: 1.5),
+        );
+
+        final icon = tester.widget<SheetGlyphIcon>(findSheetGlyph(glyph));
+        expect(icon.size, 12);
+        expect(icon.color, AppColors.textSecondary);
+        // Tel quel, sans majuscules.
+        final text = find.text(label);
+        expect(tester.widget<Text>(text).style, AppTypography.actionChip);
+        expect(
+          tester.getRect(text).left -
+              tester.getRect(findSheetGlyph(glyph)).right,
+          closeTo(6, 0.01),
+        );
+      });
+
+      testWidgets('zone de toucher de 44 sans agrandir le dessin', (
+        tester,
+      ) async {
+        var taps = 0;
+        await _pump(tester, build(() => taps++));
+        expect(tapZone(tester, find.byType(TapTargetExtender)).height, 44);
+        await tester.tap(find.text(label));
+        expect(taps, 1);
+      });
+    });
+  }
+
+  testWidgets('grande police : le bouton grandit avec son texte', (
+    tester,
+  ) async {
+    await useScaledView(tester, scale: 2, width: 320);
+    await _pump(tester, RestButton(label: 'Repos', onPressed: () {}));
+    expect(tester.takeException(), isNull);
+    final button = tester.getRect(find.byType(RestButton));
+    final text = tester.getRect(find.text('Repos'));
+    expect(button.height, greaterThan(30));
+    expect(text.top, greaterThanOrEqualTo(button.top + 4));
+    expect(text.bottom, lessThanOrEqualTo(button.bottom - 4));
   });
 
-  testWidgets('affiche une icône lune', (tester) async {
-    await _pump(tester);
-
-    expect(find.byIcon(Icons.bedtime), findsOneWidget);
-  });
-
-  testWidgets(
-    'rectangle à coins arrondis, bordure PLEINE (pas pointillée, ticket '
-    '#348 point 4 : contre RestPillButton, pilule pointillée)',
-    (tester) async {
-      await _pump(tester);
-
-      final decoration =
-          tester
-                  .widgetList<Container>(find.byType(Container))
-                  .firstWhere((c) => c.decoration != null)
-                  .decoration!
-              as BoxDecoration;
-      expect(decoration.border, isA<Border>());
-      final border = decoration.border! as Border;
-      expect(border.top.width, 1.5);
-      expect(border.top.color, AppColors.gaugeTrackBorder);
-      expect(decoration.color, AppColors.parchmentCardAlt);
-      // `radius.md` (4-5px du design système), pas 999 (pilule).
-      final radius = decoration.borderRadius! as BorderRadius;
-      expect(radius.topLeft.x, lessThan(10));
-    },
-  );
-
-  testWidgets('tap appelle onPressed quand non null', (tester) async {
-    var taps = 0;
-    await _pump(tester, onPressed: () => taps++);
-
-    await tester.tap(find.text('Repos'));
-
-    expect(taps, 1);
-  });
-
-  testWidgets('onPressed null : désactivé (aucune exception au tap, zone '
-      'visuellement atténuée)', (tester) async {
-    await _pump(tester);
+  testWidgets('« Repos » sans action : atténué et inerte', (tester) async {
+    await _pump(tester, const RestButton(label: 'Repos', onPressed: null));
 
     await tester.tap(find.text('Repos'), warnIfMissed: false);
     expect(tester.takeException(), isNull);
-
-    final opacity = tester.widget<Opacity>(find.byType(Opacity));
-    expect(opacity.opacity, lessThan(1));
-  });
-
-  testWidgets('hauteur minimale 30dp (contre 48 avant ce correctif, valeur '
-      'pixel-exacte de la maquette)', (tester) async {
-    await _pump(tester, onPressed: () {});
-
-    final size = tester.getSize(find.byType(RestButton));
-    expect(size.height, greaterThanOrEqualTo(30));
-    expect(size.height, lessThan(48));
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.6);
+    expect(
+      tester.widget<TapTargetExtender>(find.byType(TapTargetExtender)).enabled,
+      isFalse,
+    );
   });
 }

@@ -4,6 +4,23 @@ import 'package:personnages/features/characters/domain/character_spell_entry.dar
 import 'package:personnages/features/characters/domain/spell_grant_source.dart';
 import 'package:personnages/features/characters/domain/spell_row_subtitle_formatter.dart';
 
+CharacterSpellEntry _spell({
+  String castingTime = '1 action',
+  String range = '18 mètres',
+  bool ritual = false,
+  SpellGrantSource? grantSource,
+}) => CharacterSpellEntry(
+  id: 1,
+  name: 'Test',
+  level: 1,
+  school: 'peu importe',
+  status: SpellStatus.known,
+  castingTime: castingTime,
+  range: range,
+  ritual: ritual,
+  grantSource: grantSource,
+);
+
 String _format({
   String? school = 'Évocation',
   String castingTime = '1 action',
@@ -11,12 +28,7 @@ String _format({
   bool ritual = false,
   SpellGrantSource? grantSource,
 }) => SpellRowSubtitleFormatter.format(
-  CharacterSpellEntry(
-    id: 1,
-    name: 'Test',
-    level: 1,
-    school: 'peu importe',
-    status: SpellStatus.known,
+  _spell(
     castingTime: castingTime,
     range: range,
     ritual: ritual,
@@ -27,6 +39,36 @@ String _format({
 );
 
 void main() {
+  group('formatReady (carte « Sorts prêts », V3Perso.dc.html:204)', () {
+    for (final (castingTime, range, expected) in [
+      ('1 action', '18 mètres', 'Action · 18 m'),
+      ('1 action bonus', 'Contact', 'Action bonus · contact'),
+      ('1 réaction', 'Personnelle', 'Réaction'),
+      ('', '18 mètres', '18 m'),
+      ('', 'Contact', 'Contact'),
+      ('', '', ''),
+    ]) {
+      test('« $castingTime », « $range » : « $expected »', () {
+        expect(
+          SpellRowSubtitleFormatter.formatReady(
+            _spell(castingTime: castingTime, range: range),
+          ),
+          expected,
+        );
+      });
+    }
+
+    test('ni école, ni rituel, ni origine ; séparateur au choix', () {
+      expect(
+        SpellRowSubtitleFormatter.formatReady(
+          _spell(ritual: true, grantSource: SpellGrantSource.domain),
+          separator: ', ',
+        ),
+        'Action, 18 m',
+      );
+    });
+  });
+
   group('format', () {
     test('école, temps, portée', () {
       expect(_format(), 'Évocation · action · 18 m');

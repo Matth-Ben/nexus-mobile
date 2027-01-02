@@ -313,3 +313,10 @@ jamais dans `character_class_options`.
 | ID | Constat | Gravité | Correction | État |
 |---|---|---|---|---|
 | D423 | Relevé le 30/12/2026 par `dev-flutter` (ticket #417), antérieur au ticket : le bas fixe de la page de vérification de l'import XML (`xml_import_review_screen.dart`, `_buildContent`) déborde de 212 px à ×3,0 sur 320×568. VALIDER LE PERSONNAGE sort de l'écran : l'import ne peut pas être terminé dans ce réglage | B (cas rare : petit téléphone et police maximale) | Utiliser `FooterScrollView` (`lib/core/widgets/footer_scroll_view.dart`), créé par le #417 pour ce cas | Traité par le #419 : pied dans `FooterScrollView` |
+
+## Traités par le ticket #420 (onglet Perso, 01/01/2027)
+
+| ID | Constat | Gravité | Correction | État |
+|---|---|---|---|---|
+| D408 | Relevé le 29/12/2026 par `dev-flutter` (ticket #416) : dans la carte « ARMES ÉQUIPÉES », la pastille « EN MAIN » et le lien « Prendre en main » sont collés au titre du set au lieu d'être calés à droite (`V3Perso.dc.html:163, :180`). Le `Wrap(spaceBetween)` de `_WeaponSlotSection` est dans une `Column` alignée à gauche et se réduit à son contenu. Antérieur au ticket. Même montage pour le compteur « SORTS PRÉPARÉS » (`PreparedSpellsCounter`, `V3Sorts.dc.html:54-57`) | B (écart à la planche) | À reprendre avec la refonte de ces cartes (#420 pour les armes, #423 pour les sorts), par exemple avec `SheetCardGroupLabel` | Fait. Carte « ARMES ÉQUIPÉES » corrigée le 30/12/2026 (ticket #416, `SheetCardGroupLabel`, bord droit à 14 du bord de la carte). Compteur « SORTS PRÉPARÉS » refait avec l'onglet Sorts (ticket #417, lot 2). Revu à l'image planche / app le 01/01/2027 (ticket #420) |
+| D457 | Relevé le 01/01/2027 par `dev-flutter` (ticket #419), antérieur : sur Perso en 320 de large avec la police à ×3, les modificateurs sous les caractéristiques sont coupés et la pastille des PV recouvre CON et CHA | B (valeurs illisibles pour un joueur en grande police) | À faire avec le #420 | Fait par le ticket #420 : pastille des modificateurs centrée sur son point et agrandie jusqu'à ×1,4, pastille des PV sous les cercles dès ×1,5 ; testé à 320×568 en ×1, ×1,5, ×2 et ×3 |

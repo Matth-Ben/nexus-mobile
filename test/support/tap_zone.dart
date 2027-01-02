@@ -13,23 +13,57 @@ const double _step = 0.25;
   WidgetTester tester,
   Finder target,
 ) {
-  final detector = find.descendant(of: target, matching: find.byType(Listener));
-  final listener = tester.renderObject(detector);
-  final rect = tester.getRect(detector);
+  final rect = tester.getRect(_detectorOf(target));
   final x = rect.left + rect.width / 4;
+  final (start, end) = _span(
+    tester,
+    target,
+    from: rect.top - 60,
+    to: rect.bottom + 60,
+    at: (y) => Offset(x, y),
+  );
+  return (top: start, bottom: end, height: _rounded(end - start));
+}
+
+/// Comme [tapZone], en largeur, à mi-hauteur de [target].
+({double left, double right, double width}) tapZoneAcross(
+  WidgetTester tester,
+  Finder target,
+) {
+  final rect = tester.getRect(_detectorOf(target));
+  final (start, end) = _span(
+    tester,
+    target,
+    from: rect.left - 60,
+    to: rect.right + 60,
+    at: (x) => Offset(x, rect.center.dy),
+  );
+  return (left: start, right: end, width: _rounded(end - start));
+}
+
+/// Au pas près, sans le reste des calculs en virgule flottante.
+double _rounded(double length) => (length / _step).round() * _step;
+
+Finder _detectorOf(Finder target) =>
+    find.descendant(of: target, matching: find.byType(Listener));
+
+(double, double) _span(
+  WidgetTester tester,
+  Finder target, {
+  required double from,
+  required double to,
+  required Offset Function(double) at,
+}) {
+  final listener = tester.renderObject(_detectorOf(target));
   final hits = [
-    for (var y = rect.top - 60; y < rect.bottom + 60; y += _step)
+    for (var v = from; v < to; v += _step)
       if (tester
-          .hitTestOnBinding(Offset(x, y))
+          .hitTestOnBinding(at(v))
           .path
           .any((entry) => entry.target == listener))
-        y,
+        v,
   ];
-  final zone = (
-    top: hits.first,
-    bottom: hits.last + _step,
-    height: hits.length * _step,
-  );
-  expect(zone.height, zone.bottom - zone.top, reason: 'zone sans trou');
-  return zone;
+  final end = hits.first + hits.length * _step;
+  expect(hits.last + _step, closeTo(end, 0.01), reason: 'zone sans trou');
+  return (hits.first, end);
 }

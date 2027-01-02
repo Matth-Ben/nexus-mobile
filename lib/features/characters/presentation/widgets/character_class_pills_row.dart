@@ -3,24 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sheet_glyph.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/character_detail_class_row.dart';
 
-/// Ligne de pastilles de classe (ticket Project #7 #340, spec visuelle
-/// direction-artistique section 2) — visible UNIQUEMENT pour un personnage
-/// multiclassé (`detail.classes.length > 1`, voir l'appelant
-/// `character_detail_screen.dart`) : pastille principale dorée (nom complet
-/// TOUJOURS, même au-delà de 3 classes) puis les classes secondaires à la
-/// suite, tronquées à 3 lettres MAJUSCULES seulement si le personnage compte
-/// plus de 3 classes (`FicheV2Multi5`) — nom complet sinon
-/// (`FicheV2Multi`/`FicheV2Classes`, 3 classes).
+/// Pastilles de classes de l'onglet « Perso », pour un personnage multiclassé
+/// (`FicheV2Multi.dc.html:38-53` à trois classes, `FicheV2Multi5.dc.html:38-61`
+/// à cinq, tickets Project #7 #340 et #420) : la principale en doré, puis les
+/// secondaires, chacune avec son niveau dans un rond.
 ///
-/// Toute la ligne est UN SEUL geste tappable (≥44dp), même pattern
-/// "défilement horizontal + chevron d'affordance" que
-/// [ConditionsScrollStrip] (`condition_chips.dart`) — même consolidation
-/// mono/multiclasse : [onTap] ouvre `showCharacterClassesSheet`, exactement
-/// comme un tap sur la bulle de niveau du composite radial
-/// (`CharacterRadialVitalsHub`).
+/// Au-delà de trois classes, les secondaires sont abrégées à trois lettres ;
+/// la principale garde toujours son nom entier. La rangée défile si elle ne
+/// tient pas.
+///
+/// Toute la rangée est un seul bouton, de 24 de haut pour 44 de zone de
+/// toucher : il faut un `TapTargetHost` autour.
 class CharacterClassPillsRow extends StatelessWidget {
   const CharacterClassPillsRow({
     required this.classes,
@@ -28,62 +26,55 @@ class CharacterClassPillsRow extends StatelessWidget {
     super.key,
   });
 
-  /// Toutes les lignes `character_classes` du personnage — l'appelant ne
-  /// monte ce widget que si `classes.length > 1` (voir la documentation de
-  /// classe), mais ce widget reste défensif (ne plante pas sur une liste
-  /// plus courte, affiche simplement ce qu'il y a).
+  /// Toutes les classes du personnage.
   final List<CharacterDetailClassRow> classes;
 
+  /// Ouvre « Classes & niveaux », comme le médaillon de niveau.
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final truncate = classes.length > 3;
+    final compact = classes.length > 3;
+    final gap = compact ? 4.0 : 5.0;
 
-    return Semantics(
-      container: true,
-      button: true,
-      label: l10n.characterClassesSheetTitle,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < classes.length; i++) ...[
-                            if (i > 0) const SizedBox(width: AppSpacing.xs),
-                            _ClassPill(
-                              row: classes[i],
-                              truncated: truncate && !classes[i].isPrimary,
-                            ),
-                          ],
-                        ],
-                      ),
+    return TapTargetExtender(
+      child: Semantics(
+        container: true,
+        button: true,
+        label: l10n.characterClassesSheetTitle,
+        excludeSemantics: true,
+        onTap: onTap,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: Row(
+              spacing: gap,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: gap,
+                      children: [
+                        for (final row in classes)
+                          _ClassPill(
+                            row: row,
+                            gap: gap,
+                            abbreviated: compact && !row.isPrimary,
+                          ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.xs),
-                  const Icon(
-                    Icons.chevron_right,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                ],
-              ),
+                ),
+                const SheetGlyphIcon(
+                  SheetGlyph.chevron,
+                  size: 12,
+                  color: AppColors.textMuted,
+                ),
+              ],
             ),
           ),
         ),
@@ -93,43 +84,69 @@ class CharacterClassPillsRow extends StatelessWidget {
 }
 
 class _ClassPill extends StatelessWidget {
-  const _ClassPill({required this.row, required this.truncated});
+  const _ClassPill({
+    required this.row,
+    required this.gap,
+    required this.abbreviated,
+  });
+
+  static const double _height = 24;
+  static const double _levelSize = 16;
 
   final CharacterDetailClassRow row;
-  final bool truncated;
+
+  /// Écart entre le nom et le niveau.
+  final double gap;
+  final bool abbreviated;
 
   @override
   Widget build(BuildContext context) {
-    final label = truncated
-        ? row.className
-              .substring(0, row.className.length.clamp(0, 3))
-              .toUpperCase()
-        : row.className;
+    final name = row.className;
+    final isPrimary = row.isPrimary;
+    // Le rond grandit avec le chiffre, la rangée défile.
+    final levelSize = MediaQuery.textScalerOf(context).scale(_levelSize);
 
     return Container(
-      // Horizontal `AppSpacing.md` (contre `sm`, ticket Project #7 #346,
-      // point 10) — comparaison directe à la maquette "FicheV2Multi" (variante
-      // multiclasse) : les pastilles paraissaient trop petites.
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.xs,
-      ),
+      constraints: const BoxConstraints(minHeight: _height),
+      padding: EdgeInsets.only(left: abbreviated ? 7 : 9, right: 4),
       decoration: BoxDecoration(
-        color: row.isPrimary ? AppColors.goldStart : AppColors.parchmentCard,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: row.isPrimary ? AppColors.goldEnd : AppColors.woodLight,
-          width: row.isPrimary ? AppBorders.cardEmphasis : AppBorders.card,
-        ),
+        color: AppColors.parchmentCard,
+        gradient: isPrimary ? AppColors.primaryButtonGradient : null,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.woodLight, width: 1.5),
       ),
-      child: Text(
-        '$label ${row.level}',
-        style: AppTypography.body(
-          // 14 (contre 12, point 10) — même comparaison maquette.
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: AppColors.woodDark,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: gap,
+        children: [
+          Text(
+            abbreviated
+                ? name.substring(0, name.length.clamp(0, 3)).toUpperCase()
+                : name,
+            style: isPrimary
+                ? AppTypography.classPillName
+                : AppTypography.classPillNameSecondary,
+          ),
+          Container(
+            width: levelSize,
+            height: levelSize,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isPrimary
+                  ? AppColors.woodDark
+                  : AppColors.parchmentCardAlt,
+            ),
+            child: Text(
+              '${row.level}',
+              style: AppTypography.classPillLevel.copyWith(
+                color: isPrimary
+                    ? AppColors.textOnWood
+                    : AppColors.abilityModifierPillText,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

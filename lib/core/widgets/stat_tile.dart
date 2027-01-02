@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import 'sheet_glyph.dart';
 
 /// État visuel d'une [StatTile].
 enum StatTileVariant {
@@ -53,6 +54,7 @@ class StatTile extends StatelessWidget {
   const StatTile({
     required this.label,
     required this.value,
+    this.valueGlyph,
     this.textValue = false,
     this.valueSuffix,
     this.variant = StatTileVariant.standard,
@@ -67,6 +69,10 @@ class StatTile extends StatelessWidget {
 
   final String label;
   final String value;
+
+  /// Glyphe dessiné à la place de [value], qui n'est plus que le texte lu par
+  /// un lecteur d'écran (ticket Project #7 #420).
+  final SheetGlyph? valueGlyph;
 
   /// `true` : valeur en mot ou unité (13/800) plutôt qu'en nombre (15/800).
   final bool textValue;
@@ -148,7 +154,10 @@ class StatTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  Text(value, maxLines: 1, style: valueStyle),
+                  if (valueGlyph case final glyph?)
+                    _glyphValue(context, glyph, valueStyle)
+                  else
+                    Text(value, maxLines: 1, style: valueStyle),
                   if (suffix != null) ...[
                     const SizedBox(width: AppSpacing.xs),
                     Text(suffix, maxLines: 1, style: AppTypography.statSuffix),
@@ -185,6 +194,29 @@ class StatTile extends StatelessWidget {
       // Sans libellé de remplacement, l'action vient de l'`InkWell`.
       onTap: replaced ? handler : null,
       child: tile,
+    );
+  }
+
+  /// [glyph] au corps du texte qu'il remplace, centré dans une ligne de même
+  /// hauteur : le libellé reste aligné sur celui des tuiles voisines. À 15, la
+  /// coche a la largeur de celle de la planche, un caractère dont le dessin
+  /// dépend de la police de repli (`V3Perso.dc.html:47`).
+  Widget _glyphValue(BuildContext context, SheetGlyph glyph, TextStyle style) {
+    return Semantics(
+      label: value,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Donne à la ligne la hauteur d'un vrai texte (un texte vide est
+          // arrondi autrement).
+          Text(' ', style: style),
+          SheetGlyphIcon(
+            glyph,
+            size: MediaQuery.textScalerOf(context).scale(style.fontSize!),
+            color: _valueColor,
+          ),
+        ],
+      ),
     );
   }
 }

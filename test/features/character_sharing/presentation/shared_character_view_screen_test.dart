@@ -19,11 +19,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:personnages/core/rules/spell_status.dart';
+import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/widgets/bottom_tab_bar.dart';
 import 'package:personnages/core/widgets/primary_button.dart';
 import 'package:personnages/core/widgets/secondary_button.dart';
 import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/sheet_list_row.dart';
+import 'package:personnages/core/widgets/sheet_round_button.dart';
 import 'package:personnages/core/widgets/sheet_search_field.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 import 'package:personnages/features/character_sharing/data/character_sharing_repository.dart';
@@ -45,10 +47,12 @@ import 'package:personnages/features/characters/domain/character_skill_row.dart'
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
 import 'package:personnages/features/characters/domain/proficiency_catalog.dart';
 import 'package:personnages/features/characters/presentation/providers/proficiency_catalog_providers.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_radial_vitals_hub.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_detail_tab_bar.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_equipped_weapons_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_inventory_header_actions.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/character_ready_spells_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_spell_slots_card.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_stat_pills_row.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
@@ -331,14 +335,14 @@ void main() {
     expect(find.text('CA'), findsOneWidget);
     expect(find.text('INITIATIVE'), findsOneWidget);
     expect(find.text('INSPIRATION'), findsOneWidget);
-    expect(find.text('✓'), findsOneWidget);
+    expect(findSheetGlyph(SheetGlyph.check), findsOneWidget);
 
     // Tap sans effet : pas d'InkWell/Material tappable pour cette tuile
     // en lecture seule (`onTapInspiration` non fourni par cet écran).
     await tester.tap(find.text('INSPIRATION'), warnIfMissed: false);
     await tester.pumpAndSettle();
 
-    expect(find.text('✓'), findsOneWidget);
+    expect(findSheetGlyph(SheetGlyph.check), findsOneWidget);
   });
 
   testWidgets('armorClassBonus != 0 : affiche le suffixe signé, tuile "CA" non '
@@ -435,7 +439,13 @@ void main() {
 
       expect(find.byType(ConditionDotChip), findsNWidgets(6));
       expect(find.byType(ConditionsAddSquareButton), findsNothing);
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ConditionsScrollStrip),
+          matching: findSheetGlyph(SheetGlyph.chevron),
+        ),
+        findsNothing,
+      );
       // `RestButton` reste affiché (pour la cohérence visuelle avec la
       // fiche authentifiée), mais désactivé : `onPressed` nul.
       final restButton = tester.widget<RestButton>(find.byType(RestButton));
@@ -461,6 +471,13 @@ void main() {
 
       expect(find.byType(ConditionDotChip), findsNothing);
       expect(find.byType(ConditionsAddSquareButton), findsNothing);
+      // Rien après « Histoire », pas même le filet.
+      expect(
+        tester
+            .widgetList<Container>(find.byType(Container))
+            .where((c) => c.color == AppColors.dividerMuted),
+        isEmpty,
+      );
       final restButton = tester.widget<RestButton>(find.byType(RestButton));
       expect(restButton.onPressed, isNull);
     });
@@ -550,11 +567,13 @@ void main() {
       await pumpSharedView(tester);
       await tester.pumpAndSettle();
 
-      final abilityInkWell = find.ancestor(
-        of: find.text('FOR'),
-        matching: find.byType(InkWell),
+      // « FOR » est aussi une case des jets de sauvegarde.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(CharacterRadialVitalsHub),
+          matching: find.text('FOR'),
+        ),
       );
-      await tester.tap(abilityInkWell);
       await tester.pumpAndSettle();
 
       expect(find.text('FORCE'), findsOneWidget);
@@ -1313,6 +1332,43 @@ void main() {
     });
   });
 
+  testWidgets('carte "SORTS PRÊTS" en lecture seule : emplacements affichés, '
+      'aucun bouton pour lancer, « Infos » par la ligne', (tester) async {
+    fakeRepository.detailToReturn = _baseDetail.copyWith(
+      classes: _preparingClass,
+      spells: const [
+        CharacterSpellEntry(
+          id: 1,
+          name: 'Bouclier',
+          level: 1,
+          school: 'Abjuration',
+          status: SpellStatus.prepared,
+        ),
+      ],
+      spellSlots: const [CharacterSpellSlot(level: 1, total: 4, used: 2)],
+    );
+    await pumpSharedView(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CharacterReadySpellsCard), findsOneWidget);
+    expect(find.text('NIV. 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(CharacterReadySpellsCard),
+        matching: find.byType(SheetRoundButton),
+      ),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(spellRow('Bouclier'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bouclier'));
+    await tester.pumpAndSettle();
+    expect(find.text('BOUCLIER'), findsOneWidget);
+    expect(find.text('LANCER'), findsNothing);
+    expect(find.text('Ne plus préparer'), findsNothing);
+  });
+
   group('carte "ARME DE PACTE" en lecture seule (Pacte de la lame)', () {
     testWidgets('Occultiste Pacte de la lame : carte affichée sans bouton', (
       tester,
@@ -1349,6 +1405,7 @@ void main() {
       expect(find.byType(CharacterPactWeaponCard), findsOneWidget);
       expect(find.text('ARME DE PACTE'), findsOneWidget);
       expect(find.text('Rapière'), findsOneWidget);
+      expect(find.text('Perforant · finesse'), findsOneWidget);
       expect(find.text('Choisir une forme'), findsNothing);
       expect(find.text('Changer de forme'), findsNothing);
     });

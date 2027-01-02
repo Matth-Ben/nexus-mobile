@@ -23,11 +23,13 @@ import 'spell_action_sheet.dart';
 
 /// Ouvre le panneau "Infos" d'un sort : détail technique complet (temps
 /// d'incantation, portée, composantes, durée, concentration) puis description,
-/// avec un bouton "Lancer" en pied qui délègue à [castSpellFlow]. Point d'entrée
-/// direct depuis une ligne de sort de l'onglet "Sorts"
-/// (`character_spells_section.dart::_SpellRow`) : plus de sheet
-/// intermédiaire "Infos"/"Lancer" à traverser au préalable (retirée, "Lancer"
-/// étant de toute façon déjà accessible ici).
+/// avec un bouton "Lancer" en pied qui délègue à [castSpellFlow]. Ouvert par :
+/// - une ligne de sort de l'onglet "Sorts"
+///   (`character_spells_section.dart::_SpellRow`) ;
+/// - une ligne de la carte "Sorts prêts" de l'onglet "Personnage", ou son bouton
+///   doré tant qu'il reste un lancer gratuit en plus des emplacements
+///   (`character_ready_spells_card.dart`) ;
+/// - le bouton ⓘ de "Préparer mes sorts" (`prepare_spells_sheet.dart`).
 ///
 /// [onTogglePrepared] : voir `domain/spell_status_formatter.dart`. Le tap
 /// ferme directement la sheet (comme un simple lien "Marquer comme
@@ -187,13 +189,9 @@ class _SpellInfoPanelContent extends StatelessWidget {
     // #403) : même présentation qu'un sort à double route — le bouton
     // principal lance avec un emplacement ([castSpellFlow]), le second bouton
     // lance la route gratuite 1/repos long.
-    final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, [
-      ...spellSlots,
-      ?pactSlot,
-    ]);
-    final innateDualRoute =
-        innateLimited &&
-        (spell.status != SpellStatus.innate || innateSlotRoute);
+    final combinedSlots = [...spellSlots, ?pactSlot];
+    final innateSlotRoute = InnateSpellUsage.hasSlotRoute(spell, combinedSlots);
+    final innateDualRoute = InnateSpellUsage.hasDualRoute(spell, combinedSlots);
     final racialInnate = spell.racialInnate;
     final innateBlockReason = innateDualRoute
         ? SpellCastBlockReason.ofInnateRoute(spell)

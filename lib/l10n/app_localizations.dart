@@ -5105,29 +5105,29 @@ abstract class AppLocalizations {
   /// **'DD {saveDc}'**
   String characterReadySpellsCardSaveDcBadge(int saveDc);
 
-  /// Pastille de concentration d'un sort prêt (même lettre que `spell_info_panel.dart`).
+  /// Rond en tête de la ligne d'un sort mineur, à la place du niveau (planche V3Perso).
   ///
   /// In fr, this message translates to:
-  /// **'C'**
-  String get characterReadySpellsCardConcentrationBadge;
+  /// **'M'**
+  String get characterReadySpellsCardCantripMarker;
 
-  /// Infobulle de la pastille de concentration d'un sort prêt.
+  /// Niveau d'un sort prêt, après son nom dans le libellé lu d'une ligne de la carte « Sorts prêts ».
   ///
   /// In fr, this message translates to:
-  /// **'Nécessite de la concentration'**
-  String get characterReadySpellsCardConcentrationTooltip;
+  /// **'{level, plural, =0{sort mineur} other{niveau {level}}}'**
+  String characterReadySpellsCardLevelSemanticsLabel(int level);
 
-  /// Début du libellé d'accessibilité d'un sort prêt — `name` reste le nom du sort, donnée de contenu D&D.
+  /// Libellé lu du bouton doré d'un sort de la carte « Sorts prêts » (lance le sort).
   ///
   /// In fr, this message translates to:
-  /// **'Sort prêt : {name}'**
-  String characterReadySpellsCardSpellSemanticsLabel(String name);
+  /// **'Lancer {name}'**
+  String characterReadySpellsCardCastSemanticsLabel(String name);
 
-  /// Segment "concentration" ajouté au libellé d'accessibilité d'un sort prêt qui en nécessite.
+  /// Libellé lu du même bouton quand le sort a encore un lancer gratuit en plus des emplacements : il ouvre le panneau « Infos », qui propose les deux.
   ///
   /// In fr, this message translates to:
-  /// **', nécessite de la concentration'**
-  String get characterReadySpellsCardConcentrationSemanticsSuffix;
+  /// **'Choisir comment lancer {name}'**
+  String characterReadySpellsCardChooseCastSemanticsLabel(String name);
 
   /// Titre du groupe des sorts du Legs fiélon (Tieffelin 2024) de la carte "Sorts prêts" (ticket Nexus #403) : affiché en majuscules, suivi de la caractéristique d'incantation raciale ; repris en casse normale dans le libellé d'accessibilité.
   ///
@@ -5808,13 +5808,13 @@ abstract class AppLocalizations {
   /// **'Inné'**
   String get characterSpellsSectionInnateBadgeLabel;
 
-  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`_InnateUsage`).
+  /// Pastille affichée à la place du point quand l'usage inné est épuisé (`InnateSpellUsageMark`).
   ///
   /// In fr, this message translates to:
   /// **'Épuisé'**
   String get characterSpellsSectionInnateExhaustedLabel;
 
-  /// `Semantics.label` de `_InnateUsage` quand il reste au moins un usage.
+  /// `Semantics.label` de `InnateSpellUsageMark` quand il reste au moins un usage.
   ///
   /// In fr, this message translates to:
   /// **'Sort inné, sans emplacement, {remaining, plural, =1{1 utilisation restante} other{{remaining} utilisations restantes}} sur {max}, repos long'**
@@ -5823,7 +5823,7 @@ abstract class AppLocalizations {
     int max,
   );
 
-  /// `Semantics.label` de `_InnateUsage` une fois l'usage épuisé.
+  /// `Semantics.label` de `InnateSpellUsageMark` une fois l'usage épuisé.
   ///
   /// In fr, this message translates to:
   /// **'Sort inné, épuisé, disponible après un repos long'**
@@ -6364,6 +6364,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible de lancer ce sort. Réessayez.'**
   String get characterDetailCastSpellErrorMessage;
+
+  /// SnackBar de `_castSpell` quand le dernier emplacement de ce niveau a été dépensé depuis l'ouverture de la fenêtre : rien n'est écrit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'emplacement de niveau {level} disponible.'**
+  String characterDetailNoSlotLeftMessage(int level);
+
+  /// Même cas que `characterDetailNoSlotLeftMessage`, pour la magie de pacte (`_castPactSpell`).
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'emplacement de pacte disponible.'**
+  String get characterDetailNoPactSlotLeftMessage;
 
   /// SnackBar de succès de `_castInnateSpell`.
   ///

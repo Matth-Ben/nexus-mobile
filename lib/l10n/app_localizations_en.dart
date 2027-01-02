@@ -3136,20 +3136,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get characterReadySpellsCardConcentrationBadge => 'C';
+  String get characterReadySpellsCardCantripMarker => '0';
 
   @override
-  String get characterReadySpellsCardConcentrationTooltip =>
-      'Requires concentration';
-
-  @override
-  String characterReadySpellsCardSpellSemanticsLabel(String name) {
-    return 'Ready spell: $name';
+  String characterReadySpellsCardLevelSemanticsLabel(int level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      level,
+      locale: localeName,
+      other: 'level $level',
+      zero: 'cantrip',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get characterReadySpellsCardConcentrationSemanticsSuffix =>
-      ', requires concentration';
+  String characterReadySpellsCardCastSemanticsLabel(String name) {
+    return 'Cast $name';
+  }
+
+  @override
+  String characterReadySpellsCardChooseCastSemanticsLabel(String name) {
+    return 'Choose how to cast $name';
+  }
 
   @override
   String get characterReadySpellsCardFiendishLegacyTitle => 'Fiendish Legacy';
@@ -3916,6 +3924,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get characterDetailCastSpellErrorMessage =>
       'Couldn\'t cast this spell. Try again.';
+
+  @override
+  String characterDetailNoSlotLeftMessage(int level) {
+    return 'No level $level slot left.';
+  }
+
+  @override
+  String get characterDetailNoPactSlotLeftMessage => 'No pact slot left.';
 
   @override
   String characterDetailCastInnateSpellSuccessMessage(String spellName) {

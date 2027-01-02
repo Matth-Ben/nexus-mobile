@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_card.dart';
+import '../../../../core/widgets/tap_target_extender.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/saving_throw_calculator.dart';
 import '../../domain/signed_modifier_formatter.dart';
@@ -39,9 +41,12 @@ String _savingThrowLabel(AppLocalizations l10n, String abilityKey) =>
       _ => l10n.characterSavingThrowsCardTitle,
     };
 
-/// Carte "Jets de sauvegarde" de l'onglet "Personnage" : les 6
-/// caractéristiques (pas 4, voir la spec de la tâche qui a produit ce
-/// fichier), dans l'ordre canonique For/Dex/Con/Int/Sag/Cha.
+/// Carte « Jets de sauvegarde » de l'onglet « Perso » (`V3Perso.dc.html:126-157`,
+/// ticket Project #7 #420) : les six caractéristiques, dans l'ordre FOR, DEX,
+/// CON, INT, SAG, CHA.
+///
+/// Six colonnes égales ; 3 × 2 en grande police
+/// ([AppTypography.isStackedText]), sinon le libellé deviendrait illisible.
 class CharacterSavingThrowsCard extends StatelessWidget {
   const CharacterSavingThrowsCard({required this.results, super.key});
 
@@ -49,9 +54,13 @@ class CharacterSavingThrowsCard extends StatelessWidget {
   /// widget purement présentationnel.
   final List<SavingThrowResult> results;
 
+  /// Écart entre deux cases, et entre les deux rangées en grande police.
+  static const double _gap = 6;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final columns = AppTypography.isStackedText(context) ? 3 : 6;
     return SheetCard(
       title: l10n.characterSavingThrowsCardTitle,
       padding: SheetCardPadding.grid,
@@ -99,22 +108,16 @@ class CharacterSavingThrowsCard extends StatelessWidget {
             ),
           ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: _gap,
         children: [
-          // Grille à 6 colonnes ÉGALES (`Row` de `Expanded`, `gap:6px`) —
-          // ticket Project #7 #350, point 6 : valeur exacte du fichier
-          // source de la maquette (`FicheV2.dc.html.html:140-165` :
-          // `grid-template-columns:repeat(6,1fr)`), contre le `Wrap` d'avant
-          // ce correctif (colonnes de largeur variable selon le contenu,
-          // jamais alignées en grille).
-          Row(
-            children: [
-              for (var i = 0; i < results.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(child: _SavingThrowItem(result: results[i])),
+          for (var first = 0; first < results.length; first += columns)
+            Row(
+              spacing: _gap,
+              children: [
+                for (final result in results.skip(first).take(columns))
+                  Expanded(child: _SavingThrowItem(result: result)),
               ],
-            ],
-          ),
+            ),
         ],
       ),
     );
@@ -138,108 +141,79 @@ class _SavingThrowItem extends StatelessWidget {
         : l10n.characterSavingThrowNotProficient;
     final isProficient = result.isProficient;
 
-    // Chaque caractéristique dans sa propre case d'une grille à 6 colonnes
-    // (voir `CharacterSavingThrowsCard.build`) — ligne tappable (comme les
-    // tuiles de caractéristique) : ouvre la feuille de dés avec le bonus
-    // déjà calculé par `SavingThrowCalculator`, maîtrise comprise. Zone de
-    // tap >= 44.
-    //
-    // Indicateur de maîtrise (ticket Project #7 #350, point 6, valeur
-    // exacte du fichier source de la maquette) : fond + bordure de TOUTE LA
-    // CASE ([AppColors.savingThrowProficientBackground]/[AppColors.goldEnd])
-    // + un point 5×5 [AppColors.goldEnd] AVANT le libellé — contre l'ancienne
-    // pastille dorée encadrant seulement le bonus (ticket #346, point 9),
-    // qui ne correspond à aucun style réel de la maquette une fois son
-    // fichier source consulté.
-    return Semantics(
-      button: true,
-      label: label,
-      // Bonus signé et état de maîtrise : sans `value`, `excludeSemantics`
-      // masquerait « For +5 » et l'état de maîtrise aux lecteurs d'écran.
-      value: '$bonusPhrase, $stateLabel',
-      excludeSemantics: true,
-      onTap: () => _roll(context, label),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(4),
-          onTap: () => _roll(context, label),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            // `padding:4px 0 3px` (`FicheV2.dc.html.html:142`) : vertical
-            // asymétrique (4 en haut, 3 en bas), AUCUN padding horizontal —
-            // la case elle-même (`Expanded`, 1/6 de la largeur de la carte)
-            // fixe la largeur, pas ce padding.
-            padding: const EdgeInsets.fromLTRB(0, 4, 0, 3),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isProficient
-                  ? AppColors.savingThrowProficientBackground
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: isProficient ? AppColors.goldEnd : AppColors.gaugeTrack,
-                width: 1.5,
+    return TapTargetExtender(
+      child: Semantics(
+        button: true,
+        label: label,
+        // Bonus signé et état de maîtrise : sans `value`, `excludeSemantics`
+        // masquerait « FOR +5 » et l'état de maîtrise aux lecteurs d'écran.
+        value: '$bonusPhrase, $stateLabel',
+        excludeSemantics: true,
+        onTap: () => _roll(context, label),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.tile),
+            onTap: () => _roll(context, label),
+            child: Container(
+              // `padding:4px 0 3px` : la largeur vient de la colonne.
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 3),
+              decoration: BoxDecoration(
+                color: isProficient
+                    ? AppColors.savingThrowProficientBackground
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.tile),
+                border: Border.all(
+                  color: isProficient
+                      ? AppColors.goldEnd
+                      : AppColors.gaugeTrack,
+                  width: 1.5,
+                ),
               ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // `FittedBox` (bug confirmé en revue de code, ticket Project
-                // #7 #361 : ce contenu n'avait jamais été exercé à une
-                // échelle de police extrême avant que cette carte ne soit
-                // réutilisée sur `shared_character_view_screen.dart`, seul
-                // écran à la fois sous `displayScaleFactors`/
-                // `displayScaleWidths` ET à monter cette carte — débordement
-                // horizontal réel au-delà d'environ x2,0 sur 320dp, la case
-                // étant 1/6 de la largeur de la carte) : même traitement que
-                // `StatTile`/`_AbilityCircle` (filet de sécurité, ne réduit
-                // que si le contenu déborde, rendu inchangé sinon).
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isProficient) ...[
-                        Container(
-                          key: const Key('savingThrowProficientDot'),
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.goldEnd,
+              // `FittedBox` : filet de sécurité d'une case étroite, rendu
+              // inchangé tant que le contenu tient.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isProficient) ...[
+                          // Remonté de 1 par rapport au libellé
+                          // (`vertical-align:1px`).
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 2),
+                            child: Container(
+                              key: const Key('savingThrowProficientDot'),
+                              width: 5,
+                              height: 5,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.goldEnd,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 3),
+                        ],
+                        Text(
+                          (_abilityAbbreviations(l10n)[result.abilityKey] ??
+                                  result.abilityKey)
+                              .toUpperCase(),
+                          style: AppTypography.saveLabel,
                         ),
-                        const SizedBox(width: 3),
                       ],
-                      Text(
-                        _abilityAbbreviations(l10n)[result.abilityKey] ??
-                            result.abilityKey,
-                        style: AppTypography.body(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    SignedModifierFormatter.format(result.bonus),
-                    style: AppTypography.body(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: result.bonus < 0
-                          ? AppColors.accentBrick
-                          : AppColors.textPrimary,
-                      height: 1.2,
                     ),
-                  ),
+                    Text(
+                      SignedModifierFormatter.format(result.bonus),
+                      style: AppTypography.saveValue.copyWith(
+                        color: result.bonus < 0 ? AppColors.accentBrick : null,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

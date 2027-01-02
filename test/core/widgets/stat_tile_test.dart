@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
 import 'package:personnages/core/theme/app_spacing.dart';
 import 'package:personnages/core/theme/app_typography.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/core/widgets/stat_tile.dart';
 
 import 'display_scale_helpers.dart';
@@ -96,6 +97,42 @@ void main() {
     expect(_borderColor(tester), AppColors.goldEnd);
     expect((_decoration(tester).border! as Border).top.width, 2);
     expect(_textColor(tester, '✓'), AppColors.goldEnd);
+  });
+
+  // Inspiration (ticket Project #7 #420) : le caractère « ✓ » dépendait de la
+  // police de repli du téléphone.
+  testWidgets('glyphe à la place de la valeur : même ligne, couleur et lecture '
+      'que le texte', (tester) async {
+    // Hauteurs de ligne arrondies : elles dépendent de la vraie police.
+    await loadAppFonts();
+    final handle = tester.ensureSemantics();
+    await _pump(tester, const StatTile(label: 'INSPIRATION', value: '—'));
+    final label = tester.getRect(find.text('INSPIRATION'));
+    final text = tester.getRect(find.text('—'));
+
+    await _pump(
+      tester,
+      const StatTile(
+        label: 'INSPIRATION',
+        value: '✓',
+        valueGlyph: SheetGlyph.check,
+        variant: StatTileVariant.emphasized,
+      ),
+    );
+    final glyph = tester.widget<SheetGlyphIcon>(find.byType(SheetGlyphIcon));
+    expect(glyph.glyph, SheetGlyph.check);
+    expect(glyph.size, 15);
+    expect(glyph.color, AppColors.goldEnd);
+    expect(find.text('✓'), findsNothing);
+    expect(tester.getRect(find.text('INSPIRATION')), label);
+    final drawn = tester.getRect(find.byType(SheetGlyphIcon));
+    expect(drawn.center.dy, closeTo(text.center.dy, 0.5));
+    expect(drawn.center.dx, closeTo(45, 0.01));
+    expect(
+      tester.getSemantics(find.byType(SheetGlyphIcon)).label,
+      contains('✓'),
+    );
+    handle.dispose();
   });
 
   testWidgets('alerte, plein, discret', (tester) async {

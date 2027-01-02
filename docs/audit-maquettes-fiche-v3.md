@@ -225,6 +225,13 @@ du haut de la planche valent la barre d'état (47) **plus 3**, et non la barre d
 lien de partage a une zone de toucher de 32 de large (les trois icônes de la planche sont trop serrées pour 44) ; la roue
 dentée du groupe garde l'icône Material, le tracé de `GroupeTableauDeBord.dc.html:26` étant illisible.
 
+**Fait par le #420 (01/01/2027)** : onglet Perso entier. Le bloc portrait (`CharacterRadialVitalsHub`) est partagé avec
+Équip. L'audit donnait 31 et 58 de haut pour une case et la carte des sauvegardes : la planche donne 35 et 75. Écarts assumés :
+« JS Dex » et « +5 CA » (#441), dés des soins (#438) et sorts de race (#442) absents des sorts prêts ; à niveau égal, sorts par
+ordre alphabétique ; bordure des classes secondaires en `#8a5a34`, comme les tuiles de la V3. Décisions de Matthias du
+01/01/2027 : pastilles de classes au-dessus des tuiles (remplace « sous le portrait » de Q13) ; tant qu'un lancer gratuit reste
+disponible, le bouton doré ouvre le détail du sort au lieu de dépenser un emplacement.
+
 Décisions de Matthias du 30/12/2026 : le « + » du Sac regroupe objet et récompense ; sur Perso, l'icône d'une arme ouvre
 son détail et la ligne lance l'attaque ; une infusion porte un mini-badge violet.
 

@@ -5,9 +5,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/sheet_list_row.dart';
 import 'package:personnages/features/characters/domain/pact_weapon_option.dart';
 import 'package:personnages/features/characters/presentation/widgets/character_pact_weapon_card.dart';
+import 'package:personnages/features/characters/presentation/widgets/dice/dice_sheet_header_bar.dart';
 import 'package:personnages/l10n/app_localizations.dart';
+
+import '../../../support/sheet_glyph_finders.dart';
 
 const _rapier = PactWeaponOption(
   id: 77,
@@ -67,8 +72,8 @@ void main() {
 
       expect(find.text('ARME DE PACTE'), findsOneWidget);
       expect(find.text('Rapière'), findsOneWidget);
-      expect(find.text('1d8 perforant'), findsOneWidget);
-      expect(find.text('finesse'), findsOneWidget);
+      expect(find.text('Perforant · finesse'), findsOneWidget);
+      expect(find.text('1d8'), findsOneWidget);
       expect(find.text('Arme magique'), findsOneWidget);
       expect(find.text('Maîtrisée'), findsOneWidget);
       expect(find.text(_reminderText), findsOneWidget);
@@ -77,17 +82,60 @@ void main() {
       expect(find.text(_cursedBladeText), findsNothing);
     });
 
-    testWidgets('libellé sémantique « Arme de pacte : nom, dés type »', (
-      tester,
-    ) async {
+    testWidgets('lecteur d’écran : la ligne est un bouton qui dit l’arme, ses '
+        'dés, ses propriétés et ce que fait le toucher', (tester) async {
       final handle = tester.ensureSemantics();
       await _pumpCard(tester, weapon: _rapier, onChangeForm: () {});
 
+      const label =
+          'Arme de pacte : Rapière, 1d8 perforant, finesse, Lancer les dégâts';
       expect(
-        find.bySemanticsLabel('Arme de pacte : Rapière, 1d8 perforant'),
-        findsOneWidget,
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        isSemantics(label: label, isButton: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(find.text('Changer de forme')),
+        isSemantics(
+          label: 'Changer de forme',
+          isButton: true,
+          hasTapAction: true,
+        ),
       );
       handle.dispose();
+    });
+
+    testWidgets('toucher l’arme ouvre son lancer de dégâts', (tester) async {
+      await _pumpCard(tester, weapon: _rapier, onChangeForm: () {});
+      await tester.tap(find.text('Rapière'));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byType(DiceSheetHeaderBar), findsOneWidget);
+      expect(find.textContaining('1d8'), findsWidgets);
+      expect(find.textContaining('perforant'), findsWidgets);
+    });
+
+    testWidgets('dégâts fixes ou inconnus : ligne sans action', (tester) async {
+      for (final (dice, badge) in [
+        ('1', findsOneWidget),
+        (null, findsNothing),
+      ]) {
+        await _pumpCard(
+          tester,
+          weapon: PactWeaponOption(
+            id: 78,
+            name: 'Sarbacane',
+            damageDice: dice,
+            damageType: 'perforant',
+          ),
+          readOnly: true,
+        );
+        expect(find.text('1'), badge);
+        expect(
+          tester.widget<SheetListRow>(find.byType(SheetListRow)).onTap,
+          isNull,
+        );
+        expect(find.byType(InkWell), findsNothing);
+      }
     });
 
     testWidgets('cas vide : message, bouton « Choisir une forme », pas de '
@@ -117,13 +165,13 @@ void main() {
         onChangeForm: () {},
       );
       expect(find.text(_cursedBladeText), findsOneWidget);
-      expect(find.byIcon(Icons.info_outline), findsOneWidget);
+      expect(findSheetGlyph(SheetGlyph.info), findsOneWidget);
 
       await _pumpCard(tester, cursed: true, onChangeForm: () {});
       expect(find.text(_cursedBladeText), findsOneWidget);
     });
 
-    testWidgets('le bouton appelle onChangeForm', (tester) async {
+    testWidgets('le lien appelle onChangeForm', (tester) async {
       var taps = 0;
       await _pumpCard(tester, weapon: _rapier, onChangeForm: () => taps++);
 
@@ -131,7 +179,7 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('onChangeForm nul : bouton verrouillé (opacité 0.6)', (
+    testWidgets('onChangeForm nul : lien verrouillé (opacité 0.6)', (
       tester,
     ) async {
       await _pumpCard(tester, weapon: _rapier);
@@ -158,17 +206,20 @@ void main() {
 
       expect(find.text('Choisir une forme'), findsNothing);
       expect(find.text('Changer de forme'), findsNothing);
-      // Le lien "Lancer les dégâts" n'est JAMAIS gaté par `readOnly` (ticket
-      // "Dé 3D façon Baldur's Gate 3", PR 2/2 — même principe que les jets
-      // de d20 existants, déjà disponibles sans restriction en vue
+      // Lancer les dégâts (toucher l'arme) n'est JAMAIS gaté par `readOnly`
+      // (ticket "Dé 3D façon Baldur's Gate 3", PR 2/2 — même principe que les
+      // jets de d20 existants, déjà disponibles sans restriction en vue
       // partagée) : c'est le seul `InkWell` restant.
       expect(find.byType(InkWell), findsOneWidget);
-      expect(find.text('Lancer les dégâts'), findsOneWidget);
+      expect(
+        tester.widget<SheetListRow>(find.byType(SheetListRow)).onTap,
+        isNotNull,
+      );
       // Le reste (nom, dégâts, propriétés, ligne Lame maudite, rappel) reste
       // affiché normalement.
       expect(find.text('Rapière'), findsOneWidget);
-      expect(find.text('1d8 perforant'), findsOneWidget);
-      expect(find.text('finesse'), findsOneWidget);
+      expect(find.text('Perforant · finesse'), findsOneWidget);
+      expect(find.text('1d8'), findsOneWidget);
       expect(find.text(_cursedBladeText), findsOneWidget);
       expect(find.text(_reminderText), findsOneWidget);
     });

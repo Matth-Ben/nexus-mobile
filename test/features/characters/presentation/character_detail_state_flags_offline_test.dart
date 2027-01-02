@@ -15,6 +15,7 @@ import 'package:personnages/core/cache/pending_character_write_queue.dart';
 import 'package:personnages/core/cache/reference_data_cache.dart';
 import 'package:personnages/core/network/connectivity_providers.dart';
 import 'package:personnages/core/sync/sync_status_providers.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
 import 'package:personnages/features/characters/data/character_repository.dart';
 import 'package:personnages/features/characters/data/pending_character_write_syncer.dart';
 import 'package:personnages/features/characters/domain/character_detail.dart';
@@ -29,6 +30,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../support/fake_character_write_server.dart';
 import '../../../support/fake_connectivity_checker.dart';
+import '../../../support/sheet_glyph_finders.dart';
 
 const _ownerId = 'owner-1';
 
@@ -202,7 +204,7 @@ void main() {
     await pump(tester);
     connectivity.goOffline();
     await tester.pump();
-    expect(find.text('✓'), findsNothing);
+    expect(findSheetGlyph(SheetGlyph.check), findsNothing);
 
     await tester.tap(find.text('INSPIRATION'));
     await tester.pump();
@@ -214,7 +216,11 @@ void main() {
       find.text('Hors ligne : sera synchronisé dès que la connexion revient.'),
       findsOneWidget,
     );
-    expect(find.text('✓'), findsOneWidget, reason: 'inspiration effective');
+    expect(
+      findSheetGlyph(SheetGlyph.check),
+      findsOneWidget,
+      reason: 'inspiration effective',
+    );
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Hors ligne · 1 modification en attente'), findsOneWidget);

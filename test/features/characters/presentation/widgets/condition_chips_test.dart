@@ -5,15 +5,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:personnages/core/theme/app_colors.dart';
-import 'package:personnages/core/theme/app_spacing.dart';
+import 'package:personnages/core/theme/app_typography.dart';
 import 'package:personnages/core/widgets/dashed_border_painter.dart';
 import 'package:personnages/core/widgets/pixel_icon.dart';
+import 'package:personnages/core/widgets/sheet_glyph.dart';
+import 'package:personnages/core/widgets/tap_target_extender.dart';
 import 'package:personnages/features/characters/domain/condition_type.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_chips.dart';
 import 'package:personnages/features/characters/presentation/widgets/condition_texts.dart';
 import 'package:personnages/l10n/app_localizations.dart';
 import 'package:personnages/l10n/app_localizations_en.dart';
 import 'package:personnages/l10n/app_localizations_fr.dart';
+
+import '../../../../support/sheet_glyph_finders.dart';
+import '../../../../support/tap_zone.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -608,7 +613,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('État'), findsNothing);
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
+        expect(findSheetGlyph(SheetGlyph.chevron), findsNothing);
         expect(tester.getSize(find.byType(ConditionsScrollStrip)), Size.zero);
       },
     );
@@ -649,20 +654,48 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(ConditionDotChip), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(findSheetGlyph(SheetGlyph.chevron), findsNothing);
     });
 
-    testWidgets('zone de tap >= 44dp quand éditable', (tester) async {
+    testWidgets('éditable : zone de toucher de 44 pour 30 de dessin', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ConditionsScrollStrip(
+              conditions: const [ConditionType.blinded],
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      final strip = tester.getRect(find.byType(ConditionsScrollStrip));
+      expect(strip.height, 30);
+      final extender = tester.renderObject<RenderTapTargetExtender>(
+        find.byType(TapTargetExtender),
+      );
+      expect(extender.extendedRect.height, 44);
+    });
+
+    testWidgets('pastilles séparées de 6, la bande finit avec la dernière', (
+      tester,
+    ) async {
       await _pump(
         tester,
         ConditionsScrollStrip(
-          conditions: const [ConditionType.blinded],
+          conditions: const [ConditionType.poisoned, ConditionType.prone],
           onTap: () {},
         ),
       );
-      await tester.pumpAndSettle();
-      final size = tester.getSize(find.byType(ConditionsScrollStrip));
-      expect(size.height, greaterThanOrEqualTo(44));
+      final strip = tester.getRect(find.byType(ConditionsScrollStrip));
+      final first = tester.getRect(find.byType(ConditionDotChip).first);
+      final last = tester.getRect(find.byType(ConditionDotChip).last);
+      expect(first.left, strip.left);
+      expect(last.left - first.right, closeTo(6, 0.01));
+      expect(strip.right, closeTo(last.right, 0.01));
     });
   });
 
@@ -684,25 +717,43 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
+        expect(findSheetGlyph(SheetGlyph.chevron), findsNothing);
         expect(find.byType(ConditionDotChip), findsNWidgets(2));
       },
     );
 
     testWidgets(
       'les 14 conditions (ne tiennent pas dans 284dp de large utiles) : '
-      'chevron affiché, bande rétrécie en-deçà de sa largeur naturelle',
+      'chevron de 12 à 6 de la bande, qui défile',
       (tester) async {
         await _pump(
           tester,
           ConditionsScrollStrip(conditions: ConditionType.values, onTap: () {}),
         );
         await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+        final chevron = findSheetGlyph(SheetGlyph.chevron);
+        expect(chevron, findsOneWidget);
+        final icon = tester.widget<SheetGlyphIcon>(chevron);
+        expect(icon.size, 12);
+        expect(icon.color, AppColors.textSecondary);
+        final strip = tester.getRect(find.byType(ConditionsScrollStrip));
+        final scroll = tester.getRect(find.byType(SingleChildScrollView));
+        expect(strip.width, 284);
+        expect(tester.getRect(chevron).left - scroll.right, closeTo(6, 0.01));
+        expect(tester.getRect(chevron).right, closeTo(strip.right, 0.01));
         expect(
           find.byType(ConditionDotChip),
           findsNWidgets(ConditionType.values.length),
         );
+
+        final last = find.byType(ConditionDotChip).last;
+        expect(tester.getRect(last).right, greaterThan(scroll.right));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(-3000, 0),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getRect(last).right, closeTo(scroll.right, 0.01));
       },
     );
 
@@ -715,80 +766,38 @@ void main() {
           const ConditionsScrollStrip(conditions: ConditionType.values),
         );
         await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
+        expect(findSheetGlyph(SheetGlyph.chevron), findsNothing);
       },
     );
   });
 
-  // Régression ticket Project #7 #358 : un widget déjà monté dont les
-  // conditions changent en direct (synchro distante, MJ qui modifie l'état
-  // d'un joueur, retour d'une feuille d'édition sans démonter l'écran) ne
-  // doit jamais afficher, à la frame qui suit immédiatement ce changement,
-  // la largeur naturelle PÉRIMÉE de l'ancien contenu SANS le chevron qui
-  // signalerait le débordement réel du nouveau contenu.
-  group('ConditionsScrollStrip : conditions qui changent sur widget monté '
-      '(régression #358)', () {
-    testWidgets(
-      'passage de 1 à 14 conditions (284dp utiles) : chevron présent dès '
-      'le pump qui suit immédiatement le changement, pas seulement après '
-      'pumpAndSettle',
-      (tester) async {
-        var conditions = const [ConditionType.poisoned];
-        late StateSetter setConditions;
-        await _pump(
-          tester,
-          StatefulBuilder(
-            builder: (context, setter) {
-              setConditions = setter;
-              return ConditionsScrollStrip(
-                conditions: conditions,
-                onTap: () {},
-              );
-            },
-          ),
-        );
-        // Laisse la mesure post-frame se stabiliser pour le contenu
-        // initial (1 condition, tient largement) : pas de chevron.
-        await tester.pumpAndSettle();
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
-
-        setConditions(() => conditions = ConditionType.values);
-        // Une seule frame après le changement — surtout pas
-        // `pumpAndSettle()`, qui laisserait le `postFrameCallback` de la
-        // nouvelle mesure s'exécuter et masquerait le bug.
-        await tester.pump();
-
-        final chevronPresent = find
-            .byIcon(Icons.chevron_right)
-            .evaluate()
-            .isNotEmpty;
-        final stripWidth = tester
-            .widget<SizedBox>(
-              find
-                  .descendant(
-                    of: find.byType(ConditionsScrollStrip),
-                    matching: find.byWidgetPredicate(
-                      (w) => w is SizedBox && w.child is SingleChildScrollView,
-                    ),
-                  )
-                  .first,
-            )
-            .width!;
-        // Jamais simultanément : largeur de bande périmée (celle de
-        // l'unique ancienne condition, tient largement dans 284dp) ET
-        // aucun chevron — alors que les 14 nouvelles pastilles débordent
-        // réellement.
-        final staleWidthWithoutChevron = !chevronPresent && stripWidth < 284;
-        expect(
-          staleWidthWithoutChevron,
-          isFalse,
-          reason:
-              'largeur périmée ($stripWidth) sans chevron alors que 14 '
-              'conditions débordent réellement',
-        );
-        expect(chevronPresent, isTrue);
-      },
+  // Régression ticket Project #7 #358 : des états qui changent sur un écran
+  // déjà monté (synchro, MJ, retour d'une fenêtre) ne doivent pas montrer une
+  // seule image avec l'ancienne largeur, sans chevron.
+  testWidgets('ConditionsScrollStrip : de 1 à 14 états sur un widget monté, '
+      'chevron et largeur justes dès l\'image suivante', (tester) async {
+    var conditions = const [ConditionType.poisoned];
+    late StateSetter setConditions;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setter) {
+          setConditions = setter;
+          return ConditionsScrollStrip(conditions: conditions, onTap: () {});
+        },
+      ),
     );
+    expect(findSheetGlyph(SheetGlyph.chevron), findsNothing);
+    expect(
+      tester.getSize(find.byType(ConditionsScrollStrip)).width,
+      lessThan(284),
+    );
+
+    setConditions(() => conditions = ConditionType.values);
+    // Une seule image, pas `pumpAndSettle`.
+    await tester.pump();
+    expect(findSheetGlyph(SheetGlyph.chevron), findsOneWidget);
+    expect(tester.getSize(find.byType(ConditionsScrollStrip)).width, 284);
   });
 
   // `ConditionDotChip` — ticket Project #7 #346, point 8, corrigé au ticket
@@ -854,19 +863,28 @@ void main() {
             AppColors.accentViolet,
             reason: condition.name,
           );
-          // Radius rectangulaire (`radius.md`), pas une pilule.
           expect(
             chipDecoration.borderRadius,
-            isNot(BorderRadius.circular(999)),
+            BorderRadius.circular(6),
             reason: condition.name,
           );
+          final chip = tester.getRect(find.byType(ConditionDotChip));
+          final label = tester.getRect(
+            find.text(condition.label(AppLocalizationsFr())),
+          );
+          expect(chip.height, 30, reason: condition.name);
+          // `padding:0 9px`, bordure de 1,5, point de 6 et écart de 6.
+          expect(label.left - chip.left, closeTo(22.5, 0.01));
+          expect(chip.right - label.right, closeTo(10.5, 0.01));
 
           final text = tester.widget<Text>(
             find.text(condition.label(AppLocalizationsFr())),
           );
           expect(
-            text.style?.color,
-            AppColors.accentVioletDark,
+            text.style,
+            AppTypography.actionChip.copyWith(
+              color: AppColors.accentVioletDark,
+            ),
             reason: condition.name,
           );
         }
@@ -889,63 +907,55 @@ void main() {
     });
   });
 
-  // `ConditionsAddSquareButton` — ticket Project #7 #346, point 8, corrigé
-  // au ticket #348 point 5 : bouton à bordure pointillée **violette**,
-  // placé avant `ConditionsScrollStrip` par `character_detail_screen.dart`
-  // (pas testé ici, voir `character_detail_screen_test.dart`).
+  // « + » après les états (`V3Perso.dc.html:124`, tickets Project #7 #348 et
+  // #420).
   group('ConditionsAddSquareButton', () {
-    testWidgets(
-      'visuel 32x30 (contre 32x32 avant ce correctif), zone de tap 44x44, '
-      'tap appelle onPressed',
-      (tester) async {
-        var taps = 0;
-        await _pump(tester, ConditionsAddSquareButton(onPressed: () => taps++));
+    testWidgets('dessin de 32×30, zone de toucher de 44×44', (tester) async {
+      var taps = 0;
+      await _pump(
+        tester,
+        TapTargetHost(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: ConditionsAddSquareButton(onPressed: () => taps++),
+          ),
+        ),
+      );
 
-        expect(
-          tester.getSize(find.byType(ConditionsAddSquareButton)),
-          const Size(44, 44),
-        );
-        final visual = tester.getSize(
-          find.byKey(const Key('conditionsAddSquareButtonVisual')),
-        );
-        expect(visual, const Size(32, 30));
-        // "+" en `Text` stylé (pas une `Icon` Material, ticket #348 point 5).
-        expect(find.text('+'), findsOneWidget);
-        expect(find.byIcon(Icons.add), findsNothing);
+      final button = find.byType(ConditionsAddSquareButton);
+      expect(tester.getSize(button), const Size(32, 30));
+      expect(tapZone(tester, button).height, 44);
+      expect(tapZoneAcross(tester, button).width, 44);
+      await tester.tap(button);
+      expect(taps, 1);
+    });
 
-        await tester.tap(find.byType(ConditionsAddSquareButton));
-        expect(taps, 1);
-      },
-    );
+    testWidgets('pointillé violet rentré dans le dessin, glyphe de 12', (
+      tester,
+    ) async {
+      await _pump(tester, ConditionsAddSquareButton(onPressed: () {}));
 
-    testWidgets(
-      'bordure pointillée violette (ticket #348 point 5, contre brune '
-      'avant ce correctif)',
-      (tester) async {
-        await _pump(tester, ConditionsAddSquareButton(onPressed: () {}));
+      final dashes = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is DashedBorderPainter,
+      );
+      final painter =
+          tester.widget<CustomPaint>(dashes).painter! as DashedBorderPainter;
+      expect(painter.color, AppColors.accentViolet);
+      expect(painter.strokeWidth, 1.5);
+      expect(painter.dashLength, 3);
+      expect(painter.borderRadius, 5.25);
+      // Trait à cheval sur le tracé : son bord extérieur est celui du bouton.
+      expect(
+        tester.getRect(dashes),
+        tester.getRect(find.byType(ConditionsAddSquareButton)).deflate(0.75),
+      );
 
-        final painter =
-            tester
-                    .widget<CustomPaint>(
-                      find.descendant(
-                        of: find.byKey(
-                          const Key('conditionsAddSquareButtonVisual'),
-                        ),
-                        matching: find.byType(CustomPaint),
-                      ),
-                    )
-                    .painter!
-                as DashedBorderPainter;
-        expect(painter.color, AppColors.accentViolet);
-        // Rayon dédié (ticket Project #7 #352, point 3) : pixel-exact de la
-        // maquette (4), distinct du token partagé `AppRadius.md` (5).
-        expect(painter.borderRadius, AppRadius.conditionsAddButton);
-
-        final text = tester.widget<Text>(find.text('+'));
-        expect(text.style?.color, AppColors.accentVioletDark);
-        expect(text.style?.fontSize, 15);
-      },
-    );
+      final plus = tester.widget<SheetGlyphIcon>(
+        findSheetGlyph(SheetGlyph.plus),
+      );
+      expect(plus.size, 12);
+      expect(plus.color, AppColors.accentVioletDark);
+    });
 
     testWidgets('sémantique : bouton "Ajouter un état"', (tester) async {
       final handle = tester.ensureSemantics();
@@ -957,10 +967,4 @@ void main() {
       handle.dispose();
     });
   });
-
-  // `ConditionSoloChip`/`ConditionsAddFixedButton` (ticket Project #7 #350,
-  // point 5) ont été retirés au ticket #358 : plus aucun appelant, ni dans
-  // `_RestAndConditionsRow` (unifié sur `ConditionDotChip`/
-  // `ConditionsAddSquareButton` quel que soit le nombre de conditions), ni
-  // ailleurs dans le dépôt.
 }

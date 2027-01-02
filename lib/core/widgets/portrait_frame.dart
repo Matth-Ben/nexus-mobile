@@ -31,7 +31,6 @@ class PortraitFrame extends StatelessWidget {
     this.size = 64,
     this.fallbackIcon = Icons.person_outline,
     this.classThemeColor,
-    this.shape = BoxShape.rectangle,
     super.key,
   });
 
@@ -49,23 +48,13 @@ class PortraitFrame extends StatelessWidget {
   /// neutre existant.
   final Color? classThemeColor;
 
-  /// `BoxShape.circle` pour le composite radial de l'onglet "Personnage"
-  /// (ticket Project #7 #340, portrait rond 77r de la spec visuelle
-  /// direction-artistique) — `BoxShape.rectangle` par défaut, comportement
-  /// inchangé pour tous les appelants existants (coins `radius.md`). Les
-  /// coins ([AppRadius.md]) ne s'appliquent qu'en [BoxShape.rectangle] : un
-  /// `BoxDecoration` ne peut pas porter les deux en même temps.
-  final BoxShape shape;
-
   @override
   Widget build(BuildContext context) {
-    final isCircle = shape == BoxShape.circle;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: shape,
-        borderRadius: isCircle ? null : BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(
           color: AppColors.woodLight,
           width: AppBorders.cardEmphasis,
@@ -97,16 +86,7 @@ class PortraitFrame extends StatelessWidget {
     if (themeColor != null) {
       return _ThemedPortraitPlaceholder(icon: fallbackIcon, color: themeColor);
     }
-    // `BoxShape.circle` (ticket Project #7 #346, point 5) : le portrait rond
-    // du composite radial (`CharacterRadialVitalsHub`) n'appelle jamais
-    // [classThemeColor] — sans lui, il tombait sur le même motif pointillé
-    // que le cadre rectangulaire, alors que la maquette "FicheV2Multi" montre
-    // un disque plein. `BoxShape.rectangle` garde le rendu pointillé
-    // inchangé pour tous les autres appelants (liste de personnages, carte
-    // "Aventures"...).
-    return shape == BoxShape.circle
-        ? _CircleEmptyPortraitPlaceholder(icon: fallbackIcon)
-        : _EmptyPortraitPlaceholder(icon: fallbackIcon);
+    return _EmptyPortraitPlaceholder(icon: fallbackIcon);
   }
 }
 
@@ -122,30 +102,6 @@ class _EmptyPortraitPlaceholder extends StatelessWidget {
     return CustomPaint(
       painter: DashedBorderPainter(color: AppColors.textMuted),
       child: Center(child: Icon(icon, color: AppColors.textMuted)),
-    );
-  }
-}
-
-/// Placeholder "disque plein" pour le portrait rond (ticket Project #7 #346,
-/// point 5) : fond [AppColors.woodDark] uni + silhouette pleine (jamais le
-/// motif pointillé de [_EmptyPortraitPlaceholder], pensé pour le cadre
-/// rectangulaire). [icon] outline (`Icons.person_outline`, défaut de
-/// [PortraitFrame.fallbackIcon]) est remplacé par son équivalent plein
-/// (`Icons.person`) ; tout autre [icon] (ex. `Icons.auto_stories`, déjà
-/// plein) est conservé tel quel.
-class _CircleEmptyPortraitPlaceholder extends StatelessWidget {
-  const _CircleEmptyPortraitPlaceholder({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final resolvedIcon = icon == Icons.person_outline ? Icons.person : icon;
-    return ColoredBox(
-      color: AppColors.woodDark,
-      child: Center(
-        child: Icon(resolvedIcon, color: AppColors.textOnWoodMuted),
-      ),
     );
   }
 }

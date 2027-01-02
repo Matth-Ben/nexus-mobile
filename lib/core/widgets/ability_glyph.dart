@@ -3,12 +3,12 @@ import 'package:flutter/widgets.dart';
 import '../theme/app_colors.dart';
 
 /// Icône d'une caractéristique, de sa couleur, dans un carré de [size]
-/// (`V3Apt.dc.html:46`, ticket Project #7 #417). [abilityId] : 'str', 'dex',
-/// 'int', 'wis' ou 'cha', comme `skills.ability_id`.
+/// (`V3Apt.dc.html:46`, `V3Perso.dc.html:76-110`, tickets Project #7 #417 et
+/// #420). [abilityId] : 'str', 'dex', 'con', 'int', 'wis' ou 'cha', comme
+/// `skills.ability_id`.
 ///
 /// Toute autre clé ne dessine rien et ne prend aucune place : vérifier
-/// [isDrawn] pour l'écart qui suit l'icône. 'con' en fait partie : aucune
-/// compétence n'en dépend.
+/// [isDrawn] pour l'écart qui suit l'icône.
 ///
 /// Décoratif : rien pour un lecteur d'écran.
 class AbilityGlyph extends StatelessWidget {
@@ -59,6 +59,7 @@ final Map<String, ({Color color, void Function(Canvas, Color) draw})> _glyphs =
     {
       'str': (color: AppColors.accentBrick, draw: _drawStrength),
       'dex': (color: AppColors.accentTeal, draw: _drawDexterity),
+      'con': (color: AppColors.goldEnd, draw: _drawConstitution),
       'int': (color: AppColors.accentBlue, draw: _drawIntelligence),
       'wis': (color: AppColors.accentViolet, draw: _drawWisdom),
       'cha': (color: AppColors.accentBrick, draw: _drawCharisma),
@@ -100,6 +101,21 @@ void _drawDexterity(Canvas canvas, Color color) {
         ..lineTo(19, 20)
         ..lineTo(15, 18)
         ..lineTo(11, 10)
+        ..close(),
+      paint,
+    );
+}
+
+// rect 6,10 12×9 ; M12 4l8 6H4z (V3Perso.dc.html:90)
+void _drawConstitution(Canvas canvas, Color color) {
+  final paint = Paint()..color = color;
+  canvas
+    ..drawRect(const Rect.fromLTWH(6, 10, 12, 9), paint)
+    ..drawPath(
+      Path()
+        ..moveTo(12, 4)
+        ..lineTo(20, 10)
+        ..lineTo(4, 10)
         ..close(),
       paint,
     );

@@ -3174,20 +3174,28 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get characterReadySpellsCardConcentrationBadge => 'C';
+  String get characterReadySpellsCardCantripMarker => 'M';
 
   @override
-  String get characterReadySpellsCardConcentrationTooltip =>
-      'Nécessite de la concentration';
-
-  @override
-  String characterReadySpellsCardSpellSemanticsLabel(String name) {
-    return 'Sort prêt : $name';
+  String characterReadySpellsCardLevelSemanticsLabel(int level) {
+    String _temp0 = intl.Intl.pluralLogic(
+      level,
+      locale: localeName,
+      other: 'niveau $level',
+      zero: 'sort mineur',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get characterReadySpellsCardConcentrationSemanticsSuffix =>
-      ', nécessite de la concentration';
+  String characterReadySpellsCardCastSemanticsLabel(String name) {
+    return 'Lancer $name';
+  }
+
+  @override
+  String characterReadySpellsCardChooseCastSemanticsLabel(String name) {
+    return 'Choisir comment lancer $name';
+  }
 
   @override
   String get characterReadySpellsCardFiendishLegacyTitle => 'Legs fiélon';
@@ -3958,6 +3966,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get characterDetailCastSpellErrorMessage =>
       'Impossible de lancer ce sort. Réessayez.';
+
+  @override
+  String characterDetailNoSlotLeftMessage(int level) {
+    return 'Plus d\'emplacement de niveau $level disponible.';
+  }
+
+  @override
+  String get characterDetailNoPactSlotLeftMessage =>
+      'Plus d\'emplacement de pacte disponible.';
 
   @override
   String characterDetailCastInnateSpellSuccessMessage(String spellName) {
